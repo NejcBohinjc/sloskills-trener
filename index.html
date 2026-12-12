@@ -95,6 +95,14 @@ table.mini{font-size:14px;margin:.4em 0 .6em}table.mini td,table.mini th{padding
 .sum .st{width:1.4em;font-weight:600;color:var(--mut)}.sum .ok .st{color:var(--ok)}.sum .help .st{color:#e6a23c}
 table.plan{font-size:14px}table.plan th{white-space:nowrap;color:var(--ink);font-weight:600;width:9em}
 details.th{margin:0 0 14px}details.th summary{cursor:pointer;color:var(--mut);font-size:14px}details.th ul{padding-left:20px;max-width:75ch}
+/* napredek */
+.hd .hdr{margin-left:auto}
+dialog{border:1px solid var(--line);border-radius:12px;background:var(--bg);color:var(--ink);padding:20px 22px;width:min(520px,calc(100vw - 32px));overflow-x:hidden}
+dialog::backdrop{background:rgb(0 0 0/.5)}dialog h3{margin-top:1em}
+#pcode{width:100%;font:13px "JetBrains Mono",monospace;background:var(--pan);color:var(--ink);border:1px solid var(--line);border-radius:6px;padding:8px;margin:4px 0;word-break:break-all}
+.file{display:inline-flex;align-items:center;cursor:pointer}.file input{position:absolute;opacity:0;width:1px;height:1px}
+.file:focus-within{outline:3px solid var(--slate);outline-offset:2px}
+.pmsg{min-height:1.4em;font-size:14px}.pmsg.g{color:var(--ok)}.pmsg.r{color:var(--bad)}
 /* vaja */
 .lab{display:grid;grid-template-columns:260px minmax(0,1fr);gap:clamp(20px,3vw,44px);align-items:start}
 @media(max-width:860px){.lab{grid-template-columns:minmax(0,1fr)}.side{order:2}}
@@ -155,13 +163,21 @@ footer{color:var(--mut);font-size:13px;padding:24px max(4vw,16px);border-top:1px
 </head>
 <body>
 <header>
- <div class="hd"><div class="brand"><span class="tab0">IKT 2027</span><b>SloSkills trener</b></div></div>
+ <div class="hd"><div class="brand"><span class="tab0">IKT 2027</span><b>SloSkills trener</b></div><button type="button" class="ghost hdr" id="popen">Napredek</button></div>
  <nav class="tabs" aria-label="Področja">
   <a href="#topologija">1 · Topologija</a><a href="#igra">2 · Igra</a><a href="#net">Cisco vaje</a><a href="#win">Windows</a><a href="#lin">Linux</a><a href="#iskanje" class="end">Iskanje</a>
  </nav>
 </header>
 <main id="main"><p class="band">Nalagam …</p></main>
-<footer>Topologija SloveniaSkills 2027 (20. 11. 2026) in naloga 2024. Naslovi v modulu A so primeri. Napredek ostane v tem brskalniku.</footer>
+<footer>Topologija SloveniaSkills 2027 (20. 11. 2026) in naloga 2024. Naslovi v modulu A so primeri. Napredek ostane v tem brskalniku – za drug računalnik ga izvozi (gumb Napredek).</footer>
+<dialog id="prog" aria-labelledby="ptit"><h2 id="ptit">Napredek</h2>
+ <p class="note">Napredek je shranjen samo v tem brskalniku. Izvozi ga in uvozi na drugem računalniku.</p>
+ <h3>Izvozi</h3><p class="lnav wrap"><button type="button" class="btn" id="pfile">Prenesi datoteko</button><button type="button" class="ghost" id="pcopy">Kopiraj kodo</button></p>
+ <h3>Uvozi</h3><label class="lbl" for="pcode">Prilepi kodo ali izberi datoteko</label>
+ <textarea id="pcode" rows="3" spellcheck="false"></textarea>
+ <p class="lnav wrap"><label class="ghost file">Izberi datoteko<input type="file" id="pload" accept=".txt,.json,text/plain"></label><button type="button" class="btn" id="pimp">Uvozi</button></p>
+ <p id="pmsg" class="pmsg" aria-live="polite"></p>
+ <p class="lnav"><span></span><button type="button" class="ghost" id="pclose">Zapri</button></p></dialog>
 <script src="data-cisco.js"></script>
 <script src="data-win.js"></script>
 <script src="data-linux.js"></script>

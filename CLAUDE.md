@@ -15,6 +15,7 @@ Statična učna stran za SloveniaSkills IKT 2027 (Cisco, Windows Server 2025, De
 - `data-topo.js` – vodena lekcija topologije (`LESSON`: razlaga, poudarjene naprave, vprašanje `click`/`mc`, razlaga odgovora) in kviz (`TOPO_QUIZ`).
 - `data-igra.js` – igra s karticami (`CARDS`): `{id, tema, title, gen(p)}`, `gen` vrne `{dev, req, steps}` z naključnimi vrednostmi prek `p.pick`. `PLAN` je skupni plan naslovov, `TEME` seznam tem. Kartice so urejene v vrstnem redu gradnje omrežja.
 - Topologija modula A: `SloSkills-2026-Topologija.pdf` (mapa nad projektom) = `DEV`/`LINKS` v `app.js`. Zahteve kartic so po vzoru naloge 2024.
+- Napredek je v `localStorage` (ključi `ssk-*`, prek `store`). Gumb »Napredek« ga izvozi/uvozi kot base64 JSON (`progExport`/`progImport` v `app.js`); uvoz zamenja vse ključe `ssk-*`.
 - `app.js` – ujemanje ukazov (`compile`, `evaluate`), trener, lekcija topologije, igra s karticami, iskanje. `index.html` – CSS in ogrodje.
 
 ## Format koraka

@@ -438,5 +438,33 @@ function route(){
   document.querySelectorAll('.tabs a').forEach(a=>a.classList.toggle('on',a.getAttribute('href')==='#'+tab));
   window.scrollTo(0,0);
 }
+/* ---------- izvoz / uvoz napredka ---------- */
+// koda = base64 JSON vseh ključev ssk-* iz localStorage
+function progExport(){
+  const data={};try{for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k.startsWith('ssk-'))data[k]=localStorage.getItem(k)}}catch(e){}
+  return btoa(unescape(encodeURIComponent(JSON.stringify({app:'sloskills',v:1,at:new Date().toISOString(),data}))));
+}
+function progImport(code){
+  let o;try{o=JSON.parse(decodeURIComponent(escape(atob(code.trim()))))}catch(e){try{o=JSON.parse(code)}catch(e2){throw new Error('Koda ni veljavna.')}}
+  if(!o||o.app!=='sloskills'||typeof o.data!=='object')throw new Error('To ni datoteka napredka SloSkills trenerja.');
+  const keys=Object.keys(o.data).filter(k=>k.startsWith('ssk-')&&typeof o.data[k]==='string');
+  Object.keys(localStorage).filter(k=>k.startsWith('ssk-')).forEach(k=>localStorage.removeItem(k));
+  keys.forEach(k=>localStorage.setItem(k,o.data[k]));
+  return{n:keys.length,at:o.at};
+}
+function progDialog(){
+  const dlg=$('#prog'),code=$('#pcode'),out=$('#pmsg');
+  const say=(t,ok)=>{out.textContent=t;out.className='pmsg '+(ok?'g':'r')};
+  $('#popen').onclick=()=>{code.value='';out.textContent='';dlg.showModal()};
+  $('#pclose').onclick=()=>dlg.close();
+  $('#pfile').onclick=()=>{const b=new Blob([progExport()],{type:'text/plain'});const a=document.createElement('a');
+    a.href=URL.createObjectURL(b);a.download=`sloskills-napredek-${new Date().toISOString().slice(0,10)}.txt`;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);say('Datoteka prenesena.',true)};
+  $('#pcopy').onclick=async()=>{const c=progExport();code.value=c;try{await navigator.clipboard.writeText(c);say('Koda je kopirana – prilepi jo na drugem računalniku.',true)}catch(e){code.select();say('Označil sem kodo – kopiraj jo ročno (Ctrl+C).',true)}};
+  $('#pload').onchange=async e=>{const f=e.target.files[0];if(f)code.value=(await f.text()).trim();e.target.value='';say('Datoteka naložena – klikni Uvozi.',true)};
+  $('#pimp').onclick=()=>{if(!code.value.trim())return say('Najprej prilepi kodo ali izberi datoteko.');
+    if(!confirm('Uvoz zamenja ves trenutni napredek v tem brskalniku. Nadaljujem?'))return;
+    try{const r=progImport(code.value);say(`Uvoženo (${r.n} zapisov${r.at?', shranjeno '+new Date(r.at).toLocaleString('sl-SI'):''}).`,true);route()}catch(err){say(err.message)}};
+}
+progDialog();
 window.addEventListener('hashchange',route);route();
 }
