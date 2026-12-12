@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="sl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SloSkills trener</title>
+<meta name="claude:search" content="Interaktivna učna stran za tekmovanje SloveniaSkills IKT: topologija modula A (Cisco) in modula B (Windows Server, Debian Linux) ter trener ukazov. Uporabnik vtipka ukaz v terminal, ki besede sproti obarva zeleno (pravilno) ali rdeče (napačno). Vsebuje kviz topologije, mešani izziv in iskanje ukazov; podobno vadnici Packet Tracer ali flash karticam za CLI.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;600&family=Source+Serif+4:opsz,wght@8..60,600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#fff,#10191e);--ink:light-dark(#121212,#e8eef1);--mut:light-dark(#4a5560,#9fb0ba);
+--pan:light-dark(#e3ecf0,#18262d);--line:light-dark(#cfd9de,#2a3b44);--red:#e3120b;--slate:light-dark(#2e6f8e,#6fb3d3);
+--ok:light-dark(#137a3a,#4fd08a);--bad:light-dark(#c4120a,#ff6b63);
+--tbg:#0c1418;--tink:#d9e4ea;--tok:#4fd08a;--tbad:#ff6b63;--tmut:#7d929d}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2{font-family:"Source Serif 4",Georgia,serif;font-weight:600;line-height:1.05;margin:0 0 .5em}
+h1{font-size:clamp(30px,4vw,44px)}h2{font-size:clamp(22px,2.6vw,30px)}h3{font-size:17px;margin:.8em 0 .3em}
+a{color:var(--slate)}code,pre,.term{font-family:"JetBrains Mono",ui-monospace,monospace}
+code{font-size:.9em;background:var(--pan);padding:1px 5px;border-radius:4px;overflow-wrap:anywhere}
+pre,.scroll{overflow-x:auto}
+.band{padding-block:clamp(24px,3.5vw,48px);padding-left:max(4vw,16px);padding-right:max(4vw,16px);max-width:1320px;margin:0 auto}
+.alt{background:var(--pan);max-width:none}.alt>*{max-width:1240px;margin-inline:auto}
+header{border-bottom:1px solid var(--line);position:sticky;top:0;background:var(--bg);z-index:5}
+.hd{display:flex;align-items:center;gap:16px 24px;flex-wrap:wrap;padding:12px max(4vw,16px) 0;max-width:1320px;margin:0 auto}
+.tab0{display:inline-block;background:var(--red);color:#fff;font:600 13px Inter,sans-serif;padding:4px 9px;border-radius:0 0 4px 4px;margin-top:-12px}
+.brand{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap}.brand b{font:600 clamp(24px,3vw,32px)/1.05 "Source Serif 4",Georgia,serif}
+.brand span{color:var(--mut);font-size:14px}.brand .tab0{color:#fff}
+#tot{margin-left:auto;color:var(--mut);font-size:14px}
+.tabs{display:flex;gap:4px;overflow-x:auto;padding:10px max(4vw,16px) 0;max-width:1320px;margin:0 auto}
+.tabs a{flex:none;text-decoration:none;color:var(--ink);padding:10px 14px;border-bottom:3px solid transparent;font-weight:500;min-height:44px}
+.tabs a.on{border-color:var(--red)}
+.tabs a:focus-visible,button:focus-visible,input:focus-visible,.dev:focus-visible,a:focus-visible{outline:3px solid var(--slate);outline-offset:2px}
+button{font:inherit;cursor:pointer}
+.btn{background:var(--ink);color:var(--bg);border:0;border-radius:6px;padding:10px 16px;min-height:44px;font-weight:600}
+.ghost{background:transparent;color:inherit;border:1px solid currentColor;border-radius:6px;padding:6px 10px;min-height:36px;font-size:14px;opacity:.85}
+.ghost:hover{opacity:1}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin:.4em 0 1em}
+.chip{display:inline-block;background:var(--pan);border:1px solid var(--line);border-radius:999px;padding:4px 11px;font-size:14px;text-decoration:none;color:var(--ink)}
+a.chip:hover{border-color:var(--slate)}
+.note{color:var(--mut);font-size:14px}
+/* topologija */
+.topo-wrap{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:clamp(20px,3vw,48px);align-items:start}
+@media(max-width:860px){.topo-wrap{grid-template-columns:minmax(0,1fr)}}
+.topo{width:100%;max-height:82vh;display:block}
+.loc{fill:none;stroke:var(--slate);stroke-width:2;stroke-dasharray:8 6}
+.locl{fill:var(--slate);font:600 14px Inter,sans-serif;text-anchor:start}
+svg .locl:first-of-type{text-anchor:middle}
+.ln{stroke:var(--ink);stroke-width:2}.lw{stroke:var(--slate);stroke-width:3}
+.pol{fill:var(--mut);font:12px Inter,sans-serif;text-anchor:middle}
+.dv{fill:var(--ink);stroke:var(--ink)}.ar{stroke:var(--bg);stroke-width:2.4;fill:none;stroke-linecap:round}
+.led{fill:var(--ok)}
+.dl{fill:var(--ink);font:600 13px Inter,sans-serif;text-anchor:middle}
+.dev{cursor:pointer;outline:none}.dev:hover .dv,.dev.sel .dv{fill:var(--slate);stroke:var(--slate)}
+.dev.good .dv,.srv.good .dv{fill:var(--ok);stroke:var(--ok)}.dev.badq .dv,.srv.badq .dv{fill:var(--bad);stroke:var(--bad)}
+.qbox{background:var(--ink);color:var(--bg);border-radius:10px;padding:16px 18px;margin-bottom:16px}
+.qbox .ghost{color:var(--bg)}
+.qtop{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;font-size:14px}
+.qq{font:600 19px/1.3 "Source Serif 4",Georgia,serif;margin:.5em 0}
+.qr{min-height:1.5em;margin:.3em 0 .8em}
+.qbox .g{color:#4fd08a}.qbox .r{color:#ff8a84}
+.info{border-left:4px solid var(--red);padding:4px 0 4px 16px;margin-bottom:24px}.info h3{font-size:20px;margin-top:0}
+.sub{color:var(--mut);font-weight:500;font-size:14px}
+.srow{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:8px}
+.srv{background:var(--pan);border:1px solid var(--line);border-radius:8px;padding:8px 4px;display:flex;flex-direction:column;align-items:center;gap:2px;color:var(--ink);min-height:44px}
+.srv svg{width:34px;height:40px}.srv b{font-size:13px}.srv span{font-size:12px;color:var(--mut)}
+.srv:hover,.srv.sel{border-color:var(--slate)}
+/* vaja */
+.lab{display:grid;grid-template-columns:260px minmax(0,1fr);gap:clamp(20px,3vw,44px);align-items:start}
+@media(max-width:860px){.lab{grid-template-columns:minmax(0,1fr)}.side{order:2}}
+.side{position:sticky;top:120px}
+@media(max-width:860px){.side{position:static}}
+.side h2{font-size:20px}
+.labs{display:flex;flex-direction:column;gap:2px}
+.labs a{display:flex;flex-direction:column;gap:5px;padding:8px 10px;border-radius:6px;text-decoration:none;color:var(--ink);font-size:15px}
+.labs a.on{background:var(--pan);font-weight:600}.labs a:hover{background:var(--pan)}
+.labs i{display:block;height:4px;border-radius:2px;background:linear-gradient(90deg,var(--ok) var(--p),var(--line) var(--p))}
+.th{margin:0 0 18px;padding-left:20px;max-width:75ch}.th li{margin:.25em 0}
+.ref{margin-top:20px;border:1px solid var(--line);border-radius:8px;padding:10px 14px}
+.ref summary{cursor:pointer;font-weight:600;min-height:32px}
+.ref pre{background:var(--pan);padding:12px;border-radius:6px;font-size:14px;line-height:1.5}
+.ref pre code{background:none;padding:0;overflow-wrap:normal}
+.cbar{display:flex;justify-content:flex-end;margin:6px 0}
+.ver code{display:inline-block;margin:2px 0}
+/* trener */
+.tr{margin:8px 0}
+.trtop{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:10px}
+.cnt{font-weight:600;font-size:14px;min-width:110px}
+.bar{flex:1 1 120px;height:6px;background:var(--line);border-radius:3px;overflow:hidden}.bar i{display:block;height:100%;background:var(--ok);transition:width .3s}
+.task{font:600 clamp(18px,2vw,21px)/1.35 "Source Serif 4",Georgia,serif;margin:.4em 0 .7em;min-height:2.7em}
+.task .src{display:block;font:500 13px Inter,sans-serif;color:var(--mut);margin-bottom:4px}
+.term{background:var(--tbg);color:var(--tink);border-radius:10px;padding:14px 16px;font-size:15px;max-height:420px;overflow-y:auto;border:1px solid var(--line)}
+.hl{white-space:pre-wrap;word-break:break-word;padding:1px 0}
+.hl .pr,.line .pr{color:var(--tmut)}
+.hl.ok span:not(.pr){color:var(--tok)}.hl.okh span:not(.pr){color:#e6c35c}.hl.shown span:not(.pr){color:var(--tmut);text-decoration:line-through}
+.hl em{font-style:normal;color:var(--tmut);font-size:13px}
+.line{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:4px}
+.line .pr{white-space:nowrap}
+.fld{position:relative;flex:1 1 220px;border-bottom:2px solid var(--tmut);min-height:34px}
+.fld.isok{border-color:var(--tok)}.fld.isbad{border-color:var(--tbad)}
+.inp,.ov{font:inherit;font-size:16px;letter-spacing:0;padding:5px 2px;margin:0;border:0;width:100%;white-space:pre;line-height:24px}
+.inp:focus-visible{outline:none}.term:focus-within{box-shadow:0 0 0 2px var(--slate)}
+.inp{position:relative;background:transparent;color:transparent;caret-color:var(--tink);outline:none;z-index:1}
+.ov{position:absolute;inset:0;overflow:hidden;color:var(--tink);pointer-events:none}
+.ov .g{color:var(--tok)}.ov .r{color:var(--tbad);text-decoration:underline wavy;text-underline-offset:4px}
+.msg{min-height:1.6em;margin-top:8px;font-size:14px}
+.msg .g{color:var(--tok)}.msg .r{color:var(--tbad)}.msg .h{color:#e6c35c}
+.msg code{background:#22323a;color:var(--tink)}
+.msg .btn{background:var(--tok);color:#08140d}
+.keys{font-size:13px;color:var(--mut);margin:.5em 0 0}
+.shake{animation:sh .3s}
+@keyframes sh{25%{transform:translateX(-5px)}75%{transform:translateX(5px)}}
+@media(prefers-reduced-motion:reduce){.shake{animation:none}.bar i{transition:none}}
+.chk{display:inline-flex;align-items:center;gap:6px;background:var(--pan);border-radius:999px;padding:6px 12px;min-height:44px}
+.chk input{width:18px;height:18px}
+.search{font:inherit;font-size:16px;width:100%;max-width:560px;padding:12px 14px;border:2px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);margin:6px 0 18px}
+.lbl{display:block;color:var(--mut);font-size:14px}
+table{border-collapse:collapse;width:100%}th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-size:14px;color:var(--mut);font-weight:500}
+footer{color:var(--mut);font-size:13px;padding:24px max(4vw,16px);border-top:1px solid var(--line);max-width:1320px;margin:0 auto}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:6em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:5.5em;margin-inline-start:-6em;white-space:normal;color:var(--mut)}.stack td:empty{display:none}
+.term{font-size:14px;padding:12px}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<header>
+ <div class="hd"><div class="brand"><span class="tab0">IKT 2027</span><b>SloSkills trener</b><span>Modul A Cisco · Modul B Windows Server + Debian Linux</span></div><span id="tot"></span></div>
+ <nav class="tabs" aria-label="Področja">
+  <a href="#topologija">Topologija</a><a href="#net">Omrežje (Cisco)</a><a href="#win">Windows Server</a><a href="#lin">Linux</a><a href="#izziv">Mešani izziv</a><a href="#iskanje">Iskanje</a>
+ </nav>
+</header>
+<main id="main"><p class="band">Nalagam …</p></main>
+<footer>Na podlagi topologije SloveniaSkills 2027 (objava 20. 11. 2026), tehničnega opisa in naloge 2024. Naslovi za modul A in imena domen so primeri. Cisco ukaze lahko krajšaš (conf t, int g1/0/1); pri PowerShell velikost črk in vrstni red parametrov nista pomembna. Napredek se shrani samo v tem brskalniku.</footer>
+<script src="data-cisco.js"></script>
+<script src="data-win.js"></script>
+<script src="data-linux.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

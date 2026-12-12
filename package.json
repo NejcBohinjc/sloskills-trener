@@ -1,0 +1,7 @@
+{
+  "name": "sloskills-trener",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Učna stran za SloveniaSkills IKT: topologija in trener ukazov (Cisco, Windows Server, Linux)",
+  "scripts": { "start": "node server.js" }
+}
