@@ -12,6 +12,8 @@ ali brez npm: `node server.js`, ali s Pythonom: `python -m http.server 8080 --bi
 
 Nato odpri http://127.0.0.1:8080
 
+Testi odgovorov: `npm test`
+
 ## Datoteke
 
 - `index.html` – izgled (CSS) in ogrodje strani

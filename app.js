@@ -110,7 +110,7 @@ function seqIos(T,S,partial){
 }
 function seqTxt(T,S,partial,mode){
   let n=T.length;let TT=T.map(x=>x.s);
-  if(mode==='sql'&&!partial)while(TT[TT.length-1]===';')TT.pop(),n--;
+  if(mode==='sql')while(n>1&&TT[n-1]===';')TT.pop(),n--;
   for(let k=0;k<n;k++){const t=TT[k],s=S[k];if(s===undefined)return{fail:k};const last=k===n-1&&partial;if(last?!s.startsWith(t):s!==t)return{fail:k}}
   if(n<S.length)return{fail:-1,next:S[n]};
   return{fail:-1,done:!partial||TT[n-1]===S[n-1],next:null};
