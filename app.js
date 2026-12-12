@@ -150,14 +150,14 @@ function Trainer(host,opts){
     <div class="line"><span class="pr"></span><div class="fld"><div class="ov" aria-hidden="true"></div>
      <input class="inp" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Vnesi ukaz"></div></div>
     <div class="msg" aria-live="polite"></div></div>
-   <p class="keys">Enter = preveri · Tab = dopolni besedo · ? = namig · Esc = počisti</p></div>`;
+   <p class="keys">Enter preveri · Tab dopolni · ? namig</p></div>`;
   const inp=$('.inp',host),ov=$('.ov',host),msg=$('.msg',host),hist=$('.hist',host),term=$('.term',host);
   let C=null;
   function cur(){return opts.steps[st.i]}
   function load(){
     if(st.i>=opts.steps.length)return finish();
     const s=cur();C=compile(s.step,s.mode,s.step[0]);st.wrong=0;st.helped=false;
-    $('.cnt',host).textContent=`Korak ${st.i+1} / ${opts.steps.length}`;
+    $('.cnt',host).textContent=`${opts.unit||'Korak'} ${st.i+1} / ${opts.steps.length}`;
     $('.bar i',host).style.width=(st.i/opts.steps.length*100)+'%';
     $('.task',host).innerHTML=(s.lab&&opts.showLab?`<span class="src">${esc(s.lab.title)}</span>`:'')+esc(s.step[1]);
     $('.line .pr',host).textContent=s.step[0];
@@ -203,9 +203,10 @@ function Trainer(host,opts){
     $('.bar i',host).style.width='100%';$('.line',host).hidden=true;
     const ok=st.res.filter(Boolean).length,n=opts.steps.length;
     $('.cnt',host).textContent=`Končano: ${ok} / ${n} brez pomoči`;
-    $('.task',host).innerHTML=`Vaja končana. ${ok===n?'Vse pravilno brez pomoči.':'Ponovi jo, dokler ne gre vse brez pomoči.'}`;
-    msg.innerHTML=opts.next?`<button type="button" class="btn" data-a="next">Naslednja vaja →</button>`:'';
+    $('.task',host).innerHTML=opts.doneHtml?opts.doneHtml(ok,n):`Vaja končana. ${ok===n?'Vse pravilno brez pomoči.':'Ponovi jo, dokler ne gre vse brez pomoči.'}`;
+    msg.innerHTML=opts.next?`<button type="button" class="btn" data-a="next">${esc(opts.nextLabel||'Naslednja vaja')} →</button>`:'';
     save(true);opts.onDone&&opts.onDone(ok,n);
+    const nb=$('[data-a="next"]',host);if(nb)nb.focus();
   }
   function save(done){if(!opts.key)return;const P=store.get('prog',{});const ok=st.res.filter(Boolean).length;const o=P[opts.key]||{best:0,n:opts.steps.length};o.n=opts.steps.length;o.at=Math.max(o.at||0,st.i);if(done)o.best=Math.max(o.best||0,ok);P[opts.key]=o;store.set('prog',P);renderSide&&renderSide()}
   inp.addEventListener('input',()=>paint());
@@ -244,7 +245,6 @@ const SRV={
 win:[['PAW-TIER0','Win 11 · DHCP','Administratorska delovna postaja (Tier 0). Dobi IP prek DHCP, z nje upravljaš DC-je.',['w-dhcp','w-gpo']],['DC01','10.1.40.10','Domenski krmilnik 1: AD DS, DNS, DHCP.',['w-adds','w-objects','w-dns','w-dhcp','w-gpo']],['DC02','10.1.40.11','Domenski krmilnik 2: replika AD, DNS, DHCP failover.',['w-adds','w-dhcp']],['ROOTCA','10.1.40.12','Offline Standalone Root CA (ni v domeni, na koncu izklopljen).',['w-rootca']],['SUBCA','10.1.40.13','Enterprise Subordinate CA – izdaja certifikate, predloge.',['w-subca']],['CRLCA','10.1.40.14','IIS za CRL/AIA (pki.<domena>), mapa C:\\CRL.',['w-subca']]],
 lin:[['lab-client','192.168.50.100','Debian 13 odjemalec – SSH ključi, test DNS/proxy.',['l-ssh','l-bind','l-proxy']],['lin-db01','192.168.50.11','MySQL/MariaDB baza (tudi za Zabbix).',['l-db','l-storage','l-share']],['lin-zbx01','192.168.50.12','Zabbix v Dockerju (predpostavka: tudi centralni rsyslog).',['l-docker','l-rsyslog']],['lin-proxy01','192.168.50.21','Proxy (Squid/Nginx). Predpostavka: tudi BIND DNS.',['l-proxy','l-bind','l-web']]]
 };
-const QUIZ=[['Na katero distribucijsko stikalo je priklopljen ASW-02?',['DSW-01']],['Na katero distribucijsko stikalo je priklopljen ASW-03?',['DSW-02']],['Katero dostopno stikalo NI neposredno povezano z distribucijo?',['ASW-01']],['Klikni eno od stikal, med katerima je EtherChannel s štirimi povezavami.',['DSW-01','DSW-02']],['Klikni eno od dostopnih stikal z dvojno povezavo.',['ASW-02','ASW-03']],['Kateri usmerjevalnik povezuje CL z obema podružnicama?',['RTR-ISP']],['Kateri usmerjevalnik ima za sabo stikalo ASW-BR-01?',['RTR-BR-01']],['Podružnica brez stikala – klikni njen usmerjevalnik.',['RTR-BR-02']],['Klikni robni usmerjevalnik CL.',['RTR-HQ-01','RTR-HQ-02']],['Kateri strežnik je offline Root CA?',['ROOTCA']],['Kateri Windows stroj dobi IP prek DHCP?',['PAW-TIER0']],['Kateri strežnik ima naslov 10.1.40.13?',['SUBCA']],['Kateri strežnik bo prek IIS objavljal CRL?',['CRLCA']],['Kateri strežnik ima naslov 192.168.50.21?',['lin-proxy01']],['Na katerem strežniku teče Zabbix?',['lin-zbx01']],['Na kateri Linux stroj se prijavljaš kot odjemalec (.100)?',['lab-client']]];
 const ADDR={id:'naslovi',title:'Naslovi in imena iz topologije',mode:'txt',track:{id:'topo'},steps:[
 ['IP ›','Naslov DC01?','10.1.40.10'],['IP ›','Naslov DC02?','10.1.40.11'],['IP ›','Naslov ROOTCA?','10.1.40.12'],['IP ›','Naslov SUBCA?','10.1.40.13'],['IP ›','Naslov CRLCA?','10.1.40.14'],['omrežje ›','Omrežje Windows strežnikov (CIDR)?','10.1.40.0/24'],['IP ›','Naslov lin-db01?','192.168.50.11'],['IP ›','Naslov lin-zbx01?','192.168.50.12'],['IP ›','Naslov lin-proxy01?','192.168.50.21'],['IP ›','Naslov lab-client?','192.168.50.100'],['omrežje ›','Omrežje Linux strežnikov (CIDR)?','192.168.50.0/24'],['domena ›','DNS domena Linux strežnikov?','lab.local'],['ime ›','FQDN Zabbix strežnika?','lin-zbx01.lab.local'],['ime ›','Kako se imenuje Windows odjemalec?','PAW-TIER0']]};
 
@@ -253,57 +253,99 @@ function icon(t){
   if(t==='l3')return`<rect x="-24" y="-20" width="48" height="40" rx="5" class="dv"/><path d="M-12-8h24M-12 8h24M12-8l-4-4M12-8l-4 4M-12 8l4-4M-12 8l4 4M0-14v28" class="ar"/>`;
   return`<rect x="-24" y="-20" width="48" height="40" rx="5" class="dv"/><path d="M-12-7h24M12-7l-4-4M12-7l-4 4M12 7h-24M-12 7l4-4M-12 7l4 4" class="ar"/>`;
 }
+function shuffle(a){for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
 function topoSVG(){
   let s=`<svg viewBox="0 0 560 860" class="topo" role="img" aria-label="Topologija modula A">`;
   s+=`<rect x="30" y="20" width="500" height="490" rx="10" class="loc"/><text x="270" y="44" class="locl">CL – centralna lokacija</text>`;
   s+=`<rect x="40" y="630" width="180" height="225" rx="10" class="loc"/><text x="52" y="652" class="locl">PE-01</text>`;
   s+=`<rect x="340" y="630" width="180" height="120" rx="10" class="loc"/><text x="352" y="652" class="locl">PE-02</text>`;
   LINKS.forEach(([a,b,k])=>{const A=DEV[a],B=DEV[b];const n=typeof k==='number'?k:1;const w=k==='w';
+    s+=`<g class="lk" data-a="${a}" data-b="${b}">`;
     for(let i=0;i<n;i++){const off=(i-(n-1)/2)*7;const vert=Math.abs(A.x-B.x)<Math.abs(A.y-B.y);
       const dx=vert?off:0,dy=vert?0:off;s+=`<line x1="${A.x+dx}" y1="${A.y+dy}" x2="${B.x+dx}" y2="${B.y+dy}" class="${w?'lw':'ln'}"/>`}
-    if(n>1){const mx=(A.x+B.x)/2,my=(A.y+B.y)/2;s+=`<text x="${mx}" y="${my-12}" class="pol">${n===4?'Po10 · LACP':'Po1'}</text>`}});
+    if(n>1){const mx=(A.x+B.x)/2,my=(A.y+B.y)/2;s+=`<text x="${mx}" y="${my-12}" class="pol">${n}×</text>`}
+    s+='</g>'});
   Object.entries(DEV).forEach(([id,d])=>{s+=`<g class="dev" data-dev="${id}" transform="translate(${d.x},${d.y})" tabindex="0" role="button" aria-label="${id}">${icon(d.t)}<text y="${d.t==='r'?38:36}" class="dl">${id}</text></g>`});
   return s+'</svg>';
 }
-function srvRow(list,net){
+function srvRow(list){
   return`<div class="srow">${list.map(([id,ip])=>`<button type="button" class="srv" data-dev="${id}"><svg viewBox="0 0 40 48" aria-hidden="true"><rect x="6" y="3" width="28" height="42" rx="3" class="dv"/><path d="M12 30h16M12 35h16M12 40h16" class="ar"/><circle cx="27" cy="12" r="2.5" class="led"/></svg><b>${esc(id)}</b><span>${esc(ip)}</span></button>`).join('')}</div>`;
 }
 function devInfo(id){
   let d=DEV[id],role,labs,links='';
-  if(d){role=d.role;labs=d.labs;const L=LINKS.filter(l=>l[0]===id||l[1]===id).map(l=>(l[0]===id?l[1]:l[0])+(typeof l[2]==='number'?` (${l[2]}× EtherChannel)`:''));links=`<p><b>Povezave:</b> ${L.map(esc).join(', ')}</p>`}
-  else{const all=[...SRV.win,...SRV.lin];const x=all.find(s=>s[0]===id);role=`${x[1]} – ${x[2]}`;labs=x[3]}
+  if(d){role=d.role;labs=d.labs;const L=LINKS.filter(l=>l[0]===id||l[1]===id).map(l=>(l[0]===id?l[1]:l[0])+(typeof l[2]==='number'?` (${l[2]}×)`:''));links=`<p><b>Povezave:</b> ${L.map(esc).join(', ')}</p>`}
+  else{const x=[...SRV.win,...SRV.lin].find(s=>s[0]===id);role=`${x[1]} – ${x[2]}`;labs=x[3]}
   return`<h3>${esc(id)}</h3><p>${esc(role)}</p>${links}<p class="chips">${labs.map(l=>`<a href="#${l}" class="chip">${esc(LABS[l].title)}</a>`).join('')}</p>`;
 }
+const tblHtml=rows=>`<table class="mini"><thead><tr>${rows[0].map(c=>`<th>${esc(c)}</th>`).join('')}</tr></thead><tbody>${rows.slice(1).map(r=>`<tr>${r.map(c=>`<td>${esc(c)}</td>`).join('')}</tr>`).join('')}</tbody></table>`;
 function viewTopo(main){
   main.innerHTML=`<section class="band topo-wrap">
-   <div class="tcol"><h2>Modul A – omrežje</h2>${topoSVG()}</div>
-   <div class="tside">
-    <div class="qbox"><div class="qtop"><b>Kviz topologije</b><span class="qsc"></span></div><p class="qq"></p><p class="qr" aria-live="polite"></p><button type="button" class="ghost" id="qskip">Naslednje vprašanje</button></div>
-    <div class="info" id="info"><h3>Klikni napravo</h3><p>Prikažem vlogo, povezave in vaje, ki jih potrebuješ zanjo.</p></div>
-    <h2>Modul B – strežniki</h2>
-    <h3 class="sub">Windows · ESXi vSwitch · 10.1.40.0/24</h3>${srvRow(SRV.win)}
-    <h3 class="sub">Linux · Debian 13 · lab.local · 192.168.50.0/24</h3>${srvRow(SRV.lin)}
-    <p class="note">PDF (20. 11. 2026) ne podaja IP-jev za modul A. Primer naslovov v vajah: VLAN 110/120/130/140 = 10.1.10–40.0/24, HSRP prehod .1, DSW-01 .2, DSW-02 .3, povezave HQ–DSW 10.0.1.0/30 …, ISP 203.0.113.0/30 …, loopbacki 10.255.0.x, domena skills.local. Vloge strežnikov označene s »predpostavka« niso iz PDF-ja.</p>
-   </div></section>
-   <section class="band alt"><h2>Utrdi naslove</h2><p>Vpiši naslov ali ime. Zeleno = pravilno, rdeče = napačno.</p><div id="addr"></div></section>`;
-  const info=$('#info');
-  let qi=Math.floor(Math.random()*QUIZ.length),qs=store.get('quiz',{ok:0,n:0});
-  const qq=$('.qq'),qr=$('.qr'),qsc=$('.qsc');
-  const showQ=()=>{qq.textContent=QUIZ[qi][0];qr.textContent='';qsc.textContent=`${qs.ok} / ${qs.n} pravilnih`};
-  showQ();
-  let answered=false;
-  function pick(id){
-    info.innerHTML=devInfo(id);
-    document.querySelectorAll('[data-dev]').forEach(e=>e.classList.toggle('sel',e.dataset.dev===id));
-    if(!answered){answered=true;const ok=QUIZ[qi][1].includes(id);qs.n++;if(ok)qs.ok++;store.set('quiz',qs);
-      qr.innerHTML=ok?`<span class="g">✓ Pravilno: ${esc(id)}</span>`:`<span class="r">✗ ${esc(id)} ni pravilno – odgovor: ${esc(QUIZ[qi][1].join(' ali '))}</span>`;
-      const el=document.querySelector(`[data-dev="${id}"]`);el&&el.classList.add(ok?'good':'badq');setTimeout(()=>el&&el.classList.remove('good','badq'),900);
-      qsc.textContent=`${qs.ok} / ${qs.n} pravilnih`}
+   <div class="tcol">${topoSVG()}</div>
+   <div class="tside"><div id="les" class="les"></div><div class="info" id="info" hidden></div></div></section>
+   <section class="band"><details class="ref" id="modb"><summary>Modul B – strežniki (pride kasneje)</summary>
+    <h3 class="sub">Windows · 10.1.40.0/24</h3>${srvRow(SRV.win)}
+    <h3 class="sub">Linux · lab.local · 192.168.50.0/24</h3>${srvRow(SRV.lin)}
+    <h3>Utrdi naslove</h3><div id="addr"></div></details></section>`;
+  const L=window.LESSON,les=$('#les'),info=$('#info'),svg=$('.topo',main);
+  const st=store.get('lekcija',{i:0});if(!(st.i>=0&&st.i<=L.length))st.i=0;
+  let mode='learn',quiz=null,answered=true;
+  function light(hi,seen){
+    svg.querySelectorAll('.dev').forEach(g=>{const id=g.dataset.dev;g.classList.toggle('dim',!!seen&&!seen.has(id));g.classList.toggle('hi',hi.includes(id))});
+    svg.querySelectorAll('.lk').forEach(g=>{const a=g.dataset.a,b=g.dataset.b;g.classList.toggle('dim',!!seen&&!(seen.has(a)&&seen.has(b)));g.classList.toggle('hi',hi.includes(a)&&hi.includes(b))});
   }
-  $('#qskip').onclick=()=>{qi=(qi+1+Math.floor(Math.random()*(QUIZ.length-1)))%QUIZ.length;answered=false;showQ()};
+  const seenUpTo=i=>new Set(L.slice(0,i+1).flatMap(x=>x.hi));
+  const head=(lbl,i,n)=>`<div class="lhead"><span>${lbl} ${i+1} / ${n}</span><div class="bar"><i style="width:${i/n*100}%"></i></div></div>`;
+  const qHtml=q=>`<p class="lq">${esc(q.q)}</p>`+(q.k==='mc'?`<div class="opts">${q.o.map((o,j)=>`<button type="button" class="opt" data-o="${j}">${esc(o)}</button>`).join('')}</div>`:`<p class="note">Klikni napravo na sliki.</p>`)+`<div class="fb" aria-live="polite"></div>`;
+  const cur=()=>mode==='quiz'?quiz.list[quiz.i]:L[st.i].q;
+  function step(){
+    mode='learn';info.hidden=true;
+    if(st.i>=L.length)return end();
+    const x=L[st.i];answered=false;light(x.hi,seenUpTo(st.i));
+    les.innerHTML=head('Korak',st.i,L.length)+`<h2>${esc(x.t)}</h2><p class="lx">${esc(x.x)}</p>${x.tbl?tblHtml(x.tbl):''}${qHtml(x.q)}
+     <div class="lnav"><button type="button" class="ghost" data-l="back" ${st.i?'':'disabled'}>← Nazaj</button><button type="button" class="btn" data-l="next" disabled>Naprej →</button></div>`;
+  }
+  function answer(v){
+    if(answered)return;answered=true;
+    const q=cur(),ok=q.k==='click'?q.a.includes(v):+v===q.a;
+    les.querySelectorAll('.opt').forEach(b=>{const j=+b.dataset.o;b.disabled=true;if(j===q.a)b.classList.add('ok');else if(j===+v)b.classList.add('no')});
+    if(q.k==='click'){const el=svg.querySelector(`[data-dev="${v}"]`);if(el){el.classList.add(ok?'good':'badq');setTimeout(()=>el.classList.remove('good','badq'),900)}
+      if(!ok)q.a.forEach(d=>svg.querySelector(`[data-dev="${d}"]`).classList.add('hi'))}
+    if(mode==='quiz')quiz.ok+=ok?1:0;
+    const right=q.k==='click'?q.a.join(' ali '):q.o[q.a];
+    $('.fb',les).innerHTML=`<p class="${ok?'g':'r'}">${ok?'✓ Pravilno':'✗ Pravilno je: '+esc(right)}</p>`+(mode==='learn'?`<p class="why">${esc(L[st.i].why)}</p>`:'');
+    const nb=$('[data-l="next"]',les);nb.disabled=false;nb.focus();
+  }
+  function end(){
+    light([],null);
+    les.innerHTML=`<h2>Lekcija končana ✓</h2><p class="lx">Poznaš vse naprave modula A. Preveri se v kvizu ali pojdi vadit ukaze.</p>
+     <div class="lnav wrap"><button type="button" class="btn" data-l="quiz">Kviz (10 vprašanj)</button><a class="btn sec" href="#igra">Igra s karticami →</a><button type="button" class="ghost" data-l="restart">Lekcija od začetka</button></div>
+     <p class="note">Klikni katerokoli napravo za podrobnosti.</p>`;
+  }
+  function qstep(){
+    info.hidden=true;light([],null);
+    if(quiz.i>=quiz.list.length){mode='free';const b=store.get('kviz-best',0);if(quiz.ok>b)store.set('kviz-best',quiz.ok);
+      les.innerHTML=`<h2>Kviz: ${quiz.ok} / ${quiz.list.length}</h2><p class="lx">${quiz.ok===quiz.list.length?'Odlično – topologijo poznaš.':'Še enkrat preleti lekcijo ali ponovi kviz.'}</p>
+       <div class="lnav wrap"><button type="button" class="btn" data-l="quiz">Nov kviz</button><a class="btn sec" href="#igra">Igra s karticami →</a><button type="button" class="ghost" data-l="restart">Lekcija od začetka</button></div>`;return}
+    answered=false;
+    les.innerHTML=head('Vprašanje',quiz.i,quiz.list.length)+qHtml(quiz.list[quiz.i])+`<div class="lnav"><span></span><button type="button" class="btn" data-l="next" disabled>Naprej →</button></div>`;
+  }
+  les.addEventListener('click',e=>{
+    const o=e.target.closest('[data-o]');if(o)return answer(+o.dataset.o);
+    const b=e.target.closest('[data-l]');if(!b)return;const a=b.dataset.l;
+    if(a==='next'){if(mode==='quiz'){quiz.i++;qstep()}else{st.i++;store.set('lekcija',st);step()}}
+    if(a==='back'){st.i--;store.set('lekcija',st);step()}
+    if(a==='restart'){st.i=0;store.set('lekcija',st);step()}
+    if(a==='quiz'){mode='quiz';quiz={list:shuffle(window.TOPO_QUIZ.slice()).slice(0,10),i:0,ok:0};qstep()}
+  });
+  function pick(id){
+    if(!answered&&cur().k==='click'&&DEV[id])return answer(id);
+    info.innerHTML=devInfo(id);info.hidden=false;
+    main.querySelectorAll('[data-dev]').forEach(e=>e.classList.toggle('sel',e.dataset.dev===id));
+  }
   main.addEventListener('click',e=>{const d=e.target.closest('[data-dev]');if(d)pick(d.dataset.dev)});
   main.addEventListener('keydown',e=>{const d=e.target.closest('[data-dev]');if(d&&(e.key==='Enter'||e.key===' ')){e.preventDefault();pick(d.dataset.dev)}});
-  Trainer($('#addr'),{steps:ADDR.steps.map(s=>({step:s,lab:ADDR,mode:'txt'})),key:'naslovi'});
+  let addr=false;$('#modb').addEventListener('toggle',()=>{if(addr)return;addr=true;Trainer($('#addr'),{steps:ADDR.steps.map(s=>({step:s,lab:ADDR,mode:'txt'})),key:'naslovi'})});
+  step();
 }
 
 /* ---------- vaja ---------- */
@@ -312,7 +354,7 @@ function viewLab(main,id){
   const l=LABS[id],t=l.track;store.set('last-'+t.id,id);
   main.innerHTML=`<section class="band lab"><aside class="side"><h2>${esc(t.name)}</h2><nav class="labs"></nav></aside>
    <article class="lmain"><h1>${esc(l.title)}</h1><p class="chips">${l.dev.map(d=>`<span class="chip dev">${esc(d)}</span>`).join('')}</p>
-    <ul class="th">${l.theory.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>
+    <details class="th"><summary>Teorija</summary><ul>${l.theory.map(x=>`<li>${esc(x)}</li>`).join('')}</ul></details>
     <div id="trn"></div>
     <details class="ref"><summary>Celotna konfiguracija (plonk listek)</summary><div class="cbar"><button type="button" class="ghost" id="cp">Kopiraj</button></div><pre><code>${esc(l.ref)}</code></pre></details>
     ${l.verify.length?`<div class="ver"><h3>Preveri z</h3><p>${l.verify.map(v=>`<code>${esc(v)}</code>`).join(' ')}</p></div>`:''}
@@ -325,16 +367,51 @@ function viewLab(main,id){
   if(window.innerWidth>900)tr.focus();
 }
 
-/* ---------- mešani izziv ---------- */
-function viewMix(main){
-  const sel=store.get('mixsel',['net','win','lin']);
-  main.innerHTML=`<section class="band"><h1>Mešani izziv</h1><p>15 naključnih korakov iz izbranih področij – kot na tekmovanju, brez vrstnega reda.</p>
-   <p class="chips">${TR.map(t=>`<label class="chk"><input type="checkbox" value="${t.id}" ${sel.includes(t.id)?'checked':''}> ${esc(t.name)}</label>`).join('')}<button type="button" class="btn" id="go">Nov izziv</button></p><div id="mix"></div></section>`;
-  const run=()=>{const s=[...main.querySelectorAll('.chk input:checked')].map(x=>x.value);store.set('mixsel',s);
-    let pool=[];TR.filter(t=>s.includes(t.id)).forEach(t=>t.labs.forEach(l=>l.steps.forEach(st=>{if(!/^(exit|end)$/.test(st[2]))pool.push({step:st,lab:l,mode:st[4]||l.mode})})));
-    for(let i=pool.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[pool[i],pool[j]]=[pool[j],pool[i]]}
-    Trainer($('#mix'),{steps:pool.slice(0,15),showLab:true,next:run}).focus()};
-  $('#go').onclick=run;run();
+/* ---------- igra s karticami ---------- */
+const planHtml=()=>`<table class="plan"><tbody>${window.PLAN.map(([a,b])=>`<tr><th>${esc(a)}</th><td>${esc(b)}</td></tr>`).join('')}</tbody></table>`;
+function viewGame(main){
+  const C=window.CARDS,TM=window.TEME;
+  function start(){
+    const sel=store.get('igra-teme',TM.map(t=>t[0])),best=store.get('igra-best',null);
+    main.innerHTML=`<section class="band narrow"><h1>Igra s karticami</h1>
+     <p class="lead">10 kartic, vsaka je ena zahteva iz naloge. Vtipkaj ukaze, kot bi jih na tekmovanju.</p>
+     <p class="chips">${TM.map(([id,n])=>`<label class="chk"><input type="checkbox" value="${id}" ${sel.includes(id)?'checked':''}> ${esc(n)}</label>`).join('')}</p>
+     <p class="lnav wrap"><button type="button" class="btn" id="go">Začni igro</button>${best!==null?`<span class="note">Najboljše: ${best} / 10 brez pomoči</span>`:''}</p>
+     <details class="ref"><summary>Plan naslovov (velja za vse kartice)</summary>${planHtml()}</details></section>`;
+    $('#go').onclick=()=>{const s=[...main.querySelectorAll('.chk input:checked')].map(x=>x.value);if(!s.length)return;store.set('igra-teme',s);play(s)};
+    $('#go').focus();
+  }
+  function play(s,again){
+    const pick=a=>a[Math.floor(Math.random()*a.length)];
+    const deck=again?again.map(d=>({...d,res:null})):shuffle(C.map((c,i)=>i).filter(i=>s.includes(C[i].tema))).slice(0,10).sort((a,b)=>a-b).map(i=>({c:C[i],...C[i].gen({pick}),res:null}));
+    let k=0;
+    main.innerHTML=`<section class="band narrow"><div class="gtop"><div class="dots" aria-hidden="true">${deck.map(()=>'<i></i>').join('')}</div><button type="button" class="ghost" id="quit">Končaj</button></div>
+     <article class="kar" id="kar"></article><details class="ref"><summary>Plan naslovov</summary>${planHtml()}</details></section>`;
+    $('#quit').onclick=summary;
+    const dots=()=>main.querySelectorAll('.dots i').forEach((d,i)=>{d.className=i===k?'cur':deck[i].res===null?'':deck[i].res?'ok':'help'});
+    function card(){
+      if(k>=deck.length)return summary();
+      dots();const d=deck[k],tn=TM.find(t=>t[0]===d.c.tema)[1];
+      $('#kar').innerHTML=`<div class="khead"><span class="kdev">${esc(d.dev)}</span><span class="ktema">${esc(tn)}</span><span class="knum">${k+1} / ${deck.length}</span></div>
+       <h2>${esc(d.c.title)}</h2><p class="req">${esc(d.req)}</p><div id="ktr"></div>`;
+      Trainer($('#ktr'),{steps:d.steps.map(st=>({step:st,mode:'ios'})),unit:'Ukaz',nextLabel:k+1<deck.length?'Naslednja kartica':'Rezultat',
+        doneHtml:(ok,n)=>ok===n?'✓ Kartica rešena brez pomoči.':`Kartica rešena, ${n-ok} od ${n} ukazov s pomočjo.`,
+        onDone:(ok,n)=>{d.res=ok===n;dots()},next:()=>{k++;card()}}).focus();
+    }
+    function summary(){
+      const ok=deck.filter(d=>d.res).length;
+      if(deck.every(d=>d.res!==null)&&!again){const b=store.get('igra-best',0);if(ok>b)store.set('igra-best',ok)}
+      const miss=deck.filter(d=>d.res!==true);
+      main.innerHTML=`<section class="band narrow"><h1>${ok} / ${deck.length} brez pomoči</h1>
+       <ul class="sum">${deck.map(d=>`<li class="${d.res===null?'':d.res?'ok':'help'}"><span class="st">${d.res===null?'–':d.res?'✓':'?'}</span><b>${esc(d.c.title)}</b><span class="note">${esc(d.dev)}</span></li>`).join('')}</ul>
+       <p class="lnav wrap"><button type="button" class="btn" id="again">Nova igra</button>${miss.length?'<button type="button" class="ghost" id="retry">Ponovi zgrešene</button>':''}<button type="button" class="ghost" id="back">Izberi teme</button></p></section>`;
+      $('#again').onclick=()=>play(s);$('#back').onclick=start;
+      const r=$('#retry');if(r)r.onclick=()=>play(s,miss);
+      $('#again').focus();
+    }
+    card();
+  }
+  start();
 }
 
 /* ---------- iskanje ---------- */
@@ -355,12 +432,10 @@ function route(){
   let tab=h;
   if(LABS[h]){tab=LABS[h].track.id;viewLab(main,h)}
   else if(h==='net'||h==='win'||h==='lin'){const t=TR.find(x=>x.id===h);const last=store.get('last-'+h,t.labs[0].id);location.replace('#'+(LABS[last]?last:t.labs[0].id));return}
-  else if(h==='izziv')viewMix(main);
+  else if(h==='igra')viewGame(main);
   else if(h==='iskanje')viewSearch(main);
   else{tab='topologija';viewTopo(main)}
   document.querySelectorAll('.tabs a').forEach(a=>a.classList.toggle('on',a.getAttribute('href')==='#'+tab));
-  const tot=TR.reduce((s,t)=>s+t.labs.length,0),P=store.get('prog',{});const done=Object.keys(P).filter(k=>LABS[k]&&(P[k].best||0)>=LABS[k].steps.length).length;
-  $('#tot').textContent=`${done} / ${tot} vaj brez napak`;
   window.scrollTo(0,0);
 }
 window.addEventListener('hashchange',route);route();

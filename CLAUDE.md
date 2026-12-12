@@ -5,14 +5,17 @@ Statična učna stran za SloveniaSkills IKT 2027 (Cisco, Windows Server 2025, De
 ## Zagon in testi
 
 - `npm start` (ali `node server.js`) → http://127.0.0.1:8080 – strežnik posluša samo na 127.0.0.1.
-- `npm test` (ali `node test/odgovori.test.js`) – za vsak korak preveri, da je vsak odgovor sprejet in da noben začetek odgovora med tipkanjem ni rdeč.
+- `npm test` (ali `node test/odgovori.test.js`) – za vsak korak preveri, da je vsak odgovor sprejet in da noben začetek odgovora med tipkanjem ni rdeč. Kartice preveri s 60 naključnimi različicami, lekciji preveri odgovore.
 
 ## Kje so vaje
 
 - `data-cisco.js` (sled `net`, način `ios`), `data-win.js` (`win`, `ps`), `data-linux.js` (`lin`, `sh`) – vsaka doda sled v `window.TRACKS`.
 - Vaja: `{id, title, dev, theory, ref, verify, steps}`; neobvezno `mode` prepiše način sledi.
 - Vaja naslovov (`ADDR`, način `txt`) je v `app.js` pri topologiji.
-- `app.js` – ujemanje ukazov (`compile`, `evaluate`), trener, topologija, kviz, izziv, iskanje. `index.html` – CSS in ogrodje.
+- `data-topo.js` – vodena lekcija topologije (`LESSON`: razlaga, poudarjene naprave, vprašanje `click`/`mc`, razlaga odgovora) in kviz (`TOPO_QUIZ`).
+- `data-igra.js` – igra s karticami (`CARDS`): `{id, tema, title, gen(p)}`, `gen` vrne `{dev, req, steps}` z naključnimi vrednostmi prek `p.pick`. `PLAN` je skupni plan naslovov, `TEME` seznam tem. Kartice so urejene v vrstnem redu gradnje omrežja.
+- Topologija modula A: `SloSkills-2026-Topologija.pdf` (mapa nad projektom) = `DEV`/`LINKS` v `app.js`. Zahteve kartic so po vzoru naloge 2024.
+- `app.js` – ujemanje ukazov (`compile`, `evaluate`), trener, lekcija topologije, igra s karticami, iskanje. `index.html` – CSS in ogrodje.
 
 ## Format koraka
 
