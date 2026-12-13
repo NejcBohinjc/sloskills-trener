@@ -14,6 +14,7 @@ Statična učna stran za SloveniaSkills IKT 2027 (Cisco, Windows Server 2025, De
 - Vaja naslovov (`ADDR`, način `txt`) je v `app.js` pri topologiji.
 - `data-topo.js` – vodena lekcija topologije (`LESSON`: razlaga, poudarjene naprave, vprašanje `click`/`mc`, razlaga odgovora) in kviz (`TOPO_QUIZ`).
 - `data-igra.js` – igra s karticami (`CARDS`): `{id, tema, title, gen(p)}`, `gen` vrne `{dev, req, steps}` z naključnimi vrednostmi prek `p.pick`. `PLAN` je skupni plan naslovov, `TEME` seznam tem. Kartice so urejene v vrstnem redu gradnje omrežja.
+- Postopki v karticah sledijo zapiskom reševanja naloge 2024 v Notionu (»Vaja 2024 - V šoli«): kjer je tam »Točna konfiguracija«, uporabi te ukaze in vrstni red (npr. `ip domain name`, `clock timezone CET 1`, `shutdown` pred `channel-group`, oznaka 10 za oba EtherChannela, MST regija samo na VTP primary). Kjer so le »Splošni ukazi«, so kartice določene po teh ukazih.
 - Topologija modula A: `SloSkills-2026-Topologija.pdf` (mapa nad projektom) = `DEV`/`LINKS` v `app.js`. Zahteve kartic so po vzoru naloge 2024.
 - `data-razlage.js` – razlage ukazov (gumb »Razlaga«): `ios`/`ps`/`sh` = ključi iz besed ukaza, vrednosti so `*` (npr. `standby * ip *`), uporabi se najdaljši ujemajoči začetek; `txt`/`sql` = seznam `[regex, razlaga]`. Nov ukaz v vajah potrebuje razlago (test to preveri).
 - Tipka `?` v trenerju izpiše možna nadaljevanja kot IOS (`options` v `app.js`), zbrana iz vseh vaj in kartic istega načina (config, if, router …).

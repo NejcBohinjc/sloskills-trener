@@ -30,9 +30,10 @@ steps:[
 [R('DSW-01','c'),'Šifriraj vsa gesla v konfiguraciji.','service password-encryption'],
 [R('DSW-01','c'),'Ustvari uporabnika netadmin s polnimi pravicami (privilege 15) in geslom SuperGeslo@2027.','username netadmin privilege 15 secret SuperGeslo@2027'],
 [R('DSW-01','c'),'Nastavi sporočilo dneva »Samo za pooblascene« z ločilom #.','banner motd #Samo za pooblascene#'],
-[R('DSW-01','c'),'Nastavi časovni pas CET (+1).','clock timezone CET 1 0','clock timezone <ime> <ure> <minute>'],
+[R('DSW-01','c'),'Nastavi časovni pas CET (+1).',['clock timezone CET 1','clock timezone CET 1 0'],'clock timezone <ime> <ure> [minute]'],
 [R('DSW-01','c'),'Nastavi poletni čas CEST (zadnja nedelja marca 2:00 do zadnje nedelje oktobra 3:00).','clock summer-time CEST recurring last Sun Mar 2:00 last Sun Oct 3:00'],
 [R('DSW-01','c'),'Log zapisi naj imajo datum, milisekunde, lokalni čas, časovni pas in leto.','service timestamps log datetime msec localtime show-timezone year'],
+[R('DSW-01','c'),'Enako za debug zapise.','service timestamps debug datetime msec localtime show-timezone year'],
 [R('DSW-01','c'),'Povečaj medpomnilnik dnevnika na 200000.','logging buffered 200000'],
 [R('DSW-01','c'),'Vstopi v nastavitve konzole.','line console 0','line con 0'],
 [R('DSW-01','line'),'Konzola naj zahteva lokalnega uporabnika.','login local'],
@@ -57,13 +58,13 @@ interface Loopback0
  ip address 10.255.0.1 255.255.255.255`,
 verify:['show ip ssh','show ssh','show ip interface brief | include Loop'],
 steps:[
-[R('DSW-01','c'),'Nastavi domeno skills.local.',['ip domain-name skills.local','ip domain name skills.local']],
+[R('DSW-01','c'),'Nastavi domeno skills.local.',['ip domain name skills.local','ip domain-name skills.local'],'Na novejših IOS brez vezaja.'],
 [R('DSW-01','c'),'Generiraj RSA ključ dolžine 2048.',['crypto key generate rsa modulus 2048','crypto key generate rsa general-keys modulus 2048']],
 [R('DSW-01','c'),'Dovoli samo SSH verzijo 2.','ip ssh version 2'],
 [R('DSW-01','c'),'Vstopi na prvih pet VTY linij.','line vty 0 4'],
 [R('DSW-01','line'),'Prijava z lokalnim uporabnikom.','login local'],
 [R('DSW-01','line'),'Dovoli samo SSH.','transport input ssh'],
-[R('DSW-01','line'),'Pojdi na linije 5–15.','line vty 5 15'],
+[R('DSW-01','line'),'Pojdi na linije 5–15.',['line vty 5 15','line vty 5 14'],'Usmerjevalnik ima lahko samo do 14.'],
 [R('DSW-01','line'),'Na teh linijah prepovej vse protokole.','transport input none'],
 [R('DSW-01','line'),'Ustvari vmesnik Loopback0.','interface loopback 0','int lo0'],
 [R('DSW-01','if'),'Nastavi naslov 10.255.0.1/32.','ip address 10.255.0.1 255.255.255.255'],
@@ -207,11 +208,13 @@ steps:[
 ]},
 
 {id:'etherchannel',title:'EtherChannel (LACP / PAgP)',dev:['DSW-01 ↔ DSW-02 (Po10)','ASW-02 ↔ ASW-03 (Po1)'],
-theory:['LACP (802.3ad) je odprt standard: active/passive. PAgP je Cisco: desirable/auto. "on" = brez protokola.','Vsa vrata v skupini morajo imeti enake nastavitve (hitrost, duplex, trunk, VLAN-i).','lacp rate fast: LACPDU vsako sekundo (kjer platforma podpira).','Trunk nastavitve daš na vmesnik Port-channel – prenesejo se na člane.'],
+theory:['LACP (802.3ad) je odprt standard: active/passive. PAgP je Cisco: desirable/auto. "on" = brez protokola.','Vsa vrata v skupini morajo imeti enake nastavitve (hitrost, duplex, trunk, VLAN-i).','lacp rate fast: LACPDU vsako sekundo (kjer platforma podpira – 3650 da, 2960 ne).','Pred channel-group vrata ugasni (shutdown), na koncu prižgi – tako se izogneš err-disabled.','Trunk nastavitve daš na vmesnik Port-channel – prenesejo se na člane.'],
 ref:`interface range GigabitEthernet1/0/21-24
+ shutdown
  switchport mode trunk
  channel-group 10 mode active
  lacp rate fast
+ no shutdown
 interface Port-channel10
  switchport mode trunk
  switchport trunk native vlan 999
@@ -223,9 +226,11 @@ interface range GigabitEthernet1/0/23-24
 verify:['show etherchannel summary','show lacp neighbor','show interfaces port-channel 10'],
 steps:[
 [R('DSW-01','c'),'Odpri vmesnike Gi1/0/21 do 24 proti DSW-02.','interface range GigabitEthernet1/0/21-24','int range g1/0/21-24'],
+[R('DSW-01','if-range'),'Ugasni jih, preden jih združiš.','shutdown'],
 [R('DSW-01','if-range'),'Nastavi trunk.','switchport mode trunk'],
 [R('DSW-01','if-range'),'Združi jih v skupino 10 z LACP, aktivni način.','channel-group 10 mode active'],
-[R('DSW-01','if-range'),'LACPDU naj se pošiljajo vsako sekundo.','lacp rate fast'],
+[R('DSW-01','if-range'),'LACPDU naj se pošiljajo vsako sekundo.','lacp rate fast','Kjer je podprto (3650 da, 2960 ne).'],
+[R('DSW-01','if-range'),'Prižgi jih.','no shutdown'],
 [R('DSW-01','if-range'),'Odpri logični vmesnik Port-channel 10.','interface Port-channel10','int po10'],
 [R('DSW-01','if'),'Dovoli samo VLAN-e 110,120,130,140.','switchport trunk allowed vlan 110,120,130,140'],
 [R('DSW-01','if'),'Pojdi v globalni način.','exit'],
@@ -652,6 +657,7 @@ ip dhcp pool PE-100
  lease 7
 ntp master 1
 ntp source Loopback0
+ntp peer 10.255.0.12
 ntp server 10.255.0.11 prefer
 ntp server 10.255.0.12
 snmp-server community SkillsRO RO MGMT-SSH
@@ -673,6 +679,7 @@ steps:[
 [R('RTR-BR-01','!dhcp-config'),'Najem 7 dni.','lease 7'],
 [R('RTR-HQ-01','c'),'RTR-HQ-01 naj bo NTP strežnik stratum 1.','ntp master 1'],
 [R('RTR-HQ-01','c'),'NTP pakete pošiljaj iz Loopback0.','ntp source Loopback0','ntp source lo0'],
+[R('RTR-HQ-01','c'),'Podvojena postavitev: par z RTR-HQ-02 (10.255.0.12).','ntp peer 10.255.0.12'],
 [R('DSW-01','c'),'DSW-01 naj se prednostno sinhronizira na 10.255.0.11.','ntp server 10.255.0.11 prefer'],
 [R('DSW-01','c'),'SNMPv3 skupina ADMINS z avtentikacijo in šifriranjem.','snmp-server group ADMINS v3 priv'],
 [R('DSW-01','c'),'Pošiljaj syslog na 192.168.50.12.',['logging host 192.168.50.12','logging 192.168.50.12']],
