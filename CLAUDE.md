@@ -20,6 +20,7 @@ Statična učna stran za SloveniaSkills IKT 2027 (Cisco, Windows Server 2025, De
 - Tipka `?` v trenerju izpiše možna nadaljevanja kot IOS (`options` v `app.js`), zbrana iz vseh vaj in kartic istega načina (config, if, router …).
 - Trener se obnaša kot prava naprava: med tipkanjem ni barv ali namigov o pravilnosti; šele Enter obarva napačen ukaz rdeče (od napake naprej) in strese terminal. Tab dopolni samo enolično besedo med znanimi ukazi (`tabComplete`), razlaga razloži vtipkano (`explainTyped`), ne pravilnega odgovora.
 - Ukaz šteje kot »brez napak« samo, če je pravilen v prvo in brez `?`, namiga ali rešitve.
+- Kartice v igri tečejo v prostem načinu (`free:true`): koraki so skriti, velja samo navodilo kartice (`req`), ki mora zato vsebovati vse podatke za vse ukaze, podrobno kot v nalogi SloveniaSkills. Ukazi v isti skupini (`stepGroups`: isti poziv, brez ukazov, ki odprejo ali zapustijo način) se vnesejo v poljubnem vrstnem redu. Namig najprej pove, kaj narediti (besedilo koraka), drugi pritisk da podrobnost.
 - Navodila (naloge kartic in korakov) so vedno v velelniku: »Nastavi …«, »Ustvari …«, »Odpri …« – nikoli opisi kot »Domena skills.local.«.
 - Napredek je v `localStorage` (ključi `ssk-*`, prek `store`). Gumb »Napredek« ga izvozi/uvozi kot base64 JSON (`progExport`/`progImport` v `app.js`); uvoz zamenja vse ključe `ssk-*`.
 - `app.js` – ujemanje ukazov (`compile`, `evaluate`), trener, lekcija topologije, igra s karticami, iskanje. `index.html` – CSS in ogrodje.

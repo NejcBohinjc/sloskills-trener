@@ -16,8 +16,8 @@ const cut=(a,b)=>{const i=app.indexOf(a),j=app.indexOf(b,i);if(i<0||j<0)throw ne
 const logic=cut('/* ---------- normalizacija Cisco','/* ---------- trener');
 const addr=cut('const ADDR=','\nfunction icon(');
 const dev=cut('const DEV=','\nconst LINKS=');
-vm.runInContext(logic+'\n'+addr+'\n'+dev+'\nthis.API={compile,evaluate,explain,explainTyped,tabComplete,options,optTok,tokIos,tokQ,aliasOf,ph,ADDR,DEV};',ctx,{filename:'app.js (izsek)'});
-const {compile,evaluate,explain,explainTyped,tabComplete,options,optTok,tokIos,tokQ,aliasOf,ph,ADDR,DEV}=ctx.API;
+vm.runInContext(logic+'\n'+addr+'\n'+dev+'\nthis.API={compile,evaluate,stepGroups,explain,explainTyped,tabComplete,options,optTok,tokIos,tokQ,aliasOf,ph,ADDR,DEV};',ctx,{filename:'app.js (izsek)'});
+const {compile,evaluate,stepGroups,explain,explainTyped,tabComplete,options,optTok,tokIos,tokQ,aliasOf,ph,ADDR,DEV}=ctx.API;
 
 const labs=[];
 ctx.window.TRACKS.forEach(t=>t.labs.forEach(l=>labs.push({l,mode:l.mode||t.mode})));
@@ -33,6 +33,16 @@ for(const c of ctx.window.CARDS){
     if(!DEV[out.dev])fails0.push(`kartica ${c.id}: neznana naprava ${out.dev}`);
     out.steps.forEach(st=>seen.set(JSON.stringify(st),st))}
   labs.push({l:{id:'igra/'+c.id,steps:[...seen.values()]},mode:'ios'});
+  // skupine (poljuben vrstni red): ukaz enega koraka ne sme biti sprejet kot drug korak iste skupine,
+  // kartica mora biti rešljiva tudi z obratnim vrstnim redom znotraj skupin
+  for(let sd=1;sd<=20;sd++){const r=rng(sd);const out=c.gen({pick:a=>a[Math.floor(r()*a.length)]});
+    const K=out.steps.map(x=>compile(x,'ios',x[0]));
+    for(const g of stepGroups(out.steps)){
+      if(g.some(i=>out.steps[i][0]!==out.steps[g[0]][0]))fails0.push(`kartica ${c.id}: skupina z različnimi pozivi`);
+      for(const a of g)for(const b of g)if(a!==b&&evaluate([].concat(out.steps[a][2])[0],K[b],true).state==='done')
+        fails0.push(`kartica ${c.id}: »${[].concat(out.steps[a][2])[0]}« se ujema tudi s korakom ${b+1}`);
+      const left=new Set(g);[...g].reverse().forEach(i=>{const ans=[].concat(out.steps[i][2])[0];
+        const m=[...left].find(j=>evaluate(ans,K[j],true).state==='done');if(m===undefined)fails0.push(`kartica ${c.id}: obratni vrstni red ne gre`);else left.delete(m)})}}
 }
 // lekcija in kviz topologije
 for(const [i,q] of [...ctx.window.LESSON.map((x,i)=>['lekcija #'+(i+1),x.q]),...ctx.window.TOPO_QUIZ.map((x,i)=>['kviz #'+(i+1),x])]){
