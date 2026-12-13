@@ -146,9 +146,19 @@ dialog::backdrop{background:rgb(0 0 0/.5)}dialog h3{margin-top:1em}
 .msg code{background:#22323a;color:var(--tink)}
 .msg .btn{background:var(--tok);color:#08140d}
 .keys{font-size:13px;color:var(--mut);margin:.5em 0 0}
-.shake{animation:sh .3s}
-@keyframes sh{25%{transform:translateX(-5px)}75%{transform:translateX(5px)}}
-@media(prefers-reduced-motion:reduce){.shake{animation:none}.bar i{transition:none}}
+.err{animation:sh .5s cubic-bezier(.36,.07,.19,.97),glow .9s ease-out}
+.term.err .fld{border-color:var(--tbad)}
+@keyframes sh{10%,90%{transform:translateX(-2px)}20%,80%{transform:translateX(4px)}30%,50%,70%{transform:translateX(-9px)}40%,60%{transform:translateX(9px)}}
+@keyframes glow{0%,30%{box-shadow:0 0 0 3px var(--tbad),0 0 26px color-mix(in srgb,var(--tbad) 55%,transparent);border-color:var(--tbad)}100%{box-shadow:none}}
+.term.err{background:linear-gradient(color-mix(in srgb,var(--tbad) 12%,var(--tbg)),var(--tbg))}
+.opt.err{animation:sh .5s cubic-bezier(.36,.07,.19,.97)}
+@media(prefers-reduced-motion:reduce){.err,.opt.err{animation:glow .9s ease-out}.bar i{transition:none}}
+.tog.on{background:var(--slate);color:#fff;border-color:var(--slate);opacity:1}
+.hl.qm{color:var(--tmut)}.opl{margin:2px 0 8px 2ch;display:grid;gap:1px 18px}
+.opl div{display:grid;grid-template-columns:minmax(9ch,max-content) 1fr;gap:12px}.opl b{color:#9fd3ef;font-weight:600}.opl span{color:#b3c4cd;font:13px/1.4 Inter,sans-serif;padding-top:2px}
+.opl.many{grid-template-columns:repeat(auto-fill,minmax(19ch,1fr))}.opl.many div{display:block}
+.ex{margin-top:8px;padding:8px 10px;border-radius:6px;background:#16252d;color:#c9d8e0;font:14px/1.45 Inter,sans-serif}
+.ex code{background:#22323a;color:#9fe0bd}.ex .exi{color:#6fb3d3;font-weight:600}
 .chk{display:inline-flex;align-items:center;gap:6px;background:var(--pan);border-radius:999px;padding:6px 12px;min-height:44px}
 .chk input{width:18px;height:18px}
 .search{font:inherit;font-size:16px;width:100%;max-width:560px;padding:12px 14px;border:2px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);margin:6px 0 18px}
@@ -183,6 +193,7 @@ footer{color:var(--mut);font-size:13px;padding:24px max(4vw,16px);border-top:1px
 <script src="data-linux.js"></script>
 <script src="data-topo.js"></script>
 <script src="data-igra.js"></script>
+<script src="data-razlage.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

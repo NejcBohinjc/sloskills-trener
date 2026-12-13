@@ -8,7 +8,7 @@ const read=f=>fs.readFileSync(path.join(ROOT,f),'utf8');
 
 // podatki vaj (nastavijo window.TRACKS)
 const ctx={window:{}};vm.createContext(ctx);
-for(const f of ['data-cisco.js','data-win.js','data-linux.js','data-igra.js','data-topo.js'])vm.runInContext(read(f),ctx,{filename:f});
+for(const f of ['data-cisco.js','data-win.js','data-linux.js','data-igra.js','data-topo.js','data-razlage.js'])vm.runInContext(read(f),ctx,{filename:f});
 
 // iz app.js vzamemo samo logiko ujemanja (brez DOM-a) in vaje naslovov
 const app=read('app.js');
@@ -16,8 +16,8 @@ const cut=(a,b)=>{const i=app.indexOf(a),j=app.indexOf(b,i);if(i<0||j<0)throw ne
 const logic=cut('/* ---------- normalizacija Cisco','/* ---------- trener');
 const addr=cut('const ADDR=','\nfunction icon(');
 const dev=cut('const DEV=','\nconst LINKS=');
-vm.runInContext(logic+'\n'+addr+'\n'+dev+'\nthis.API={compile,evaluate,ADDR,DEV};',ctx,{filename:'app.js (izsek)'});
-const {compile,evaluate,ADDR,DEV}=ctx.API;
+vm.runInContext(logic+'\n'+addr+'\n'+dev+'\nthis.API={compile,evaluate,explain,options,optTok,tokIos,tokQ,aliasOf,ph,ADDR,DEV};',ctx,{filename:'app.js (izsek)'});
+const {compile,evaluate,explain,options,optTok,tokIos,tokQ,aliasOf,ph,ADDR,DEV}=ctx.API;
 
 const labs=[];
 ctx.window.TRACKS.forEach(t=>t.labs.forEach(l=>labs.push({l,mode:l.mode||t.mode})));
@@ -40,7 +40,7 @@ for(const [i,q] of [...ctx.window.LESSON.map((x,i)=>['lekcija #'+(i+1),x.q]),...
   else if(!(q.a>=0&&q.a<q.o.length))fails0.push(`${i}: napačen indeks odgovora`)}
 for(const x of ctx.window.LESSON)(x.hi||[]).forEach(d=>{if(!DEV[d])fails0.push(`lekcija ${x.t}: neznana naprava ${d}`)});
 
-let steps=0,checks=0;const fails=fails0;
+let steps=0,checks=0;const fails=fails0,noEx=[];
 for(const {l,mode:labMode} of labs){
   l.steps.forEach((step,si)=>{
     steps++;
@@ -50,6 +50,16 @@ for(const {l,mode:labMode} of labs){
     const where=`${l.id} #${si+1} [${mode}]`;
     for(const ans of answers){
       checks++;
+      if(l.id!=='naslovi'&&!explain(ans,mode))noEx.push(`${where}: ${ans}`);
+      // 4) »?« na vsaki meji besed ponudi pravo nadaljevanje, na koncu <cr>
+      if(mode==='ios'||mode==='ps'||mode==='sh'){
+        const T=mode==='ios'?tokIos(ans):tokQ(ans,mode==='ps'),S=optTok(ans,mode);
+        for(let k=0;k<=T.length;k++){checks++;
+          const raw=k<T.length?ans.slice(0,T[k].a):ans+' ',o=options(raw,step[0],mode);
+          if(k===T.length){if(!o.cr)fails.push(`${where} ? ne ponudi <cr> za: ${ans}`);break}
+          const x=S[k],w=x.kw?x.s:(mode==='ios'&&aliasOf(x.s))||ph(x.s);
+          if(!o.list.some(x=>x.w===w)){fails.push(`${where} ? pri »${raw}« ne ponudi »${w}«`);break}}
+      }
       const r=evaluate(ans,C,true);
       if(r.state!=='done')fails.push(`${where} odgovor ni sprejet (${r.state}): ${ans}`);
       for(let n=1;n<=ans.length;n++){
@@ -61,6 +71,8 @@ for(const {l,mode:labMode} of labs){
   });
 }
 
+// 3) vsak ukaz ima razlago (gumb »Razlaga«)
+noEx.forEach(x=>fails.push('ni razlage: '+x));
 console.log(`${labs.length} vaj, ${steps} korakov, ${checks} preverjanj`);
 if(fails.length){console.log(`\n${fails.length} napak:`);fails.forEach(f=>console.log('  ✗ '+f));process.exit(1)}
 console.log('✓ vsi testi uspešni');

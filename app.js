@@ -135,24 +135,92 @@ function grp(T,S,partial){
   return{fail:-1,done,next};
 }
 
+/* ---------- razlage ukazov ---------- */
+// besede pravilnega odgovora (po žetonih), vrednosti so '*'
+function exWords(ans,mode){
+  if(mode==='ios'){let prev='';return tokIos(ans).map((t,i)=>{const o=t.s,p=prev;prev=o;const m=o.match(/^([a-z-]+)(\d.*)$/),al=m&&ifAlias(m[1]);
+    if(al)return i===0?[al,'*']:['*'];if(VAL_AFTER.has(p))return['*'];return[/^[a-z][a-z0-9-]*$/.test(o)?o:'*']})}
+  return tokQ(ans,true).map(t=>[!t.q&&/^-{0,2}[a-z][a-z0-9._-]*$/.test(t.s)?t.s:'*']);
+}
+function exLookup(words,mode){
+  const D=(window.RAZLAGE||{})[mode];if(!D||Array.isArray(D)||!words.length)return null;
+  if(mode==='ios'&&words[0]==='do'&&words.length>1){const r=exLookup(words.slice(1),mode);return r?{k:'do '+r.k,t:r.t+' (do = iz config načina)'}:{k:'do',t:D['do']}}
+  for(let j=words.length;j>0;j--){const k=words.slice(0,j).join(' ');if(D[k])return{k,t:D[k]};if(D[k+' *'])return{k:k+' *',t:D[k+' *']}}
+  if(mode==='ios'&&words[0]==='no'&&words.length>1){const r=exLookup(words.slice(1),mode);if(r)return{k:'no '+r.k,t:'no = izklopi ali odstrani. '+r.t}}
+  return null;
+}
+// razlaga za ukaz ans; n = koliko žetonov je že pravilno vtipkanih (privzeto vsi)
+function explain(ans,mode,n){
+  const D=(window.RAZLAGE||{})[mode];if(!D)return null;
+  if(Array.isArray(D)){const x=D.find(([re])=>re.test(ans.trim()));return x?{k:'',t:x[1]}:null}
+  const W=exWords(ans,mode);return exLookup(W.slice(0,n===undefined?W.length:n).flat(),mode);
+}
+/* ---------- ? = možna nadaljevanja (kot v IOS) ---------- */
+// način iz poziva: config, if, router, line … (ios) – ps/sh imajo en sam nabor
+function ctxOf(prompt,mode){if(mode!=='ios')return mode;const m=prompt.match(/\(([^)]*)\)#\s*$/);if(!m)return'exec';let c=m[1].replace(/^config-?/,'')||'config';return/^(if|if-range|subif)$/.test(c)?'if':c}
+let OPTS=null;
+function optCorpus(){
+  if(OPTS)return OPTS;OPTS=new Map();
+  const add=(st,mode)=>{const k=mode+'|'+ctxOf(st[0],mode);if(!OPTS.has(k))OPTS.set(k,new Set());[].concat(st[2]).forEach(a=>OPTS.get(k).add(a))};
+  (window.TRACKS||[]).forEach(t=>t.labs.forEach(l=>l.steps.forEach(st=>add(st,st[4]||l.mode||t.mode))));
+  (window.CARDS||[]).forEach(c=>{for(let i=0;i<6;i++)c.gen({pick:a=>a[Math.floor(Math.random()*a.length)]}).steps.forEach(st=>add(st,'ios'))});
+  return OPTS;
+}
+const aliasOf=v=>{const m=v.match(/^([a-z-]+)(\d.*)$/);return m&&ifAlias(m[1])};
+const ph=v=>/^\d+\.\d+\.\d+\.\d+$/.test(v)?'A.B.C.D':/^\d+$/.test(v)?'<številka>':/^[0-9a-f:]+\/\d+$/.test(v)?'X:X::X/<0-128>':'WORD';
+function optDesc(a,mode,k){const D=(window.RAZLAGE||{})[mode];if(!D||Array.isArray(D))return'';const k2=exWords(a,mode).slice(0,k+1).flat().join(' ');return D[k2]||D[k2+' *']||''}
+// žetoni odgovora za »?«: kw = ključna beseda (tudi ipv6, dot1q …), sicer vrednost
+function optTok(a,mode){
+  if(mode==='ios')return specIos(a).map((x,i,S)=>({s:x.s,kw:x.kw||(/^[a-z][a-z0-9-]*$/.test(x.s)&&!aliasOf(x.s)&&!(i&&VAL_AFTER.has(S[i-1].s)))}));
+  return tokQ(a,mode!=='sh').map(t=>({s:t.s,kw:!t.q&&/^-{0,2}[a-z][a-z0-9._-]*$/i.test(t.s)}));
+}
+// raw = vtipkano; vrne {list:[{w,d}], cr}
+function options(raw,prompt,mode){
+  const set=optCorpus().get(mode+'|'+ctxOf(prompt,mode));if(!set)return{list:[],cr:false};
+  const ios=mode==='ios',ci=mode!=='sh';
+  const tk=a=>optTok(a,mode);
+  let T=ios?tokIos(raw):tokQ(raw,ci);if(mode==='sh'&&T[0]&&T[0].s==='sudo')T=T.slice(1);
+  const partial=!!raw.trim()&&!/\s$/.test(raw),done=partial?T.slice(0,-1):T,last=partial?T[T.length-1].s:'';
+  const out=new Map();let cr=false;
+  const put=(w,d)=>{if(!out.has(w)||!out.get(w))out.set(w,d)};
+  for(const a of set){const S=tk(a);if(S.length<done.length)continue;let ok=true,num=false;
+    for(let k=0;k<done.length&&ok;k++){const t=done[k].s,x=S[k];
+      if(x.kw)ok=x.s.startsWith(t)&&t.length>=(KWMIN[x.s]||Math.min(2,x.s.length));
+      else if(ios&&k===done.length-1&&/^[a-z-]+$/.test(t)&&ifAlias(t)&&aliasOf(x.s)===ifAlias(t))num=true; // »interface vlan ?«
+      else{const al=aliasOf(x.s);ok=al?aliasOf(t)===al:true}} // vrednost: ujema se katerakoli, vmesnik mora biti iste vrste
+    if(!ok)continue;
+    if(num){if(!partial)put(aliasOf(S[done.length-1].s)==='gigabitethernet'?'<modul/reža/vrata>':'<številka>','');continue}
+    if(S.length===done.length){if(!partial)cr=true;continue}
+    const x=S[done.length],al=ios&&!x.kw&&aliasOf(x.s);
+    const w=x.kw?x.s:al?al:ph(x.s);
+    if(partial&&(x.kw||al)&&!w.startsWith(last)&&!(al&&aliasOf(last)===al))continue;
+    put(w,x.kw?optDesc(a,mode,done.length):'')}
+  return{list:[...out].map(([w,d])=>({w,d})).sort((p,q)=>(p.w[0]==='<'||p.w===p.w.toUpperCase())-(q.w[0]==='<'||q.w===q.w.toUpperCase())||p.w.localeCompare(q.w)),cr};
+}
+const exHtml=x=>x?(x.k?`<code>${esc(x.k.replace(/\*/g,'…'))}</code> `:'')+esc(x.t):'';
+
 /* ---------- trener ---------- */
 function Trainer(host,opts){
   // opts: {steps:[{step,lab,mode}], key, title, onDone}
   const st={i:0,res:[],wrong:0,helped:false,hist:[]};
   host.innerHTML=`<div class="tr">
    <div class="trtop"><span class="cnt"></span><div class="bar"><i></i></div>
-    <button type="button" class="ghost" data-a="hint">Namig (?)</button>
+    <button type="button" class="ghost" data-a="hint">Namig</button>
     <button type="button" class="ghost" data-a="show">Pokaži rešitev</button>
     <button type="button" class="ghost" data-a="skip">Preskoči</button>
-    <button type="button" class="ghost" data-a="reset">Znova</button></div>
+    <button type="button" class="ghost" data-a="reset">Znova</button>
+    <button type="button" class="ghost tog" data-a="ex" aria-pressed="false" title="Razloži ukaz med tipkanjem">Razlaga</button></div>
    <p class="task"></p>
    <div class="term" tabindex="-1"><div class="hist"></div>
     <div class="line"><span class="pr"></span><div class="fld"><div class="ov" aria-hidden="true"></div>
      <input class="inp" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Vnesi ukaz"></div></div>
-    <div class="msg" aria-live="polite"></div></div>
-   <p class="keys">Enter preveri · Tab dopolni · ? namig</p></div>`;
+    <div class="msg" aria-live="polite"></div><div class="ex" aria-live="polite" hidden></div></div>
+   <p class="keys">Enter preveri · Tab dopolni · ? možnosti (kot v IOS)</p></div>`;
   const inp=$('.inp',host),ov=$('.ov',host),msg=$('.msg',host),hist=$('.hist',host),term=$('.term',host);
-  let C=null;
+  let C=null,lastEx='';
+  const exBtn=$('[data-a="ex"]',host),exBox=$('.ex',host);
+  const exOn=()=>store.get('razlaga',false);
+  function exSync(){exBtn.setAttribute('aria-pressed',exOn());exBtn.classList.toggle('on',exOn())}
   function cur(){return opts.steps[st.i]}
   function load(){
     if(st.i>=opts.steps.length)return finish();
@@ -174,11 +242,18 @@ function Trainer(host,opts){
     else if(r.state==='done')msg.innerHTML='<span class="g">✓ Pravilno – pritisni Enter</span>';
     else if(r.state==='ok')msg.innerHTML='<span class="g">● Na pravi poti …</span>';
     else msg.innerHTML='';
+    // razlaga: samo za že pravilno vtipkani del; po oddanem ukazu ostane razlaga prejšnjega
+    let ex='';
+    if(exOn()&&C){if(r.state==='empty')ex=lastEx;
+      else{const n=r.state==='bad'?r.fail:r.T.length;const x=n>0||C.mode==='txt'||C.mode==='sql'?explain(C.src[r.si||0],C.mode,n):null;if(x&&!(r.state==='bad'&&n<1))ex=exHtml(x)}}
+    exBox.innerHTML=ex?'<span class="exi">ℹ</span> '+ex:'';exBox.hidden=!ex;
     return r;
   }
   function addHist(cls,text,note){const d=document.createElement('div');d.className='hl '+cls;d.innerHTML=`<span class="pr">${esc(cur().step[0])}</span> <span>${esc(text)}</span>${note?` <em>${esc(note)}</em>`:''}`;hist.appendChild(d);while(hist.children.length>40)hist.firstChild.remove();term.scrollTop=term.scrollHeight}
   function pass(how){
     const clean=how==='ok'&&!st.helped;st.res[st.i]=clean?1:0;
+    const done=how==='ok'?C.src[evaluate(inp.value,C,true).si||0]:C.src[0],x=explain(done,C.mode);
+    lastEx=x?'Zadnji ukaz: '+exHtml(x):'';
     addHist(how==='ok'?(clean?'ok':'okh'):'shown',how==='ok'?inp.value:C.src[0],how==='ok'?(clean?'✓':'✓ s pomočjo'):(how==='skip'?'preskočeno':'rešitev'));
     st.i++;load();save();
   }
@@ -186,7 +261,7 @@ function Trainer(host,opts){
     const r=evaluate(inp.value,C,true);paint(r);
     if(r.state==='done')return pass('ok');
     if(r.state==='empty')return;
-    st.wrong++;$('.fld',host).classList.add('shake');setTimeout(()=>$('.fld',host).classList.remove('shake'),350);
+    st.wrong++;term.classList.remove('err');void term.offsetWidth;term.classList.add('err');
     if(r.state==='short')msg.innerHTML='<span class="r">✗ Ukaz ni dokončan.</span>';
     if(st.wrong>=2)hint();
   }
@@ -197,6 +272,14 @@ function Trainer(host,opts){
     else if(r.state==='empty'){const w=C.src[0].split(/\s+/);t=`Začne se z »${w[0]}«.`}
     if(s.step[3])t+=(t?' ':'')+s.step[3];
     msg.innerHTML=`<span class="h">Namig: ${esc(t||'Že skoraj – preveri presledke in vrstni red.')}</span>`;
+  }
+  function help(){
+    const raw=inp.value,o=options(raw,cur().step[0],C.mode),many=o.list.length>14;
+    const d=document.createElement('div');d.className='hl qm';
+    let h=`<span class="pr">${esc(cur().step[0])}</span> <span>${esc(raw)}?</span>`;
+    if(!o.list.length&&!o.cr)h+=`<div class="opl"><div><b>%</b><span>${raw.trim()?'Ni znanih nadaljevanj – preveri dosedanji del ukaza.':'Ni znanih ukazov v tem načinu.'}</span></div></div>`;
+    else h+=`<div class="opl${many?' many':''}">${o.list.map(x=>`<div><b>${esc(x.w)}</b>${many?'':`<span>${esc(x.d)}</span>`}</div>`).join('')}${o.cr?'<div><b>&lt;cr&gt;</b>'+(many?'':'<span>Ukaz je lahko že končan – Enter.</span>')+'</div>':''}</div>`;
+    d.innerHTML=h;hist.appendChild(d);while(hist.children.length>40)hist.firstChild.remove();term.scrollTop=term.scrollHeight;
   }
   function show(){st.helped=true;msg.innerHTML=`<span class="h">Rešitev: <code>${esc(C.src[0])}</code>${C.src.length>1?' · tudi: '+C.src.slice(1).filter(x=>!/^do show/.test(x)).map(x=>`<code>${esc(x)}</code>`).join(' '):''}</span>`;inp.value=C.src[0];paint();inp.focus()}
   function finish(){
@@ -213,15 +296,17 @@ function Trainer(host,opts){
   inp.addEventListener('scroll',()=>{ov.scrollLeft=inp.scrollLeft});
   inp.addEventListener('keydown',e=>{
     if(e.key==='Enter'){e.preventDefault();submit()}
-    else if(e.key==='?'){e.preventDefault();hint()}
+    else if(e.key==='?'){e.preventDefault();help()}
     else if(e.key==='Escape'){inp.value='';paint()}
     else if(e.key==='Tab'){const r=evaluate(inp.value,C,false);if(r.state==='ok'&&r.next){e.preventDefault();const T=r.T,last=T[T.length-1];const base=/\s$/.test(inp.value)||!last?inp.value:inp.value.slice(0,last.a);inp.value=base+r.next+' ';paint()}else if(r.state==='done'){e.preventDefault()}}
   });
   host.addEventListener('click',e=>{const a=e.target.closest('[data-a]');if(!a)return;const k=a.dataset.a;
+    if(k==='ex'){store.set('razlaga',!exOn());exSync();paint()}
     if(k==='hint')hint();if(k==='show')show();if(k==='skip')pass('skip');if(k==='reset'){st.i=0;st.res=[];hist.innerHTML='';load()}if(k==='next')opts.next();
     if(k!=='next')inp.focus()});
   term.addEventListener('click',()=>inp.focus());
-  load();
+  term.addEventListener('animationend',e=>{if(e.animationName==='glow')term.classList.remove('err')});
+  exSync();load();
   return{focus:()=>inp.focus()};
 }
 let renderSide=null;
@@ -307,7 +392,7 @@ function viewTopo(main){
   function answer(v){
     if(answered)return;answered=true;
     const q=cur(),ok=q.k==='click'?q.a.includes(v):+v===q.a;
-    les.querySelectorAll('.opt').forEach(b=>{const j=+b.dataset.o;b.disabled=true;if(j===q.a)b.classList.add('ok');else if(j===+v)b.classList.add('no')});
+    les.querySelectorAll('.opt').forEach(b=>{const j=+b.dataset.o;b.disabled=true;if(j===q.a)b.classList.add('ok');else if(j===+v)b.classList.add('no','err')});
     if(q.k==='click'){const el=svg.querySelector(`[data-dev="${v}"]`);if(el){el.classList.add(ok?'good':'badq');setTimeout(()=>el.classList.remove('good','badq'),900)}
       if(!ok)q.a.forEach(d=>svg.querySelector(`[data-dev="${d}"]`).classList.add('hi'))}
     if(mode==='quiz')quiz.ok+=ok?1:0;
