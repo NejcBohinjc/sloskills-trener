@@ -240,7 +240,7 @@ function Trainer(host,opts){
     <div class="line"><span class="pr"></span><div class="fld"><div class="ov" aria-hidden="true"></div>
      <input class="inp" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Vnesi ukaz"></div></div>
     <div class="msg" aria-live="polite"></div><div class="ex" aria-live="polite" hidden></div></div>
-   <p class="keys">Enter preveri · Tab dopolni · ? možnosti (kot v IOS)</p></div>`;
+   <p class="keys">Enter preveri · Tab dopolni · ? možnosti (šteje kot pomoč)</p></div>`;
   const inp=$('.inp',host),ov=$('.ov',host),msg=$('.msg',host),hist=$('.hist',host),term=$('.term',host);
   let C=null,lastEx='';
   const exBtn=$('[data-a="ex"]',host),exBox=$('.ex',host);
