@@ -18,6 +18,9 @@ Statična učna stran za SloveniaSkills IKT 2027 (Cisco, Windows Server 2025, De
 - Topologija modula A: `SloSkills-2026-Topologija.pdf` (mapa nad projektom) = `DEV`/`LINKS` v `app.js`. Zahteve kartic so po vzoru naloge 2024.
 - `data-razlage.js` – razlage ukazov (gumb »Razlaga«): `ios`/`ps`/`sh` = ključi iz besed ukaza, vrednosti so `*` (npr. `standby * ip *`), uporabi se najdaljši ujemajoči začetek; `txt`/`sql` = seznam `[regex, razlaga]`. Nov ukaz v vajah potrebuje razlago (test to preveri).
 - Tipka `?` v trenerju izpiše možna nadaljevanja kot IOS (`options` v `app.js`), zbrana iz vseh vaj in kartic istega načina (config, if, router …).
+- Trener se obnaša kot prava naprava: med tipkanjem ni barv ali namigov o pravilnosti; šele Enter obarva napačen ukaz rdeče (od napake naprej) in strese terminal. Tab dopolni samo enolično besedo med znanimi ukazi (`tabComplete`), razlaga razloži vtipkano (`explainTyped`), ne pravilnega odgovora.
+- Ukaz šteje kot »brez napak« samo, če je pravilen v prvo in brez `?`, namiga ali rešitve.
+- Navodila (naloge kartic in korakov) so vedno v velelniku: »Nastavi …«, »Ustvari …«, »Odpri …« – nikoli opisi kot »Domena skills.local.«.
 - Napredek je v `localStorage` (ključi `ssk-*`, prek `store`). Gumb »Napredek« ga izvozi/uvozi kot base64 JSON (`progExport`/`progImport` v `app.js`); uvoz zamenja vse ključe `ssk-*`.
 - `app.js` – ujemanje ukazov (`compile`, `evaluate`), trener, lekcija topologije, igra s karticami, iskanje. `index.html` – CSS in ogrodje.
 

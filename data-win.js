@@ -17,10 +17,10 @@ verify:['Get-NetIPConfiguration','Get-TimeZone','hostname'],
 steps:[
 [P('DC01'),'Prikaži mrežne vmesnike.','Get-NetAdapter'],
 [P('DC01'),'Preimenuj strežnik v DC01 in ga ponovno zaženi.','Rename-Computer -NewName DC01 -Restart'],
-[P('DC01'),'Statični IP 10.1.40.10/24, prehod 10.1.40.1 na vmesniku Ethernet0.','New-NetIPAddress -InterfaceAlias Ethernet0 -IPAddress 10.1.40.10 -PrefixLength 24 -DefaultGateway 10.1.40.1'],
-[P('DC01'),'DNS: najprej 10.1.40.10, nato 10.1.40.11.','Set-DnsClientServerAddress -InterfaceAlias Ethernet0 -ServerAddresses 10.1.40.10,10.1.40.11'],
-[P('DC01'),'Časovni pas UTC+1 (Central Europe Standard Time).',['Set-TimeZone -Id "Central Europe Standard Time"','tzutil /s "Central Europe Standard Time"']],
-[P('DC01'),'Velikost dnevnika Security na 4 GB.',['Limit-EventLog -LogName Security -MaximumSize 4GB','wevtutil sl Security /ms:4294967296']],
+[P('DC01'),'Nastavi statični IP 10.1.40.10/24 in prehod 10.1.40.1 na vmesniku Ethernet0.','New-NetIPAddress -InterfaceAlias Ethernet0 -IPAddress 10.1.40.10 -PrefixLength 24 -DefaultGateway 10.1.40.1'],
+[P('DC01'),'Nastavi DNS strežnika: najprej 10.1.40.10, nato 10.1.40.11.','Set-DnsClientServerAddress -InterfaceAlias Ethernet0 -ServerAddresses 10.1.40.10,10.1.40.11'],
+[P('DC01'),'Nastavi časovni pas UTC+1 (Central Europe Standard Time).',['Set-TimeZone -Id "Central Europe Standard Time"','tzutil /s "Central Europe Standard Time"']],
+[P('DC01'),'Nastavi velikost dnevnika Security na 4 GB.',['Limit-EventLog -LogName Security -MaximumSize 4GB','wevtutil sl Security /ms:4294967296']],
 [P('DC01'),'Prikaži celotno IP konfiguracijo.',['Get-NetIPConfiguration','ipconfig /all']]
 ]},
 
@@ -42,8 +42,8 @@ steps:[
 [P('DC02'),'Povišaj DC02 v dodatni domenski krmilnik z DNS (prijava z Get-Credential).','Install-ADDSDomainController -DomainName skills.local -InstallDns -Credential (Get-Credential)'],
 [P('DC01'),'Omogoči AD koš (Recycle Bin).','Enable-ADOptionalFeature -Identity "Recycle Bin Feature" -Scope ForestOrConfigurationSet -Target skills.local'],
 [P('DC01'),'Prikaži vse domenske krmilnike.','Get-ADDomainController -Filter *'],
-[P('DC01'),'Kdo ima FSMO vloge?','netdom query fsmo'],
-[P('DC01'),'Povzetek replikacije.','repadmin /replsummary']
+[P('DC01'),'Prikaži, kdo ima FSMO vloge.','netdom query fsmo'],
+[P('DC01'),'Prikaži povzetek replikacije.','repadmin /replsummary']
 ]},
 
 {id:'w-objects',title:'AD struktura: OU, uporabniki, skupine',dev:['DC01'],
@@ -66,7 +66,7 @@ steps:[
 [P('DC01'),'Ustvari globalno skupino "PKI - Web servers" v OU Groups.','New-ADGroup -Name "PKI - Web servers" -GroupScope Global -Path "OU=Groups,OU=SKILLS,DC=skills,DC=local"'],
 [P('DC01'),'Dodaj adm.jnovak v skupino Domain Admins.','Add-ADGroupMember -Identity "Domain Admins" -Members adm.jnovak'],
 [P('DC01'),'Ponastavi geslo vgrajenega Administrator računa.','Set-ADAccountPassword -Identity Administrator -Reset -NewPassword (Read-Host -AsSecureString)'],
-[P('DC01'),'Novi računalniki naj se privzeto ustvarijo v OU Computers pod SKILLS.','redircmp "OU=Computers,OU=SKILLS,DC=skills,DC=local"'],
+[P('DC01'),'Nastavi, da se novi računalniki privzeto ustvarijo v OU Computers pod SKILLS.','redircmp "OU=Computers,OU=SKILLS,DC=skills,DC=local"'],
 [P('DC01'),'Prikaži vse uporabnike v domeni.','Get-ADUser -Filter *']
 ]},
 
@@ -87,7 +87,7 @@ steps:[
 [P('DC01'),'Vklopi scavenging na strežniku za vse cone, interval 7 dni.','Set-DnsServerScavenging -ScavengingState $true -ScavengingInterval 7.00:00:00 -ApplyOnAllZones'],
 [P('DC01'),'Dodaj A zapis www → 10.1.40.20 skupaj s PTR.','Add-DnsServerResourceRecordA -ZoneName skills.local -Name www -IPv4Address 10.1.40.20 -CreatePtr'],
 [P('DC01'),'Dodaj CNAME pki, ki kaže na crlca.skills.local.','Add-DnsServerResourceRecordCName -ZoneName skills.local -Name pki -HostNameAlias crlca.skills.local'],
-[P('DC01'),'Posredovalnik (forwarder) 8.8.8.8.','Add-DnsServerForwarder -IPAddress 8.8.8.8'],
+[P('DC01'),'Dodaj DNS posredovalnik (forwarder) 8.8.8.8.','Add-DnsServerForwarder -IPAddress 8.8.8.8'],
 [P('DC01'),'Preveri razreševanje pki.skills.local.',['Resolve-DnsName pki.skills.local','nslookup pki.skills.local']]
 ]},
 
@@ -107,11 +107,11 @@ steps:[
 [P('DC01'),'Namesti vlogo DHCP z orodji.','Install-WindowsFeature DHCP -IncludeManagementTools'],
 [P('DC01'),'Ustvari lokalni varnostni skupini DHCP.','Add-DhcpServerSecurityGroup'],
 [P('DC01'),'Avtoriziraj strežnik dc01.skills.local (10.1.40.10) v AD.','Add-DhcpServerInDC -DnsName dc01.skills.local -IPAddress 10.1.40.10'],
-[P('DC01'),'Območje Odjemalci: 10.1.40.100–10.1.40.200 /24, najem 14 dni.','Add-DhcpServerv4Scope -Name Odjemalci -StartRange 10.1.40.100 -EndRange 10.1.40.200 -SubnetMask 255.255.255.0 -LeaseDuration 14.00:00:00'],
-[P('DC01'),'Opcije za 10.1.40.0: prehod .1, DNS .10 in .11, domena skills.local.','Set-DhcpServerv4OptionValue -ScopeId 10.1.40.0 -Router 10.1.40.1 -DnsServer 10.1.40.10,10.1.40.11 -DnsDomain skills.local'],
-[P('DC01'),'DNS posodobitve vedno, zapisi se ob poteku najema izbrišejo.','Set-DhcpServerv4DnsSetting -DynamicUpdates Always -DeleteDnsRROnLeaseExpiry $true'],
-[P('DC01'),'DHCP naj za DNS posodobitve uporablja namenski račun.','Set-DhcpServerDnsCredential -Credential (Get-Credential)'],
-[P('DC01'),'Failover DC01-DC02 s partnerjem dc02.skills.local za 10.1.40.0, 50 %, skrivnost Skills@2027.','Add-DhcpServerv4Failover -Name DC01-DC02 -PartnerServer dc02.skills.local -ScopeId 10.1.40.0 -LoadBalancePercent 50 -SharedSecret Skills@2027'],
+[P('DC01'),'Ustvari DHCP območje Odjemalci: 10.1.40.100–10.1.40.200 /24, najem 14 dni.','Add-DhcpServerv4Scope -Name Odjemalci -StartRange 10.1.40.100 -EndRange 10.1.40.200 -SubnetMask 255.255.255.0 -LeaseDuration 14.00:00:00'],
+[P('DC01'),'Nastavi opcije za 10.1.40.0: prehod .1, DNS .10 in .11, domena skills.local.','Set-DhcpServerv4OptionValue -ScopeId 10.1.40.0 -Router 10.1.40.1 -DnsServer 10.1.40.10,10.1.40.11 -DnsDomain skills.local'],
+[P('DC01'),'Nastavi, da DHCP vedno posodablja DNS in ob poteku najema izbriše zapise.','Set-DhcpServerv4DnsSetting -DynamicUpdates Always -DeleteDnsRROnLeaseExpiry $true'],
+[P('DC01'),'Nastavi namenski račun, s katerim DHCP posodablja DNS.','Set-DhcpServerDnsCredential -Credential (Get-Credential)'],
+[P('DC01'),'Ustvari failover DC01-DC02 s partnerjem dc02.skills.local za 10.1.40.0, 50 %, skrivnost Skills@2027.','Add-DhcpServerv4Failover -Name DC01-DC02 -PartnerServer dc02.skills.local -ScopeId 10.1.40.0 -LoadBalancePercent 50 -SharedSecret Skills@2027'],
 [P('PAW-TIER0'),'Na PAW-TIER0 obnovi DHCP najem.','ipconfig /renew'],
 [P('DC01'),'Prikaži najeme v območju 10.1.40.0.','Get-DhcpServerv4Lease -ScopeId 10.1.40.0']
 ]},
@@ -130,12 +130,12 @@ gpupdate /force
 gpresult /r`,
 verify:['Get-ADDefaultDomainPasswordPolicy','Get-GPO -All','gpresult /r'],
 steps:[
-[P('DC01'),'Politika gesel domene: max 180 dni, min dolžina 12, min starost 1 dan, kompleksnost, zaklep po 5 poskusih za 30 min, števec 30 min.','Set-ADDefaultDomainPasswordPolicy -Identity skills.local -MaxPasswordAge 180.00:00:00 -MinPasswordLength 12 -MinPasswordAge 1.00:00:00 -ComplexityEnabled $true -LockoutThreshold 5 -LockoutDuration 00:30:00 -LockoutObservationWindow 00:30:00'],
+[P('DC01'),'Nastavi politiko gesel domene: max 180 dni, min dolžina 12, min starost 1 dan, kompleksnost, zaklep po 5 poskusih za 30 min, števec 30 min.','Set-ADDefaultDomainPasswordPolicy -Identity skills.local -MaxPasswordAge 180.00:00:00 -MinPasswordLength 12 -MinPasswordAge 1.00:00:00 -ComplexityEnabled $true -LockoutThreshold 5 -LockoutDuration 00:30:00 -LockoutObservationWindow 00:30:00'],
 [P('DC01'),'Prikaži trenutno politiko gesel.','Get-ADDefaultDomainPasswordPolicy'],
 [P('DC01'),'Ustvari GPO "Firewall - Computers".','New-GPO -Name "Firewall - Computers"'],
 [P('DC01'),'Poveži ga na OU Computers pod SKILLS.','New-GPLink -Name "Firewall - Computers" -Target "OU=Computers,OU=SKILLS,DC=skills,DC=local"'],
 [P('DC01'),'Razširi AD shemo za Windows LAPS.','Update-LapsADSchema'],
-[P('DC01'),'Računalnikom v OU Computers dovoli zapis lastnega LAPS gesla.','Set-LapsADComputerSelfPermission -Identity "OU=Computers,OU=SKILLS,DC=skills,DC=local"'],
+[P('DC01'),'Dovoli računalnikom v OU Computers zapis lastnega LAPS gesla.','Set-LapsADComputerSelfPermission -Identity "OU=Computers,OU=SKILLS,DC=skills,DC=local"'],
 [P('DC01'),'Preberi LAPS geslo za PAW-TIER0 v čistem besedilu.','Get-LapsADPassword -Identity PAW-TIER0 -AsPlainText'],
 [P('PAW-TIER0'),'Na odjemalcu takoj osveži politike.','gpupdate /force'],
 [P('PAW-TIER0'),'Prikaži, katere politike veljajo.','gpresult /r']
@@ -180,10 +180,10 @@ verify:['certutil -getreg CA\\CRLPeriodUnits','certutil -cainfo','pkiview.msc'],
 steps:[
 [P('ROOTCA'),'Na ROOTCA namesti vlogo ADCS Certification Authority.','Install-WindowsFeature ADCS-Cert-Authority -IncludeManagementTools'],
 [P('ROOTCA'),'Nastavi Standalone Root CA SKILLS-ROOT-CA, 4096, SHA256, KSP, 12 let.','Install-AdcsCertificationAuthority -CAType StandaloneRootCA -CACommonName SKILLS-ROOT-CA -KeyLength 4096 -HashAlgorithmName SHA256 -CryptoProviderName "RSA#Microsoft Software Key Storage Provider" -ValidityPeriod Years -ValidityPeriodUnits 12'],
-[P('ROOTCA'),'Izdani certifikati naj veljajo 5 (enot).','certutil -setreg CA\\ValidityPeriodUnits 5'],
-[P('ROOTCA'),'Enota obdobja CRL naj bo meseci.','certutil -setreg CA\\CRLPeriod Months'],
-[P('ROOTCA'),'CRL na 6 mesecev.','certutil -setreg CA\\CRLPeriodUnits 6'],
-[P('ROOTCA'),'Brez delta CRL.','certutil -setreg CA\\CRLDeltaPeriodUnits 0'],
+[P('ROOTCA'),'Nastavi veljavnost izdanih certifikatov na 5 (enot).','certutil -setreg CA\\ValidityPeriodUnits 5'],
+[P('ROOTCA'),'Nastavi enoto obdobja CRL na mesece.','certutil -setreg CA\\CRLPeriod Months'],
+[P('ROOTCA'),'Nastavi objavo CRL na 6 mesecev.','certutil -setreg CA\\CRLPeriodUnits 6'],
+[P('ROOTCA'),'Izklopi delta CRL.','certutil -setreg CA\\CRLDeltaPeriodUnits 0'],
 [P('ROOTCA'),'Ponovno zaženi storitev CA.',['Restart-Service certsvc','net stop certsvc && net start certsvc']],
 [P('ROOTCA'),'Objavi nov CRL.','certutil -crl'],
 [P('DC01'),'Na DC01 objavi root certifikat ROOTCA_SKILLS-ROOT-CA.crt v AD (RootCA).','certutil -dspublish -f ROOTCA_SKILLS-ROOT-CA.crt RootCA']
@@ -223,7 +223,7 @@ steps:[
 [P('ROOTCA'),'Prenesi izdani certifikat ID 2 v C:\\SUBCA.crt.','certreq -retrieve 2 C:\\SUBCA.crt'],
 [P('SUBCA'),'Na SUBCA namesti certifikat C:\\SUBCA.crt.','certutil -installcert C:\\SUBCA.crt'],
 [P('SUBCA'),'Zaženi storitev CA.',['Start-Service certsvc','net start certsvc']],
-[P('SUBCA'),'Delta CRL na 1 (dan).','certutil -setreg CA\\CRLDeltaPeriodUnits 1'],
+[P('SUBCA'),'Nastavi delta CRL na 1 (dan).','certutil -setreg CA\\CRLDeltaPeriodUnits 1'],
 [P('SUBCA'),'Objavi predlogo SkillsWeb na CA.','Add-CATemplate -Name SkillsWeb -Force'],
 [P('CRLCA'),'Na CRLCA namesti IIS.','Install-WindowsFeature Web-Server -IncludeManagementTools'],
 [P('CRLCA'),'Ustvari virtualno mapo crl, ki kaže na C:\\CRL.','New-WebVirtualDirectory -Site "Default Web Site" -Name crl -PhysicalPath C:\\CRL'],
@@ -260,9 +260,9 @@ Resolve-DnsName _ldap._tcp.skills.local -Type SRV
 Test-NetConnection dc01 -Port 389`,
 verify:[],
 steps:[
-[P('DC01'),'Celoten test domenskega krmilnika.','dcdiag'],
+[P('DC01'),'Zaženi celoten test domenskega krmilnika.','dcdiag'],
 [P('DC01'),'Prisili replikacijo vseh particij na vse DC-je.','repadmin /syncall /AdeP'],
-[P('PAW-TIER0'),'Ali odjemalec najde DC za skills.local?','nltest /dsgetdc:skills.local'],
+[P('PAW-TIER0'),'Preveri, ali odjemalec najde DC za skills.local.','nltest /dsgetdc:skills.local'],
 [P('PAW-TIER0'),'Popravi zaupanje računalnika z domeno.','Test-ComputerSecureChannel -Repair'],
 [P('DC01'),'Preveri SRV zapis _ldap._tcp.skills.local.','Resolve-DnsName _ldap._tcp.skills.local -Type SRV'],
 [P('DC01'),'Preveri, ali je LDAP (389) na dc02 dosegljiv.','Test-NetConnection dc02 -Port 389']

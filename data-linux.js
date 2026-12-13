@@ -24,15 +24,15 @@ timedatectl set-timezone Europe/Ljubljana`,
 verify:['ip a','ip r','hostname -f','ping -c 3 192.168.50.1','cat /etc/resolv.conf'],
 steps:[
 [H('lin-db01'),'Prikaži IP naslove vmesnikov.',['ip a','ip addr','ip address']],
-[F('/etc/network/interfaces'),'Vrstica, ki ob zagonu prižge ens192.','auto ens192',null,'txt'],
-[F('/etc/network/interfaces'),'Statična konfiguracija IPv4 za ens192.','iface ens192 inet static',null,'txt'],
-[F('/etc/network/interfaces'),'Naslov 192.168.50.11/24.','address 192.168.50.11/24',null,'txt'],
-[F('/etc/network/interfaces'),'Prehod 192.168.50.1.','gateway 192.168.50.1',null,'txt'],
+[F('/etc/network/interfaces'),'Dodaj vrstico, ki ob zagonu prižge ens192.','auto ens192',null,'txt'],
+[F('/etc/network/interfaces'),'Nastavi statično konfiguracijo IPv4 za ens192.','iface ens192 inet static',null,'txt'],
+[F('/etc/network/interfaces'),'Nastavi naslov 192.168.50.11/24.','address 192.168.50.11/24',null,'txt'],
+[F('/etc/network/interfaces'),'Nastavi prehod 192.168.50.1.','gateway 192.168.50.1',null,'txt'],
 [H('lin-db01'),'Uveljavi omrežne nastavitve.','systemctl restart networking'],
 [H('lin-db01'),'Nastavi ime lin-db01.lab.local.','hostnamectl set-hostname lin-db01.lab.local'],
-[F('/etc/hosts'),'Vrstica za ta strežnik (IP, FQDN, kratko ime).','192.168.50.11 lin-db01.lab.local lin-db01',null,'txt'],
-[F('/etc/resolv.conf'),'DNS strežnik 192.168.50.21.','nameserver 192.168.50.21',null,'txt'],
-[H('lin-db01'),'Časovni pas Europe/Ljubljana.','timedatectl set-timezone Europe/Ljubljana'],
+[F('/etc/hosts'),'Dodaj vrstico za ta strežnik (IP, FQDN, kratko ime).','192.168.50.11 lin-db01.lab.local lin-db01',null,'txt'],
+[F('/etc/resolv.conf'),'Nastavi DNS strežnik 192.168.50.21.','nameserver 192.168.50.21',null,'txt'],
+[H('lin-db01'),'Nastavi časovni pas Europe/Ljubljana.','timedatectl set-timezone Europe/Ljubljana'],
 [H('lin-db01'),'Prikaži usmerjevalno tabelo.',['ip r','ip route']]
 ]},
 
@@ -54,9 +54,9 @@ steps:[
 [H('lin-db01'),'Ustvari mapo /mnt/iso (s starši).','mkdir -p /mnt/iso'],
 [H('lin-db01'),'Priklopi CD-ROM /dev/sr0 na /mnt/iso.','mount /dev/sr0 /mnt/iso'],
 [H('lin-db01'),'Priklopi ISO datoteko /root/debian-13.iso na /mnt/iso (loop).','mount -o loop /root/debian-13.iso /mnt/iso'],
-[F('/etc/fstab'),'Trajni priklop /dev/sr0 na /mnt/iso, iso9660, samo branje, nofail.','/dev/sr0 /mnt/iso iso9660 ro,nofail 0 0',null,'txt'],
-[F('/etc/apt/sources.list'),'Vir iz ISO-ja za trixie main (brez preverjanja podpisa).','deb [trusted=yes] file:/mnt/iso trixie main',null,'txt'],
-[H('lin-db01'),'Alternativa: dodaj vstavljen CD kot vir samodejno.','apt-cdrom add'],
+[F('/etc/fstab'),'Dodaj trajni priklop /dev/sr0 na /mnt/iso, iso9660, samo branje, nofail.','/dev/sr0 /mnt/iso iso9660 ro,nofail 0 0',null,'txt'],
+[F('/etc/apt/sources.list'),'Dodaj vir iz ISO-ja za trixie main (brez preverjanja podpisa).','deb [trusted=yes] file:/mnt/iso trixie main',null,'txt'],
+[H('lin-db01'),'Ali pa samodejno dodaj vstavljen CD kot vir.','apt-cdrom add'],
 [H('lin-db01'),'Osveži seznam paketov.','apt update'],
 [H('lin-db01'),'Namesti vim brez vprašanja.',['apt install -y vim','apt install vim -y','apt-get install -y vim']]
 ]},
@@ -124,19 +124,19 @@ verify:['named-checkconf','named-checkzone lab.local /etc/bind/db.lab.local','di
 steps:[
 [H('lin-proxy01'),'Namesti BIND in orodja.',['apt install -y bind9 bind9-utils','apt install bind9 bind9-utils -y','apt install -y bind9 bind9utils']],
 [F('named.conf.local'),'Začni definicijo cone lab.local.','zone "lab.local" {',null,'txt'],
-[F('named.conf.local'),'Ta strežnik je glavni (master).',['type master;','type primary;'],null,'txt'],
-[F('named.conf.local'),'Datoteka /etc/bind/db.lab.local.','file "/etc/bind/db.lab.local";',null,'txt'],
-[F('named.conf.local'),'Ime reverse cone za 192.168.50.0/24.','zone "50.168.192.in-addr.arpa" {',null,'txt'],
-[F('db.lab.local'),'A zapis: lin-db01 → 192.168.50.11.','lin-db01 IN A 192.168.50.11',null,'txt'],
-[F('db.lab.local'),'NS zapis za cono: lin-proxy01.lab.local. (s piko).','@ IN NS lin-proxy01.lab.local.',null,'txt'],
-[F('db.lab.local'),'CNAME zabbix → lin-zbx01.','zabbix IN CNAME lin-zbx01',null,'txt'],
-[F('db.192.168.50'),'PTR zapis za .11 → lin-db01.lab.local.','11 IN PTR lin-db01.lab.local.',null,'txt'],
+[F('named.conf.local'),'Nastavi ta strežnik kot glavnega (master).',['type master;','type primary;'],null,'txt'],
+[F('named.conf.local'),'Nastavi datoteko cone /etc/bind/db.lab.local.','file "/etc/bind/db.lab.local";',null,'txt'],
+[F('named.conf.local'),'Začni definicijo reverse cone za 192.168.50.0/24.','zone "50.168.192.in-addr.arpa" {',null,'txt'],
+[F('db.lab.local'),'Dodaj A zapis: lin-db01 → 192.168.50.11.','lin-db01 IN A 192.168.50.11',null,'txt'],
+[F('db.lab.local'),'Dodaj NS zapis za cono: lin-proxy01.lab.local. (s piko).','@ IN NS lin-proxy01.lab.local.',null,'txt'],
+[F('db.lab.local'),'Dodaj CNAME zabbix → lin-zbx01.','zabbix IN CNAME lin-zbx01',null,'txt'],
+[F('db.192.168.50'),'Dodaj PTR zapis za .11 → lin-db01.lab.local.','11 IN PTR lin-db01.lab.local.',null,'txt'],
 [F('named.conf.options'),'Posreduj neznane poizvedbe na 8.8.8.8.','forwarders { 8.8.8.8; };',null,'txt'],
 [H('lin-proxy01'),'Preveri sintakso konfiguracije.','named-checkconf'],
 [H('lin-proxy01'),'Preveri cono lab.local v /etc/bind/db.lab.local.','named-checkzone lab.local /etc/bind/db.lab.local'],
 [H('lin-proxy01'),'Ponovno naloži BIND.',['rndc reload','systemctl reload named','systemctl restart named','systemctl restart bind9']],
 [H('lab-client'),'Vprašaj 192.168.50.21 za lin-db01.lab.local.','dig @192.168.50.21 lin-db01.lab.local'],
-[H('lab-client'),'Obratna poizvedba za 192.168.50.11.',['dig -x 192.168.50.11','dig -x 192.168.50.11 @192.168.50.21']]
+[H('lab-client'),'Naredi obratno poizvedbo za 192.168.50.11.',['dig -x 192.168.50.11','dig -x 192.168.50.11 @192.168.50.21']]
 ]},
 
 {id:'l-db',title:'MariaDB / MySQL',dev:['lin-db01 .11'],
@@ -202,7 +202,7 @@ steps:[
 [H('lin-zbx01'),'Prikaži dnevnik zabojnika zabbix-server.',['docker logs zabbix-server','docker logs -f zabbix-server']],
 [H('lin-db01'),'Na lin-db01 namesti Zabbix agenta.',['apt install -y zabbix-agent','apt install zabbix-agent -y']],
 [F('zabbix_agentd.conf'),'Dovoli pasivne preglede s strežnika 192.168.50.12.','Server=192.168.50.12',null,'txt'],
-[F('zabbix_agentd.conf'),'Aktivni pregledi na 192.168.50.12.','ServerActive=192.168.50.12',null,'txt'],
+[F('zabbix_agentd.conf'),'Nastavi aktivne preglede na 192.168.50.12.','ServerActive=192.168.50.12',null,'txt'],
 [H('lin-db01'),'Ponovno zaženi agenta.','systemctl restart zabbix-agent']
 ]},
 
@@ -238,14 +238,14 @@ systemctl reload nginx`,
 verify:['ss -tlpn | grep 3128','tail -f /var/log/squid/access.log','curl -x http://192.168.50.21:3128 http://example.com','curl -H "Host: zabbix.lab.local" http://192.168.50.21'],
 steps:[
 [H('lin-proxy01'),'Namesti Squid.',['apt install -y squid','apt install squid -y']],
-[F('/etc/squid/conf.d/lab.conf'),'ACL lab za omrežje 192.168.50.0/24.','acl lab src 192.168.50.0/24',null,'txt'],
-[F('/etc/squid/conf.d/lab.conf'),'ACL blok za domeno .facebook.com.','acl blok dstdomain .facebook.com',null,'txt'],
+[F('/etc/squid/conf.d/lab.conf'),'Ustvari ACL lab za omrežje 192.168.50.0/24.','acl lab src 192.168.50.0/24',null,'txt'],
+[F('/etc/squid/conf.d/lab.conf'),'Ustvari ACL blok za domeno .facebook.com.','acl blok dstdomain .facebook.com',null,'txt'],
 [F('/etc/squid/conf.d/lab.conf'),'Najprej prepovej blok.','http_access deny blok',null,'txt'],
 [F('/etc/squid/conf.d/lab.conf'),'Dovoli lab.','http_access allow lab',null,'txt'],
 [H('lin-proxy01'),'Preveri sintakso Squid konfiguracije.','squid -k parse'],
 [H('lin-proxy01'),'Ponovno zaženi Squid.','systemctl restart squid'],
 [H('lab-client'),'Za to sejo nastavi proxy 192.168.50.21:3128.','export http_proxy=http://192.168.50.21:3128'],
-[F('/etc/apt/apt.conf.d/95proxy'),'apt naj uporablja proxy 192.168.50.21:3128.','Acquire::http::Proxy "http://192.168.50.21:3128";',null,'txt'],
+[F('/etc/apt/apt.conf.d/95proxy'),'Nastavi apt, da uporablja proxy 192.168.50.21:3128.','Acquire::http::Proxy "http://192.168.50.21:3128";',null,'txt'],
 [F('sites-available/zabbix'),'V location bloku posreduj na http://192.168.50.12:80.','proxy_pass http://192.168.50.12:80;',null,'txt'],
 [F('sites-available/zabbix'),'Posreduj originalni Host header.','proxy_set_header Host $host;',null,'txt'],
 [H('lin-proxy01'),'Omogoči stran (simbolna povezava v sites-enabled).','ln -s /etc/nginx/sites-available/zabbix /etc/nginx/sites-enabled/'],
@@ -343,7 +343,7 @@ mount -a
 lvextend -r -L +1G /dev/vg_data/lv_data`,
 verify:['cat /proc/mdstat','mdadm --detail /dev/md0','pvs; vgs; lvs','lsblk','df -h'],
 steps:[
-[H('lin-db01'),'RAID 1 /dev/md0 iz /dev/sdb in /dev/sdc.','mdadm --create /dev/md0 --level=1 --raid-devices=2 /dev/sdb /dev/sdc'],
+[H('lin-db01'),'Ustvari RAID 1 /dev/md0 iz /dev/sdb in /dev/sdc.','mdadm --create /dev/md0 --level=1 --raid-devices=2 /dev/sdb /dev/sdc'],
 [H('lin-db01'),'Prikaži stanje RAID-a v /proc.','cat /proc/mdstat'],
 [H('lin-db01'),'Dodaj RAID v mdadm.conf.','mdadm --detail --scan >> /etc/mdadm/mdadm.conf'],
 [H('lin-db01'),'Posodobi initramfs.','update-initramfs -u'],
@@ -351,7 +351,7 @@ steps:[
 [H('lin-db01'),'Ustvari VG vg_data.','vgcreate vg_data /dev/md0'],
 [H('lin-db01'),'Ustvari LV lv_data velikosti 5G.',['lvcreate -n lv_data -L 5G vg_data','lvcreate -L 5G -n lv_data vg_data']],
 [H('lin-db01'),'Formatiraj ga z ext4.','mkfs.ext4 /dev/vg_data/lv_data'],
-[F('/etc/fstab'),'Trajni priklop na /data.','/dev/vg_data/lv_data /data ext4 defaults 0 2',null,'txt'],
+[F('/etc/fstab'),'Dodaj trajni priklop na /data.','/dev/vg_data/lv_data /data ext4 defaults 0 2',null,'txt'],
 [H('lin-db01'),'Priklopi vse iz fstab.','mount -a'],
 [H('lin-db01'),'Povečaj LV za 1G skupaj z datotečnim sistemom.','lvextend -r -L +1G /dev/vg_data/lv_data']
 ]},
@@ -384,7 +384,7 @@ steps:[
 [H('lin-db01'),'Dodaj Samba geslo za uporabnika admin.','smbpasswd -a admin'],
 [H('lin-db01'),'Preveri smb.conf.','testparm'],
 [H('lin-db01'),'Prenesi /etc/ na admin@192.168.50.12:/backup/lin-db01/etc/ (arhiv, verbose, stiskanje).','rsync -avz /etc/ admin@192.168.50.12:/backup/lin-db01/etc/'],
-[F('crontab -e'),'Vsak dan ob 2:00 zrcali /data/ v /backup/data/.','0 2 * * * rsync -a --delete /data/ /backup/data/',null,'txt']
+[F('crontab -e'),'Nastavi, da se vsak dan ob 2:00 /data/ zrcali v /backup/data/.','0 2 * * * rsync -a --delete /data/ /backup/data/',null,'txt']
 ]},
 
 {id:'l-ad',title:'Linux v AD domeno (realmd/sssd)',dev:['Debian strežnik','DC01'],
@@ -403,7 +403,7 @@ steps:[
 [H('lin-db01'),'Pridruži se domeni kot Administrator.','realm join -U Administrator skills.local'],
 [H('lin-db01'),'Samodejno ustvari domače mape ob prijavi.','pam-auth-update --enable mkhomedir'],
 [H('lin-db01'),'Dovoli prijavo samo skupinama lin_sudo_users in lin_normal_users.','realm permit -g lin_sudo_users lin_normal_users'],
-[F('/etc/sudoers.d/ad'),'Skupina lin_sudo_users@skills.local ima vse sudo pravice.','%lin_sudo_users@skills.local ALL=(ALL) ALL',null,'txt'],
+[F('/etc/sudoers.d/ad'),'Daj skupini lin_sudo_users@skills.local vse sudo pravice.','%lin_sudo_users@skills.local ALL=(ALL) ALL',null,'txt'],
 [H('lin-db01'),'Preveri uporabnika janez.novak@skills.local.','id janez.novak@skills.local']
 ]},
 
@@ -422,8 +422,8 @@ verify:[],
 steps:[
 [H('lin-db01'),'Prikaži stanje storitve mariadb.','systemctl status mariadb'],
 [H('lin-db01'),'Prikaži zadnje vnose dnevnika za mariadb (skoči na konec).','journalctl -u mariadb -e'],
-[H('lin-db01'),'Katera vrata poslušajo (TCP+UDP, procesi, številke).',['ss -tulpn','ss -tulnp','ss -tlnpu']],
-[H('lin-db01'),'Kratek pregled IP naslovov.','ip -br a'],
+[H('lin-db01'),'Prikaži vrata, ki poslušajo (TCP+UDP, procesi, številke).',['ss -tulpn','ss -tulnp','ss -tlnpu']],
+[H('lin-db01'),'Prikaži kratek pregled IP naslovov.','ip -br a'],
 [H('lin-db01'),'Omogoči in zaženi chrony.','systemctl enable --now chrony'],
 [H('lin-db01'),'Prikaži NTP vire.','chronyc sources'],
 [H('lin-db01'),'Prikaži zasedenost diskov (berljivo).','df -h']

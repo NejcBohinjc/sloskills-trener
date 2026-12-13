@@ -197,6 +197,31 @@ function options(raw,prompt,mode){
     put(w,x.kw?optDesc(a,mode,done.length):'')}
   return{list:[...out].map(([w,d])=>({w,d})).sort((p,q)=>(p.w[0]==='<'||p.w===p.w.toUpperCase())-(q.w[0]==='<'||q.w===q.w.toUpperCase())||p.w.localeCompare(q.w)),cr};
 }
+const isPh=w=>/^[<A-Z]/.test(w); // WORD, A.B.C.D, <številka> …
+// vtipkane besede razširi v polne ključne besede (kot jih razume IOS), vrednosti so '*'
+function typedWords(raw,prompt,mode){
+  const ios=mode==='ios';let T=ios?tokIos(raw):tokQ(raw,mode!=='sh');if(mode==='sh'&&T[0]&&T[0].s==='sudo')T=T.slice(1);
+  const W=[],done=[];
+  T.forEach((tk,k)=>{const t=tk.s,al=ios&&aliasOf(t);
+    if(al){W.push(...(k===0?[al,'*']:['*']));done.push(tk.s);return}
+    const kw=options(done.join(' ')+(done.length?' ':''),prompt,mode).list.filter(x=>!isPh(x.w));
+    const m=kw.find(x=>x.w===t)||(kw.filter(x=>x.w.startsWith(t)).length===1?kw.find(x=>x.w.startsWith(t)):null);
+    W.push(m?m.w:/^[a-z][a-z0-9-]*$/.test(t)&&!kw.length?t:'*');done.push(m?m.w:tk.s)});
+  return W;
+}
+function explainTyped(raw,prompt,mode){
+  const D=(window.RAZLAGE||{})[mode];if(!D||!raw.trim())return null;
+  if(Array.isArray(D)){const x=D.find(([re])=>re.test(raw.trim()));return x?{k:'',t:x[1]}:null}
+  return exLookup(typedWords(raw,prompt,mode),mode);
+}
+// Tab: dopolni trenutno besedo, če je med znanimi ukazi enolična (kot IOS)
+function tabComplete(raw,prompt,mode){
+  if(!raw.trim()||/\s$/.test(raw))return null;
+  const kw=options(raw,prompt,mode).list.map(x=>x.w).filter(w=>!isPh(w));
+  if(kw.length!==1)return null;
+  const T=mode==='ios'?tokIos(raw):tokQ(raw,mode!=='sh'),last=T[T.length-1];
+  return raw.slice(0,last.a)+kw[0]+' ';
+}
 const exHtml=x=>x?(x.k?`<code>${esc(x.k.replace(/\*/g,'…'))}</code> `:'')+esc(x.t):'';
 
 /* ---------- trener ---------- */
@@ -232,37 +257,37 @@ function Trainer(host,opts){
     inp.value='';paint();msg.textContent='';msg.className='msg';
     inp.disabled=false;$('.line',host).hidden=false;
   }
-  function paint(r){
-    const raw=inp.value;r=r||evaluate(raw,C,false);
+  // judged = rezultat zadnjega Enter; dokler se vnos ne spremeni, ostane rdeče
+  let judged=null;
+  function paint(){
+    const raw=inp.value,j=judged&&judged.raw===raw?judged.r:null;
     let h='',p=0;
-    (r.T||[]).forEach((t,k)=>{h+=esc(raw.slice(p,t.a));const bad=r.state==='bad'&&k>=r.fail;h+=`<span class="${bad?'r':'g'}">${esc(raw.slice(t.a,t.b))}</span>`;p=t.b});
+    if(j&&j.T)j.T.forEach((t,k)=>{h+=esc(raw.slice(p,t.a));const bad=j.state==='short'||k>=j.fail;h+=bad?`<span class="r">${esc(raw.slice(t.a,t.b))}</span>`:esc(raw.slice(t.a,t.b));p=t.b});
     h+=esc(raw.slice(p));ov.innerHTML=h+' ';ov.scrollLeft=inp.scrollLeft;
-    const fld=$('.fld',host);fld.className='fld '+(r.state==='bad'?'isbad':r.state==='empty'?'':'isok');
-    if(r.state==='bad'&&r.T[r.fail])msg.innerHTML=`<span class="r">✗ Napaka pri »${esc(raw.slice(r.T[r.fail].a,r.T[r.fail].b))}«</span>`;
-    else if(r.state==='done')msg.innerHTML='<span class="g">✓ Pravilno – pritisni Enter</span>';
-    else if(r.state==='ok')msg.innerHTML='<span class="g">● Na pravi poti …</span>';
-    else msg.innerHTML='';
-    // razlaga: samo za že pravilno vtipkani del; po oddanem ukazu ostane razlaga prejšnjega
+    $('.fld',host).className='fld'+(j?' isbad':'');
+    if(!j)msg.innerHTML='';
+    // razlaga vtipkanega ukaza (ne izda, ali je pravilen); prazno polje = razlaga zadnjega oddanega
     let ex='';
-    if(exOn()&&C){if(r.state==='empty')ex=lastEx;
-      else{const n=r.state==='bad'?r.fail:r.T.length;const x=n>0||C.mode==='txt'||C.mode==='sql'?explain(C.src[r.si||0],C.mode,n):null;if(x&&!(r.state==='bad'&&n<1))ex=exHtml(x)}}
+    if(exOn()&&C){if(!raw.trim())ex=lastEx;else{const x=explainTyped(raw,cur().step[0],C.mode);if(x)ex=exHtml(x)}}
     exBox.innerHTML=ex?'<span class="exi">ℹ</span> '+ex:'';exBox.hidden=!ex;
-    return r;
   }
   function addHist(cls,text,note){const d=document.createElement('div');d.className='hl '+cls;d.innerHTML=`<span class="pr">${esc(cur().step[0])}</span> <span>${esc(text)}</span>${note?` <em>${esc(note)}</em>`:''}`;hist.appendChild(d);while(hist.children.length>40)hist.firstChild.remove();term.scrollTop=term.scrollHeight}
   function pass(how){
-    const clean=how==='ok'&&!st.helped;st.res[st.i]=clean?1:0;
-    const done=how==='ok'?C.src[evaluate(inp.value,C,true).si||0]:C.src[0],x=explain(done,C.mode);
+    // čisto = pravilno v prvo, brez ?, namiga in rešitve
+    const clean=how==='ok'&&!st.helped&&!st.wrong;st.res[st.i]=clean?1:0;
+    const x=how==='ok'?explainTyped(inp.value,cur().step[0],C.mode)||explain(C.src[evaluate(inp.value,C,true).si||0],C.mode):explain(C.src[0],C.mode);judged=null;
     lastEx=x?'Zadnji ukaz: '+exHtml(x):'';
-    addHist(how==='ok'?(clean?'ok':'okh'):'shown',how==='ok'?inp.value:C.src[0],how==='ok'?(clean?'✓':'✓ s pomočjo'):(how==='skip'?'preskočeno':'rešitev'));
+    addHist(how==='ok'?(clean?'ok':'okh'):'shown',how==='ok'?inp.value:C.src[0],how==='ok'?(clean?'✓':st.helped?'✓ s pomočjo':'✓ po napaki'):(how==='skip'?'preskočeno':'rešitev'));
     st.i++;load();save();
   }
   function submit(){
-    const r=evaluate(inp.value,C,true);paint(r);
+    const r=evaluate(inp.value,C,true);
     if(r.state==='done')return pass('ok');
     if(r.state==='empty')return;
+    judged={raw:inp.value,r};paint();
     st.wrong++;term.classList.remove('err');void term.offsetWidth;term.classList.add('err');
-    if(r.state==='short')msg.innerHTML='<span class="r">✗ Ukaz ni dokončan.</span>';
+    const at=r.state==='bad'&&r.T[r.fail]?inp.value.slice(r.T[r.fail].a,r.T[r.fail].b):'';
+    msg.innerHTML=`<span class="r">${r.state==='short'?'% Ukaz ni dokončan.':'% Napačen ukaz'+(at?` – napaka pri »${esc(at)}«`:'')+'.'}</span>`;
     if(st.wrong>=2)hint();
   }
   function hint(){
@@ -274,6 +299,7 @@ function Trainer(host,opts){
     msg.innerHTML=`<span class="h">Namig: ${esc(t||'Že skoraj – preveri presledke in vrstni red.')}</span>`;
   }
   function help(){
+    st.helped=true;
     const raw=inp.value,o=options(raw,cur().step[0],C.mode),many=o.list.length>14;
     const d=document.createElement('div');d.className='hl qm';
     let h=`<span class="pr">${esc(cur().step[0])}</span> <span>${esc(raw)}?</span>`;
@@ -285,8 +311,8 @@ function Trainer(host,opts){
   function finish(){
     $('.bar i',host).style.width='100%';$('.line',host).hidden=true;
     const ok=st.res.filter(Boolean).length,n=opts.steps.length;
-    $('.cnt',host).textContent=`Končano: ${ok} / ${n} brez pomoči`;
-    $('.task',host).innerHTML=opts.doneHtml?opts.doneHtml(ok,n):`Vaja končana. ${ok===n?'Vse pravilno brez pomoči.':'Ponovi jo, dokler ne gre vse brez pomoči.'}`;
+    $('.cnt',host).textContent=`Končano: ${ok} / ${n} brez napak`;
+    $('.task',host).innerHTML=opts.doneHtml?opts.doneHtml(ok,n):`Vaja končana. ${ok===n?'Vse pravilno v prvo, brez pomoči.':'Ponovi jo, dokler ne gre vse v prvo brez pomoči.'}`;
     msg.innerHTML=opts.next?`<button type="button" class="btn" data-a="next">${esc(opts.nextLabel||'Naslednja vaja')} →</button>`:'';
     save(true);opts.onDone&&opts.onDone(ok,n);
     const nb=$('[data-a="next"]',host);if(nb)nb.focus();
@@ -298,7 +324,7 @@ function Trainer(host,opts){
     if(e.key==='Enter'){e.preventDefault();submit()}
     else if(e.key==='?'){e.preventDefault();help()}
     else if(e.key==='Escape'){inp.value='';paint()}
-    else if(e.key==='Tab'){const r=evaluate(inp.value,C,false);if(r.state==='ok'&&r.next){e.preventDefault();const T=r.T,last=T[T.length-1];const base=/\s$/.test(inp.value)||!last?inp.value:inp.value.slice(0,last.a);inp.value=base+r.next+' ';paint()}else if(r.state==='done'){e.preventDefault()}}
+    else if(e.key==='Tab'){e.preventDefault();const v=tabComplete(inp.value,cur().step[0],C.mode);if(v){inp.value=v;paint()}}
   });
   host.addEventListener('click',e=>{const a=e.target.closest('[data-a]');if(!a)return;const k=a.dataset.a;
     if(k==='ex'){store.set('razlaga',!exOn());exSync();paint()}
@@ -461,7 +487,7 @@ function viewGame(main){
     main.innerHTML=`<section class="band narrow"><h1>Igra s karticami</h1>
      <p class="lead">10 kartic, vsaka je ena zahteva iz naloge. Vtipkaj ukaze, kot bi jih na tekmovanju.</p>
      <p class="chips">${TM.map(([id,n])=>`<label class="chk"><input type="checkbox" value="${id}" ${sel.includes(id)?'checked':''}> ${esc(n)}</label>`).join('')}</p>
-     <p class="lnav wrap"><button type="button" class="btn" id="go">Začni igro</button>${best!==null?`<span class="note">Najboljše: ${best} / 10 brez pomoči</span>`:''}</p>
+     <p class="lnav wrap"><button type="button" class="btn" id="go">Začni igro</button>${best!==null?`<span class="note">Najboljše: ${best} / 10 brez napak</span>`:''}</p>
      <details class="ref"><summary>Plan naslovov (velja za vse kartice)</summary>${planHtml()}</details></section>`;
     $('#go').onclick=()=>{const s=[...main.querySelectorAll('.chk input:checked')].map(x=>x.value);if(!s.length)return;store.set('igra-teme',s);play(s)};
     $('#go').focus();
@@ -480,14 +506,14 @@ function viewGame(main){
       $('#kar').innerHTML=`<div class="khead"><span class="kdev">${esc(d.dev)}</span><span class="ktema">${esc(tn)}</span><span class="knum">${k+1} / ${deck.length}</span></div>
        <h2>${esc(d.c.title)}</h2><p class="req">${esc(d.req)}</p><div id="ktr"></div>`;
       Trainer($('#ktr'),{steps:d.steps.map(st=>({step:st,mode:'ios'})),unit:'Ukaz',nextLabel:k+1<deck.length?'Naslednja kartica':'Rezultat',
-        doneHtml:(ok,n)=>ok===n?'✓ Kartica rešena brez pomoči.':`Kartica rešena, ${n-ok} od ${n} ukazov s pomočjo.`,
+        doneHtml:(ok,n)=>ok===n?'✓ Kartica rešena brez napak in pomoči.':`Kartica rešena, ${n-ok} od ${n} ukazov z napako ali pomočjo (?, namig, rešitev).`,
         onDone:(ok,n)=>{d.res=ok===n;dots()},next:()=>{k++;card()}}).focus();
     }
     function summary(){
       const ok=deck.filter(d=>d.res).length;
       if(deck.every(d=>d.res!==null)&&!again){const b=store.get('igra-best',0);if(ok>b)store.set('igra-best',ok)}
       const miss=deck.filter(d=>d.res!==true);
-      main.innerHTML=`<section class="band narrow"><h1>${ok} / ${deck.length} brez pomoči</h1>
+      main.innerHTML=`<section class="band narrow"><h1>${ok} / ${deck.length} brez napak</h1>
        <ul class="sum">${deck.map(d=>`<li class="${d.res===null?'':d.res?'ok':'help'}"><span class="st">${d.res===null?'–':d.res?'✓':'?'}</span><b>${esc(d.c.title)}</b><span class="note">${esc(d.dev)}</span></li>`).join('')}</ul>
        <p class="lnav wrap"><button type="button" class="btn" id="again">Nova igra</button>${miss.length?'<button type="button" class="ghost" id="retry">Ponovi zgrešene</button>':''}<button type="button" class="ghost" id="back">Izberi teme</button></p></section>`;
       $('#again').onclick=()=>play(s);$('#back').onclick=start;

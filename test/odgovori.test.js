@@ -16,8 +16,8 @@ const cut=(a,b)=>{const i=app.indexOf(a),j=app.indexOf(b,i);if(i<0||j<0)throw ne
 const logic=cut('/* ---------- normalizacija Cisco','/* ---------- trener');
 const addr=cut('const ADDR=','\nfunction icon(');
 const dev=cut('const DEV=','\nconst LINKS=');
-vm.runInContext(logic+'\n'+addr+'\n'+dev+'\nthis.API={compile,evaluate,explain,options,optTok,tokIos,tokQ,aliasOf,ph,ADDR,DEV};',ctx,{filename:'app.js (izsek)'});
-const {compile,evaluate,explain,options,optTok,tokIos,tokQ,aliasOf,ph,ADDR,DEV}=ctx.API;
+vm.runInContext(logic+'\n'+addr+'\n'+dev+'\nthis.API={compile,evaluate,explain,explainTyped,tabComplete,options,optTok,tokIos,tokQ,aliasOf,ph,ADDR,DEV};',ctx,{filename:'app.js (izsek)'});
+const {compile,evaluate,explain,explainTyped,tabComplete,options,optTok,tokIos,tokQ,aliasOf,ph,ADDR,DEV}=ctx.API;
 
 const labs=[];
 ctx.window.TRACKS.forEach(t=>t.labs.forEach(l=>labs.push({l,mode:l.mode||t.mode})));
@@ -70,6 +70,19 @@ for(const {l,mode:labMode} of labs){
     }
   });
 }
+
+// 5) Tab dopolni kot IOS (enolična beseda med znanimi ukazi), razlaga razume okrajšave
+const eq=(name,got,exp)=>{checks++;if(got!==exp)fails.push(`${name}: dobil »${got}«, pričakoval »${exp}«`)};
+eq('Tab sw (if)',tabComplete('sw','ASW-02(config-if)#','ios'),'switchport ');
+eq('Tab switchport mo',tabComplete('switchport mo','ASW-02(config-if)#','ios'),'switchport mode ');
+eq('Tab int (config)',tabComplete('int','DSW-01(config)#','ios'),'interface ');
+eq('Tab s presledkom',tabComplete('interface ','DSW-01(config)#','ios'),null);
+eq('Tab neznano',tabComplete('xyz','DSW-01(config)#','ios'),null);
+eq('Tab get-netad (ps)',tabComplete('Get-NetAd','[DC01] PS C:\\>','ps'),'get-netadapter ');
+eq('Razlaga sw mo acc',(explainTyped('sw mo acc','ASW-02(config-if)#','ios')||{}).k,'switchport mode access');
+eq('Razlaga int g1/0/1',(explainTyped('int g1/0/1','DSW-01(config)#','ios')||{}).k,'interface *');
+eq('Razlaga vlan 110',(explainTyped('vlan 110','DSW-01(config)#','ios')||{}).k,'vlan *');
+eq('Razlaga systemctl',(explainTyped('sudo systemctl enable --now chrony','admin@lin-db01:~$','sh')||{}).k,'systemctl enable');
 
 // 3) vsak ukaz ima razlago (gumb »Razlaga«)
 noEx.forEach(x=>fails.push('ni razlage: '+x));
