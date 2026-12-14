@@ -543,7 +543,7 @@ function viewGame(main){
     main.innerHTML=`<section class="band narrow"><h1>Igra s karticami</h1>
      <p class="lead">10 kartic, vsaka je ena zahteva iz naloge. Vtipkaj ukaze, kot bi jih na tekmovanju.</p>
      <p class="chips">${TM.map(([id,n])=>`<label class="chk"><input type="checkbox" value="${id}" ${sel.includes(id)?'checked':''}> ${esc(n)}</label>`).join('')}</p>
-     <p class="lnav wrap"><button type="button" class="btn" id="go">Začni igro</button>${best!==null?`<span class="note">Najboljše: ${best} / 10 brez napak</span>`:''}</p>
+     <p class="lnav wrap"><button type="button" class="btn" id="go">Začni igro</button>${best!==null?`<span class="note">Najboljše: ${esc(best)} / 10 brez napak</span>`:''}</p>
      <details class="ref"><summary>Plan naslovov (velja za vse kartice)</summary>${planHtml()}</details></section>`;
     $('#go').onclick=()=>{const s=[...main.querySelectorAll('.chk input:checked')].map(x=>x.value);if(!s.length)return;store.set('igra-teme',s);play(s)};
     $('#go').focus();
@@ -633,7 +633,7 @@ function viewScen(main){
     const sel=store.get('scen-tema',S[0].id),addr=store.get('scen-addr',true),R=store.get('scen-res',{});
     main.innerHTML=`<section class="band narrow"><h1>Scenariji</h1>
      <p class="lead">Izberi temo. Vsakič dobiš novo topologijo z drugimi imeni, vmesniki in naslovi. Naslove razberi s slike, ukaze vtipkaj sam.</p>
-     <div class="scats" role="radiogroup" aria-label="Tema">${S.map(x=>{const r=R[x.id];return`<label class="scat"><input type="radio" name="scat" value="${x.id}" ${x.id===sel?'checked':''}><b>${esc(x.name)}</b><span>${esc(x.desc)}</span>${r?`<em>Zadnjič: ${r.ok} / ${r.n} brez napak</em>`:''}</label>`}).join('')}</div>
+     <div class="scats" role="radiogroup" aria-label="Tema">${S.map(x=>{const r=R[x.id];return`<label class="scat"><input type="radio" name="scat" value="${x.id}" ${x.id===sel?'checked':''}><b>${esc(x.name)}</b><span>${esc(x.desc)}</span>${r?`<em>Zadnjič: ${esc(r.ok)} / ${esc(r.n)} brez napak</em>`:''}</label>`}).join('')}</div>
      <p class="lnav wrap"><label class="chk"><input type="checkbox" id="saddr" ${addr?'checked':''}> Vključi naslavljanje vmesnikov</label><button type="button" class="btn" id="sgo">Nova topologija →</button></p></section>`;
     $('#sgo').onclick=()=>{const id=main.querySelector('[name=scat]:checked').value,a=$('#saddr').checked;store.set('scen-tema',id);store.set('scen-addr',a);play(id,a)};
     $('#sgo').focus();
@@ -697,6 +697,9 @@ function route(){
   document.querySelectorAll('.tabs a').forEach(a=>a.classList.toggle('on',a.getAttribute('href')==='#'+tab));
   window.scrollTo(0,0);
 }
+/* ---------- oznake stolpcev v tabelah .stack (ozek zaslon) ---------- */
+new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true});
+
 /* ---------- izvoz / uvoz napredka ---------- */
 // koda = base64 JSON vseh ključev ssk-* iz localStorage
 function progExport(){
@@ -706,7 +709,8 @@ function progExport(){
 function progImport(code){
   let o;try{o=JSON.parse(decodeURIComponent(escape(atob(code.trim()))))}catch(e){try{o=JSON.parse(code)}catch(e2){throw new Error('Koda ni veljavna.')}}
   if(!o||o.app!=='sloskills'||typeof o.data!=='object')throw new Error('To ni datoteka napredka SloSkills trenerja.');
-  const keys=Object.keys(o.data).filter(k=>k.startsWith('ssk-')&&typeof o.data[k]==='string');
+  const okJSON=v=>{try{JSON.parse(v);return true}catch(e){return false}};
+  const keys=Object.keys(o.data).filter(k=>/^ssk-[a-z0-9-]{1,40}$/.test(k)&&typeof o.data[k]==='string'&&o.data[k].length<200000&&okJSON(o.data[k]));
   Object.keys(localStorage).filter(k=>k.startsWith('ssk-')).forEach(k=>localStorage.removeItem(k));
   keys.forEach(k=>localStorage.setItem(k,o.data[k]));
   return{n:keys.length,at:o.at};

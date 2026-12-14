@@ -3,6 +3,9 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<!-- CSP: samo lastne skripte (nobene vrinjene ali tuje), pisave z Google Fonts; ob povezavi s Supabase dodaj njegov naslov v connect-src -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="strict-origin-when-cross-origin">
 <title>SloSkills trener</title>
 <meta name="claude:search" content="Interaktivna učna stran za tekmovanje SloveniaSkills IKT: topologija modula A (Cisco) in modula B (Windows Server, Debian Linux) ter trener ukazov. Uporabnik vtipka ukaz v terminal, ki besede sproti obarva zeleno (pravilno) ali rdeče (napačno). Vsebuje kviz topologije, mešani izziv in iskanje ukazov; podobno vadnici Packet Tracer ali flash karticam za CLI.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -191,7 +194,6 @@ footer{color:var(--mut);font-size:13px;padding:24px max(4vw,16px);border-top:1px
 @media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:6em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:5.5em;margin-inline-start:-6em;white-space:normal;color:var(--mut)}.stack td:empty{display:none}
 .term{font-size:14px;padding:12px}}
 </style>
-<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 </head>
 <body>
 <header>
@@ -211,14 +213,14 @@ footer{color:var(--mut);font-size:13px;padding:24px max(4vw,16px);border-top:1px
  <p id="pmsg" class="pmsg" aria-live="polite"></p>
  <p class="lnav"><span></span><button type="button" class="ghost" id="pclose">Zapri</button></p></dialog>
 <!-- ?v= ob vsaki spremembi poveča, da brskalnik ne uporabi stare različice iz predpomnilnika -->
-<script src="data-cisco.js?v=4"></script>
-<script src="data-win.js?v=4"></script>
-<script src="data-linux.js?v=4"></script>
-<script src="data-topo.js?v=4"></script>
-<script src="data-igra.js?v=4"></script>
-<script src="data-t26.js?v=4"></script>
-<script src="data-scen.js?v=4"></script>
-<script src="data-razlage.js?v=4"></script>
-<script src="app.js?v=4"></script>
+<script src="data-cisco.js?v=5"></script>
+<script src="data-win.js?v=5"></script>
+<script src="data-linux.js?v=5"></script>
+<script src="data-topo.js?v=5"></script>
+<script src="data-igra.js?v=5"></script>
+<script src="data-t26.js?v=5"></script>
+<script src="data-scen.js?v=5"></script>
+<script src="data-razlage.js?v=5"></script>
+<script src="app.js?v=5"></script>
 </body>
 </html>
