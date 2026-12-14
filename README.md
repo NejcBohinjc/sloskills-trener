@@ -1,29 +1,51 @@
 # SloSkills trener
 
-Učna stran za SloveniaSkills IKT 2027: interaktivna topologija (modul A in B) in trener ukazov,
-ki med tipkanjem obarva besede zeleno (pravilno) ali rdeče (napačno).
+Učna stran za SloveniaSkills IKT 2027 (modul A Cisco, modul B Windows Server 2025 in Debian 13).
+Javno: https://nejcbohinjc.github.io/sloskills-trener/
+
+Trener se obnaša kot prava naprava: med tipkanjem ni barv, šele Enter pokaže napačen ukaz (rdeče, tresenje).
+Tab dopolni enolično besedo, `?` izpiše možna nadaljevanja (šteje kot pomoč), »Razlaga« razloži vtipkani ukaz.
+
+## Zavihki
+
+- **Topologija** – vodena lekcija topologije modula A 2027 po korakih in kviz.
+- **Konfiguracija 2026** – celotna vzorčna konfiguracija vseh 11 naprav topologije: osnove za vse naprave,
+  nato vaja za vsako napravo s tabelo vmesnikov in plonk listkom (celotna konfiguracija).
+- **Igra** – 10 kartic, vsaka ena zahteva v slogu naloge 2024; koraki so skriti, ukazi v istem načinu v poljubnem vrstnem redu.
+- **Scenariji** – 14 tem (statične poti, OSPF, EIGRP, BGP, VLAN, med-VLAN, EtherChannel, STP, HSRP, NAT, ACL, DHCP, GRE, IPv6).
+  Vsakič nova topologija z drugimi imeni, vmesniki in naslovi; naslove razbereš s slike, na koncu je rešitev po napravah.
+- **Cisco vaje, Windows, Linux** – vaje po korakih z navodilom za vsak ukaz.
+- **Iskanje** – po ukazih in nalogah.
+- **Napredek** – izvoz/uvoz napredka (shranjen je samo v brskalniku).
 
 ## Zagon na 127.0.0.1
 
 ```
 npm start
 ```
-ali brez npm: `node server.js`, ali s Pythonom: `python -m http.server 8080 --bind 127.0.0.1`
+ali brez npm: `node server.js`, ali s Pythonom: `python3 -m http.server 8080 --bind 127.0.0.1`
 
 Nato odpri http://127.0.0.1:8080
 
-Testi odgovorov: `npm test`
+## Testi
+
+- Z Node.js: `npm test` (ali `node test/odgovori.test.js`).
+- Brez Node.js, v brskalniku: zaženi strežnik (zgoraj) in odpri http://127.0.0.1:8080/test/brskalnik.html –
+  rezultat je na strani in v `window.TEST_RESULT`.
+- Diagrami scenarijev (prekrivanje oznak, oznaka čez ikono ali črto, oznaka izven slike) – v odprti aplikaciji v konzoli:
+  `(await import('./test/diagrami.js')).preveri(30)` vrne seznam težav (prazen = v redu);
+  `(await import('./test/diagrami.js')).pokazi('gre',[1,2,3])` nariše topologije za ogled.
+
+Testi preverijo, da je vsak odgovor sprejet, da začetek pravilnega ukaza ni napačen, razlage, `?`, Tab,
+poljuben vrstni red ukazov in blokov vmesnikov ter scenarije z več semeni.
 
 ## Datoteke
 
-- `index.html` – izgled (CSS) in ogrodje strani
-- `app.js` – trener (preverjanje ukazov, barvanje), topologija, kviz, mešani izziv, iskanje
-- `data-cisco.js`, `data-win.js`, `data-linux.js` – vaje
+- `index.html` – izgled (CSS) in ogrodje; ob spremembi JS povečaj `?v=` pri skriptah.
+- `app.js` – ujemanje ukazov, trener, topologija, igra, scenariji (risanje `scenSVG`), iskanje.
+- `data-cisco.js`, `data-win.js`, `data-linux.js` – vaje; `data-t26.js` – Konfiguracija 2026;
+  `data-igra.js` – kartice in plan naslovov; `data-scen.js` – scenariji; `data-topo.js` – lekcija topologije;
+  `data-razlage.js` – razlage ukazov.
 
-## Dodajanje vaj
-
-Vsaka vaja ima `steps`. Korak je: `[poziv, naloga, odgovor ali [odgovori], namig, način]`.
-Načini: `ios` (Cisco, okrajšave dovoljene), `ps` (PowerShell, brez velikih/malih črk, parametri v poljubnem vrstnem redu),
-`sh` (Linux ukazi, možnosti v poljubnem vrstnem redu), `txt` (vrstica v konfiguracijski datoteki, natančno), `sql`.
-
-Naslovi za modul A, domena `skills.local` in nekatere vloge Linux strežnikov so primeri (PDF topologije 2026 jih ne podaja).
+Podrobnosti formata vaj in pravila so v `CLAUDE.md`.
+Naslovi za modul A in domena `skills.local` so primeri (PDF topologije ne podaja naslovov).

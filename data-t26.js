@@ -23,7 +23,10 @@ function B(dev){
 }
 const first=a=>[].concat(a)[0];
 function refOf(E){let prev=0;const L=[];
-  E.forEach(x=>{if(x.ind===null||x.ind<0||/^(do )?show /.test(first(x.a)))return;if(x.ind===0&&prev>0)L.push('!');L.push(' '.repeat(x.ind)+first(x.a));prev=x.ind});
+  E.forEach(x=>{const a=first(x.a);
+    // ukazi v privilegiranem načinu (npr. vtp primary) so v listku kot opomba na svojem mestu – brez njih VTPv3 strežnik ne sprejme VLAN-ov
+    if(x.ind===null&&x.p.endsWith('#')&&!/\(/.test(x.p)&&!/^(end|exit|write|copy|configure)/.test(a)&&!/^(do )?show /.test(a)){L.push('! privilegirani način: '+a);prev=0;return}
+    if(x.ind===null||x.ind<0||/^(do )?show /.test(first(x.a)))return;if(x.ind===0&&prev>0)L.push('!');L.push(' '.repeat(x.ind)+first(x.a));prev=x.ind});
   return L.join('\n');}
 const stepsOf=E=>E.map(x=>x.h?[x.p,x.t,x.a,x.h]:[x.p,x.t,x.a]);
 
@@ -119,7 +122,8 @@ function svis(b,d){const h=d==='DSW-01'?2:3,h6=d==='DSW-01'?1:2;
   VLANS.forEach(([v])=>{const n=(v-100),act=(v<=120)===(d==='DSW-01');
     b.o('if',`Odpri SVI za VLAN ${v}.`,`interface Vlan${v}`).s(`Nastavi naslov 10.1.${n}.${h}/24.`,`ip address 10.1.${n}.${h} 255.255.255.0`).s(`Nastavi IPv6 naslov 2001:db8:1:${v}::${h6}/64.`,`ipv6 address 2001:db8:1:${v}::${h6}/64`);
     if(d==='DSW-02')b.s('Prepreči pošiljanje RA (RA pošilja samo DSW-01).','ipv6 nd ra suppress all');
-    b.s('Nastavi HSRP verzijo 2.','standby version 2').s(`Navidezni naslov 10.1.${n}.1 (skupina ${v}).`,`standby ${v} ip 10.1.${n}.1`).s(`Prioriteta ${act?110:100} (${act?'aktiven':'rezerva'}).`,`standby ${v} priority ${act?110:100}`).s('Vklopi preempt.',`standby ${v} preempt`);
+    b.s('Nastavi HSRP verzijo 2.','standby version 2').s(`Navidezni naslov 10.1.${n}.1 (skupina ${v}).`,`standby ${v} ip 10.1.${n}.1`).s(`Prioriteta ${act?110:100} (${act?'aktiven':'rezerva'}).`,`standby ${v} priority ${act?110:100}`).s('Vklopi preempt.',`standby ${v} preempt`)
+     .s(`Zaščiti HSRP z MD5 ključem ${KEY}.`,`standby ${v} authentication md5 key-string ${KEY}`);
     if(v<=120)b.s('Posreduj DHCP na 10.1.250.10.','ip helper-address 10.1.250.10').s('Posreduj DHCP na 10.1.250.20.','ip helper-address 10.1.250.20');
     b.s('Vključi SVI v OSPF 1, area 0.','ip ospf 1 area 0').s('Prižgi.','no shutdown')});return b}
 function dsw(d){const one=d==='DSW-01',a=one?1:2,o=3-a,[l1,l2]=L3.filter(x=>x[0]===d);

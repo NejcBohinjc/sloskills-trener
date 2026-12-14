@@ -251,6 +251,13 @@ function ifRun(G,steps,g){
   while(start(s)){let e=s+1;while(e<G.length&&!start(e)&&isIfPrompt(steps[G[e][0]][0]))e++;B.push([s,e]);s=e}
   return B;
 }
+// premakne blok vmesnika [s,e) na mesto g (uporabnik ga je odprl prej); vrne nove pozive začetkov blokov:
+// prvi blok se odpre iz poziva skupine g, ostali iz poziva zadnjega ukaza prejšnjega bloka (po exit/end spet iz prvega)
+function moveRun(G,SS,g,s,e,promptOf){
+  const p0=promptOf(G[g][0]),PR={},pr=i=>PR[i]||promptOf(i);G.splice(g,0,...G.splice(s,e-s));let prev=p0;
+  ifRun(G,SS,g).forEach(([a,b])=>{const i=G[a][0];PR[i]=prev;const last=G[b-1][G[b-1].length-1];prev=/^(exit|end)$/i.test(ansOf(SS[last]))?p0:pr(last)});
+  return PR;
+}
 const exHtml=x=>x?(x.k?`<code>${esc(x.k.replace(/\*/g,'…'))}</code> `:'')+esc(x.t):'';
 
 /* ---------- trener ---------- */
@@ -322,11 +329,7 @@ function Trainer(host,opts){
     st.done.add(idx);load();save();
   }
   // premakne blok vmesnika [s,e) na trenutno mesto in popravi pozive (prvi blok ima poziv iz config, ostali iz if)
-  function moveBlock(s,e){
-    const p0=promptOf(G[st.g][0]);G.splice(st.g,0,...G.splice(s,e-s));
-    const B=ifRun(G,SS,st.g);let prev=p0;
-    B.forEach(([a,b])=>{const i=G[a][0];PR[i]=prev;delete CC[i];const last=G[b-1][G[b-1].length-1];prev=/^(exit|end)$/i.test(ansOf(SS[last]))?p0:promptOf(last)});
-  }
+  function moveBlock(s,e){const N=moveRun(G,SS,st.g,s,e,promptOf);Object.keys(N).forEach(i=>{PR[i]=N[i];delete CC[i]})}
   function submit(){
     // preveri proti vsem še neopravljenim korakom trenutne skupine
     let r=null;
@@ -587,7 +590,7 @@ function icon2(t){
 }
 function scenSVG(T){
   const N=Object.fromEntries(T.nodes.map(n=>[n.id,n]));
-  let s=`<svg viewBox="0 0 ${T.w} ${T.h}" class="topo scen" role="img" aria-label="Topologija scenarija">`;
+  let s=`<svg viewBox="0 0 ${T.w} ${T.h}" class="topo scen" style="--sw:${T.w}px" role="img" aria-label="Topologija scenarija">`;
   (T.zones||[]).forEach(z=>{s+=`<rect x="${z.x}" y="${z.y}" width="${z.w}" height="${z.h}" rx="10" class="loc"/><text x="${z.x+10}" y="${z.y+18}" class="zl">${esc(z.label)}</text>`});
   // oznaka ob črti: odmik pravokotno na povezavo, poravnava glede na smer odmika
   const lbl=(x,y,px,py,t,c)=>{if(!t)return'';let a='middle';
@@ -602,10 +605,11 @@ function scenSVG(T){
     // povezave navzdol desno imajo oznake vmesnikov zgoraj desno (stran od sosednjih povezav)
     const side=L.side||(ux>0.2&&uy>0.3?-1:1),d=Math.min(70,len*0.34),mo=(n>1?(n-1)*3+4:0);
     if(Math.abs(px)<0.3){ // vodoravna povezava: oznaki vmesnikov tik ob napravah, besedilo proti sredini
-      const dy=-py*side>0?17:-7,at=(N,k,t)=>t?`<text x="${(N.x+k*ux*28).toFixed(1)}" y="${(N.y+k*uy*28+dy).toFixed(1)}" class="el" text-anchor="${k*ux>=0?'start':'end'}">${esc(t)}</text>`:'';
+      const dy=-py*side>0?17+mo:-7-mo,at=(N,k,t)=>{const r=N.t==='cloud'?36:28;return t?`<text x="${(N.x+k*ux*r).toFixed(1)}" y="${(N.y+k*uy*r+dy).toFixed(1)}" class="el" text-anchor="${k*ux>=0?'start':'end'}">${esc(t)}</text>`:''};
       L2+=at(A,1,L.la)+at(B,-1,L.lb);
     }else L2+=lbl(A.x+ux*d,A.y+uy*d,-px*side,-py*side,L.la,'el')+lbl(B.x-ux*d,B.y-uy*d,-px*side,-py*side,L.lb,'el');
-    L2+=lbl((A.x+B.x)/2+px*mo*side,(A.y+B.y)/2+py*mo*side,px*side,py*side,L.mid,'ml');
+    // oznaka omrežja je privzeto na nasprotni strani kot oznake vmesnikov; ms (±1) jo lahko postavi drugam
+    const ms=L.ms||side;L2+=lbl((A.x+B.x)/2+px*mo*ms,(A.y+B.y)/2+py*mo*ms,px*ms,py*ms,L.mid,'ml');
     if(n>1)L2+=`<text x="${(A.x+B.x)/2}" y="${(A.y+B.y)/2-(vert?0:mo+4)}" class="pol" ${vert?`dx="${-mo-6}" text-anchor="end"`:''}>${n}×</text>`});
   // dodatne vrstice (Lo0, vloga …): pod imenom (b), nad ikono (t), desno (r) ali levo (l) – tja, kjer ni povezav
   T.nodes.forEach(d=>{const y0=d.t==='r'?38:d.t==='pc'?26:d.t==='cloud'?28:36,S=d.sub||[],k=S.length,pos=d.subPos||'b';
@@ -617,8 +621,11 @@ function scenSVG(T){
 }
 // konfiguracija naprave iz korakov: zamik po načinu poziva
 function cfgText(steps){
-  return steps.filter(s=>!/^do |^show /i.test(ansOf(s))&&/\(config/.test(s[0])).map(s=>{const m=s[0].match(/\(config-?([^)]*)\)#/),k=m?m[1]:'';
-    const deep=/^(keychain-key|router-af-interface|router-af-topology|ikev2-keyring-peer)$/.test(k);return(k?(deep?'  ':' '):'')+ansOf(s)}).join('\n');
+  // ukazi, ki odprejo nov način na prvem nivoju (interface, vlan, router …), so vedno na levem robu, tudi če so vtipkani iz drugega načina
+  const top=/^(interface|vlan \d|router |ipv6 router |line |ip access-list|ip dhcp pool|key chain|crypto |spanning-tree mst configuration|template )/i;
+  return steps.filter(s=>!/^do |^show |^end$/i.test(ansOf(s))&&/\(config/.test(s[0])).map(s=>{const m=s[0].match(/\(config-?([^)]*)\)#/),k=m?m[1]:'',a=ansOf(s);
+    if(top.test(a))return a;
+    const deep=/^(keychain-key|router-af-interface|router-af-topology|ikev2-keyring-peer)$/.test(k);return(k?(deep?'  ':' '):'')+a}).join('\n');
 }
 function viewScen(main){
   const S=window.SCENS,mk=window.SCEN_P;
@@ -635,7 +642,7 @@ function viewScen(main){
     const sc=S.find(x=>x.id===id),out=again||sc.gen(mk(Math.random,addr));
     const tasks=out.tasks.map(t=>({...t,res:null}));let k=0;
     main.innerHTML=`<section class="band scen-wrap"><div class="scol"><div class="shead"><h1>${esc(sc.name)}</h1><button type="button" class="ghost" id="snew">Nova topologija</button><button type="button" class="ghost" id="sback">Teme</button></div>
-      ${scenSVG(out.topo)}${out.topo.legend?`<div class="scroll">${tblHtml(out.topo.legend)}</div>`:''}${out.note?`<p class="note">${esc(out.note)}</p>`:''}</div>
+      <div class="sscroll">${scenSVG(out.topo)}</div>${out.topo.legend?`<div class="scroll">${tblHtml(out.topo.legend)}</div>`:''}${out.note?`<p class="note">${esc(out.note)}</p>`:''}</div>
       <div class="sright"><div class="gtop"><div class="dots" aria-hidden="true">${tasks.map(()=>'<i></i>').join('')}</div><button type="button" class="ghost" id="quit">Končaj</button></div><article class="kar" id="kar"></article></div></section>`;
     $('#snew').onclick=()=>play(id,addr);$('#sback').onclick=start;$('#quit').onclick=summary;
     const dots=()=>main.querySelectorAll('.dots i').forEach((d,i)=>{d.className=i===k?'cur':tasks[i].res===null?'':tasks[i].res?'ok':'help'});

@@ -16,8 +16,8 @@ const cut=(a,b)=>{const i=app.indexOf(a),j=app.indexOf(b,i);if(i<0||j<0)throw ne
 const logic=cut('/* ---------- normalizacija Cisco','/* ---------- trener');
 const addr=cut('const ADDR=','\nfunction icon(');
 const dev=cut('const DEV=','\nconst LINKS=');
-vm.runInContext(logic+'\n'+addr+'\n'+dev+'\nthis.API={compile,evaluate,stepGroups,ordKey,ifRun,explain,explainTyped,tabComplete,options,optTok,tokIos,tokQ,aliasOf,ph,seeded,SCEN_SEEDS,ADDR,DEV};',ctx,{filename:'app.js (izsek)'});
-const {compile,evaluate,stepGroups,ordKey,ifRun,explain,explainTyped,tabComplete,options,optTok,tokIos,tokQ,aliasOf,ph,seeded,SCEN_SEEDS,ADDR,DEV}=ctx.API;
+vm.runInContext(logic+'\n'+addr+'\n'+dev+'\nthis.API={compile,evaluate,stepGroups,ordKey,ifRun,moveRun,explain,explainTyped,tabComplete,options,optTok,tokIos,tokQ,aliasOf,ph,seeded,SCEN_SEEDS,ADDR,DEV};',ctx,{filename:'app.js (izsek)'});
+const {compile,evaluate,stepGroups,ordKey,ifRun,moveRun,explain,explainTyped,tabComplete,options,optTok,tokIos,tokQ,aliasOf,ph,seeded,SCEN_SEEDS,ADDR,DEV}=ctx.API;
 
 const labs=[];
 ctx.window.TRACKS.forEach(t=>t.labs.forEach(l=>labs.push({l,mode:l.mode||t.mode})));
@@ -25,7 +25,7 @@ labs.push({l:ADDR,mode:ADDR.mode});
 
 // skupine (poljuben vrstni red): ukaz enega koraka ne sme biti sprejet kot drug korak iste skupine,
 // naloga mora biti rešljiva tudi z obratnim vrstnim redom znotraj skupin (vrstice istega ACL ostanejo po vrsti)
-const fails0=[];
+const fails0=[];let checks0=0;
 function groupCheck(name,steps){
   const K=steps.map(x=>compile(x,'ios',x[0])),A=i=>[].concat(steps[i][2])[0];
   for(const g of stepGroups(steps)){
@@ -35,8 +35,28 @@ function groupCheck(name,steps){
     const order=rv.map(i=>{const k=ordKey(steps[i]);return k?byKey[k].shift():i});
     const left=new Set(g);order.forEach(i=>{const m=[...left].find(j=>{const k=ordKey(steps[j]);return(!k||![...left].some(x=>x<j&&ordKey(steps[x])===k))&&evaluate(A(i),K[j],true).state==='done'});
       if(m===undefined)fails0.push(`${name}: obratni vrstni red ne gre pri »${A(i)}«`);else left.delete(m)})}
+  // bloki vmesnikov: zaporedni, vsak se začne z interface; obratni vrstni red blokov mora biti rešljiv (moveRun)
+  {const G=stepGroups(steps);for(let g=0;g<G.length;g++){const B=ifRun(G,steps,g);if(B.length<2)continue;
+    B.forEach(([a,b],k)=>{if(k&&a!==B[k-1][1])fails0.push(`${name}: bloki vmesnikov niso zaporedni`);if(!/^interface\s/i.test(A(G[a][0])))fails0.push(`${name}: blok se ne začne z interface`)});
+    const G2=G.map(x=>x.slice());let at=g;[...B].reverse().forEach(()=>{const R2=ifRun(G2,steps,at);const[s,e]=R2[R2.length-1];
+      const PR=moveRun(G2,steps,at,s,e,i=>steps[i][0]);Object.keys(PR).forEach(i=>{if(evaluate(A(+i),compile(steps[+i],'ios',PR[i]),true).state!=='done')fails0.push(`${name}: »${A(+i)}« po premiku bloka ni sprejet`)});at+=e-s});
+    g=B[B.length-1][1]-1}}
   // bloki vmesnikov: prvi ukaz vsakega bloka (interface …) mora biti enoličen v nizu
   const G=stepGroups(steps);for(let g=0;g<G.length;g++){const B=ifRun(G,steps,g);if(B.length>1){const seen=new Set();B.forEach(([s])=>{const a=A(G[s][0]).toLowerCase();if(seen.has(a))fails0.push(`${name}: vmesnik ${a} dvakrat v istem nizu`);seen.add(a)});g=B[B.length-1][1]-1}}
+}
+// 6) bloki vmesnikov (ifRun/moveRun): prost vrstni red blokov »interface …«, pozivi po premiku
+{const P='R1(config)#',PI='R1(config-if)#',st=[[P,'','interface GigabitEthernet0/0'],[PI,'','ip address 10.0.0.1 255.255.255.0'],[PI,'','no shutdown'],
+  [PI,'','interface GigabitEthernet0/1'],[PI,'','ip address 10.0.1.1 255.255.255.0'],[PI,'','no shutdown'],[PI,'','exit'],[P,'','ip route 0.0.0.0 0.0.0.0 10.0.0.2']];
+ const t=(name,got,exp)=>{checks0++;if(JSON.stringify(got)!==JSON.stringify(exp))fails0.push(`${name}: dobil ${JSON.stringify(got)}, pričakoval ${JSON.stringify(exp)}`)};
+ let G=stepGroups(st);t('ifRun bloki',ifRun(G,st,0),[[0,2],[2,5]]);t('ifRun brez bloka',ifRun(G,st,5),[]);
+ // drugi blok rešen prvi: odpre se iz config, prvi blok potem iz config-if (drugi blok se ne konča z exit)
+ const st2=st.slice(0,6);G=stepGroups(st2);let PR=moveRun(G,st2,0,...ifRun(G,st2,0)[1],i=>st2[i][0]);
+ t('moveRun vrstni red',G.flat(),[3,4,5,0,1,2]);t('moveRun pozivi',PR,{3:P,0:PI});
+ // z exit na koncu premaknjenega bloka se naslednji blok odpre spet iz config
+ G=stepGroups(st);const B=ifRun(G,st,0);PR=moveRun(G,st,0,...B[1],i=>st[i][0]);
+ t('moveRun z exit',PR,{3:P,0:P});
+ // ukaz s premaknjenim pozivom je še vedno sprejet
+ Object.keys(PR).forEach(i=>{checks0++;if(evaluate(st[i][2],compile(st[i],'ios',PR[i]),true).state!=='done')fails0.push('moveRun: ukaz po premiku ni sprejet')});
 }
 // kartice igre: vsak generator poženemo z več semeni, da pokrijemo naključne različice
 const rng=seeded;
@@ -70,7 +90,7 @@ for(const [i,q] of [...ctx.window.LESSON.map((x,i)=>['lekcija #'+(i+1),x.q]),...
   else if(!(q.a>=0&&q.a<q.o.length))fails0.push(`${i}: napačen indeks odgovora`)}
 for(const x of ctx.window.LESSON)(x.hi||[]).forEach(d=>{if(!DEV[d])fails0.push(`lekcija ${x.t}: neznana naprava ${d}`)});
 
-let steps=0,checks=0;const fails=fails0,noEx=[];
+let steps=0,checks=checks0;const fails=fails0,noEx=[];
 for(const {l,mode:labMode} of labs){
   l.steps.forEach((step,si)=>{
     steps++;

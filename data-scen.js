@@ -1,7 +1,8 @@
 /* Scenariji: vaja ene teme na vsakič novi, naključni topologiji.
    Scenarij: {id, name, desc, gen(p)} -> {topo, tasks, note}
    p = window.SCEN_P(rnd, addr): pick, int, shuffle, pickN; p.addr = vključi naloge naslavljanja vmesnikov.
-   topo: {w, h, nodes:[{id, t:'r'|'l3'|'sw'|'pc'|'srv'|'cloud', x, y, sub:[vrstice]}], links:[{a, b, la, lb, mid, n, w, dash, side}], zones, legend:[[glava], [vrstica] …]}
+   topo: {w, h, nodes:[{id, t:'r'|'l3'|'sw'|'pc'|'srv'|'cloud', x, y, sub:[vrstice]}], links:[{a, b, la, lb, mid, n, w, dash, side, ms}], zones, legend:[[glava], [vrstica] …]}
+   side (±1) obrne stran oznak vmesnikov, ms (±1) stran oznake omrežja (privzeto nasproti vmesnikom).
    task: {dev, title, req, steps}; korak: [poziv, naloga, odgovor ali [odgovori], namig].
    Navodila (req) ne povedo naslovov – te razbereš s slike. Namig (besedilo koraka) pove natančno vrednost. */
 (function(){
@@ -101,12 +102,12 @@ window.SCENS=[
   const lo={[A]:P.lo(1),[B]:P.lo(2),[C]:P.lo(3)};
   // A: pa[0]→B, pa[1]→C, pa[2]→ISP; B: pb[0]→A, pb[1]→C, pb[2]→LAN; C: pc[0]→A, pc[1]→B, pc[2]→LAN
   const ip={a_b:ab.host(1),b_a:ab.host(2),a_c:ac.host(1),c_a:ac.host(2),b_c:bc.host(1),c_b:bc.host(2),a_i:isp.host(2),i_a:isp.host(1),bL:gwOf(P,lb),cL:gwOf(P,lc)};
-  const topo={w:640,h:520,zones:[{x:20,y:20,w:600,h:330,label:'OSPF '+(multi?'area 0':'area 0 (vse)')}],nodes:[
-    {id:A,t:'r',x:320,y:100,sub:['Lo0 '+lo[A]+'/32'],subPos:'t'},{id:B,t:'r',x:170,y:270,sub:['Lo0',lo[B]+'/32'],subPos:'l'},{id:C,t:'r',x:470,y:270,sub:['Lo0',lo[C]+'/32'],subPos:'r'},
-    {id:'ISP',t:'cloud',x:570,y:100},{id:'PC-B',t:'pc',x:170,y:450,sub:[pcOf(P,lb)]},{id:'PC-C',t:'pc',x:470,y:450,sub:[pcOf(P,lc)]}],
-   links:[{a:A,b:B,la:lbl(pa[0],ip.a_b),lb:lbl(pb[0],ip.b_a),mid:ab.cidr},{a:A,b:C,la:lbl(pa[1],ip.a_c),lb:lbl(pc[0],ip.c_a),mid:ac.cidr,side:1},
+  const topo={w:740,h:520,zones:[{x:20,y:20,w:700,h:330,label:'OSPF '+(multi?'area 0':'area 0 (vse)')}],nodes:[
+    {id:A,t:'r',x:370,y:100,sub:['Lo0 '+lo[A]+'/32'],subPos:'t'},{id:B,t:'r',x:235,y:270,sub:['Lo0',lo[B]+'/32'],subPos:'l'},{id:C,t:'r',x:505,y:270,sub:['Lo0',lo[C]+'/32'],subPos:'r'},
+    {id:'ISP',t:'cloud',x:640,y:100},{id:'PC-B',t:'pc',x:235,y:450,sub:[pcOf(P,lb)]},{id:'PC-C',t:'pc',x:505,y:450,sub:[pcOf(P,lc)]}],
+   links:[{a:A,b:B,la:lbl(pa[0],ip.a_b),lb:lbl(pb[0],ip.b_a),mid:ab.cidr,ms:-1},{a:A,b:C,la:lbl(pa[1],ip.a_c),lb:lbl(pc[0],ip.c_a),mid:ac.cidr,side:-1,ms:1},
      {a:B,b:C,la:lbl(pb[1],ip.b_c),lb:lbl(pc[1],ip.c_b),mid:bc.cidr},{a:A,b:'ISP',la:lbl(pa[2],ip.a_i),lb:oct(ip.i_a),mid:isp.cidr,w:1,side:-1},
-     {a:B,b:'PC-B',la:lbl(pb[2],ip.bL),mid:lb.cidr+(multi?' · area '+arB:'')},{a:C,b:'PC-C',la:lbl(pc[2],ip.cL),mid:lc.cidr+(multi?' · area '+arC:''),side:-1}]};
+     {a:B,b:'PC-B',la:lbl(pb[2],ip.bL),mid:lb.cidr+(multi?' · area '+arB:''),side:-1},{a:C,b:'PC-C',la:lbl(pc[2],ip.cL),mid:lc.cidr+(multi?' · area '+arC:'')}]};
   const net=(d,n,ifip,ar)=>[R(d,'router'),`Oglašuj ${n.cidr} v area ${ar}.`,[`network ${n.addr} ${n.wild} area ${ar}`,`network ${ifip} 0.0.0.0 area ${ar}`]];
   const proc=d=>[[R(d,'c'),`Zaženi OSPF proces ${pid}.`,`router ospf ${pid}`],[R(d,'router'),`Nastavi router-id ${lo[d]}.`,`router-id ${lo[d]}`],[R(d,'router'),`Oglašuj Loopback0 (${lo[d]}/32) v area 0.`,`network ${lo[d]} 0.0.0.0 area 0`]];
   const T=[];
@@ -138,7 +139,7 @@ window.SCENS=[
   const topo={w:640,h:470,zones:[{x:20,y:20,w:600,h:300,label:'EIGRP AS '+as}],nodes:[
     {id:A,t:'r',x:160,y:220,sub:['Lo0',lo[A]+'/32'],subPos:'l'},{id:B,t:'r',x:320,y:100,sub:['Lo0 '+lo[B]+'/32'],subPos:'t'},{id:C,t:'r',x:480,y:220,sub:['Lo0',lo[C]+'/32'],subPos:'r'},
     {id:'PC-A',t:'pc',x:160,y:400,sub:[pcOf(P,la)]},{id:'PC-C',t:'pc',x:480,y:400,sub:[pcOf(P,lc)]}],
-   links:[{a:A,b:B,la:lbl(pa[0],ip.a_b),lb:lbl(pb[0],ip.b_a),mid:ab.cidr},{a:B,b:C,la:lbl(pb[1],ip.b_c),lb:lbl(pc[0],ip.c_b),mid:bc.cidr,side:1},
+   links:[{a:A,b:B,la:lbl(pa[0],ip.a_b),lb:lbl(pb[0],ip.b_a),mid:ab.cidr},{a:B,b:C,la:lbl(pb[1],ip.b_c),lb:lbl(pc[0],ip.c_b),mid:bc.cidr,side:-1,ms:1},
      {a:A,b:C,la:lbl(pa[1],ip.a_c),lb:lbl(pc[1],ip.c_a),mid:ac.cidr,side:-1},{a:A,b:'PC-A',la:lbl(pa[2],ip.aL),mid:la.cidr},{a:C,b:'PC-C',la:lbl(pc[2],ip.cL),mid:lc.cidr,side:-1}]};
   const T=[];
   if(p.addr)T.push(addrTask(A,[[pa[0],ip.a_b,ab],[pa[1],ip.a_c,ac],[pa[2],ip.aL,la],['Loopback0',lo[A],Net(ip2n(lo[A]),32)]]),
@@ -317,8 +318,9 @@ window.SCENS=[
   const ipE=wan.host(2),ipI=wan.host(1),gw=gwOf(P,ln),srv=ln.host(p.pick([20,50,100,200]));
   // javni naslov strežnika: zadnji uporabni iz bazena ali poseben naslov, ki ga ponudnik usmeri k nam
   const srvP=usePool?pool.last:n2ip(ip2n(`${pubB}.${wo}`)+128+p.int(1,100));
-  const topo={w:660,h:420,zones:[{x:20,y:30,w:360,h:370,label:'inside'},{x:400,y:30,w:240,h:370,label:'outside'}],nodes:[{id:'SW',t:'sw',x:110,y:150},{id:E,t:'r',x:300,y:150},{id:'ISP',t:'cloud',x:540,y:150,sub:['internet']},
-    {id:'PC',t:'pc',x:110,y:320,sub:[pcOf(P,ln)]},{id:'SRV',t:'srv',x:240,y:320,sub:[srv]}],
+  // meja inside/outside gre skozi usmerjevalnik (oznake vmesnikov in omrežij so vsaka v svoji coni)
+  const topo={w:680,h:420,zones:[{x:20,y:30,w:280,h:370,label:'inside'},{x:300,y:30,w:360,h:370,label:'outside'}],nodes:[{id:'SW',t:'sw',x:100,y:150},{id:E,t:'r',x:300,y:150},{id:'ISP',t:'cloud',x:590,y:150,sub:['internet']},
+    {id:'PC',t:'pc',x:100,y:320,sub:[pcOf(P,ln)]},{id:'SRV',t:'srv',x:225,y:320,sub:[srv]}],
    links:[{a:E,b:'SW',la:lbl(pe[0],gw),mid:ln.cidr},{a:E,b:'ISP',la:lbl(pe[1],ipE),lb:oct(ipI),mid:wan.cidr,w:1},{a:'SW',b:'PC'},{a:'SW',b:'SRV'}],
    legend:[['NAT','Vrednost'],...(usePool?[['Javni bazen',`${pool.cidr} (za PAT vsi razen zadnjega)`]]:[]),['Javni naslov SRV',srvP]]};
   const T=[];
@@ -387,9 +389,9 @@ window.SCENS=[
   const P=plan(p),[H,Bn]=names(p,2,'R'),ph=rports(p),pb=rports(p),pubB=p.pick(['203.0.113','198.51.100']),wh=Net(ip2n(`${pubB}.${4*p.int(0,30)}`),30),wb=Net(ip2n(`${pubB}.${4*p.int(32,62)}`),30);
   const tn=Net(ip2n(`172.${p.int(16,31)}.${p.int(0,255)}.${4*p.int(0,63)}`),30),tu='Tunnel'+p.int(0,9),lh=P.lan(),lb=P.lan(),ospf=p.int(0,1)===1;
   const ip={h:wh.host(2),ih:wh.host(1),b:wb.host(2),ib:wb.host(1),th:tn.host(1),tb:tn.host(2),hL:gwOf(P,lh),bL:gwOf(P,lb)};
-  const topo={w:700,h:470,nodes:[{id:H,t:'r',x:150,y:120},{id:Bn,t:'r',x:550,y:120},{id:'PC-H',t:'pc',x:150,y:390,sub:[pcOf(P,lh)]},{id:'PC-B',t:'pc',x:550,y:390,sub:[pcOf(P,lb)]},{id:'ISP',t:'r',x:350,y:330}],
-   links:[{a:H,b:Bn,la:lbl(tu,ip.th),lb:lbl(tu,ip.tb),mid:tn.cidr+' (GRE)',dash:1},{a:H,b:'ISP',la:lbl(ph[0],ip.h),lb:oct(ip.ih),mid:wh.cidr,w:1,side:-1},{a:Bn,b:'ISP',la:lbl(pb[0],ip.b),lb:oct(ip.ib),mid:wb.cidr,w:1},
-     {a:H,b:'PC-H',la:lbl(ph[1],ip.hL),mid:lh.cidr},{a:Bn,b:'PC-B',la:lbl(pb[1],ip.bL),mid:lb.cidr,side:-1}]};
+  const topo={w:840,h:420,nodes:[{id:H,t:'r',x:275,y:120},{id:Bn,t:'r',x:565,y:120},{id:'PC-H',t:'pc',x:62,y:120,sub:[pcOf(P,lh)]},{id:'PC-B',t:'pc',x:778,y:120,sub:[pcOf(P,lb)]},{id:'ISP',t:'r',x:420,y:320}],
+   links:[{a:H,b:Bn,la:lbl(tu,ip.th),lb:lbl(tu,ip.tb),mid:tn.cidr+' (GRE)',dash:1},{a:H,b:'ISP',la:lbl(ph[0],ip.h),lb:oct(ip.ih),mid:wh.cidr,w:1},{a:Bn,b:'ISP',la:lbl(pb[0],ip.b),lb:oct(ip.ib),mid:wb.cidr,w:1},
+     {a:H,b:'PC-H',la:lbl(ph[1],ip.hL),mid:lh.cidr},{a:Bn,b:'PC-B',la:lbl(pb[1],ip.bL),mid:lb.cidr}]};
   const T=[];
   if(p.addr)T.push(addrTask(H,[[ph[0],ip.h,wh],[ph[1],ip.hL,lh]]),addrTask(Bn,[[pb[0],ip.b,wb],[pb[1],ip.bL,lb]]));
   [[H,ph,ip.ih,ip.th,ip.b,ip.tb,lb,lh,ip.hL],[Bn,pb,ip.ib,ip.tb,ip.h,ip.th,lh,lb,ip.bL]].forEach(([d,pp,isp,mine,dst,other,far,near,nearIp])=>{
