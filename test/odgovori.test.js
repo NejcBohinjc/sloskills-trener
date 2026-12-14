@@ -16,8 +16,8 @@ const cut=(a,b)=>{const i=app.indexOf(a),j=app.indexOf(b,i);if(i<0||j<0)throw ne
 const logic=cut('/* ---------- normalizacija Cisco','/* ---------- trener');
 const addr=cut('const ADDR=','\nfunction icon(');
 const dev=cut('const DEV=','\nconst LINKS=');
-vm.runInContext(logic+'\n'+addr+'\n'+dev+'\nthis.API={mergeData,compile,evaluate,stepGroups,ordKey,ifRun,moveRun,explain,explainTyped,tabComplete,options,optTok,tokIos,tokQ,aliasOf,ph,seeded,SCEN_SEEDS,ADDR,DEV};',ctx,{filename:'app.js (izsek)'});
-const {mergeData,compile,evaluate,stepGroups,ordKey,ifRun,moveRun,explain,explainTyped,tabComplete,options,optTok,tokIos,tokQ,aliasOf,ph,seeded,SCEN_SEEDS,ADDR,DEV}=ctx.API;
+vm.runInContext(logic+'\n'+addr+'\n'+dev+'\nthis.API={classify,mergeData,compile,evaluate,stepGroups,ordKey,ifRun,moveRun,explain,explainTyped,tabComplete,options,optTok,tokIos,tokQ,aliasOf,ph,seeded,SCEN_SEEDS,ADDR,DEV};',ctx,{filename:'app.js (izsek)'});
+const {classify,mergeData,compile,evaluate,stepGroups,ordKey,ifRun,moveRun,explain,explainTyped,tabComplete,options,optTok,tokIos,tokQ,aliasOf,ph,seeded,SCEN_SEEDS,ADDR,DEV}=ctx.API;
 
 const labs=[];
 ctx.window.TRACKS.forEach(t=>t.labs.forEach(l=>labs.push({l,mode:l.mode||t.mode})));
@@ -129,7 +129,7 @@ for(const {l,mode:labMode} of labs){
 }
 
 // 5) Tab dopolni kot IOS (enolična beseda med znanimi ukazi), razlaga razume okrajšave
-const eq=(name,got,exp)=>{checks++;if(got!==exp)fails.push(`${name}: dobil »${got}«, pričakoval »${exp}«`)};
+const ansOf0=x=>[].concat(x[2])[0];const eq=(name,got,exp)=>{checks++;if(got!==exp)fails.push(`${name}: dobil »${got}«, pričakoval »${exp}«`)};
 eq('Tab sw (if)',tabComplete('sw','ASW-02(config-if)#','ios'),'switchport ');
 eq('Tab switchport mo',tabComplete('switchport mo','ASW-02(config-if)#','ios'),'switchport mode ');
 eq('Tab int (config)',tabComplete('int','DSW-01(config)#','ios'),'interface ');
@@ -151,6 +151,21 @@ eq('Razlaga systemctl',(explainTyped('sudo systemctl enable --now chrony','admin
  eq('merge lekcija',P('ssk-lekcija').i,9);eq('merge prog best',P('ssk-prog').osnove.best,14);eq('merge prog at',P('ssk-prog').osnove.at,16);
  eq('merge prog samo lokalno',P('ssk-prog').ssh.best,3);eq('merge prog samo oddaljeno',P('ssk-prog').vlan.best,14);
  eq('merge prip kviz',P('ssk-prip').ospf.kviz.ok,5);eq('merge prip dril',P('ssk-prip').ospf.dril.ok,3);}
+
+// 8) statistika: razvrščanje ukazov v teme glede na način
+{const C='R1(config)#',I='R1(config-if)#',RT='R1(config-router)#',tt=(st,exp,name)=>{const got=st.map((_,i)=>(classify(st,i,'ios')||{}).t||null);eq('tema '+name,JSON.stringify(got),JSON.stringify(exp))};
+ tt([[C,'','interface GigabitEthernet0/0'],[I,'','ip address 10.0.0.1 255.255.255.0'],[I,'','no shutdown'],[I,'','end']],['Naslovi vmesnikov','Naslovi vmesnikov','Naslovi vmesnikov',null],'naslovi');
+ tt([[C,'','router ospf 1'],[RT,'','network 10.0.0.0 0.0.0.255 area 0'],[RT,'','passive-interface GigabitEthernet0/1']],['OSPF','OSPF','OSPF'],'ospf');
+ tt([[C,'','interface Tunnel1'],[I,'','ip address 172.16.11.1 255.255.255.252'],[I,'','tunnel source GigabitEthernet0/1/0']],['GRE in IPsec','GRE in IPsec','GRE in IPsec'],'gre');
+ tt([[C,'','interface range GigabitEthernet1/0/21-24'],[I,'','shutdown'],[I,'','channel-group 10 mode active'],[I,'','no shutdown']],['EtherChannel','EtherChannel','EtherChannel','EtherChannel'],'etherchannel');
+ tt([[C,'','interface Vlan110'],[I,'','ip address 10.1.10.2 255.255.255.0'],[I,'','standby 110 ip 10.1.10.1']],['L3 stikalo in SVI','L3 stikalo in SVI','HSRP in VRRP'],'svi');
+ tt([[C,'','router eigrp WAN'],[RT,'','address-family ipv4 unicast autonomous-system 100'],['R1(config-router-af)#','','network 172.16.11.0 0.0.0.3']],['EIGRP','EIGRP','EIGRP'],'eigrp');
+ tt([[C,'','vlan 110'],['R1(config-vlan)#','','name Uporabniki'],[C,'','spanning-tree mst configuration'],['R1(config-mst)#','','name skills']],['VLAN, trunk in VTP','VLAN, trunk in VTP','STP in MST','STP in MST'],'vlan/mst');
+ // vsak Cisco ukaz v vajah, karticah in scenarijih dobi temo (razen end/exit)
+ const miss=new Set();for(const {l,mode} of labs){if(mode!=='ios'&&!l.steps.some(x=>x[4]==='ios'))continue;l.steps.forEach((x,i)=>{if((x[4]||mode)!=='ios')return;checks++;
+   if(!classify(l.steps,i,'ios')&&!/^(end|exit|configure terminal|exit-address-family|exit-af-\S+)$/i.test(ansOf0(x)))miss.add(ansOf0(x))})}
+ [...miss].forEach(m=>fails.push('brez teme: '+m));
+ const J=JSON.stringify,a={t:{OSPF:{n:3,ok:1}},c:{}},b={t:{OSPF:{n:10,ok:8}},c:{}};eq('merge statistika',mergeData({'ssk-stat':J(a)},{'ssk-stat':J(b)})['ssk-stat'],J(b));}
 
 // 3) vsak ukaz ima razlago (gumb »Razlaga«)
 noEx.forEach(x=>fails.push('ni razlage: '+x));

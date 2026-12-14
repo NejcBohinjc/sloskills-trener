@@ -118,6 +118,13 @@ table.pver td:first-child{white-space:nowrap}
 .pout{background:var(--tbg);color:var(--tink);border-radius:6px;padding:10px 12px;font-size:13px;overflow-x:auto;margin:6px 0 10px}
 .pout code{background:none;padding:0;color:inherit}
 .pscore{font-weight:600}.pnav{justify-content:space-between;border-top:1px solid var(--line);padding-top:16px}
+/* statistika */
+.stopics{display:grid;gap:10px;margin:18px 0 28px}
+.strow{border:1px solid var(--line);border-radius:10px;padding:12px 14px}.strow .note{margin:6px 0 0}.strow .lnav{margin-top:8px}.strow .ghost{text-decoration:none}
+.sthead{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+.stbar{height:8px;border-radius:4px;background:var(--line);overflow:hidden;margin-top:8px}.stbar i{display:block;height:100%;background:var(--ok)}
+.sb{font-size:12px;font-weight:600;padding:2px 9px;border-radius:999px}.sb.s0{background:var(--pan);color:var(--mut)}
+.sb.s1{background:color-mix(in srgb,var(--bad) 18%,var(--bg));color:var(--bad)}.sb.s2{background:color-mix(in srgb,#e6a23c 18%,var(--bg));color:#c98a1d}.sb.s3{background:color-mix(in srgb,var(--ok) 18%,var(--bg));color:var(--ok)}
 /* scenariji */
 .scats{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:8px;margin:0 0 18px}
 .scat{display:flex;flex-direction:column;gap:2px;border:2px solid var(--line);border-radius:10px;padding:10px 12px;cursor:pointer;position:relative;min-height:44px}
@@ -219,7 +226,7 @@ footer{color:var(--mut);font-size:13px;padding:24px max(4vw,16px);border-top:1px
 <header>
  <div class="hd"><div class="brand"><span class="tab0">IKT 2027</span><b>SloSkills trener</b></div><button type="button" class="ghost hdr" id="popen">Napredek</button></div>
  <nav class="tabs" aria-label="Področja">
-  <a href="#topologija">1 · Topologija</a><a href="#priprava">2 · Priprava 2027</a><a href="#t26">3 · Konfiguracija 2026</a><a href="#igra">4 · Igra</a><a href="#scenariji">5 · Scenariji</a><a href="#net">Cisco vaje</a><a href="#win">Windows</a><a href="#lin">Linux</a><a href="#iskanje" class="end">Iskanje</a>
+  <a href="#topologija">1 · Topologija</a><a href="#priprava">2 · Priprava 2027</a><a href="#t26">3 · Konfiguracija 2026</a><a href="#igra">4 · Igra</a><a href="#scenariji">5 · Scenariji</a><a href="#statistika">Statistika</a><a href="#net">Cisco vaje</a><a href="#win">Windows</a><a href="#lin">Linux</a><a href="#iskanje" class="end">Iskanje</a>
  </nav>
 </header>
 <main id="main"><p class="band">Nalagam …</p></main>
@@ -234,15 +241,15 @@ footer{color:var(--mut);font-size:13px;padding:24px max(4vw,16px);border-top:1px
  <p id="pmsg" class="pmsg" aria-live="polite"></p>
  <p class="lnav"><span></span><button type="button" class="ghost" id="pclose">Zapri</button></p></dialog>
 <!-- ?v= ob vsaki spremembi poveča, da brskalnik ne uporabi stare različice iz predpomnilnika -->
-<script src="data-cisco.js?v=8"></script>
-<script src="data-win.js?v=8"></script>
-<script src="data-linux.js?v=8"></script>
-<script src="data-topo.js?v=8"></script>
-<script src="data-igra.js?v=8"></script>
-<script src="data-t26.js?v=8"></script>
-<script src="data-scen.js?v=8"></script>
-<script src="data-prip.js?v=8"></script>
-<script src="data-razlage.js?v=8"></script>
-<script src="app.js?v=8"></script>
+<script src="data-cisco.js?v=10"></script>
+<script src="data-win.js?v=10"></script>
+<script src="data-linux.js?v=10"></script>
+<script src="data-topo.js?v=10"></script>
+<script src="data-igra.js?v=10"></script>
+<script src="data-t26.js?v=10"></script>
+<script src="data-scen.js?v=10"></script>
+<script src="data-prip.js?v=10"></script>
+<script src="data-razlage.js?v=10"></script>
+<script src="app.js?v=10"></script>
 </body>
 </html>

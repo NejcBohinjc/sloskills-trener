@@ -18,6 +18,8 @@ Tab dopolni enolično besedo, `?` izpiše možna nadaljevanja (šteje kot pomoč
 - **Igra** – 10 kartic, vsaka ena zahteva v slogu naloge 2024; koraki so skriti, ukazi v istem načinu v poljubnem vrstnem redu.
 - **Scenariji** – 14 tem (statične poti, OSPF, EIGRP, BGP, VLAN, med-VLAN, EtherChannel, STP, HSRP, NAT, ACL, DHCP, GRE, IPv6).
   Vsakič nova topologija z drugimi imeni, vmesniki in naslovi; naslove razbereš s slike, na koncu je rešitev po napravah.
+- **Statistika** – kaj ti gre in kaj ne: teme od najšibkejše (delež v prvo, napake, pomoč, zadnjih 20 poskusov),
+  ukazi z največ napakami, gumb »Vadi« za dril s karticami teme in povezava na razlago v Pripravi.
 - **Cisco vaje, Windows, Linux** – vaje po korakih z navodilom za vsak ukaz.
 - **Iskanje** – po ukazih in nalogah.
 - **Napredek** – prijava s povezavo po e-pošti: napredek se samodejno shrani v oblak (Supabase) in naloži na vsakem računalniku.
