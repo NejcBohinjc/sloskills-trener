@@ -5,6 +5,7 @@ Statična učna stran za SloveniaSkills IKT 2027 (Cisco, Windows Server 2025, De
 ## Zagon in testi
 
 - `npm start` (ali `node server.js`) → http://127.0.0.1:8080 – strežnik posluša samo na 127.0.0.1.
+- Brez Node.js: zaženi strežnik (`python3 -m http.server 8080 --bind 127.0.0.1`) in odpri `/test/brskalnik.html` – isti testi v brskalniku.
 - `npm test` (ali `node test/odgovori.test.js`) – za vsak korak preveri, da je vsak odgovor sprejet in da noben začetek odgovora med tipkanjem ni rdeč. Kartice preveri s 60 naključnimi različicami, lekciji preveri odgovore, preveri še razlage in `?` (na vsaki besedi ponudi pravo nadaljevanje).
 
 ## Kje so vaje
@@ -16,11 +17,13 @@ Statična učna stran za SloveniaSkills IKT 2027 (Cisco, Windows Server 2025, De
 - `data-igra.js` – igra s karticami (`CARDS`): `{id, tema, title, gen(p)}`, `gen` vrne `{dev, req, steps}` z naključnimi vrednostmi prek `p.pick`. `PLAN` je skupni plan naslovov, `TEME` seznam tem. Kartice so urejene v vrstnem redu gradnje omrežja.
 - Postopki v karticah sledijo zapiskom reševanja naloge 2024 v Notionu (»Vaja 2024 - V šoli«): kjer je tam »Točna konfiguracija«, uporabi te ukaze in vrstni red (npr. `ip domain name`, `clock timezone CET 1`, `shutdown` pred `channel-group`, oznaka 10 za oba EtherChannela, MST regija samo na VTP primary). Kjer so le »Splošni ukazi«, so kartice določene po teh ukazih.
 - Topologija modula A: `SloSkills-2026-Topologija.pdf` (mapa nad projektom) = `DEV`/`LINKS` v `app.js`. Zahteve kartic so po vzoru naloge 2024.
+- `data-scen.js` – scenariji (zavihek »Scenariji«): `SCENS` = `{id, name, desc, gen(p)}`, `gen` vrne `{topo, tasks, note}`. `p = SCEN_P(rnd, addr)`; vsakič nova topologija (imena, vmesniki, naslovi). Navodila (`req`) ne povedo naslovov – ti so na sliki (`topo`, risanje `scenSVG` v `app.js`). `?` in testi uporabljajo semena 1…`SCEN_SEEDS`.
+- `data-t26.js` – sklop »Konfiguracija 2026«: celotna vzorčna konfiguracija vseh naprav topologije 2026 (sled `t26`), naslovi iz `PLAN26` v `data-igra.js`. Gradnik `B(dev)` iz ukazov naredi korake in plonk listek.
 - `data-razlage.js` – razlage ukazov (gumb »Razlaga«): `ios`/`ps`/`sh` = ključi iz besed ukaza, vrednosti so `*` (npr. `standby * ip *`), uporabi se najdaljši ujemajoči začetek; `txt`/`sql` = seznam `[regex, razlaga]`. Nov ukaz v vajah potrebuje razlago (test to preveri).
 - Tipka `?` v trenerju izpiše možna nadaljevanja kot IOS (`options` v `app.js`), zbrana iz vseh vaj in kartic istega načina (config, if, router …).
 - Trener se obnaša kot prava naprava: med tipkanjem ni barv ali namigov o pravilnosti; šele Enter obarva napačen ukaz rdeče (od napake naprej) in strese terminal. Tab dopolni samo enolično besedo med znanimi ukazi (`tabComplete`), razlaga razloži vtipkano (`explainTyped`), ne pravilnega odgovora.
 - Ukaz šteje kot »brez napak« samo, če je pravilen v prvo in brez `?`, namiga ali rešitve.
-- Kartice v igri tečejo v prostem načinu (`free:true`): koraki so skriti, velja samo navodilo kartice (`req`), ki mora zato vsebovati vse podatke za vse ukaze, podrobno kot v nalogi SloveniaSkills. Ukazi v isti skupini (`stepGroups`: isti poziv, brez ukazov, ki odprejo ali zapustijo način) se vnesejo v poljubnem vrstnem redu. Namig najprej pove, kaj narediti (besedilo koraka), drugi pritisk da podrobnost.
+- Kartice v igri tečejo v prostem načinu (`free:true`): koraki so skriti, velja samo navodilo kartice (`req`), ki mora zato vsebovati vse podatke za vse ukaze, podrobno kot v nalogi SloveniaSkills. Bloki vmesnikov (`interface …` + ukazi v njem, `ifRun`) se lahko rešijo v poljubnem vrstnem redu; vrstice istega ACL ostanejo po vrsti (`ordKey`). Ukazi v isti skupini (`stepGroups`: isti poziv, brez ukazov, ki odprejo ali zapustijo način) se vnesejo v poljubnem vrstnem redu. Namig najprej pove, kaj narediti (besedilo koraka), drugi pritisk da podrobnost.
 - Navodila (naloge kartic in korakov) so vedno v velelniku: »Nastavi …«, »Ustvari …«, »Odpri …« – nikoli opisi kot »Domena skills.local.«.
 - Napredek je v `localStorage` (ključi `ssk-*`, prek `store`). Gumb »Napredek« ga izvozi/uvozi kot base64 JSON (`progExport`/`progImport` v `app.js`); uvoz zamenja vse ključe `ssk-*`.
 - `app.js` – ujemanje ukazov (`compile`, `evaluate`), trener, lekcija topologije, igra s karticami, iskanje. `index.html` – CSS in ogrodje.
@@ -44,4 +47,5 @@ Statična učna stran za SloveniaSkills IKT 2027 (Cisco, Windows Server 2025, De
 ## Pravila
 
 - Ukazov v vajah ne spreminjaj brez dovoljenja uporabnika.
-- Po spremembi `app.js` ali vaj zaženi `npm test`.
+- Po spremembi `app.js` ali vaj zaženi `npm test` (ali `test/brskalnik.html`).
+- Ob spremembi JS datotek povečaj `?v=` v `index.html` (predpomnilnik brskalnika).

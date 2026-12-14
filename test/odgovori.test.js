@@ -8,7 +8,7 @@ const read=f=>fs.readFileSync(path.join(ROOT,f),'utf8');
 
 // podatki vaj (nastavijo window.TRACKS)
 const ctx={window:{}};vm.createContext(ctx);
-for(const f of ['data-cisco.js','data-win.js','data-linux.js','data-igra.js','data-topo.js','data-razlage.js'])vm.runInContext(read(f),ctx,{filename:f});
+for(const f of ['data-cisco.js','data-win.js','data-linux.js','data-igra.js','data-t26.js','data-scen.js','data-topo.js','data-razlage.js'])vm.runInContext(read(f),ctx,{filename:f});
 
 // iz app.js vzamemo samo logiko ujemanja (brez DOM-a) in vaje naslovov
 const app=read('app.js');
@@ -16,16 +16,30 @@ const cut=(a,b)=>{const i=app.indexOf(a),j=app.indexOf(b,i);if(i<0||j<0)throw ne
 const logic=cut('/* ---------- normalizacija Cisco','/* ---------- trener');
 const addr=cut('const ADDR=','\nfunction icon(');
 const dev=cut('const DEV=','\nconst LINKS=');
-vm.runInContext(logic+'\n'+addr+'\n'+dev+'\nthis.API={compile,evaluate,stepGroups,explain,explainTyped,tabComplete,options,optTok,tokIos,tokQ,aliasOf,ph,ADDR,DEV};',ctx,{filename:'app.js (izsek)'});
-const {compile,evaluate,stepGroups,explain,explainTyped,tabComplete,options,optTok,tokIos,tokQ,aliasOf,ph,ADDR,DEV}=ctx.API;
+vm.runInContext(logic+'\n'+addr+'\n'+dev+'\nthis.API={compile,evaluate,stepGroups,ordKey,ifRun,explain,explainTyped,tabComplete,options,optTok,tokIos,tokQ,aliasOf,ph,seeded,SCEN_SEEDS,ADDR,DEV};',ctx,{filename:'app.js (izsek)'});
+const {compile,evaluate,stepGroups,ordKey,ifRun,explain,explainTyped,tabComplete,options,optTok,tokIos,tokQ,aliasOf,ph,seeded,SCEN_SEEDS,ADDR,DEV}=ctx.API;
 
 const labs=[];
 ctx.window.TRACKS.forEach(t=>t.labs.forEach(l=>labs.push({l,mode:l.mode||t.mode})));
 labs.push({l:ADDR,mode:ADDR.mode});
 
-// kartice igre: vsak generator poženemo z več semeni, da pokrijemo naključne različice
+// skupine (poljuben vrstni red): ukaz enega koraka ne sme biti sprejet kot drug korak iste skupine,
+// naloga mora biti rešljiva tudi z obratnim vrstnim redom znotraj skupin (vrstice istega ACL ostanejo po vrsti)
 const fails0=[];
-function rng(seed){let x=seed*2654435761%4294967296||1;return()=>{x=(x*1664525+1013904223)%4294967296;return x/4294967296}}
+function groupCheck(name,steps){
+  const K=steps.map(x=>compile(x,'ios',x[0])),A=i=>[].concat(steps[i][2])[0];
+  for(const g of stepGroups(steps)){
+    if(g.some(i=>steps[i][0]!==steps[g[0]][0]))fails0.push(`${name}: skupina z različnimi pozivi`);
+    for(const a of g)for(const b of g)if(a!==b&&evaluate(A(a),K[b],true).state==='done')fails0.push(`${name}: »${A(a)}« se ujema tudi s korakom ${b+1}`);
+    const rv=[...g].reverse(),byKey={};g.forEach(i=>{const k=ordKey(steps[i]);if(k)(byKey[k]=byKey[k]||[]).push(i)});
+    const order=rv.map(i=>{const k=ordKey(steps[i]);return k?byKey[k].shift():i});
+    const left=new Set(g);order.forEach(i=>{const m=[...left].find(j=>{const k=ordKey(steps[j]);return(!k||![...left].some(x=>x<j&&ordKey(steps[x])===k))&&evaluate(A(i),K[j],true).state==='done'});
+      if(m===undefined)fails0.push(`${name}: obratni vrstni red ne gre pri »${A(i)}«`);else left.delete(m)})}
+  // bloki vmesnikov: prvi ukaz vsakega bloka (interface …) mora biti enoličen v nizu
+  const G=stepGroups(steps);for(let g=0;g<G.length;g++){const B=ifRun(G,steps,g);if(B.length>1){const seen=new Set();B.forEach(([s])=>{const a=A(G[s][0]).toLowerCase();if(seen.has(a))fails0.push(`${name}: vmesnik ${a} dvakrat v istem nizu`);seen.add(a)});g=B[B.length-1][1]-1}}
+}
+// kartice igre: vsak generator poženemo z več semeni, da pokrijemo naključne različice
+const rng=seeded;
 for(const c of ctx.window.CARDS){
   const seen=new Map();
   for(let s=1;s<=60;s++){const r=rng(s);const out=c.gen({pick:a=>a[Math.floor(r()*a.length)]});
@@ -33,16 +47,22 @@ for(const c of ctx.window.CARDS){
     if(!DEV[out.dev])fails0.push(`kartica ${c.id}: neznana naprava ${out.dev}`);
     out.steps.forEach(st=>seen.set(JSON.stringify(st),st))}
   labs.push({l:{id:'igra/'+c.id,steps:[...seen.values()]},mode:'ios'});
-  // skupine (poljuben vrstni red): ukaz enega koraka ne sme biti sprejet kot drug korak iste skupine,
-  // kartica mora biti rešljiva tudi z obratnim vrstnim redom znotraj skupin
-  for(let sd=1;sd<=20;sd++){const r=rng(sd);const out=c.gen({pick:a=>a[Math.floor(r()*a.length)]});
-    const K=out.steps.map(x=>compile(x,'ios',x[0]));
-    for(const g of stepGroups(out.steps)){
-      if(g.some(i=>out.steps[i][0]!==out.steps[g[0]][0]))fails0.push(`kartica ${c.id}: skupina z različnimi pozivi`);
-      for(const a of g)for(const b of g)if(a!==b&&evaluate([].concat(out.steps[a][2])[0],K[b],true).state==='done')
-        fails0.push(`kartica ${c.id}: »${[].concat(out.steps[a][2])[0]}« se ujema tudi s korakom ${b+1}`);
-      const left=new Set(g);[...g].reverse().forEach(i=>{const ans=[].concat(out.steps[i][2])[0];
-        const m=[...left].find(j=>evaluate(ans,K[j],true).state==='done');if(m===undefined)fails0.push(`kartica ${c.id}: obratni vrstni red ne gre`);else left.delete(m)})}}
+  for(let sd=1;sd<=20;sd++){const r=rng(sd);groupCheck('kartica '+c.id,c.gen({pick:a=>a[Math.floor(r()*a.length)]}).steps)}
+}
+// scenariji: ista semena kot »?« v app.js, z naslavljanjem in brez
+for(const sc of ctx.window.SCENS){
+  const seen=new Map();
+  for(let s=1;s<=SCEN_SEEDS;s++)for(const addr of [true,false]){
+    const out=sc.gen(ctx.window.SCEN_P(rng(s),addr)),ids=new Set(out.topo.nodes.map(n=>n.id)),nm=`scenarij ${sc.id} #${s}`;
+    if(ids.size!==out.topo.nodes.length)fails0.push(`${nm}: podvojeno ime naprave`);
+    out.topo.links.forEach(l=>{if(!ids.has(l.a)||!ids.has(l.b))fails0.push(`${nm}: povezava do neznane naprave ${l.a}–${l.b}`)});
+    if(!out.tasks.length)fails0.push(`${nm}: brez nalog`);
+    out.tasks.forEach(t=>{if(!ids.has(t.dev))fails0.push(`${nm}: naloga za neznano napravo ${t.dev}`);
+      if(!t.req||!t.title||!t.steps.length)fails0.push(`${nm}: naloga brez req/title/steps`);
+      t.steps.forEach(st=>{if(!st[0].startsWith(t.dev+'('))if(st[0]!==t.dev+'#')fails0.push(`${nm}: poziv ${st[0]} ni od ${t.dev}`);seen.set(JSON.stringify(st),st)});
+      groupCheck(`${nm} »${t.title}«`,t.steps)});
+  }
+  labs.push({l:{id:'scen/'+sc.id,steps:[...seen.values()]},mode:'ios'});
 }
 // lekcija in kviz topologije
 for(const [i,q] of [...ctx.window.LESSON.map((x,i)=>['lekcija #'+(i+1),x.q]),...ctx.window.TOPO_QUIZ.map((x,i)=>['kviz #'+(i+1),x])]){
@@ -88,6 +108,8 @@ eq('Tab switchport mo',tabComplete('switchport mo','ASW-02(config-if)#','ios'),'
 eq('Tab int (config)',tabComplete('int','DSW-01(config)#','ios'),'interface ');
 eq('Tab s presledkom',tabComplete('interface ','DSW-01(config)#','ios'),null);
 eq('Tab neznano',tabComplete('xyz','DSW-01(config)#','ios'),null);
+eq('Tab natančna beseda ip',tabComplete('ip','DSW-01(config)#','ios'),'ip ');
+eq('Tab ne doda naslednje besede',tabComplete('router','DSW-01(config)#','ios'),'router ');
 eq('Tab get-netad (ps)',tabComplete('Get-NetAd','[DC01] PS C:\\>','ps'),'get-netadapter ');
 eq('Razlaga sw mo acc',(explainTyped('sw mo acc','ASW-02(config-if)#','ios')||{}).k,'switchport mode access');
 eq('Razlaga int g1/0/1',(explainTyped('int g1/0/1','DSW-01(config)#','ios')||{}).k,'interface *');

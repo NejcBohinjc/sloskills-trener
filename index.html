@@ -95,6 +95,25 @@ table.mini{font-size:14px;margin:.4em 0 .6em}table.mini td,table.mini th{padding
 .sum .st{width:1.4em;font-weight:600;color:var(--mut)}.sum .ok .st{color:var(--ok)}.sum .help .st{color:#e6a23c}
 table.plan{font-size:14px}table.plan th{white-space:nowrap;color:var(--ink);font-weight:600;width:9em}
 details.th{margin:0 0 14px}details.th summary{cursor:pointer;color:var(--mut);font-size:14px}details.th ul{padding-left:20px;max-width:75ch}
+/* scenariji */
+.scats{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:8px;margin:0 0 18px}
+.scat{display:flex;flex-direction:column;gap:2px;border:2px solid var(--line);border-radius:10px;padding:10px 12px;cursor:pointer;position:relative;min-height:44px}
+.scat input{position:absolute;opacity:0;pointer-events:none}
+.scat:has(input:checked){border-color:var(--red);background:var(--pan)}
+.scat:focus-within{outline:3px solid var(--slate);outline-offset:2px}
+.scat b{font-size:16px}.scat span{font-size:14px;color:var(--mut)}.scat em{font-style:normal;font-size:13px;color:var(--ok)}
+.scen-wrap{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:clamp(20px,3vw,40px);align-items:start;max-width:1440px}
+@media(max-width:980px){.scen-wrap{grid-template-columns:minmax(0,1fr)}}
+.scol{position:sticky;top:110px}@media(max-width:980px){.scol{position:static}}
+.shead{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.shead h1{margin:0 auto 0 0;font-size:clamp(24px,3vw,34px)}
+svg.scen{max-height:calc(100vh - 170px);border:1px solid var(--line);border-radius:10px;margin:10px 0}
+@media(max-width:980px){svg.scen{max-height:none}}
+.el,.ml{font:600 12.5px "JetBrains Mono",monospace;paint-order:stroke;stroke:var(--bg);stroke-width:4px;stroke-linejoin:round}
+.el{fill:var(--slate)}.ml{fill:var(--ink);font-weight:400}
+.ds{fill:var(--mut);font:12px "JetBrains Mono",monospace}
+.zl{fill:var(--slate);font:600 13px Inter,sans-serif}
+.ld{stroke-dasharray:7 5}.ln2{stroke:var(--ink);stroke-width:2.4;fill:none}.dv.cl{fill:var(--pan);stroke:var(--slate);stroke-width:2}
+.sright .kar{margin-top:0}
 /* napredek */
 .hd .hdr{margin-left:auto}
 dialog{border:1px solid var(--line);border-radius:12px;background:var(--bg);color:var(--ink);padding:20px 22px;width:min(520px,calc(100vw - 32px));overflow-x:hidden}
@@ -175,7 +194,7 @@ footer{color:var(--mut);font-size:13px;padding:24px max(4vw,16px);border-top:1px
 <header>
  <div class="hd"><div class="brand"><span class="tab0">IKT 2027</span><b>SloSkills trener</b></div><button type="button" class="ghost hdr" id="popen">Napredek</button></div>
  <nav class="tabs" aria-label="Področja">
-  <a href="#topologija">1 · Topologija</a><a href="#igra">2 · Igra</a><a href="#net">Cisco vaje</a><a href="#win">Windows</a><a href="#lin">Linux</a><a href="#iskanje" class="end">Iskanje</a>
+  <a href="#topologija">1 · Topologija</a><a href="#t26">2 · Konfiguracija 2026</a><a href="#igra">3 · Igra</a><a href="#scenariji">4 · Scenariji</a><a href="#net">Cisco vaje</a><a href="#win">Windows</a><a href="#lin">Linux</a><a href="#iskanje" class="end">Iskanje</a>
  </nav>
 </header>
 <main id="main"><p class="band">Nalagam …</p></main>
@@ -188,12 +207,15 @@ footer{color:var(--mut);font-size:13px;padding:24px max(4vw,16px);border-top:1px
  <p class="lnav wrap"><label class="ghost file">Izberi datoteko<input type="file" id="pload" accept=".txt,.json,text/plain"></label><button type="button" class="btn" id="pimp">Uvozi</button></p>
  <p id="pmsg" class="pmsg" aria-live="polite"></p>
  <p class="lnav"><span></span><button type="button" class="ghost" id="pclose">Zapri</button></p></dialog>
-<script src="data-cisco.js"></script>
-<script src="data-win.js"></script>
-<script src="data-linux.js"></script>
-<script src="data-topo.js"></script>
-<script src="data-igra.js"></script>
-<script src="data-razlage.js"></script>
-<script src="app.js"></script>
+<!-- ?v= ob vsaki spremembi poveča, da brskalnik ne uporabi stare različice iz predpomnilnika -->
+<script src="data-cisco.js?v=3"></script>
+<script src="data-win.js?v=3"></script>
+<script src="data-linux.js?v=3"></script>
+<script src="data-topo.js?v=3"></script>
+<script src="data-igra.js?v=3"></script>
+<script src="data-t26.js?v=3"></script>
+<script src="data-scen.js?v=3"></script>
+<script src="data-razlage.js?v=3"></script>
+<script src="app.js?v=3"></script>
 </body>
 </html>

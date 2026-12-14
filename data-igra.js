@@ -28,7 +28,8 @@ window.PLAN=[
 ['Aktivni DSW','DSW-01 za VLAN 110, 120 (MST inst. 1) · DSW-02 za VLAN 130, 140 (MST inst. 2)'],
 ['Loopback0','DSW-01 .1 · DSW-02 .2 · RTR-HQ-01 .11 · RTR-HQ-02 .12 · RTR-BR-01 .21 · RTR-BR-02 .22 · ASW .31–.33 (10.255.0.x/32)'],
 ['DSW ↔ RTR-HQ','DSW-01 Gi1/0/1–HQ-01 10.0.1.0/30 · DSW-01 Gi1/0/2–HQ-02 10.0.1.4/30 · DSW-02 Gi1/0/1–HQ-01 10.0.1.8/30 · DSW-02 Gi1/0/2–HQ-02 10.0.1.12/30 (HQ ima nižji naslov)'],
-['Vmesniki','DSW Gi1/0/3 → ASW · DSW Gi1/0/21–24 = Po10 · ASW-02/03 Gi1/0/1 → DSW, Gi1/0/23–24 = Po10 · uporabniki Gi1/0/10–13 · RTR-HQ Gi0/0/0 → DSW-01, Gi0/0/1 → DSW-02, Gi0/1/0 → ISP · RTR-BR-01 Gi0/0/1 → ASW-BR-01'],
+['Vmesniki','DSW Gi1/0/3 → ASW · DSW Gi1/0/21–24 = Po10 · ASW-02/03 Gi1/0/1 → DSW, Gi1/0/2 → ASW-01, Gi1/0/23–24 = Po10 · ASW-01 Gi1/0/1 → ASW-02, Gi1/0/2 → ASW-03 · uporabniki Gi1/0/10–13 (110, 120, 130, 140) · RTR-HQ Gi0/0/0 → DSW-01, Gi0/0/1 → DSW-02, Gi0/1/0 → ISP · RTR-ISP Gi0/0/0 → HQ-01, Gi0/0/1 → HQ-02, Gi0/1/0 → BR-01, Gi0/1/1 → BR-02 · RTR-BR-01 Gi0/0/1 → ASW-BR-01 Gi1/0/1'],
+['MGMT stikal','ASW-01 10.1.30.11 · ASW-02 .12 · ASW-03 .13 (VLAN 130, prehod 10.1.30.1)'],
 ['Ponudnik','HQ-01 203.0.113.2/30 · HQ-02 .6 · BR-01 .10 · BR-02 .14 (ISP ima en naslov nižje) · javni bazen CL 198.51.100.0/29'],
 ['Tuneli','HQ-01↔BR-01 172.16.11.0/30 · HQ-01↔BR-02 172.16.12.0/30 · HQ-02↔BR-01 172.16.21.0/30 · HQ-02↔BR-02 172.16.22.0/30 (HQ .1)'],
 ['Kot 2024','Povezovalni VLAN-i namesto routed vrat: 101 DSW-01–HQ-01 · 102 DSW-01–HQ-02 · 103 DSW-02–HQ-01 · 104 DSW-02–HQ-02 · DHCP strežnika 10.1.250.10 in 10.1.250.20'],
@@ -478,4 +479,6 @@ window.CARDS=[
   [R(d),'Prikaži povzetek HSRP.','show standby brief'],
   [R(d),'Prikaži OSPF sosede.','show ip ospf neighbor']]}}}
 ];
+// skupne vrednosti za sklop »Konfiguracija 2026« (data-t26.js)
+window.PLAN26={PW,KEY,LO,VL,L3,ISP,TU};
 })();
