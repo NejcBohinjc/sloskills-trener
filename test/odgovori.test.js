@@ -8,7 +8,7 @@ const read=f=>fs.readFileSync(path.join(ROOT,f),'utf8');
 
 // podatki vaj (nastavijo window.TRACKS)
 const ctx={window:{}};vm.createContext(ctx);
-for(const f of ['data-cisco.js','data-win.js','data-linux.js','data-igra.js','data-t26.js','data-scen.js','data-topo.js','data-razlage.js'])vm.runInContext(read(f),ctx,{filename:f});
+for(const f of ['data-cisco.js','data-win.js','data-linux.js','data-igra.js','data-t26.js','data-scen.js','data-topo.js','data-razlage.js','data-prip.js'])vm.runInContext(read(f),ctx,{filename:f});
 
 // iz app.js vzamemo samo logiko ujemanja (brez DOM-a) in vaje naslovov
 const app=read('app.js');
@@ -84,6 +84,13 @@ for(const sc of ctx.window.SCENS){
   }
   labs.push({l:{id:'scen/'+sc.id,steps:[...seen.values()]},mode:'ios'});
 }
+// priprava 2027: drili kažejo na obstoječe kartice, odgovori kvizov so veljavni, naprave obstajajo
+for(const c of ctx.window.PRIP){const nm='priprava '+c.id;
+  if(!c.title||!c.cilj||!c.deli||!c.deli.length)fails0.push(`${nm}: manjka title/cilj/deli`);
+  (c.dril||[]).forEach(id=>{if(!ctx.window.CARDS.some(x=>x.id===id))fails0.push(`${nm}: dril ${id} ne obstaja`)});
+  (c.hi||[]).forEach(d=>{if(!DEV[d])fails0.push(`${nm}: neznana naprava ${d}`)});
+  (c.kviz||[]).forEach(([q,o,a,w],i)=>{checks0++;if(!(a>=0&&a<o.length)||!w)fails0.push(`${nm}: kviz #${i+1} napačen indeks ali brez razlage`)});
+  (c.napake||[]).forEach(([q,out,o,a,w],i)=>{checks0++;if(!out||!(a>=0&&a<o.length)||!w)fails0.push(`${nm}: napaka #${i+1} brez izpisa ali napačen indeks`)})}
 // lekcija in kviz topologije
 for(const [i,q] of [...ctx.window.LESSON.map((x,i)=>['lekcija #'+(i+1),x.q]),...ctx.window.TOPO_QUIZ.map((x,i)=>['kviz #'+(i+1),x])]){
   if(q.k==='click'){if(!q.a.length||q.a.some(d=>!DEV[d]))fails0.push(`${i}: neznana naprava v odgovoru`)}

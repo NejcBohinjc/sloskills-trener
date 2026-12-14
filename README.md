@@ -9,6 +9,10 @@ Tab dopolni enolično besedo, `?` izpiše možna nadaljevanja (šteje kot pomoč
 ## Zavihki
 
 - **Topologija** – vodena lekcija topologije modula A 2027 po korakih in kviz.
+- **Priprava 2027** – tečaj v 14 poglavjih (strategija, topologija in naslovi, osnove, VLAN/VTPv3, STP/MST, EtherChannel,
+  L3/HSRP/IPv6, OSPF, rob – NAT/BGP, WAN – GRE/IPsec, EIGRP in redistribucija, poslovni enoti, varnost in upravljanje,
+  odpravljanje napak). Vsako poglavje: razlaga po zahtevah naloge 2024, ukazi, pasti, preverjanje, kviz z razlagami,
+  izpisi za odpravljanje napak in dril s karticami.
 - **Konfiguracija 2026** – celotna vzorčna konfiguracija vseh 11 naprav topologije: osnove za vse naprave,
   nato vaja za vsako napravo s tabelo vmesnikov in plonk listkom (celotna konfiguracija).
 - **Igra** – 10 kartic, vsaka ena zahteva v slogu naloge 2024; koraki so skriti, ukazi v istem načinu v poljubnem vrstnem redu.
@@ -45,7 +49,7 @@ poljuben vrstni red ukazov in blokov vmesnikov ter scenarije z več semeni.
 - `app.js` – ujemanje ukazov, trener, topologija, igra, scenariji (risanje `scenSVG`), iskanje.
 - `data-cisco.js`, `data-win.js`, `data-linux.js` – vaje; `data-t26.js` – Konfiguracija 2026;
   `data-igra.js` – kartice in plan naslovov; `data-scen.js` – scenariji; `data-topo.js` – lekcija topologije;
-  `data-razlage.js` – razlage ukazov.
+  `data-razlage.js` – razlage ukazov; `data-prip.js` – poglavja Priprave 2027.
 
 Podrobnosti formata vaj in pravila so v `CLAUDE.md`.
 Naslovi za modul A in domena `skills.local` so primeri (PDF topologije ne podaja naslovov).

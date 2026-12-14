@@ -672,6 +672,66 @@ function viewScen(main){
   start();
 }
 
+/* ---------- priprava 2027: tečaj po poglavjih ---------- */
+// besedilo poglavij: [[ukaz]] = koda, **x** = poudarek, prazna vrstica = nov odstavek
+const fmt=t=>esc(t).replace(/\[\[(.+?)\]\]/g,'<code>$1</code>').replace(/\*\*(.+?)\*\*/g,'<b>$1</b>');
+// odstavki; vrstice »- x« postanejo seznam, »1. x« oštevilčen seznam
+const paras=t=>t.split(/\n\s*\n/).map(b=>{let h='',L=null,txt=[];
+  const flush=()=>{if(txt.length){h+=`<p>${fmt(txt.join(' '))}</p>`;txt=[]}if(L){h+=`<${L.t}>${L.i.map(x=>`<li>${fmt(x)}</li>`).join('')}</${L.t}>`;L=null}};
+  b.trim().split('\n').forEach(l=>{l=l.trim();const m=l.match(/^(-|\d+\.)\s+(.*)$/);
+    if(m){const t=m[1]==='-'?'ul':'ol';if(txt.length||(L&&L.t!==t))flush();L=L||{t,i:[]};L.i.push(m[2])}else{if(L)flush();txt.push(l)}});
+  flush();return h}).join('');
+function mcBlock(list,key,withOut){
+  // list: [vprašanje, možnosti, pravilni indeks, razlaga] ali [vprašanje, izpis, možnosti, indeks, razlaga]
+  return list.map((x,i)=>{const[q,out,o,a,why]=withOut?x:[x[0],null,x[1],x[2],x[3]];
+    return`<div class="pq" data-k="${key}" data-i="${i}" data-a="${a}"><p class="lq">${i+1}. ${fmt(q)}</p>${out?`<pre class="pout"><code>${esc(out)}</code></pre>`:''}
+      <div class="opts">${o.map((t,j)=>`<button type="button" class="opt" data-o="${j}">${fmt(t)}</button>`).join('')}</div><div class="why" hidden>${fmt(why)}</div></div>`}).join('');
+}
+function viewPrep(main,id){
+  const C=window.PRIP||[],P=store.get('prip',{});
+  if(!id){
+    main.innerHTML=`<section class="band narrow"><h1>Priprava na topologijo 2027</h1>
+     <p class="lead">Tečaj po poglavjih: za vsako tehnologijo razlaga (kje v topologiji, kaj naloga zahteva, ukazi, pasti, preverjanje), kviz razumevanja, dril ukazov in odpravljanje napak. Pojdi po vrsti.</p>
+     <ol class="plist">${C.map(c=>{const r=P[c.id]||{};return`<li><a href="#p-${c.id}"><b>${esc(c.title)}</b><span>${esc(c.cilj)}</span>
+       <em>${r.kviz?`Kviz ${r.kviz.ok}/${r.kviz.n}`:'Kviz –'} · ${r.dril?`Dril ${r.dril.ok}/${r.dril.n}`:'Dril –'}</em></a></li>`}).join('')}</ol></section>`;
+    return;
+  }
+  const k=C.findIndex(c=>c.id===id),c=C[k];if(!c){location.replace('#priprava');return}
+  const save=(f,v)=>{const Q=store.get('prip',{});Q[c.id]={...(Q[c.id]||{}),[f]:v};store.set('prip',Q)};
+  main.innerHTML=`<section class="band prep">
+   <article class="pmain"><p class="pnum">Poglavje ${k+1} / ${C.length}</p><h1>${esc(c.title)}</h1><p class="lead">${fmt(c.cilj)}</p>
+    ${c.deli.map(d=>`<section class="pdel"><h2>${esc(d.h)}</h2>${d.p?paras(d.p):''}
+      ${d.koda?`<pre class="pcode"><code>${esc(d.koda)}</code></pre>`:''}
+      ${d.pasti?`<div class="pasti">${d.h==='Pasti'?'':'<b>Pasti</b>'}<ul>${d.pasti.map(x=>`<li>${fmt(x)}</li>`).join('')}</ul></div>`:''}
+      ${d.preveri?`<div class="scroll"><table class="mini pver"><thead><tr><th>Preveri z</th><th>Kaj iščeš</th></tr></thead><tbody>${d.preveri.map(([a,b])=>`<tr><td><code>${esc(a)}</code></td><td>${fmt(b)}</td></tr>`).join('')}</tbody></table></div>`:''}</section>`).join('')}
+    <section class="pdel" id="pkviz"><h2>Preveri razumevanje</h2><p class="note">Klikni odgovor – takoj vidiš, ali je pravilen, in zakaj.</p>${mcBlock(c.kviz,'kviz')}<p class="pscore" id="kscore"></p></section>
+    ${c.napake&&c.napake.length?`<section class="pdel"><h2>Odpravljanje napak</h2><p class="note">Izpis je s prave naprave. Kaj je narobe?</p>${mcBlock(c.napake,'nap',true)}</section>`:''}
+    ${c.dril&&c.dril.length?`<section class="pdel" id="pdril"><h2>Dril ukazov</h2><p>${c.dril.length} nalog v slogu tekmovanja, vsakič z drugimi vrednostmi. Ukaze vneseš sam; Namig in ? štejeta kot pomoč.</p>
+      <p class="lnav wrap"><button type="button" class="btn" id="dgo">Začni dril</button></p><div id="dril"></div></section>`:''}
+    <p class="lnav wrap pnav">${k?`<a class="btn sec" href="#p-${C[k-1].id}">← ${esc(C[k-1].title)}</a>`:'<span></span>'}${k+1<C.length?`<a class="btn" href="#p-${C[k+1].id}">${esc(C[k+1].title)} →</a>`:`<a class="btn" href="#igra">Igra s karticami →</a>`}</p>
+   </article>
+   <aside class="pside"><div class="pmap">${topoSVG()}</div><p class="note">Označene naprave: ${esc((c.hi||[]).join(', ')||'vse')}</p><nav class="labs">${C.map(x=>`<a href="#p-${x.id}" class="${x.id===c.id?'on':''}">${esc(x.title)}</a>`).join('')}</nav></aside></section>`;
+  // mini topologija: označi naprave poglavja
+  const hi=new Set(c.hi||[]);main.querySelectorAll('.pmap .dev').forEach(g=>{g.classList.toggle('hi',hi.has(g.dataset.dev));g.classList.toggle('dim',hi.size>0&&!hi.has(g.dataset.dev))});
+  main.querySelectorAll('.pmap .lk').forEach(g=>g.classList.toggle('dim',hi.size>0&&!(hi.has(g.dataset.a)&&hi.has(g.dataset.b))));
+  // kvizi
+  const score={kviz:{ok:0,n:0}};
+  main.addEventListener('click',e=>{const b=e.target.closest('.pq .opt');if(!b)return;const q=b.closest('.pq');if(q.dataset.done)return;q.dataset.done=1;
+    const a=+q.dataset.a,o=+b.dataset.o;q.querySelectorAll('.opt').forEach(x=>{const j=+x.dataset.o;x.disabled=true;if(j===a)x.classList.add('ok');else if(j===o)x.classList.add('no','err')});q.querySelector('.why').hidden=false;
+    if(q.dataset.k==='kviz'){score.kviz.n++;if(o===a)score.kviz.ok++;$('#kscore').textContent=`${score.kviz.ok} / ${score.kviz.n} pravilnih`;if(score.kviz.n===c.kviz.length)save('kviz',score.kviz)}});
+  // dril: kartice poglavja zaporedoma, v prostem načinu
+  const dg=$('#dgo');if(dg)dg.onclick=()=>{
+    const pick=a=>a[Math.floor(Math.random()*a.length)];
+    const deck=c.dril.map(id=>{const cd=CARDS.find(x=>x.id===id);return{c:cd,...cd.gen({pick}),res:null}});let i=0;const host=$('#dril');
+    const card=()=>{if(i>=deck.length){const ok=deck.filter(d=>d.res).length;save('dril',{ok,n:deck.length});
+        host.innerHTML=`<div class="kar"><h2>${ok} / ${deck.length} brez napak</h2><ul class="sum">${deck.map(d=>`<li class="${d.res?'ok':'help'}"><span class="st">${d.res?'✓':'?'}</span><b>${esc(d.c.title)}</b><span class="note">${esc(d.dev)}</span></li>`).join('')}</ul><p class="lnav wrap"><button type="button" class="btn" id="dagain">Ponovi dril</button></p></div>`;
+        $('#dagain').onclick=()=>dg.onclick();return}
+      const d=deck[i];host.innerHTML=`<article class="kar"><div class="khead"><span class="kdev">${esc(d.dev)}</span><span class="knum">${i+1} / ${deck.length}</span></div><h2>${esc(d.c.title)}</h2><p class="req">${esc(d.req)}</p><div id="dtr"></div></article>`;
+      Trainer($('#dtr'),{steps:d.steps.map(s=>({step:s,mode:'ios'})),unit:'Ukaz',free:true,nextLabel:i+1<deck.length?'Naslednja naloga':'Rezultat',
+        doneHtml:(ok,n)=>ok===n?'✓ Rešeno brez napak in pomoči.':`Rešeno, ${n-ok} od ${n} ukazov z napako ali pomočjo.`,onDone:(ok,n)=>{d.res=ok===n},next:()=>{i++;card()}}).focus()};
+    card();host.scrollIntoView({block:'start'})};
+}
+
 /* ---------- iskanje ---------- */
 function viewSearch(main){
   main.innerHTML=`<section class="band"><h1>Iskanje ukazov</h1><label for="q" class="lbl">Išči po nalogah in ukazih (npr. »hsrp«, »certutil«, »docker«)</label><input id="q" type="search" class="search" placeholder="ukaz ali pojem" value="${esc(store.get('q',''))}"><div id="res"></div></section>`;
@@ -692,6 +752,7 @@ function route(){
   else if(TR.some(x=>x.id===h)){const t=TR.find(x=>x.id===h);const last=store.get('last-'+h,t.labs[0].id);location.replace('#'+(LABS[last]?last:t.labs[0].id));return}
   else if(h==='igra')viewGame(main);
   else if(h==='scenariji')viewScen(main);
+  else if(h==='priprava'||h.startsWith('p-')){tab='priprava';viewPrep(main,h==='priprava'?null:h.slice(2))}
   else if(h==='iskanje')viewSearch(main);
   else{tab='topologija';viewTopo(main)}
   document.querySelectorAll('.tabs a').forEach(a=>a.classList.toggle('on',a.getAttribute('href')==='#'+tab));

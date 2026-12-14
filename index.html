@@ -98,6 +98,26 @@ table.mini{font-size:14px;margin:.4em 0 .6em}table.mini td,table.mini th{padding
 .sum .st{width:1.4em;font-weight:600;color:var(--mut)}.sum .ok .st{color:var(--ok)}.sum .help .st{color:#e6a23c}
 table.plan{font-size:14px}table.plan th{white-space:nowrap;color:var(--ink);font-weight:600;width:9em}
 details.th{margin:0 0 14px}details.th summary{cursor:pointer;color:var(--mut);font-size:14px}details.th ul{padding-left:20px;max-width:75ch}
+/* priprava 2027 */
+.plist{list-style:none;padding:0;margin:0;display:grid;gap:8px;counter-reset:p}
+.plist a{display:grid;grid-template-columns:2.2em 1fr;gap:2px 10px;padding:12px 14px;border:1px solid var(--line);border-radius:10px;text-decoration:none;color:var(--ink);counter-increment:p}
+.plist a::before{content:counter(p);grid-row:span 3;font:600 22px "Source Serif 4",Georgia,serif;color:var(--slate)}
+.plist a:hover{border-color:var(--slate)}.plist span{color:var(--mut);font-size:15px}.plist em{font-style:normal;font-size:13px;color:var(--mut)}
+.prep{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:clamp(20px,3vw,44px);align-items:start}
+@media(max-width:960px){.prep{grid-template-columns:minmax(0,1fr)}.pside{order:-1;position:static!important}.pside nav{display:none}.pmap{max-width:360px}.pside .pmap .topo{max-height:30vh}.pside .note{display:none}}
+.pmain{max-width:78ch}.pnum{color:var(--mut);font-size:14px;margin:0}
+.pside{position:sticky;top:110px}.pmap .topo{max-height:52vh}.pside .labs a{font-size:14px;padding:6px 10px}
+.pdel{margin:28px 0}.pdel h2{font-size:clamp(20px,2.2vw,25px);border-bottom:1px solid var(--line);padding-bottom:6px}
+.pdel p{margin:.6em 0;line-height:1.6}.pdel ul,.pdel ol{padding-left:22px;line-height:1.55}.pdel li{margin:.35em 0}
+.pcode{background:var(--tbg);color:var(--tink);border:1px solid var(--line);border-radius:8px;padding:12px 14px;font-size:14px;line-height:1.5;overflow-x:auto}
+.pcode code{background:none;padding:0;color:inherit}
+.pasti{border-left:4px solid #e6a23c;background:color-mix(in srgb,#e6a23c 10%,var(--bg));padding:8px 14px;border-radius:0 8px 8px 0;margin:12px 0}
+.pasti ul{margin:6px 0;padding-left:20px}.pasti li{margin:.3em 0}
+table.pver td:first-child{white-space:nowrap}
+.pq{border:1px solid var(--line);border-radius:10px;padding:10px 14px;margin:12px 0}.pq .lq{margin:.3em 0 .6em}
+.pout{background:var(--tbg);color:var(--tink);border-radius:6px;padding:10px 12px;font-size:13px;overflow-x:auto;margin:6px 0 10px}
+.pout code{background:none;padding:0;color:inherit}
+.pscore{font-weight:600}.pnav{justify-content:space-between;border-top:1px solid var(--line);padding-top:16px}
 /* scenariji */
 .scats{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:8px;margin:0 0 18px}
 .scat{display:flex;flex-direction:column;gap:2px;border:2px solid var(--line);border-radius:10px;padding:10px 12px;cursor:pointer;position:relative;min-height:44px}
@@ -199,7 +219,7 @@ footer{color:var(--mut);font-size:13px;padding:24px max(4vw,16px);border-top:1px
 <header>
  <div class="hd"><div class="brand"><span class="tab0">IKT 2027</span><b>SloSkills trener</b></div><button type="button" class="ghost hdr" id="popen">Napredek</button></div>
  <nav class="tabs" aria-label="Področja">
-  <a href="#topologija">1 · Topologija</a><a href="#t26">2 · Konfiguracija 2026</a><a href="#igra">3 · Igra</a><a href="#scenariji">4 · Scenariji</a><a href="#net">Cisco vaje</a><a href="#win">Windows</a><a href="#lin">Linux</a><a href="#iskanje" class="end">Iskanje</a>
+  <a href="#topologija">1 · Topologija</a><a href="#priprava">2 · Priprava 2027</a><a href="#t26">3 · Konfiguracija 2026</a><a href="#igra">4 · Igra</a><a href="#scenariji">5 · Scenariji</a><a href="#net">Cisco vaje</a><a href="#win">Windows</a><a href="#lin">Linux</a><a href="#iskanje" class="end">Iskanje</a>
  </nav>
 </header>
 <main id="main"><p class="band">Nalagam …</p></main>
@@ -213,14 +233,15 @@ footer{color:var(--mut);font-size:13px;padding:24px max(4vw,16px);border-top:1px
  <p id="pmsg" class="pmsg" aria-live="polite"></p>
  <p class="lnav"><span></span><button type="button" class="ghost" id="pclose">Zapri</button></p></dialog>
 <!-- ?v= ob vsaki spremembi poveča, da brskalnik ne uporabi stare različice iz predpomnilnika -->
-<script src="data-cisco.js?v=5"></script>
-<script src="data-win.js?v=5"></script>
-<script src="data-linux.js?v=5"></script>
-<script src="data-topo.js?v=5"></script>
-<script src="data-igra.js?v=5"></script>
-<script src="data-t26.js?v=5"></script>
-<script src="data-scen.js?v=5"></script>
-<script src="data-razlage.js?v=5"></script>
-<script src="app.js?v=5"></script>
+<script src="data-cisco.js?v=7"></script>
+<script src="data-win.js?v=7"></script>
+<script src="data-linux.js?v=7"></script>
+<script src="data-topo.js?v=7"></script>
+<script src="data-igra.js?v=7"></script>
+<script src="data-t26.js?v=7"></script>
+<script src="data-scen.js?v=7"></script>
+<script src="data-prip.js?v=7"></script>
+<script src="data-razlage.js?v=7"></script>
+<script src="app.js?v=7"></script>
 </body>
 </html>
