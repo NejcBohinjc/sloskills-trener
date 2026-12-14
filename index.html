@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<!-- CSP: samo lastne skripte (nobene vrinjene ali tuje), pisave z Google Fonts; ob povezavi s Supabase dodaj njegov naslov v connect-src -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<!-- CSP: samo lastne skripte (nobene vrinjene ali tuje), pisave z Google Fonts, klici samo na Supabase projekt -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; connect-src 'self' https://clycdmgdymivcjmvnqtb.supabase.co; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <title>SloSkills trener</title>
 <meta name="claude:search" content="Interaktivna učna stran za tekmovanje SloveniaSkills IKT: topologija modula A (Cisco) in modula B (Windows Server, Debian Linux) ter trener ukazov. Uporabnik vtipka ukaz v terminal, ki besede sproti obarva zeleno (pravilno) ali rdeče (napačno). Vsebuje kviz topologije, mešani izziv in iskanje ukazov; podobno vadnici Packet Tracer ali flash karticam za CLI.">
@@ -225,23 +225,24 @@ footer{color:var(--mut);font-size:13px;padding:24px max(4vw,16px);border-top:1px
 <main id="main"><p class="band">Nalagam …</p></main>
 <footer>Topologija SloveniaSkills 2027 (20. 11. 2026) in naloga 2024. Naslovi v modulu A so primeri. Napredek ostane v tem brskalniku – za drug računalnik ga izvozi (gumb Napredek).</footer>
 <dialog id="prog" aria-labelledby="ptit"><h2 id="ptit">Napredek</h2>
- <p class="note">Napredek je shranjen samo v tem brskalniku. Izvozi ga in uvozi na drugem računalniku.</p>
- <h3>Izvozi</h3><p class="lnav wrap"><button type="button" class="btn" id="pfile">Prenesi datoteko</button><button type="button" class="ghost" id="pcopy">Kopiraj kodo</button></p>
- <h3>Uvozi</h3><label class="lbl" for="pcode">Prilepi kodo ali izberi datoteko</label>
+ <h3>Shranjevanje v oblak</h3><div id="sbody"></div>
+ <h3>Ročni prenos</h3><p class="note">Brez prijave je napredek samo v tem brskalniku – izvozi ga in uvozi na drugem računalniku.</p>
+ <h4>Izvozi</h4><p class="lnav wrap"><button type="button" class="btn" id="pfile">Prenesi datoteko</button><button type="button" class="ghost" id="pcopy">Kopiraj kodo</button></p>
+ <h4>Uvozi</h4><label class="lbl" for="pcode">Prilepi kodo ali izberi datoteko</label>
  <textarea id="pcode" rows="3" spellcheck="false"></textarea>
  <p class="lnav wrap"><label class="ghost file">Izberi datoteko<input type="file" id="pload" accept=".txt,.json,text/plain"></label><button type="button" class="btn" id="pimp">Uvozi</button></p>
  <p id="pmsg" class="pmsg" aria-live="polite"></p>
  <p class="lnav"><span></span><button type="button" class="ghost" id="pclose">Zapri</button></p></dialog>
 <!-- ?v= ob vsaki spremembi poveča, da brskalnik ne uporabi stare različice iz predpomnilnika -->
-<script src="data-cisco.js?v=7"></script>
-<script src="data-win.js?v=7"></script>
-<script src="data-linux.js?v=7"></script>
-<script src="data-topo.js?v=7"></script>
-<script src="data-igra.js?v=7"></script>
-<script src="data-t26.js?v=7"></script>
-<script src="data-scen.js?v=7"></script>
-<script src="data-prip.js?v=7"></script>
-<script src="data-razlage.js?v=7"></script>
-<script src="app.js?v=7"></script>
+<script src="data-cisco.js?v=8"></script>
+<script src="data-win.js?v=8"></script>
+<script src="data-linux.js?v=8"></script>
+<script src="data-topo.js?v=8"></script>
+<script src="data-igra.js?v=8"></script>
+<script src="data-t26.js?v=8"></script>
+<script src="data-scen.js?v=8"></script>
+<script src="data-prip.js?v=8"></script>
+<script src="data-razlage.js?v=8"></script>
+<script src="app.js?v=8"></script>
 </body>
 </html>

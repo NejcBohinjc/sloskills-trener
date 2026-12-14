@@ -16,8 +16,8 @@ const cut=(a,b)=>{const i=app.indexOf(a),j=app.indexOf(b,i);if(i<0||j<0)throw ne
 const logic=cut('/* ---------- normalizacija Cisco','/* ---------- trener');
 const addr=cut('const ADDR=','\nfunction icon(');
 const dev=cut('const DEV=','\nconst LINKS=');
-vm.runInContext(logic+'\n'+addr+'\n'+dev+'\nthis.API={compile,evaluate,stepGroups,ordKey,ifRun,moveRun,explain,explainTyped,tabComplete,options,optTok,tokIos,tokQ,aliasOf,ph,seeded,SCEN_SEEDS,ADDR,DEV};',ctx,{filename:'app.js (izsek)'});
-const {compile,evaluate,stepGroups,ordKey,ifRun,moveRun,explain,explainTyped,tabComplete,options,optTok,tokIos,tokQ,aliasOf,ph,seeded,SCEN_SEEDS,ADDR,DEV}=ctx.API;
+vm.runInContext(logic+'\n'+addr+'\n'+dev+'\nthis.API={mergeData,compile,evaluate,stepGroups,ordKey,ifRun,moveRun,explain,explainTyped,tabComplete,options,optTok,tokIos,tokQ,aliasOf,ph,seeded,SCEN_SEEDS,ADDR,DEV};',ctx,{filename:'app.js (izsek)'});
+const {mergeData,compile,evaluate,stepGroups,ordKey,ifRun,moveRun,explain,explainTyped,tabComplete,options,optTok,tokIos,tokQ,aliasOf,ph,seeded,SCEN_SEEDS,ADDR,DEV}=ctx.API;
 
 const labs=[];
 ctx.window.TRACKS.forEach(t=>t.labs.forEach(l=>labs.push({l,mode:l.mode||t.mode})));
@@ -142,6 +142,15 @@ eq('Razlaga sw mo acc',(explainTyped('sw mo acc','ASW-02(config-if)#','ios')||{}
 eq('Razlaga int g1/0/1',(explainTyped('int g1/0/1','DSW-01(config)#','ios')||{}).k,'interface *');
 eq('Razlaga vlan 110',(explainTyped('vlan 110','DSW-01(config)#','ios')||{}).k,'vlan *');
 eq('Razlaga systemctl',(explainTyped('sudo systemctl enable --now chrony','admin@lin-db01:~$','sh')||{}).k,'systemctl enable');
+
+// 7) združevanje napredka dveh naprav (Supabase): rezultati vzamejo boljšega, nič se ne izgubi
+{const J=JSON.stringify,L={'ssk-igra-best':'7','ssk-prog':J({osnove:{best:10,n:16,at:16},ssh:{best:3,n:11,at:5}}),'ssk-razlaga':'true','ssk-lekcija':J({i:3}),'ssk-prip':J({ospf:{kviz:{ok:2,n:5}}})},
+      R={'ssk-igra-best':'9','ssk-prog':J({osnove:{best:14,n:16,at:12},vlan:{best:14,n:14,at:14}}),'ssk-razlaga':'false','ssk-lekcija':J({i:9}),'ssk-prip':J({ospf:{kviz:{ok:5,n:5},dril:{ok:3,n:7}}}),'ssk-q':'"hsrp"'};
+ const M=mergeData(L,R),P=k=>JSON.parse(M[k]);
+ eq('merge igra-best',M['ssk-igra-best'],'9');eq('merge nastavitev lokalna',M['ssk-razlaga'],'true');eq('merge samo na drugi',M['ssk-q'],'"hsrp"');
+ eq('merge lekcija',P('ssk-lekcija').i,9);eq('merge prog best',P('ssk-prog').osnove.best,14);eq('merge prog at',P('ssk-prog').osnove.at,16);
+ eq('merge prog samo lokalno',P('ssk-prog').ssh.best,3);eq('merge prog samo oddaljeno',P('ssk-prog').vlan.best,14);
+ eq('merge prip kviz',P('ssk-prip').ospf.kviz.ok,5);eq('merge prip dril',P('ssk-prip').ospf.dril.ok,3);}
 
 // 3) vsak ukaz ima razlago (gumb »Razlaga«)
 noEx.forEach(x=>fails.push('ni razlage: '+x));

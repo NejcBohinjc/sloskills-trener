@@ -20,7 +20,8 @@ Tab dopolni enolično besedo, `?` izpiše možna nadaljevanja (šteje kot pomoč
   Vsakič nova topologija z drugimi imeni, vmesniki in naslovi; naslove razbereš s slike, na koncu je rešitev po napravah.
 - **Cisco vaje, Windows, Linux** – vaje po korakih z navodilom za vsak ukaz.
 - **Iskanje** – po ukazih in nalogah.
-- **Napredek** – izvoz/uvoz napredka (shranjen je samo v brskalniku).
+- **Napredek** – prijava s povezavo po e-pošti: napredek se samodejno shrani v oblak (Supabase) in naloži na vsakem računalniku.
+  Brez prijave je napredek samo v brskalniku (ročni izvoz/uvoz).
 
 ## Zagon na 127.0.0.1
 

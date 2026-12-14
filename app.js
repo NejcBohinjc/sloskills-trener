@@ -2,7 +2,7 @@
 /* ---------- pomožne ---------- */
 const $=(s,r=document)=>r.querySelector(s);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const store={get(k,d){try{const v=localStorage.getItem('ssk-'+k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem('ssk-'+k,JSON.stringify(v))}catch(e){}}};
+const store={get(k,d){try{const v=localStorage.getItem('ssk-'+k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem('ssk-'+k,JSON.stringify(v))}catch(e){}store.onset&&store.onset(k)}};
 const TR=window.TRACKS;
 const LABS={};TR.forEach(t=>t.labs.forEach(l=>{l.track=t;l.mode=l.mode||t.mode;LABS[l.id]=l}));
 
@@ -257,6 +257,17 @@ function moveRun(G,SS,g,s,e,promptOf){
   const p0=promptOf(G[g][0]),PR={},pr=i=>PR[i]||promptOf(i);G.splice(g,0,...G.splice(s,e-s));let prev=p0;
   ifRun(G,SS,g).forEach(([a,b])=>{const i=G[a][0];PR[i]=prev;const last=G[b-1][G[b-1].length-1];prev=/^(exit|end)$/i.test(ansOf(SS[last]))?p0:pr(last)});
   return PR;
+}
+// združi napredek dveh naprav (ključ ssk-* → JSON niz): rezultati vzamejo boljšega, nastavitve lokalne
+function mergeData(L,R){
+  const out={...R,...L},J=v=>{try{return JSON.parse(v)}catch(e){return null}},both=k=>L[k]!=null&&R[k]!=null;
+  ['ssk-igra-best','ssk-kviz-best'].forEach(k=>{if(both(k))out[k]=JSON.stringify(Math.max(+J(L[k])||0,+J(R[k])||0))});
+  if(both('ssk-lekcija')){const a=J(L['ssk-lekcija'])||{},b=J(R['ssk-lekcija'])||{};out['ssk-lekcija']=JSON.stringify((b.i||0)>(a.i||0)?b:a)}
+  const per=(k,f)=>{if(!both(k))return;const a=J(L[k])||{},b=J(R[k])||{},o={...b,...a};Object.keys(b).forEach(x=>{if(a[x])o[x]=f(a[x],b[x])});out[k]=JSON.stringify(o)};
+  const better=(x,y)=>!x?y:!y?x:(x.ok/(x.n||1)>=y.ok/(y.n||1)?x:y);
+  per('ssk-prog',(a,b)=>({...a,n:a.n||b.n,best:Math.max(a.best||0,b.best||0),at:Math.max(a.at||0,b.at||0)}));
+  per('ssk-prip',(a,b)=>({kviz:better(a.kviz,b.kviz),dril:better(a.dril,b.dril)}));
+  return out;
 }
 const exHtml=x=>x?(x.k?`<code>${esc(x.k.replace(/\*/g,'…'))}</code> `:'')+esc(x.t):'';
 
@@ -787,8 +798,63 @@ function progDialog(){
   $('#pload').onchange=async e=>{const f=e.target.files[0];if(f)code.value=(await f.text()).trim();e.target.value='';say('Datoteka naložena – klikni Uvozi.',true)};
   $('#pimp').onclick=()=>{if(!code.value.trim())return say('Najprej prilepi kodo ali izberi datoteko.');
     if(!confirm('Uvoz zamenja ves trenutni napredek v tem brskalniku. Nadaljujem?'))return;
-    try{const r=progImport(code.value);say(`Uvoženo (${r.n} zapisov${r.at?', shranjeno '+new Date(r.at).toLocaleString('sl-SI'):''}).`,true);route()}catch(err){say(err.message)}};
+    try{const r=progImport(code.value);store.onset&&store.onset('*');say(`Uvoženo (${r.n} zapisov${r.at?', shranjeno '+new Date(r.at).toLocaleString('sl-SI'):''}).`,true);route()}catch(err){say(err.message)}};
 }
 progDialog();
+
+/* ---------- sinhronizacija napredka (Supabase) ---------- */
+// Javni (publishable) ključ je namenjen brskalniku. Podatke ščitijo RLS pravila tabele napredek: vsak bere in piše samo svoj zapis.
+const SB={url:'https://clycdmgdymivcjmvnqtb.supabase.co',key:'sb_publishable_DBCgyt7skRs7jGzGzNnA2w_22iwSRs-'};
+const AUTHK='sloskills-auth'; // ne ssk-*: seja se ne izvozi in ne sinhronizira
+const sess={get(){try{return JSON.parse(localStorage.getItem(AUTHK))}catch(e){return null}},set(v){try{v?localStorage.setItem(AUTHK,JSON.stringify(v)):localStorage.removeItem(AUTHK)}catch(e){}}};
+const saveSession=j=>{const o=sess.get()||{},v={access_token:j.access_token,refresh_token:j.refresh_token||o.refresh_token,expires_at:Math.floor(Date.now()/1000)+(+j.expires_in||3600),email:(j.user&&j.user.email)||o.email,id:(j.user&&j.user.id)||o.id};sess.set(v);return v};
+async function sbFetch(path,opt={},auth=true){
+  const h={apikey:SB.key,'Content-Type':'application/json',...(opt.headers||{})};
+  if(auth){const t=await sbToken();if(!t)throw new Error('Nisi prijavljen.');h.Authorization='Bearer '+t}
+  const r=await fetch(SB.url+path,{...opt,headers:h});
+  if(!r.ok){let m='napaka '+r.status;try{const j=await r.json();m=j.msg||j.message||j.error_description||j.error||m}catch(e){}throw new Error(m)}
+  const t=await r.text();return t?JSON.parse(t):null;
+}
+async function sbToken(){let v=sess.get();if(!v)return null;
+  if(Date.now()/1000>v.expires_at-60){try{v=saveSession(await sbFetch('/auth/v1/token?grant_type=refresh_token',{method:'POST',body:JSON.stringify({refresh_token:v.refresh_token})},false))}catch(e){sess.set(null);return null}}
+  return v.access_token}
+// povezava iz e-pošte vrne sejo v #access_token=… (ali napako) – preberi jo pred usmerjanjem
+let authMsg='';
+{const h=location.hash.slice(1);if(/(^|&)(access_token|error_description)=/.test(h)){const q=new URLSearchParams(h);
+  if(q.get('access_token'))saveSession({access_token:q.get('access_token'),refresh_token:q.get('refresh_token'),expires_in:q.get('expires_in')});
+  else authMsg='Prijava ni uspela: '+(q.get('error_description')||'neznana napaka')+'. Pošlji novo povezavo.';
+  history.replaceState(null,'',location.pathname+location.search+'#topologija')}}
+const localData=()=>{const d={};try{for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k.startsWith('ssk-'))d[k]=localStorage.getItem(k)}}catch(e){}return d};
+let syncT=null,lastSync=null,syncErr='',syncBusy=false;
+async function syncNow(first){
+  if(!sess.get()||syncBusy)return;syncBusy=true;
+  try{
+    let v=sess.get();if(!v.id){const u=await sbFetch('/auth/v1/user');v={...sess.get(),id:u.id,email:u.email};sess.set(v)}
+    const rows=await sbFetch(`/rest/v1/napredek?select=data&user_id=eq.${encodeURIComponent(v.id)}`),R=rows&&rows[0]?rows[0].data:null;
+    const L=localData(),M=R?mergeData(L,R):L,ch=JSON.stringify(M)!==JSON.stringify(L);
+    if(ch)Object.entries(M).forEach(([k,x])=>{try{localStorage.setItem(k,x)}catch(e){}});
+    if(!R||JSON.stringify(M)!==JSON.stringify(R))await sbFetch('/rest/v1/napredek?on_conflict=user_id',{method:'POST',headers:{Prefer:'resolution=merge-duplicates,return=minimal'},body:JSON.stringify({user_id:v.id,data:M,updated_at:new Date().toISOString()})});
+    lastSync=new Date();syncErr='';
+    if(ch&&first)route(); // samo ob prvi sinhronizaciji (sicer bi prekinili delo v trenerju)
+  }catch(e){syncErr=e.message}finally{syncBusy=false;syncUI()}
+}
+store.onset=()=>{if(!sess.get())return;clearTimeout(syncT);syncT=setTimeout(syncNow,2500)};
+function syncUI(){
+  const v=sess.get(),b=$('#sbody');$('#popen').textContent=v?'Napredek ☁':'Napredek';if(!b)return;
+  b.innerHTML=v?`<p>Prijavljen kot <b>${esc(v.email||'…')}</b>. Napredek se samodejno shranjuje v oblak in naloži na vsakem računalniku, kjer se prijaviš.</p>
+    <p class="note">${syncErr?`<span class="r">Sinhronizacija ni uspela: ${esc(syncErr)}</span>`:lastSync?'Zadnja sinhronizacija: '+lastSync.toLocaleTimeString('sl-SI'):'Sinhroniziram …'}</p>
+    <p class="lnav wrap"><button type="button" class="btn" id="ssync">Sinhroniziraj zdaj</button><button type="button" class="ghost" id="sout">Odjava</button></p>`
+   :`<p>Prijavi se, da se napredek shranjuje v oblak. Na e-pošto dobiš povezavo – odpri jo v tem brskalniku.</p>
+    <p class="lnav wrap"><input type="email" id="semail" class="search" placeholder="tvoj e-naslov" autocomplete="email" style="margin:0;max-width:280px"><button type="button" class="btn" id="slink">Pošlji povezavo</button></p>
+    ${authMsg?`<p class="pmsg r">${esc(authMsg)}</p>`:''}`;
+  const g=id=>b.querySelector('#'+id),msg=(t,ok)=>{const p=document.createElement('p');p.className='pmsg '+(ok?'g':'r');p.textContent=t;b.appendChild(p)};
+  if(v){g('ssync').onclick=()=>syncNow();g('sout').onclick=async()=>{try{await sbFetch('/auth/v1/logout',{method:'POST'})}catch(e){}sess.set(null);lastSync=null;syncUI()}}
+  else g('slink').onclick=async()=>{const e=g('semail').value.trim();if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(e))return msg('Vpiši veljaven e-naslov.');
+    try{await sbFetch('/auth/v1/otp?redirect_to='+encodeURIComponent(location.origin+location.pathname),{method:'POST',body:JSON.stringify({email:e,create_user:true})},false);authMsg='';msg('Povezava je poslana na '+e+'. Odpri jo v tem brskalniku.',true)}catch(err){msg('Pošiljanje ni uspelo: '+err.message)}};
+}
+syncUI();
+if(sess.get())syncNow(true);
+if(authMsg)$('#popen').click();
+
 window.addEventListener('hashchange',route);route();
 }
