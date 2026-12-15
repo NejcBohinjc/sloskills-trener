@@ -8,10 +8,11 @@ const read=f=>fs.readFileSync(path.join(ROOT,f),'utf8');
 
 // podatki vaj (nastavijo window.TRACKS)
 const ctx={window:{}};vm.createContext(ctx);
-for(const f of ['data-cisco.js','data-win.js','data-linux.js','data-igra.js','data-t26.js','data-scen.js','data-topo.js','data-razlage.js','data-prip.js','data-anim.js'])vm.runInContext(read(f),ctx,{filename:f});
+for(const f of ['data-cisco.js','data-win.js','data-linux.js','data-igra.js','data-t26.js','data-scen.js','data-topo.js','data-razlage.js','data-prip.js','data-anim.js','data-ios.js'])vm.runInContext(read(f),ctx,{filename:f});
 
 // iz app.js vzamemo samo logiko ujemanja (brez DOM-a) in vaje naslovov
 const app=read('app.js');
+new Function(app); // cel app.js se mora razčleniti (npr. podvojena deklaracija)
 const cut=(a,b)=>{const i=app.indexOf(a),j=app.indexOf(b,i);if(i<0||j<0)throw new Error('V app.js ne najdem: '+a);return app.slice(i,j)};
 const logic=cut('/* ---------- normalizacija Cisco','/* ---------- trener');
 const addr=cut('const ADDR=','\nfunction icon(');
@@ -97,6 +98,13 @@ for(const [i,q] of [...ctx.window.LESSON.map((x,i)=>['lekcija #'+(i+1),x.q]),...
   else if(!(q.a>=0&&q.a<q.o.length))fails0.push(`${i}: napačen indeks odgovora`)}
 for(const x of ctx.window.LESSON)(x.hi||[]).forEach(d=>{if(!DEV[d])fails0.push(`lekcija ${x.t}: neznana naprava ${d}`)});
 
+// pomoč IOS (data-ios.js): beseda iz seznama »?« pokrije vtipkano vrednost (obseg, A.B.C.D, WORD …) ali ključno besedo
+function covers(w,v,kw){const lw=w.toLowerCase(),lv=v.toLowerCase();if(lw===lv)return true;if(kw)return false;
+  const al=aliasOf(v);if(al)return lw===al;
+  const m=w.match(/^<([\d.]+) ?- ?([\d.]+)>$/);if(m)return /^[\d.]+$/.test(v)&&+v>=+m[1]&&+v<=+m[2];
+  if(/A\.B\.C\.D/.test(w))return /^\d+\.\d+\.\d+\.\d+$/.test(v)||/^Hostname/.test(w);
+  if(/^X:X/.test(w))return v.includes(':');
+  return /^(WORD|LINE)/.test(w)}
 let steps=0,checks=checks0;const fails=fails0,noEx=[];
 for(const {l,mode:labMode} of labs){
   l.steps.forEach((step,si)=>{
@@ -115,7 +123,7 @@ for(const {l,mode:labMode} of labs){
           const raw=k<T.length?ans.slice(0,T[k].a):ans+' ',o=options(raw,step[0],mode);
           if(k===T.length){if(!o.cr)fails.push(`${where} ? ne ponudi <cr> za: ${ans}`);break}
           const x=S[k],w=x.kw?x.s:(mode==='ios'&&aliasOf(x.s))||ph(x.s);
-          if(!o.list.some(x=>x.w===w)){fails.push(`${where} ? pri »${raw}« ne ponudi »${w}«`);break}}
+          if(!o.list.some(y=>y.w===w||(mode==='ios'&&covers(y.w,x.s,x.kw)))){fails.push(`${where} ? pri »${raw}« ne ponudi »${w}«`);break}}
       }
       const r=evaluate(ans,C,true);
       if(r.state!=='done')fails.push(`${where} odgovor ni sprejet (${r.state}): ${ans}`);

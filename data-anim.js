@@ -496,6 +496,44 @@ cmds:[
 {c:'show ip dhcp binding',e:'Oddani naslovi (na DHCP strežniku – usmerjevalniku).',s:2}]});
 
 /* ======================================================================= */
+A({id:'snooping',short:'DHCP snooping',title:'DHCP snooping podrobno: vrata, vezave, opcija 82, DAI',desc:'Zaupanja vredna vrata, tabela vezav, zakaj opcija 82 pokvari relay, omejitev DHCP zahtev, ARP inspekcija.',ch:'varnost',
+intro:'DHCP snooping je **filter na dostopnem stikalu**. Stikalo bere DHCP pakete, ki gredo skozi, in odloča: od kod smejo priti odgovori strežnika, kdo je dobil kateri naslov (tabela vezav) in koliko DHCP prometa so vrata lahko poslala. Na to tabelo se nato oprejo še DAI in IP Source Guard.',
+topo:{w:720,h:380,nodes:[{id:'PC',t:'pc',x:100,y:290,sub:'Gi1/0/10'},{id:'NAPADALEC',t:'pc',x:100,y:100,sub:'Gi1/0/12'},{id:'ASW',t:'sw',x:330,y:200,sub:'snooping',tb:[-110,62]},{id:'DSW',t:'l3',x:530,y:200,sub:'relay (helper)',tb:[-10,-150]},{id:'SRV',t:'srv',x:650,y:320,sub:'DHCP 10.1.250.10'}],
+ links:[['PC','ASW','untrusted'],['NAPADALEC','ASW','untrusted'],['ASW','DSW','Gi1/0/1 trusted'],['DSW','SRV','']]},
+scenes:[
+{t:'Vrata: trusted in untrusted',p:`Po [[ip dhcp snooping]] in [[ip dhcp snooping vlan 110,120]] so **vsa vrata nezaupanja vredna**. Zaupanja vredna so samo tista, kjer je [[ip dhcp snooping trust]] – uplinki proti relayu/strežniku.
+- Na untrusted vratih stikalo **prepusti** sporočila odjemalca (DISCOVER, REQUEST, RELEASE).
+- **Zavrže** sporočila strežnika (OFFER, ACK, NAK) – te lahko pridejo samo s trusted vrat.`,
+ hi:['ASW'],tb:{ASW:['Gi1/0/1     trusted','Gi1/0/10-13 untrusted']}},
+{t:'Lažni strežnik je zavrnjen',p:'Napadalec (ali domači usmerjevalnik, priklopljen v vtičnico) odgovori z OFFER, v katerem je kot prehod sam. Ker pride z untrusted vrat, ga stikalo zavrže – računalnik dobi samo pravi odgovor s trusted uplinka.',
+ pk:[['PC>ASW>DSW','DISCOVER','ctl'],['NAPADALEC>ASW','OFFER (lažni)','bad',.4],['DSW>ASW>PC','OFFER (pravi)','ctl',2.4]],tb:{ASW:['zavrženo: OFFER z Gi1/0/12']}},
+{t:'Tabela vezav (binding)',p:'Ko gre skozi stikalo ACK pravega strežnika, si stikalo zapiše **vezavo**: MAC odjemalca, dodeljen IP, čas najema, VLAN in vrata. To vidiš s [[show ip dhcp snooping binding]]. Tabela je osnova za DAI in IP Source Guard.',
+ pk:[['PC>ASW>DSW','REQUEST','ctl'],['DSW>ASW>PC','ACK 10.1.10.50','ctl',2.2]],tb:{ASW:['MAC            IP          VLAN Vrata','5254.0012.3456 10.1.10.50  110  Gi1/0/10']}},
+{t:'Opcija 82 pokvari relay',p:`Privzeto stikalo v vsako zahtevo vstavi **opcijo 82** (na katerem stikalu in vratih je odjemalec) z giaddr 0.0.0.0. Relay na DSW tak paket zavrže (ali ga strežnik, npr. Windows, ne sprejme) – **nihče ne dobi naslova**. Ker je strežnik za relayem: [[no ip dhcp snooping information option]].`,
+ pk:[['PC>ASW>DSW','DISCOVER + opcija 82','bad']],tb:{DSW:['zavrženo: giaddr 0.0.0.0','+ opcija 82']}},
+{t:'Izčrpanje bazena (starvation)',p:`Napadalec pošilja na stotine DISCOVER z izmišljenimi MAC naslovi in porabi ves bazen. [[ip dhcp snooping limit rate 15]] na uporabniških vratih: več kot 15 DHCP paketov/s → vrata gredo v **err-disabled**. Z [[errdisable recovery cause dhcp-rate-limit]] se po intervalu spet vključijo.`,
+ down:['NAPADALEC|ASW'],pk:[['NAPADALEC>ASW','DISCOVER ×100','bad'],['NAPADALEC>ASW','DISCOVER','bad',.3],['NAPADALEC>ASW','DISCOVER','bad',.6]],tb:{ASW:['Gi1/0/12 err-disabled','dhcp-rate-limit']}},
+{t:'DAI uporablja tabelo vezav',p:`Napadalec pošlje ARP »10.1.10.1 (prehod) je na mojem MAC« in bi tako prestregel promet. Z [[ip arp inspection vlan 110,120]] stikalo vsak ARP na untrusted vratih primerja s tabelo vezav: tega para MAC–IP ni → ARP zavrže. Uplinki dobijo [[ip arp inspection trust]].`,
+ pk:[['NAPADALEC>ASW','ARP: .1 = napadalec','bad'],['PC>ASW>DSW','ARP (ustreza vezavi)','data',1]],tb:{ASW:['5254.0012.3456 10.1.10.50 ✓','napadalec 10.1.10.1 ✗ ni vezave']}},
+{t:'Pasti in preverjanje',p:`- Snooping mora biti vklopljen **globalno in za VLAN** – samo eno od obojega ne naredi ničesar.
+- Brez trust na uplinku **nihče** ne dobi naslova (vsi odgovori strežnika pridejo z uplinka).
+- Na stikalu z relayem/strežnikom za njim: [[no ip dhcp snooping information option]].
+- DAI zavrže ARP naprav s **statičnim** IP (niso v tabeli vezav) – tiste potrebujejo ARP ACL ali trusted vrata.
+- Preveri: [[show ip dhcp snooping]] (VLAN-i, trusted vrata, opcija 82) in [[show ip dhcp snooping binding]].`,
+ tb:{ASW:['DHCP snooping is enabled','VLANs: 110,120','Insertion of option 82 is disabled','Gi1/0/1  yes (trusted)']}}],
+cmds:[
+{c:'ip dhcp snooping',e:'Globalno vklopi DHCP snooping.',s:0},
+{c:'ip dhcp snooping vlan 110,120',e:'Snooping deluje v teh VLAN-ih.',s:0},
+{c:'ip dhcp snooping trust',e:'(uplink) od tu so dovoljeni odgovori strežnika.',s:1},
+{c:'no ip dhcp snooping information option',e:'Ne vstavljaj opcije 82 – nujno, ko je strežnik za relayem.',s:3},
+{c:'ip dhcp snooping limit rate 15',e:'(uporabniška vrata) največ 15 DHCP paketov/s.',s:4},
+{c:'errdisable recovery cause dhcp-rate-limit',e:'Samodejni vklop vrat po prekoračitvi.',s:4},
+{c:'ip arp inspection vlan 110,120',e:'DAI: ARP mora ustrezati vezavi.',s:5},
+{c:'ip arp inspection trust',e:'(uplink) ARP se ne preverja.',s:5},
+{c:'show ip dhcp snooping binding',e:'Tabela vezav MAC–IP–VLAN–vrata.',s:2},
+{c:'show ip dhcp snooping',e:'Stanje: VLAN-i, trusted vrata, opcija 82.',s:6}]});
+
+/* ======================================================================= */
 A({id:'gre',short:'GRE in IPsec',title:'GRE tunel z IPsec (IKEv2)',desc:'Zapakiran paket, zunanji in notranji naslovi, multicast čez tunel, šifriranje in vzpostavitev IKEv2.',ch:'wan',
 intro:'Ponudnik pozna samo javne naslove (203.0.113.x) – zasebnih omrežij poslovne enote in centrale ne usmerja. GRE zasebni paket **zapakira** v nov paket z javnimi naslovi, IPsec pa ga **šifrira**.',
 topo:{w:720,h:360,nodes:[{id:'LAN-BR',t:'pc',x:70,y:200,sub:'10.10.100.10'},{id:'BR',t:'r',x:210,y:200,sub:'203.0.113.10',tb:[-140,-185]},{id:'ISP',t:'r',x:400,y:290,sub:'pozna le javne'},{id:'HQ',t:'r',x:590,y:200,sub:'203.0.113.2',tb:[-90,-185]},{id:'CL',t:'l3',x:590,y:60,sub:'10.1.10.0/24'}],

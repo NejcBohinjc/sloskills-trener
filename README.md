@@ -4,7 +4,9 @@ Učna stran za SloveniaSkills IKT 2027 (modul A Cisco, modul B Windows Server 20
 Javno: https://nejcbohinjc.github.io/sloskills-trener/
 
 Trener se obnaša kot prava naprava: med tipkanjem ni barv, šele Enter pokaže napačen ukaz (rdeče, tresenje).
-Tab dopolni enolično besedo, `?` izpiše možna nadaljevanja (šteje kot pomoč), »Razlaga« razloži vtipkani ukaz.
+Tab dopolni enolično besedo, `?` izpiše možnosti kot pravi IOS (`data-ios.js`, šteje kot pomoč), puščica gor/dol
+(ali Ctrl+P/Ctrl+N) prikliče prejšnje ukaze, »Razlaga« razloži vtipkani ukaz. Kartice in scenarije lahko označiš z rdečo piko
+(»tega ne znam«) in v igri vadiš samo označene.
 
 ## Zavihki
 
@@ -20,8 +22,8 @@ Tab dopolni enolično besedo, `?` izpiše možna nadaljevanja (šteje kot pomoč
   Vsakič nova topologija z drugimi imeni, vmesniki in naslovi; naslove razbereš s slike, na koncu je rešitev po napravah.
   **Izpit (težki način)**: samo kratek cilj in topologija; vsako napravo nastaviš v celoti (ime, varnost – SSH, uporabnik,
   gesla –, naslovi, protokol) v poljubnem vrstnem redu, kot na pravi napravi (načini, exit/end, globalni ukazi iz podnačina).
-- **Kako deluje** – 22 animiranih razlag (naslovi, statične poti, OSPF, BFD, EIGRP, redistribucija, BGP, VLAN, VTP, STP/MST,
-  EtherChannel, med-VLAN, HSRP, VRRP, NAT, ACL, DHCP, GRE/IPsec, IPv6, varnost L2, NTP, SSH): po scenah se vidijo paketi,
+- **Kako deluje** – 23 animiranih razlag (naslovi, statične poti, OSPF, BFD, EIGRP, redistribucija, BGP, VLAN, VTP, STP/MST,
+  EtherChannel, med-VLAN, HSRP, VRRP, NAT, ACL, DHCP, DHCP snooping, GRE/IPsec, IPv6, varnost L2, NTP, SSH): po scenah se vidijo paketi,
   tabele naprav in stanja povezav, vsak ukaz je razložen in pokaže svojo sceno. Gumb »Kako deluje?« v vaji odpre
   animacijo teme trenutnega ukaza; povezave so tudi v Pripravi in Statistiki.
 - **Statistika** – kaj ti gre in kaj ne: teme od najšibkejše (delež v prvo, napake, pomoč, zadnjih 20 poskusov),
