@@ -8,7 +8,7 @@ const read=f=>fs.readFileSync(path.join(ROOT,f),'utf8');
 
 // podatki vaj (nastavijo window.TRACKS)
 const ctx={window:{}};vm.createContext(ctx);
-for(const f of ['data-cisco.js','data-win.js','data-linux.js','data-igra.js','data-t26.js','data-scen.js','data-topo.js','data-razlage.js','data-prip.js'])vm.runInContext(read(f),ctx,{filename:f});
+for(const f of ['data-cisco.js','data-win.js','data-linux.js','data-igra.js','data-t26.js','data-scen.js','data-topo.js','data-razlage.js','data-prip.js','data-anim.js'])vm.runInContext(read(f),ctx,{filename:f});
 
 // iz app.js vzamemo samo logiko ujemanja (brez DOM-a) in vaje naslovov
 const app=read('app.js');
@@ -166,6 +166,24 @@ eq('Razlaga systemctl',(explainTyped('sudo systemctl enable --now chrony','admin
    if(!classify(l.steps,i,'ios')&&!/^(end|exit|configure terminal|exit-address-family|exit-af-\S+)$/i.test(ansOf0(x)))miss.add(ansOf0(x))})}
  [...miss].forEach(m=>fails.push('brez teme: '+m));
  const J=JSON.stringify,a={t:{OSPF:{n:3,ok:1}},c:{}},b={t:{OSPF:{n:10,ok:8}},c:{}};eq('merge statistika',mergeData({'ssk-stat':J(a)},{'ssk-stat':J(b)})['ssk-stat'],J(b));}
+
+// 9) animacije »Kako deluje«: naprave, poti paketov po povezavah, scene ukazov, poglavja, teme statistike
+{const AN=ctx.window.ANIM,PI=new Set(ctx.window.PRIP.map(c=>c.id)),ids=new Set();
+ const TA=vm.runInNewContext('('+app.match(/const TOPIC_ANIM=(\{[\s\S]*?\});/)[1]+')');
+ Object.entries(TA).forEach(([t,id])=>{checks++;if(!AN.some(a=>a.id===id))fails.push(`TOPIC_ANIM ${t}: animacija ${id} ne obstaja`)});
+ for(const a of AN){const nm='animacija '+a.id,N=new Set(a.topo.nodes.map(n=>n.id)),L=new Set();checks++;
+  if(ids.has(a.id))fails.push(nm+': podvojen id');ids.add(a.id);
+  if(!a.title||!a.short||!a.intro||!a.scenes.length)fails.push(nm+': manjka title/short/intro/scenes');
+  if(!PI.has(a.ch))fails.push(`${nm}: poglavje ${a.ch} ne obstaja`);
+  a.topo.links.forEach(([x,y])=>{if(!N.has(x)||!N.has(y))fails.push(`${nm}: povezava ${x}-${y} z neznano napravo`);L.add(x+'|'+y);L.add(y+'|'+x)});
+  a.scenes.forEach((s,i)=>{const sn=`${nm} scena ${i+1}`;checks++;if(!s.t||!s.p)fails.push(sn+': manjka t/p');
+   [...(s.hi||[]),...Object.keys(s.tb||{})].forEach(d=>{if(!N.has(d))fails.push(`${sn}: neznana naprava ${d}`)});
+   [...Object.keys(s.st||{}),...(s.down||[])].forEach(k=>{if(!L.has(k))fails.push(`${sn}: neznana povezava ${k}`)});
+   (s.blk||[]).forEach(([d,n])=>{if(!L.has(d+'|'+n))fails.push(`${sn}: blokada ${d}-${n} ni povezava`)});
+   (s.pk||[]).forEach(([path,lab,cls])=>{const h=path.split('>');if(h.length<2)fails.push(`${sn}: pot ${path} prekratka`);
+    if(!['hello','upd','data','ctl','bad'].includes(cls))fails.push(`${sn}: neznan razred paketa ${cls}`);
+    for(let j=1;j<h.length;j++)if(!L.has(h[j-1]+'|'+h[j]))fails.push(`${sn}: skok ${h[j-1]}>${h[j]} ni povezava`)})});
+  a.cmds.forEach(c=>{checks++;if(!c.c||!c.e)fails.push(nm+': ukaz brez c/e');if(c.s!=null&&!(c.s>=0&&c.s<a.scenes.length))fails.push(`${nm}: ${c.c} kaže na neobstoječo sceno ${c.s}`)})}}
 
 // 3) vsak ukaz ima razlago (gumb »Razlaga«)
 noEx.forEach(x=>fails.push('ni razlage: '+x));

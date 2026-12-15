@@ -338,7 +338,8 @@ function Trainer(host,opts){
     <button type="button" class="ghost" data-a="skip">Preskoči</button>
     <button type="button" class="ghost" data-a="skipall" title="Preskoči vse preostale ukaze te naloge">Preskoči vse</button>
     <button type="button" class="ghost" data-a="reset">Znova</button>
-    <button type="button" class="ghost tog" data-a="ex" aria-pressed="false" title="Razloži ukaz med tipkanjem">Razlaga</button></div>
+    <button type="button" class="ghost tog" data-a="ex" aria-pressed="false" title="Razloži ukaz med tipkanjem">Razlaga</button>
+    <button type="button" class="ghost" data-a="how" title="Animirana razlaga protokola trenutnega ukaza">Kako deluje?</button></div>
    <p class="task"></p>
    <div class="term" tabindex="-1"><div class="hist"></div>
     <div class="line"><span class="pr"></span><div class="fld"><div class="ov" aria-hidden="true"></div>
@@ -454,6 +455,7 @@ function Trainer(host,opts){
   });
   host.addEventListener('click',e=>{const a=e.target.closest('[data-a]');if(!a)return;const k=a.dataset.a;
     if(k==='ex'){store.set('razlaga',!exOn());exSync();paint()}
+    if(k==='how'){const i=curIdx(),c=i!=null?classify(SS,i,opts.steps[i].mode,opts.steps[i].lab):null;openHow(c&&TOPIC_ANIM[c.t]||null);return}
     if(k==='hint')hint();if(k==='show')show();if(k==='skip')pass('skip');if(k==='skipall')skipAll();if(k==='reset'){st.g=0;st.done.clear();st.res=[];st.skipAll=0;G=G0.map(g=>g.slice());PR={};for(const i in CC)delete CC[i];hist.innerHTML='';load()}if(k==='next')opts.next();
     if(k!=='next')inp.focus()});
   term.addEventListener('click',()=>inp.focus());
@@ -770,7 +772,7 @@ function viewPrep(main,id){
   const k=C.findIndex(c=>c.id===id),c=C[k];if(!c){location.replace('#priprava');return}
   const save=(f,v)=>{const Q=store.get('prip',{});Q[c.id]={...(Q[c.id]||{}),[f]:v};store.set('prip',Q)};
   main.innerHTML=`<section class="band prep">
-   <article class="pmain"><p class="pnum">Poglavje ${k+1} / ${C.length}</p><h1>${esc(c.title)}</h1><p class="lead">${fmt(c.cilj)}</p>
+   <article class="pmain"><p class="pnum">Poglavje ${k+1} / ${C.length}</p><h1>${esc(c.title)}</h1><p class="lead">${fmt(c.cilj)}</p>${(window.ANIM||[]).filter(a=>a.ch===c.id).map(a=>`<a class="ghost hlink" href="#k-${a.id}">▶ Animacija: ${esc(a.short||a.title)}</a>`).join(' ')}
     ${c.deli.map(d=>`<section class="pdel"><h2>${esc(d.h)}</h2>${d.p?paras(d.p):''}
       ${d.koda?`<pre class="pcode"><code>${esc(d.koda)}</code></pre>`:''}
       ${d.pasti?`<div class="pasti">${d.h==='Pasti'?'':'<b>Pasti</b>'}<ul>${d.pasti.map(x=>`<li>${fmt(x)}</li>`).join('')}</ul></div>`:''}
@@ -806,6 +808,94 @@ function runDrill(host,ids,onEnd){
   card();host.scrollIntoView({block:'start'});
 }
 
+/* ---------- kako deluje: animirane razlage protokolov ---------- */
+// A = {id, title, ch, intro, topo:{w,h,nodes:[{id,t,x,y,sub,tb:[dx,dy]}],links:[[a,b,oznaka]]}, scenes:[…], cmds:[{c,e,s}]}
+// scena: {t, p, hi:[naprave], pk:[[pot 'A>B>C', oznaka, razred, zamik]], tb:{naprava:[vrstice]}, st:{'A|B':stanje}, down:['A|B'], blk:[[naprava, sosed]]}
+// razredi paketov: hello (modri), upd (oranžni, posodobitve/LSA), data (zeleni), ctl (vijolični, ARP/DHCP/BPDU …), bad (rdeči, zavržen – ✗)
+const TOPIC_ANIM={'Naslovi vmesnikov':'ip','Statično usmerjanje':'static','OSPF':'ospf','EIGRP':'eigrp','BGP':'bgp','VLAN, trunk in VTP':'vlan','STP in MST':'stp',
+  'EtherChannel':'etherchannel','Router-on-a-stick':'intervlan','L3 stikalo in SVI':'intervlan','HSRP in VRRP':'hsrp','NAT':'nat','ACL':'acl','DHCP':'dhcp',
+  'GRE in IPsec':'gre','IPv6':'ipv6','Varnost L2':'l2sec','NTP in upravljanje':'ntp','Osnove in dostop':'ssh'};
+const animOf=id=>(window.ANIM||[]).find(a=>a.id===id);
+const reduceMotion=()=>window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches;
+function animSVG(A){
+  const T=A.topo,N=Object.fromEntries(T.nodes.map(n=>[n.id,n]));
+  let s=`<svg viewBox="0 0 ${T.w} ${T.h}" class="astg" role="img" aria-label="${esc(A.title)}">`;
+  T.links.forEach(([a,b,l])=>{const p=N[a],q=N[b],mx=(p.x+q.x)/2,my=(p.y+q.y)/2,vert=Math.abs(p.x-q.x)<Math.abs(p.y-q.y);
+    s+=`<g class="alk" data-k="${esc(a+'|'+b)}"><line x1="${p.x}" y1="${p.y}" x2="${q.x}" y2="${q.y}"/>`+
+      (l?`<text class="alab" x="${vert?mx+10:mx}" y="${vert?my+4:my-9}" text-anchor="${vert?'start':'middle'}">${esc(l)}</text>`:'')+
+      `<text class="ast" x="${vert?mx-10:mx}" y="${vert?my+4:my+17}" text-anchor="${vert?'end':'middle'}"></text></g>`});
+  T.nodes.forEach(n=>{const y0=n.t==='r'?38:n.t==='pc'?26:n.t==='cloud'?28:36;
+    s+=`<g class="anode" data-n="${esc(n.id)}" transform="translate(${n.x},${n.y})">${icon2(n.t)}<text y="${y0}" class="dl">${esc(n.id)}</text>${n.sub?`<text y="${y0+14}" class="ds">${esc(n.sub)}</text>`:''}</g>`});
+  return s+'<g class="ablk"></g><g class="atbs"></g><g class="apk"></g></svg>';
+}
+function animView(host,A,opt={}){
+  if(!A){host.innerHTML='<p class="note">Za to temo razlage še ni.</p>';return}
+  const N=Object.fromEntries(A.topo.nodes.map(n=>[n.id,n]));let k=0,tok=0,auto=null;
+  host.innerHTML=`<div class="anim">${opt.head?`<h2>${esc(A.title)}</h2>`:''}${A.intro?`<p class="lead">${fmt(A.intro)}</p>`:''}
+    <div class="astage">${animSVG(A)}</div>
+    <div class="acap"><div class="ahead"><b class="at"></b><span class="an"></span></div><div class="ap"></div>
+     <p class="lnav wrap actl"><button type="button" class="ghost" data-x="prev">← Nazaj</button><button type="button" class="ghost" data-x="again">⟳ Ponovi</button><button type="button" class="ghost tog" data-x="auto">▶ Samodejno</button><button type="button" class="btn" data-x="next">Naprej →</button></p></div>
+    ${A.cmds&&A.cmds.length?`<h3>Ukazi po korakih</h3><ol class="acmds">${A.cmds.map((c,i)=>`<li data-i="${i}"><code>${esc(c.c)}</code><span>${fmt(c.e)}</span>${c.s!=null?`<button type="button" class="ghost" data-s="${c.s}">Pokaži na sliki</button>`:''}</li>`).join('')}</ol>`:''}
+    ${A.ch?`<p class="lnav wrap"><a class="ghost" href="#p-${A.ch}">Poglavje v Pripravi</a></p>`:''}</div>`;
+  const svg=$('.astg',host),cap=$('.acap',host);
+  const pt=id=>N[id];
+  function tables(sc,prev){
+    const g=$('.atbs',svg);g.innerHTML='';
+    Object.entries(sc.tb||{}).forEach(([id,lines])=>{const n=pt(id);if(!n||!lines.length)return;const[dx,dy]=n.tb||[30,30],old=new Set((prev&&prev.tb&&prev.tb[id])||[]);
+      const w=Math.max(...lines.map(l=>l.length))*6.9+16,h=lines.length*15+10,x=n.x+dx,y=n.y+dy;
+      g.insertAdjacentHTML('beforeend',`<g class="atb" transform="translate(${x},${y})"><rect width="${w}" height="${h}" rx="5"/>${lines.map((l,i)=>`<text x="8" y="${17+i*15}" class="${old.has(l)||!prev?'':'new'}">${esc(l)}</text>`).join('')}</g>`)});
+  }
+  function packets(sc,my){
+    const g=$('.apk',svg);g.innerHTML='';
+    (sc.pk||[]).forEach(([path,label,cls,delay])=>{const P=path.split('>').map(pt).filter(Boolean);if(P.length<2)return;
+      const el=document.createElementNS('http://www.w3.org/2000/svg','g');el.setAttribute('class','pkt '+(cls||'data'));
+      el.innerHTML=`<circle r="7"/><text y="-11" text-anchor="middle">${esc(label||'')}</text>`;g.appendChild(el);
+      const at=(x,y)=>el.setAttribute('transform',`translate(${x.toFixed(1)},${y.toFixed(1)})`);
+      const hops=P.length-1,dur=1100*hops,start=performance.now()+(delay||0)*1000;
+      const end=()=>{const L=P[P.length-1];at(L.x,L.y-(cls==='bad'?0:0));if(cls==='bad')el.insertAdjacentHTML('beforeend','<text class="xx" y="5" text-anchor="middle">✗</text>')};
+      if(reduceMotion()){end();return}
+      at(P[0].x,P[0].y);el.style.opacity=delay?0:1;
+      const step=now=>{if(my!==tok)return;const t=(now-start)/dur;if(t<0){requestAnimationFrame(step);return}el.style.opacity=1;
+        if(t>=1)return end();const f=t*hops,i=Math.min(hops-1,Math.floor(f)),u=f-i,a=P[i],b=P[i+1];at(a.x+(b.x-a.x)*u,a.y+(b.y-a.y)*u);requestAnimationFrame(step)};
+      requestAnimationFrame(step)});
+  }
+  function show(i){
+    k=Math.max(0,Math.min(A.scenes.length-1,i));const sc=A.scenes[k],prev=k?A.scenes[k-1]:null,my=++tok;
+    $('.at',cap).textContent=sc.t;$('.an',cap).textContent=`${k+1} / ${A.scenes.length}`;$('.ap',cap).innerHTML=paras(sc.p);
+    svg.querySelectorAll('.anode').forEach(g=>g.classList.toggle('hi',(sc.hi||[]).includes(g.dataset.n)));
+    svg.querySelectorAll('.alk').forEach(g=>{const key=g.dataset.k,rev=key.split('|').reverse().join('|'),stt=(sc.st||{})[key]||(sc.st||{})[rev]||'';
+      g.querySelector('.ast').textContent=stt;g.classList.toggle('down',(sc.down||[]).some(d=>d===key||d===rev))});
+    const bl=$('.ablk',svg);bl.innerHTML=(sc.blk||[]).map(([a,b])=>{const p=pt(a),q=pt(b);if(!p||!q)return'';const x=p.x+(q.x-p.x)*.28,y=p.y+(q.y-p.y)*.28;
+      return`<g class="xblk" transform="translate(${x},${y})"><circle r="9"/><path d="M-4-4l8 8M4-4l-8 8"/></g>`}).join('');
+    tables(sc,prev);packets(sc,my);
+    cap.querySelector('[data-x="prev"]').disabled=!k;cap.querySelector('[data-x="next"]').disabled=k===A.scenes.length-1;
+    host.querySelectorAll('.acmds li').forEach(li=>li.classList.toggle('on',A.cmds[+li.dataset.i].s===k));
+  }
+  host.addEventListener('click',e=>{const b=e.target.closest('[data-x],[data-s]');if(!b)return;
+    if(b.dataset.s!=null){show(+b.dataset.s);svg.scrollIntoView({block:'nearest',behavior:reduceMotion()?'auto':'smooth'});return}
+    const x=b.dataset.x;if(x==='prev')show(k-1);if(x==='next')show(k+1);if(x==='again')show(k);
+    if(x==='auto'){if(auto){clearInterval(auto);auto=null}else{auto=setInterval(()=>{if(k>=A.scenes.length-1){clearInterval(auto);auto=null;b.classList.remove('on');return}show(k+1)},5200)}b.classList.toggle('on',!!auto)}});
+  show(0);
+  return{stop:()=>{tok++;if(auto)clearInterval(auto)}};
+}
+let howCtl=null;
+document.addEventListener('click',e=>{const b=e.target.closest('[data-how]');if(b)openHow(b.dataset.how);if(e.target.closest('#howclose'))$('#how').close()});
+document.addEventListener('close',e=>{if(e.target.id==='how'&&howCtl)howCtl.stop()},true);
+function openHow(id){
+  const d=$('#how');if(!d)return;const A=animOf(id);
+  $('#howbody').innerHTML='';howCtl&&howCtl.stop();howCtl=animView($('#howbody'),A,{head:true});
+  $('#howlist').innerHTML=(window.ANIM||[]).map(a=>`<button type="button" class="chip${a.id===id?' on':''}" data-how="${a.id}">${esc(a.short||a.title)}</button>`).join('');
+  if(!d.open)d.showModal();
+}
+function viewHow(main,id){
+  const L=window.ANIM||[];
+  if(!id){main.innerHTML=`<section class="band narrow"><h1>Kako deluje</h1><p class="lead">Animirane razlage: kaj se dogaja med napravami, ko vtipkaš ukaze – paketi, tabele, stanja. Pod vsako animacijo so ukazi po korakih z razlago. Med vajami jih odpreš z gumbom »Kako deluje?«.</p>
+    <div class="hgrid">${L.map(a=>`<a class="hcard" href="#k-${a.id}"><b>${esc(a.short||a.title)}</b><span>${esc(a.desc||'')}</span></a>`).join('')}</div></section>`;return}
+  const A=animOf(id);if(!A){location.replace('#kako');return}
+  main.innerHTML=`<section class="band narrow"><p class="pnum"><a href="#kako">← Kako deluje</a></p><h1>${esc(A.title)}</h1><div id="hv"></div></section>`;
+  animView($('#hv'),A);
+}
+
 /* ---------- statistika: kaj ti gre in kaj ne ---------- */
 let CARD_TOPICS=null; // tema → kartice, ki jo vadijo
 function cardsFor(t){
@@ -827,7 +917,7 @@ function viewStat(main){
      <div class="sthead"><b>${esc(t)}</b>${badge(x)}</div>
      <div class="stbar" title="${pct(x)} % v prvo"><i style="width:${pct(x)}%"></i></div>
      <p class="note">${pct(x)} % v prvo · ${x.n} ukazov · ${x.w} napak · ${x.h} s pomočjo${recent(x)?' · '+recent(x):''}</p>
-     <p class="lnav wrap">${cid?`<a class="ghost" href="#p-${cid}">Razlaga</a>`:''}${x.lab?`<a class="ghost" href="#${esc(x.lab)}">Vaja</a>`:''}${cards.length?`<button type="button" class="ghost" data-vadi="${esc(t)}">Vadi (${Math.min(cards.length,6)} nalog)</button>`:''}</p></div>`}).join('')}</div>
+     <p class="lnav wrap">${TOPIC_ANIM[t]?`<a class="ghost" href="#k-${TOPIC_ANIM[t]}">Kako deluje</a>`:''}${cid?`<a class="ghost" href="#p-${cid}">Razlaga</a>`:''}${x.lab?`<a class="ghost" href="#${esc(x.lab)}">Vaja</a>`:''}${cards.length?`<button type="button" class="ghost" data-vadi="${esc(t)}">Vadi (${Math.min(cards.length,6)} nalog)</button>`:''}</p></div>`}).join('')}</div>
    <div id="sdril"></div>
    ${C.length?`<h2>Ukazi, pri katerih se najpogosteje zmotiš</h2><div class="scroll"><table class="mini sfail"><thead><tr><th>Ukaz</th><th>Tema</th><th>V prvo</th><th>Napake</th></tr></thead><tbody>${C.map(([k,x])=>`<tr><td><code>${esc(k.replace(/\*/g,'…'))}</code></td><td>${esc(x.t||'')}</td><td>${x.ok} / ${x.n}</td><td>${x.w}${x.h?` · ${x.h}× pomoč`:''}</td></tr>`).join('')}</tbody></table></div>`:''}
    ${tot.n?`<p class="lnav wrap" style="margin-top:28px"><button type="button" class="ghost" id="sreset">Ponastavi statistiko</button></p>`:''}</section>`;
@@ -856,6 +946,7 @@ function route(){
   else if(h==='igra')viewGame(main);
   else if(h==='scenariji')viewScen(main);
   else if(h==='statistika')viewStat(main);
+  else if(h==='kako'||h.startsWith('k-')){tab='kako';viewHow(main,h==='kako'?null:h.slice(2))}
   else if(h==='priprava'||h.startsWith('p-')){tab='priprava';viewPrep(main,h==='priprava'?null:h.slice(2))}
   else if(h==='iskanje')viewSearch(main);
   else{tab='topologija';viewTopo(main)}

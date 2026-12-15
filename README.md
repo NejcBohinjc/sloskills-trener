@@ -18,6 +18,10 @@ Tab dopolni enolično besedo, `?` izpiše možna nadaljevanja (šteje kot pomoč
 - **Igra** – 10 kartic, vsaka ena zahteva v slogu naloge 2024; koraki so skriti, ukazi v istem načinu v poljubnem vrstnem redu.
 - **Scenariji** – 14 tem (statične poti, OSPF, EIGRP, BGP, VLAN, med-VLAN, EtherChannel, STP, HSRP, NAT, ACL, DHCP, GRE, IPv6).
   Vsakič nova topologija z drugimi imeni, vmesniki in naslovi; naslove razbereš s slike, na koncu je rešitev po napravah.
+- **Kako deluje** – 20 animiranih razlag (naslovi, statične poti, OSPF, EIGRP, redistribucija, BGP, VLAN, VTP, STP/MST,
+  EtherChannel, med-VLAN, HSRP, NAT, ACL, DHCP, GRE/IPsec, IPv6, varnost L2, NTP, SSH): po scenah se vidijo paketi,
+  tabele naprav in stanja povezav, vsak ukaz je razložen in pokaže svojo sceno. Gumb »Kako deluje?« v vaji odpre
+  animacijo teme trenutnega ukaza; povezave so tudi v Pripravi in Statistiki.
 - **Statistika** – kaj ti gre in kaj ne: teme od najšibkejše (delež v prvo, napake, pomoč, zadnjih 20 poskusov),
   ukazi z največ napakami, gumb »Vadi« za dril s karticami teme in povezava na razlago v Pripravi.
 - **Cisco vaje, Windows, Linux** – vaje po korakih z navodilom za vsak ukaz.
@@ -52,7 +56,7 @@ poljuben vrstni red ukazov in blokov vmesnikov ter scenarije z več semeni.
 - `app.js` – ujemanje ukazov, trener, topologija, igra, scenariji (risanje `scenSVG`), iskanje.
 - `data-cisco.js`, `data-win.js`, `data-linux.js` – vaje; `data-t26.js` – Konfiguracija 2026;
   `data-igra.js` – kartice in plan naslovov; `data-scen.js` – scenariji; `data-topo.js` – lekcija topologije;
-  `data-razlage.js` – razlage ukazov; `data-prip.js` – poglavja Priprave 2027.
+  `data-razlage.js` – razlage ukazov; `data-prip.js` – poglavja Priprave 2027; `data-anim.js` – animacije »Kako deluje«.
 
 Podrobnosti formata vaj in pravila so v `CLAUDE.md`.
 Naslovi za modul A in domena `skills.local` so primeri (PDF topologije ne podaja naslovov).
