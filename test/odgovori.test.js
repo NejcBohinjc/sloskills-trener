@@ -16,8 +16,8 @@ const cut=(a,b)=>{const i=app.indexOf(a),j=app.indexOf(b,i);if(i<0||j<0)throw ne
 const logic=cut('/* ---------- normalizacija Cisco','/* ---------- trener');
 const addr=cut('const ADDR=','\nfunction icon(');
 const dev=cut('const DEV=','\nconst LINKS=');
-vm.runInContext(logic+'\n'+addr+'\n'+dev+'\nthis.API={classify,mergeData,compile,evaluate,stepGroups,ordKey,ifRun,moveRun,explain,explainTyped,tabComplete,options,optTok,tokIos,tokQ,aliasOf,ph,seeded,SCEN_SEEDS,ADDR,DEV};',ctx,{filename:'app.js (izsek)'});
-const {classify,mergeData,compile,evaluate,stepGroups,ordKey,ifRun,moveRun,explain,explainTyped,tabComplete,options,optTok,tokIos,tokQ,aliasOf,ph,seeded,SCEN_SEEDS,ADDR,DEV}=ctx.API;
+vm.runInContext(logic+'\n'+addr+'\n'+dev+'\nthis.API={examModel,examInput,classify,mergeData,compile,evaluate,stepGroups,ordKey,ifRun,moveRun,explain,explainTyped,tabComplete,options,optTok,tokIos,tokQ,aliasOf,ph,seeded,SCEN_SEEDS,ADDR,DEV};',ctx,{filename:'app.js (izsek)'});
+const {examModel,examInput,classify,mergeData,compile,evaluate,stepGroups,ordKey,ifRun,moveRun,explain,explainTyped,tabComplete,options,optTok,tokIos,tokQ,aliasOf,ph,seeded,SCEN_SEEDS,ADDR,DEV}=ctx.API;
 
 const labs=[];
 ctx.window.TRACKS.forEach(t=>t.labs.forEach(l=>labs.push({l,mode:l.mode||t.mode})));
@@ -184,6 +184,19 @@ eq('Razlaga systemctl',(explainTyped('sudo systemctl enable --now chrony','admin
     if(!['hello','upd','data','ctl','bad'].includes(cls))fails.push(`${sn}: neznan razred paketa ${cls}`);
     for(let j=1;j<h.length;j++)if(!L.has(h[j-1]+'|'+h[j]))fails.push(`${sn}: skok ${h[j-1]}>${h[j]} ni povezava`)})});
   a.cmds.forEach(c=>{checks++;if(!c.c||!c.e)fails.push(nm+': ukaz brez c/e');if(c.s!=null&&!(c.s>=0&&c.s<a.scenes.length))fails.push(`${nm}: ${c.c} kaže na neobstoječo sceno ${c.s}`)})}}
+
+// 10) izpit (težki način): celotna konfiguracija vsake naprave v izvirnem in premešanem vrstnem redu blokov, brez napak
+{for(const sc of ctx.window.SCENS)for(let sd=1;sd<=6;sd++){const out=sc.gen(ctx.window.SCEN_P(seeded(sd),true)),H=ctx.window.SCEN_HARD(sc,out);
+  if(!H.goal||/undefined|NaN/.test(H.goal))fails.push(`izpit ${sc.id}#${sd}: cilj »${H.goal}«`);
+  for(const d of H.devs){const M=examModel(d.steps);
+    d.steps.forEach(st=>{if(!explain(ansOf0(st),'ios'))noEx.push(ansOf0(st))});
+    // bloki: globalni ukaz ali odpiralec na vrhu + vsi ukazi z istim prvim delom konteksta
+    const B=[];M.items.forEach(it=>{const top=it.ctx?it.ctx.split('>')[0]:it.path?it.path.split('>')[0]:null;const b=top&&B.find(x=>x.top===top);if(b)b.L.push(it);else B.push({top,L:[it]})});
+    for(const order of [B,[...B].reverse()]){const st={lvl:'exec',path:'',done:new Set()};checks++;
+      const run=t=>{const r=examInput(M,st,t);if(r.k==='bad')fails.push(`izpit ${sc.id}#${sd} ${d.dev}: »${t}« zavrnjen (pot ${st.path})`);return r};
+      run('configure terminal');
+      for(const b of order)for(const it of b.L)run(ansOf0(it.s));
+      if(st.done.size!==M.items.length)fails.push(`izpit ${sc.id}#${sd} ${d.dev}: opravljenih ${st.done.size} / ${M.items.length}`)}}}}
 
 // 3) vsak ukaz ima razlago (gumb »Razlaga«)
 noEx.forEach(x=>fails.push('ni razlage: '+x));

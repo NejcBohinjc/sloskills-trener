@@ -119,6 +119,31 @@ cmds:[
 {c:'show ip route ospf',e:'Poti, ki jih je izračunal SPF (O, O IA, O E2).',s:5}]});
 
 /* ======================================================================= */
+A({id:'bfd',short:'BFD',title:'BFD – izpad soseda v manj kot sekundi',desc:'Zakaj OSPF sam zazna izpad počasi, BFD seja, intervali, odjemalec OSPF, preklop na rezervo.',ch:'ospf',
+intro:'OSPF zazna mrtvega soseda šele, ko več Hello paketov ne pride (**dead interval**). Če vmesnik ostane prižgan (izpad je za vmesnim stikalom ali pri ponudniku), lahko to traja 40 s. **BFD** je lahek protokol, ki samo preverja »si še tam?« – na stotine milisekund.',
+topo:{w:720,h:360,nodes:[{id:'DSW-01',t:'l3',x:130,y:180,tb:[-110,50]},{id:'SW',t:'sw',x:360,y:90,sub:'vmesno stikalo'},{id:'RTR-HQ-01',t:'r',x:590,y:90,tb:[-70,48]},{id:'RTR-HQ-02',t:'r',x:590,y:290,sub:'rezervna pot'}],
+ links:[['DSW-01','SW','Gi1/0/1'],['SW','RTR-HQ-01',''],['DSW-01','RTR-HQ-02','']]},
+scenes:[
+{t:'OSPF Hello in dead interval',p:'Sosedstvo DSW-01 – RTR-HQ-01 drži OSPF Hello. Na ethernetu je privzeto Hello vsakih **10 s**, dead interval **40 s**: šele ko 40 s ni nobenega Hello, je sosed mrtev.',
+ pk:[['DSW-01>SW>RTR-HQ-01','OSPF Hello (10 s)','hello'],['RTR-HQ-01>SW>DSW-01','Hello','hello',1.4]],tb:{'DSW-01':['OSPF sosed RTR-HQ-01: FULL','pot do HQ: prek Gi1/0/1']}},
+{t:'Izpad brez BFD',p:'Povezava se prekine **za** vmesnim stikalom. Vmesnik Gi1/0/1 na DSW-01 je še vedno **up** – DSW-01 ne ve ničesar. Do 40 s še pošilja promet proti RTR-HQ-01, ki se izgubi (črna luknja).',
+ down:['SW|RTR-HQ-01'],pk:[['DSW-01>SW>RTR-HQ-01','promet → HQ','bad']],tb:{'DSW-01':['Gi1/0/1: up','sosed: FULL (še do 40 s)','promet se izgublja']}},
+{t:'BFD seja',p:`Na vmesniku na **obeh** straneh: [[bfd interval 300 min_rx 300 multiplier 3]]. Naprava vsakih 300 ms pošlje BFD kontrolni paket (UDP 3784); **min_rx** pove, kako hitro zna sprejemati; **multiplier 3** = sosed je mrtev po 3 zgrešenih paketih (3 × 300 ms = 900 ms).`,
+ hi:['DSW-01','RTR-HQ-01'],pk:[['DSW-01>SW>RTR-HQ-01','BFD 300 ms','ctl'],['RTR-HQ-01>SW>DSW-01','BFD','ctl',.4],['DSW-01>SW>RTR-HQ-01','BFD','ctl',1.1],['RTR-HQ-01>SW>DSW-01','BFD','ctl',1.5]],
+ st:{'DSW-01|SW':'BFD','SW|RTR-HQ-01':'BFD'}},
+{t:'OSPF kot odjemalec BFD',p:`BFD sam ne naredi ničesar – le javi »sosed je padel«. Protokol se mora prijaviti: [[ip ospf bfd]] na vmesniku ali [[bfd all-interfaces]] pod [[router ospf 1]]. V [[show bfd neighbors]] je seja **Up**, odjemalec OSPF.`,
+ st:{'DSW-01|SW':'BFD Up','SW|RTR-HQ-01':'BFD Up'},tb:{'DSW-01':['BFD RTR-HQ-01: Up','odjemalec: OSPF'],'RTR-HQ-01':['BFD DSW-01: Up','odjemalec: OSPF']}},
+{t:'Izpad z BFD',p:'Isti izpad za stikalom. Trije BFD paketi ne pridejo → po **900 ms** BFD javi Down, OSPF takoj podre sosedstvo, ponovno izračuna SPF in promet gre po rezervni poti prek RTR-HQ-02. Brez BFD bi to trajalo do 40 s.',
+ down:['SW|RTR-HQ-01'],pk:[['DSW-01>SW>RTR-HQ-01','BFD','bad'],['DSW-01>RTR-HQ-02','promet → HQ (rezerva)','data',1.2]],tb:{'DSW-01':['BFD: Down po 900 ms','OSPF sosed RTR-HQ-01: Down','pot do HQ: prek RTR-HQ-02']},hi:['DSW-01']},
+{t:'Pasti',p:'- BFD mora biti nastavljen na **obeh** straneh, sicer seja ne nastane (show bfd neighbors je prazen).\n- Interval in multiplier sta v nalogi pogosto podana – vtipkaj ju natančno.\n- Brez [[ip ospf bfd]] (ali bfd all-interfaces) je seja Up, a OSPF je ne uporablja.\n- Krajši časi OSPF (hello/dead) bi tudi pomagali, a obremenijo CPU – BFD je narejen prav za to.',
+ tb:{'DSW-01':['show bfd neighbors','NeighAddr  State  Int','10.1.255.2 Up     Gi1/0/1']}}],
+cmds:[
+{c:'bfd interval 300 min_rx 300 multiplier 3',e:'(vmesnik) pošiljaj vsakih 300 ms, sprejemaj do 300 ms, sosed mrtev po 3 zgrešenih.',s:2},
+{c:'ip ospf bfd',e:'(vmesnik) OSPF uporablja BFD na tem vmesniku.',s:3},
+{c:'bfd all-interfaces',e:'(router ospf) OSPF uporablja BFD na vseh vmesnikih z BFD.',s:3},
+{c:'show bfd neighbors',e:'BFD seje: sosed, stanje Up/Down, vmesnik.',s:3}]});
+
+/* ======================================================================= */
 A({id:'eigrp',short:'EIGRP',title:'EIGRP – sosedje, posodobitve in metrika',desc:'Distance-vector z naprednimi lastnostmi: AS, Hello, posodobitve poti, successor in rezervna pot.',ch:'eigrp',
 intro:'EIGRP ne gradi karte kot OSPF. Usmerjevalnik sosedom pošlje **svoje poti z metriko** (»do 10.3.3.0 imam razdaljo X«), vsak izbere najboljšo in si zapomni rezervno. Metrika upošteva **najmanjšo pasovno širino** na poti in **vsoto zakasnitev**.',
 topo:{w:720,h:400,nodes:[{id:'BR',t:'r',x:120,y:200,sub:'LAN 10.10.100.0/24',tb:[-100,-185]},{id:'HQ1',t:'r',x:470,y:90,tb:[40,-60]},{id:'HQ2',t:'r',x:470,y:310,tb:[40,0]},{id:'CL',t:'l3',x:660,y:200,sub:'10.1.0.0/18'}],
