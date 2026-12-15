@@ -18,8 +18,8 @@ Tab dopolni enolično besedo, `?` izpiše možna nadaljevanja (šteje kot pomoč
 - **Igra** – 10 kartic, vsaka ena zahteva v slogu naloge 2024; koraki so skriti, ukazi v istem načinu v poljubnem vrstnem redu.
 - **Scenariji** – 14 tem (statične poti, OSPF, EIGRP, BGP, VLAN, med-VLAN, EtherChannel, STP, HSRP, NAT, ACL, DHCP, GRE, IPv6).
   Vsakič nova topologija z drugimi imeni, vmesniki in naslovi; naslove razbereš s slike, na koncu je rešitev po napravah.
-- **Kako deluje** – 20 animiranih razlag (naslovi, statične poti, OSPF, EIGRP, redistribucija, BGP, VLAN, VTP, STP/MST,
-  EtherChannel, med-VLAN, HSRP, NAT, ACL, DHCP, GRE/IPsec, IPv6, varnost L2, NTP, SSH): po scenah se vidijo paketi,
+- **Kako deluje** – 21 animiranih razlag (naslovi, statične poti, OSPF, EIGRP, redistribucija, BGP, VLAN, VTP, STP/MST,
+  EtherChannel, med-VLAN, HSRP, VRRP, NAT, ACL, DHCP, GRE/IPsec, IPv6, varnost L2, NTP, SSH): po scenah se vidijo paketi,
   tabele naprav in stanja povezav, vsak ukaz je razložen in pokaže svojo sceno. Gumb »Kako deluje?« v vaji odpre
   animacijo teme trenutnega ukaza; povezave so tudi v Pripravi in Statistiki.
 - **Statistika** – kaj ti gre in kaj ne: teme od najšibkejše (delež v prvo, napake, pomoč, zadnjih 20 poskusov),

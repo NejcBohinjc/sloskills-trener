@@ -355,6 +355,38 @@ cmds:[
 {c:'show standby brief',e:'Skupina, prioriteta, Active/Standby, navidezni IP.',s:1}]});
 
 /* ======================================================================= */
+A({id:'vrrp',short:'VRRP',title:'VRRP – nelastniški navidezni prehod',desc:'Master in backup, oglasi vsako sekundo, navidezni MAC, privzeti preempt, lastnik naslova, MD5, VRRPv3.',ch:'l3',
+intro:'VRRP dela isto kot HSRP – dve napravi si delita **navidezni prehod** – a je **odprt standard** (RFC 5798), zato ga naloga zahteva, ko piše »nelastniški protokol«. Razlike so v imenih in privzetih vrednostih.',
+topo:{w:720,h:380,nodes:[{id:'RTR-HQ-01',t:'r',x:200,y:90,sub:'10.1.250.2 · pri 110',tb:[-180,50]},{id:'RTR-HQ-02',t:'r',x:520,y:90,sub:'10.1.250.3 · pri 100',tb:[40,50]},{id:'SW',t:'sw',x:360,y:220},{id:'SRV',t:'srv',x:360,y:312,sub:'prehod 10.1.250.1'}],
+ links:[['RTR-HQ-01','SW',''],['RTR-HQ-02','SW',''],['SW','SRV','VLAN 250']]},
+scenes:[
+{t:'Navidezni usmerjevalnik',p:`Na obeh usmerjevalnikih je na podvmesniku VLAN 250 [[vrrp 250 ip 10.1.250.1]]. Skupina 250 in naslov .1 tvorita **navidezni usmerjevalnik**. Njegov MAC je **0000.5e00.01XX**, kjer je XX številka skupine v šestnajstiškem (250 = fa) → 0000.5e00.01fa. Zato ima VRRP največ 255 skupin.`,
+ hi:['RTR-HQ-01','RTR-HQ-02'],tb:{'RTR-HQ-01':['VIP 10.1.250.1','MAC 0000.5e00.01fa'],'RTR-HQ-02':['VIP 10.1.250.1','MAC 0000.5e00.01fa']}},
+{t:'Master in backup',p:`Višja prioriteta postane **Master** (HSRP: Active), druga **Backup** (HSRP: Standby). [[vrrp 250 priority 110]] na RTR-HQ-01; privzeto je 100. Ob enaki prioriteti zmaga višji IP naslov vmesnika.`,
+ hi:['RTR-HQ-01'],tb:{'RTR-HQ-01':['Master (pri 110)'],'RTR-HQ-02':['Backup (pri 100)']}},
+{t:'Oglasi samo od Mastra',p:'Pri HSRP pošiljata Hello oba. Pri VRRP **samo Master** vsako sekundo pošlje **Advertisement** na 224.0.0.18 (IP protokol 112). Backup samo posluša.',
+ pk:[['RTR-HQ-01>SW>RTR-HQ-02','Advertisement (1 s)','hello'],['RTR-HQ-01>SW>RTR-HQ-02','Advertisement','hello',2.4]],tb:{'RTR-HQ-01':['Master'],'RTR-HQ-02':['Backup – posluša']}},
+{t:'Promet gre prek Mastra',p:'Strežnik pošlje ARP za 10.1.250.1 – odgovori Master z navideznim MAC. Promet gre prek RTR-HQ-01.',
+ pk:[['SRV>SW>RTR-HQ-01','→ prehod .1','data']],tb:{'RTR-HQ-01':['Master'],'RTR-HQ-02':['Backup']}},
+{t:'Izpad Mastra',p:'RTR-HQ-01 odpove. Backup tri intervale (≈ 3 s, **master down interval**) ne dobi oglasa in postane Master. Prevzame navidezni IP in MAC – strežnik ne opazi spremembe.',
+ down:['RTR-HQ-01|SW'],pk:[['RTR-HQ-02>SW','Advertisement','hello'],['SRV>SW>RTR-HQ-02','→ prehod .1','data',1.4]],tb:{'RTR-HQ-02':['Master (prevzel)']},hi:['RTR-HQ-02']},
+{t:'Preempt je privzeto vklopljen',p:`RTR-HQ-01 se vrne z višjo prioriteto in **sam** spet postane Master – pri VRRP je preempt privzeto vklopljen (pri HSRP ga moraš nastaviti s [[standby 110 preempt]]). Izklop: [[no vrrp 250 preempt]].`,
+ pk:[['RTR-HQ-01>SW>RTR-HQ-02','Advertisement pri 110','hello']],tb:{'RTR-HQ-01':['Master (preempt)'],'RTR-HQ-02':['Backup']},hi:['RTR-HQ-01']},
+{t:'Lastnik naslova',p:'Posebnost VRRP: navidezni naslov je lahko **pravi naslov vmesnika** (npr. .2 na RTR-HQ-01). Ta naprava je **lastnik** (owner), ima prioriteto 255 in je vedno Master. V nalogi običajno uporabiš ločen naslov .1, kot pri HSRP.',
+ tb:{'RTR-HQ-01':['owner: pri 255'],'RTR-HQ-02':['Backup']}},
+{t:'MD5 in VRRPv3',p:`[[vrrp 250 authentication md5 key-string Skills@2027]] podpiše oglase – ključ mora biti enak na obeh. Na IOS-XE z [[fhrp version vrrp v3]] je sintaksa drugačna: [[vrrp 250 address-family ipv4]], v njem [[address 10.1.250.1 primary]] in [[priority 110]]. Preveri z [[show vrrp brief]].`,
+ pk:[['RTR-HQ-01>SW>RTR-HQ-02','Advertisement + MD5','hello']],tb:{'RTR-HQ-01':['Gi0/0/2.250 grp 250','pri 110 Master'],'RTR-HQ-02':['grp 250 pri 100','Backup']}}],
+cmds:[
+{c:'vrrp 250 ip 10.1.250.1',e:'Navidezni naslov skupine 250 – privzeti prehod naprav v VLAN 250.',s:0},
+{c:'vrrp 250 priority 110',e:'Višja prioriteta postane Master (privzeto 100).',s:1},
+{c:'vrrp 250 authentication md5 key-string Skills@2027',e:'Podpisani oglasi – enak ključ na obeh.',s:7},
+{c:'no vrrp 250 preempt',e:'Izklopi preempt (privzeto je vklopljen).',s:5},
+{c:'fhrp version vrrp v3',e:'(IOS-XE, globalno) preklop na VRRPv3 – nova sintaksa.',s:7},
+{c:'vrrp 250 address-family ipv4',e:'(VRRPv3) odpre skupino za IPv4 …',s:7},
+{c:'address 10.1.250.1 primary',e:'… in v njej navidezni naslov.',s:7},
+{c:'show vrrp brief',e:'Skupina, prioriteta, Master/Backup, navidezni naslov.',s:1}]});
+
+/* ======================================================================= */
 A({id:'nat',short:'NAT in PAT',title:'NAT in PAT',desc:'Inside/outside, prevajalna tabela z vrati, povratni promet, statični NAT za strežnik.',ch:'rob',
 intro:'Zasebni naslovi (10.x, 172.16–31.x, 192.168.x) se v internetu ne usmerjajo. Robni usmerjevalnik jih ob izhodu **prevede v javni naslov** in si zapomni, komu pripada odgovor.',
 topo:{w:720,h:340,nodes:[{id:'PC1',t:'pc',x:90,y:140,sub:'10.1.10.20'},{id:'PC2',t:'pc',x:90,y:290,sub:'10.1.10.21'},{id:'HQ',t:'r',x:340,y:215,sub:'Gi0/1/0 203.0.113.2',tb:[-110,-200]},{id:'NET',t:'cloud',x:610,y:215,sub:'8.8.8.8'}],

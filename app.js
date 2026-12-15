@@ -455,7 +455,7 @@ function Trainer(host,opts){
   });
   host.addEventListener('click',e=>{const a=e.target.closest('[data-a]');if(!a)return;const k=a.dataset.a;
     if(k==='ex'){store.set('razlaga',!exOn());exSync();paint()}
-    if(k==='how'){const i=curIdx(),c=i!=null?classify(SS,i,opts.steps[i].mode,opts.steps[i].lab):null;openHow(c&&TOPIC_ANIM[c.t]||null);return}
+    if(k==='how'){openHow(howFor(SS,curIdx(),i=>opts.steps[i]));return}
     if(k==='hint')hint();if(k==='show')show();if(k==='skip')pass('skip');if(k==='skipall')skipAll();if(k==='reset'){st.g=0;st.done.clear();st.res=[];st.skipAll=0;G=G0.map(g=>g.slice());PR={};for(const i in CC)delete CC[i];hist.innerHTML='';load()}if(k==='next')opts.next();
     if(k!=='next')inp.focus()});
   term.addEventListener('click',()=>inp.focus());
@@ -815,6 +815,14 @@ function runDrill(host,ids,onEnd){
 const TOPIC_ANIM={'Naslovi vmesnikov':'ip','Statično usmerjanje':'static','OSPF':'ospf','EIGRP':'eigrp','BGP':'bgp','VLAN, trunk in VTP':'vlan','STP in MST':'stp',
   'EtherChannel':'etherchannel','Router-on-a-stick':'intervlan','L3 stikalo in SVI':'intervlan','HSRP in VRRP':'hsrp','NAT':'nat','ACL':'acl','DHCP':'dhcp',
   'GRE in IPsec':'gre','IPv6':'ipv6','Varnost L2':'l2sec','NTP in upravljanje':'ntp','Osnove in dostop':'ssh'};
+// animacija za korak i: VRRP/HSRP po ukazu; pri splošnem ukazu (naslov, SVI, podvmesnik) tema naslednjih ukazov v bloku, sicer prevladujoča tema naloge
+const HOW_GEN=new Set(['ip','intervlan','ssh']);
+function howAt(SS,i,st){const s=st(i),c=classify(SS,i,s.mode,s.lab);if(!c)return null;
+  return c.t==='HSRP in VRRP'?(/^(vrrp|fhrp|address|priority)\b/i.test(ansOf(SS[i]))?'vrrp':'hsrp'):TOPIC_ANIM[c.t]||null}
+function howFor(SS,i,st){const cur=i!=null?howAt(SS,i,st):null;if(cur&&!HOW_GEN.has(cur))return cur;
+  for(let j=(i??-1)+1;j<SS.length&&!T_OPEN.test(ansOf(SS[j]).toLowerCase());j++){const a=howAt(SS,j,st);if(a&&!HOW_GEN.has(a))return a}
+  const n={};SS.forEach((_,j)=>{const a=howAt(SS,j,st);if(a&&!HOW_GEN.has(a))n[a]=(n[a]||0)+1});
+  const best=Object.keys(n).sort((a,b)=>n[b]-n[a])[0];return best||cur}
 const animOf=id=>(window.ANIM||[]).find(a=>a.id===id);
 const reduceMotion=()=>window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches;
 function animSVG(A){

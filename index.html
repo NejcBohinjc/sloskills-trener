@@ -140,7 +140,7 @@ table.pver td:first-child{white-space:nowrap}
 .acmds{padding-left:22px}.acmds li{margin:10px 0;padding:8px 10px;border-radius:8px;border:1px solid transparent}.acmds li.on{border-color:var(--slate);background:var(--pan)}
 .acmds code{display:inline-block;margin-bottom:4px}.acmds span{display:block}.acmds .ghost{margin-top:6px}
 .howdlg{width:min(980px,calc(100vw - 24px));max-height:calc(100vh - 24px)}.howtop{display:flex;gap:10px;justify-content:space-between;align-items:flex-start;margin-bottom:8px}
-.howtop .chips{margin:0}.chip.on{border-color:var(--slate);background:color-mix(in srgb,var(--slate) 18%,var(--pan))}
+.howtop .chips{margin:0;flex:1;min-width:0}.howtop{position:sticky;top:-20px;z-index:2;background:var(--bg);margin:-20px -22px 8px;padding:14px 22px 10px;border-bottom:1px solid var(--line)}#howclose{flex:none;white-space:nowrap}.chip.on{border-color:var(--slate);background:color-mix(in srgb,var(--slate) 18%,var(--pan))}
 button.chip{cursor:pointer;font:inherit;font-size:13px}.hlink{display:inline-block;margin:0 6px 8px 0;text-decoration:none}
 @media(prefers-reduced-motion:reduce){.pkt{transition:none}}
 /* statistika */
@@ -199,7 +199,7 @@ dialog::backdrop{background:rgb(0 0 0/.5)}dialog h3{margin-top:1em}
 .ver code{display:inline-block;margin:2px 0}
 /* trener */
 .tr{margin:8px 0}
-.trtop{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:10px}
+.trtop{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:10px}.trtop .cnt{flex:none;min-width:5.5em}.trtop .bar{flex:1 1 calc(100% - 7em);margin-bottom:4px}
 .cnt{font-weight:600;font-size:14px;min-width:110px}
 .bar{flex:1 1 120px;height:6px;background:var(--line);border-radius:3px;overflow:hidden}.bar i{display:block;height:100%;background:var(--ok);transition:width .3s}
 .task{font:600 clamp(18px,2vw,21px)/1.35 "Source Serif 4",Georgia,serif;margin:.4em 0 .7em;min-height:2.7em}
@@ -256,7 +256,7 @@ footer{color:var(--mut);font-size:13px;padding:24px max(4vw,16px);border-top:1px
 </header>
 <main id="main"><p class="band">Nalagam …</p></main>
 <footer>Topologija SloveniaSkills 2027 (20. 11. 2026) in naloga 2024. Naslovi v modulu A so primeri. Napredek ostane v tem brskalniku – za drug računalnik ga izvozi (gumb Napredek).</footer>
-<dialog id="how" class="howdlg" aria-label="Kako deluje"><div class="howtop"><div id="howlist" class="chips"></div><button type="button" class="ghost" id="howclose">Zapri</button></div><div id="howbody"></div></dialog>
+<dialog id="how" class="howdlg" aria-label="Kako deluje"><div class="howtop"><div id="howlist" class="chips"></div><button type="button" class="ghost" id="howclose" aria-label="Zapri">✕ Zapri</button></div><div id="howbody"></div></dialog>
 <dialog id="prog" aria-labelledby="ptit"><h2 id="ptit">Napredek</h2>
  <h3>Shranjevanje v oblak</h3><div id="sbody"></div>
  <h3>Ročni prenos</h3><p class="note">Brez prijave je napredek samo v tem brskalniku – izvozi ga in uvozi na drugem računalniku.</p>
@@ -267,16 +267,16 @@ footer{color:var(--mut);font-size:13px;padding:24px max(4vw,16px);border-top:1px
  <p id="pmsg" class="pmsg" aria-live="polite"></p>
  <p class="lnav"><span></span><button type="button" class="ghost" id="pclose">Zapri</button></p></dialog>
 <!-- ?v= ob vsaki spremembi poveča, da brskalnik ne uporabi stare različice iz predpomnilnika -->
-<script src="data-cisco.js?v=12"></script>
-<script src="data-win.js?v=12"></script>
-<script src="data-linux.js?v=12"></script>
-<script src="data-topo.js?v=12"></script>
-<script src="data-igra.js?v=12"></script>
-<script src="data-t26.js?v=12"></script>
-<script src="data-scen.js?v=12"></script>
-<script src="data-prip.js?v=12"></script>
-<script src="data-anim.js?v=12"></script>
-<script src="data-razlage.js?v=12"></script>
-<script src="app.js?v=12"></script>
+<script src="data-cisco.js?v=13"></script>
+<script src="data-win.js?v=13"></script>
+<script src="data-linux.js?v=13"></script>
+<script src="data-topo.js?v=13"></script>
+<script src="data-igra.js?v=13"></script>
+<script src="data-t26.js?v=13"></script>
+<script src="data-scen.js?v=13"></script>
+<script src="data-prip.js?v=13"></script>
+<script src="data-anim.js?v=13"></script>
+<script src="data-razlage.js?v=13"></script>
+<script src="app.js?v=13"></script>
 </body>
 </html>
