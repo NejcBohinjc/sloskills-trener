@@ -74,7 +74,7 @@ for(const c of ctx.window.CARDS){
 for(const sc of ctx.window.SCENS){
   const seen=new Map();
   for(let s=1;s<=SCEN_SEEDS;s++)for(const addr of [true,false]){
-    const out=sc.gen(ctx.window.SCEN_P(rng(s),addr)),ids=new Set(out.topo.nodes.map(n=>n.id)),nm=`scenarij ${sc.id} #${s}`;
+    const out=ctx.window.SCEN_GEN(sc,ctx.window.SCEN_P(rng(s),addr)),ids=new Set(out.topo.nodes.map(n=>n.id)),nm=`scenarij ${sc.id} #${s}`;
     if(ids.size!==out.topo.nodes.length)fails0.push(`${nm}: podvojeno ime naprave`);
     out.topo.links.forEach(l=>{if(!ids.has(l.a)||!ids.has(l.b))fails0.push(`${nm}: povezava do neznane naprave ${l.a}–${l.b}`)});
     if(!out.tasks.length)fails0.push(`${nm}: brez nalog`);
@@ -194,7 +194,7 @@ eq('Razlaga systemctl',(explainTyped('sudo systemctl enable --now chrony','admin
   a.cmds.forEach(c=>{checks++;if(!c.c||!c.e)fails.push(nm+': ukaz brez c/e');if(c.s!=null&&!(c.s>=0&&c.s<a.scenes.length))fails.push(`${nm}: ${c.c} kaže na neobstoječo sceno ${c.s}`)})}}
 
 // 10) izpit (težki način): celotna konfiguracija vsake naprave v izvirnem in premešanem vrstnem redu blokov, brez napak
-{for(const sc of ctx.window.SCENS)for(let sd=1;sd<=6;sd++){const out=sc.gen(ctx.window.SCEN_P(seeded(sd),true)),H=ctx.window.SCEN_HARD(sc,out);
+{for(const sc of ctx.window.SCENS)for(let sd=1;sd<=6;sd++){const out=ctx.window.SCEN_GEN(sc,ctx.window.SCEN_P(seeded(sd),true)),H=ctx.window.SCEN_HARD(sc,out);
   if(!H.goal||/undefined|NaN/.test(H.goal))fails.push(`izpit ${sc.id}#${sd}: cilj »${H.goal}«`);
   for(const d of H.devs){const M=examModel(d.steps);
     d.steps.forEach(st=>{if(!explain(ansOf0(st),'ios'))noEx.push(ansOf0(st))});

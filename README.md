@@ -15,7 +15,7 @@ Tab dopolni enolično besedo, `?` izpiše možnosti kot pravi IOS (`data-ios.js`
   L3/HSRP/IPv6, OSPF, rob – NAT/BGP, WAN – GRE/IPsec, EIGRP in redistribucija, poslovni enoti, varnost in upravljanje,
   odpravljanje napak). Vsako poglavje: razlaga po zahtevah naloge 2024, ukazi, pasti, preverjanje, kviz z razlagami,
   izpisi za odpravljanje napak in dril s karticami.
-- **Konfiguracija 2026** – celotna vzorčna konfiguracija vseh 11 naprav topologije: osnove za vse naprave,
+- **Konfiguracija 2027** – celotna vzorčna konfiguracija vseh 11 naprav topologije: osnove za vse naprave,
   nato vaja za vsako napravo s tabelo vmesnikov in plonk listkom (celotna konfiguracija).
 - **Igra** – 10 kartic iz 90 (6 tem), vsaka ena zahteva v slogu naloge 2024; koraki so skriti, ukazi v istem načinu v poljubnem vrstnem redu.
 - **Scenariji** – 20 tem (statične poti, OSPF, OSPF z več območji, EIGRP, redistribucija OSPF ↔ EIGRP, BGP, VLAN, med-VLAN, EtherChannel, STP, VTP v3 in MST, HSRP, NAT, ACL, DHCP, GRE, IPsec čez GRE, varnost L2, upravljanje (NTP, syslog, AAA), IPv6).
@@ -58,7 +58,7 @@ poljuben vrstni red ukazov in blokov vmesnikov ter scenarije z več semeni.
 
 - `index.html` – izgled (CSS) in ogrodje; ob spremembi JS povečaj `?v=` pri skriptah.
 - `app.js` – ujemanje ukazov, trener, topologija, igra, scenariji (risanje `scenSVG`), iskanje.
-- `data-cisco.js`, `data-win.js`, `data-linux.js` – vaje; `data-t26.js` – Konfiguracija 2026;
+- `data-cisco.js`, `data-win.js`, `data-linux.js` – vaje; `data-t26.js` – Konfiguracija 2027;
   `data-igra.js` – kartice in plan naslovov; `data-scen.js` – scenariji; `data-topo.js` – lekcija topologije;
   `data-razlage.js` – razlage ukazov; `data-prip.js` – poglavja Priprave 2027; `data-anim.js` – animacije »Kako deluje«.
 

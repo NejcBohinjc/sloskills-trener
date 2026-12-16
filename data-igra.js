@@ -608,6 +608,6 @@ window.CARDS=[
   [R(d,'c'),'Ključ 1 je zaupanja vreden.','ntp trusted-key 1'],
   [R(d,'c'),'Strežnik 10.255.0.11 s ključem 1, prednostno.','ntp server 10.255.0.11 key 1 prefer']]}}}
 ];
-// skupne vrednosti za sklop »Konfiguracija 2026« (data-t26.js)
+// skupne vrednosti za sklop »Konfiguracija 2027« (data-t26.js)
 window.PLAN26={PW,KEY,LO,VL,L3,ISP,TU};
 })();

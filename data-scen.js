@@ -71,25 +71,37 @@ const NOADDR='Naslovi vmesnikov so že nastavljeni.';
 window.SCENS=[
 
 /* ---------- statično usmerjanje ---------- */
-{id:'static',name:'Statične poti',desc:'Trije usmerjevalniki v vrsti, poti do oddaljenih LAN-ov in privzeta pot.',gen:p=>{
-  const P=plan(p),[A,B,C]=names(p,3,'R'),pa=rports(p),pb=rports(p),pc=rports(p),ab=P.link(),bc=P.link(),la=P.lan(),lc=P.lan();
-  const I={a1:pa[0],aL:pa[1],b1:pb[0],b2:pb[1],c2:pc[0],cL:pc[1]};
-  const ip={a1:ab.host(1),b1:ab.host(2),b2:bc.host(1),c2:bc.host(2),aL:gwOf(P,la),cL:gwOf(P,lc)};
+{id:'static',name:'Statične poti',desc:'Veriga 3–5 usmerjevalnikov (v vrsti, stopnice ali U), poti do oddaljenih LAN-ov in privzeta pot.',gen:p=>{
+  const P=plan(p),N=p.pick([3,3,4,4,5]),rs=names(p,N,'R'),ports=rs.map(()=>rports(p));
+  const L=rs.slice(1).map(()=>P.link()),la=P.lan(),lc=P.lan(),A=rs[0],C=rs[N-1],B=rs[N-2];
+  // vmesniki: prvi in zadnji imata povezavo + LAN, vmesni levo + desno
+  const lf=i=>ports[i][0],rt=i=>i===0?ports[0][0]:ports[i][1],lanIf=i=>ports[i][1];
+  const ipL=k=>L[k].host(1),ipR=k=>L[k].host(2); // povezava k: rs[k] ima .host(1), rs[k+1] .host(2)
+  const aL=gwOf(P,la),cL=gwOf(P,lc);
   const viaIf=p.int(0,2)===0,nh=(net,next,ifc)=>viaIf?`ip route ${net.addr} ${net.mask} ${ifc}`:`ip route ${net.addr} ${net.mask} ${next}`;
   const how=viaIf?'z izhodnim vmesnikom':'z naslovom naslednjega skoka';
-  const topo={w:780,h:380,nodes:[{id:A,t:'r',x:120,y:150},{id:B,t:'r',x:390,y:150},{id:C,t:'r',x:660,y:150},{id:'PC-A',t:'pc',x:120,y:300,sub:[pcOf(P,la)]},{id:'PC-C',t:'pc',x:660,y:300,sub:[pcOf(P,lc)]}],
-    links:[{a:A,b:B,la:lbl(I.a1,ip.a1),lb:lbl(I.b1,ip.b1),mid:ab.cidr},{a:B,b:C,la:lbl(I.b2,ip.b2),lb:lbl(I.c2,ip.c2),mid:bc.cidr},
-      {a:A,b:'PC-A',la:lbl(I.aL,ip.aL),mid:la.cidr},{a:C,b:'PC-C',la:lbl(I.cL,ip.cL),mid:lc.cidr,side:-1}]};
+  // oblika: g = [stolpec, vrstica] usmerjevalnikov, pa/pc = kje je PC-A/PC-C (b spodaj, l levo, r desno)
+  const SHAPES={3:[{g:[[0,0],[1,0],[2,0]],pa:'b',pc:'b'},{g:[[0,0],[1,0],[1,1]],pa:'b',pc:'r'}],
+    4:[{g:[[0,0],[1,0],[2,0],[3,0]],pa:'b',pc:'b'},{g:[[0,0],[1,0],[1,1],[2,1]],pa:'b',pc:'b'},{g:[[0,0],[0,1],[1,1],[1,0]],pa:'l',pc:'r'}],
+    5:[{g:[[0,0],[1,0],[1,1],[2,1],[2,2]],pa:'b',pc:'r'},{g:[[0,0],[0,1],[1,1],[2,1],[2,0]],pa:'l',pc:'r'}]};
+  const sh=p.pick(SHAPES[N]),line=sh.g.every(c=>c[1]===0),sx=line?(N===3?270:235):250,sy=170;
+  const x0=110+(sh.pa==='l'?240:0),y0=line?150:110,mc=Math.max(...sh.g.map(c=>c[0])),mr=Math.max(...sh.g.map(c=>c[1]));
+  const pos=sh.g.map(([c,r])=>({x:x0+c*sx,y:y0+r*sy})),pcAt=(i,w)=>w==='b'?{x:pos[i].x,y:pos[i].y+150}:{x:pos[i].x+(w==='l'?-240:240),y:pos[i].y};
+  const pA=pcAt(0,sh.pa),pC=pcAt(N-1,sh.pc);
+  const topo={w:x0+mc*sx+(sh.pc==='r'?240:0)+110,h:Math.max(pA.y,pC.y,...pos.map(q=>q.y))+80,nodes:[...rs.map((d,i)=>({id:d,t:'r',...pos[i]})),{id:'PC-A',t:'pc',...pA,sub:[pcOf(P,la)]},{id:'PC-C',t:'pc',...pC,sub:[pcOf(P,lc)]}],
+    links:[...L.map((n,k)=>({a:rs[k],b:rs[k+1],la:lbl(rt(k),ipL(k)),lb:lbl(lf(k+1),ipR(k)),mid:n.cidr})),
+      {a:A,b:'PC-A',la:lbl(lanIf(0),aL),mid:la.cidr},{a:C,b:'PC-C',la:lbl(lanIf(N-1),cL),mid:lc.cidr,side:sh.pc==='b'?-1:undefined}]};
   const T=[];
-  if(p.addr)T.push(addrTask(A,[[I.a1,ip.a1,ab],[I.aL,ip.aL,la]]),addrTask(B,[[I.b1,ip.b1,ab],[I.b2,ip.b2,bc]]),addrTask(C,[[I.c2,ip.c2,bc],[I.cL,ip.cL,lc]]));
-  T.push({dev:A,title:'Poti na '+A,req:`${p.addr?'':NOADDR+' '}Na ${A} nastavi statične poti (${how}) do vseh omrežij, ki niso neposredno povezana.`,steps:[
-    [R(A,'c'),`Pot do ${bc.cidr} prek ${viaIf?SH(I.a1):B+' ('+ip.b1+')'}.`,nh(bc,ip.b1,I.a1)],
-    [R(A,'c'),`Pot do ${lc.cidr} prek ${viaIf?SH(I.a1):B+' ('+ip.b1+')'}.`,nh(lc,ip.b1,I.a1)]]});
-  T.push({dev:B,title:'Poti na '+B,req:`Na ${B} nastavi statični poti (${how}) do obeh LAN-ov.`,steps:[
-    [R(B,'c'),`Pot do ${la.cidr} prek ${viaIf?SH(I.b1):A+' ('+ip.a1+')'}.`,nh(la,ip.a1,I.b1)],
-    [R(B,'c'),`Pot do ${lc.cidr} prek ${viaIf?SH(I.b2):C+' ('+ip.c2+')'}.`,nh(lc,ip.c2,I.b2)]]});
+  if(p.addr)rs.forEach((d,i)=>T.push(addrTask(d,i===0?[[rt(0),ipL(0),L[0]],[lanIf(0),aL,la]]:i===N-1?[[lf(i),ipR(i-1),L[i-1]],[lanIf(i),cL,lc]]:[[lf(i),ipR(i-1),L[i-1]],[rt(i),ipL(i),L[i]]])));
+  // poti: levo (LAN A in povezave pred sosedom) prek rs[i-1], desno (povezave za sosedom in LAN C) prek rs[i+1]
+  const via=(i,dir)=>dir<0?{ip:ipL(i-1),ifc:lf(i),d:rs[i-1]}:{ip:ipR(i),ifc:rt(i),d:rs[i+1]};
+  const rte=(i,net,dir)=>{const v=via(i,dir);return[R(rs[i],'c'),`Pot do ${net.cidr} prek ${viaIf?SH(v.ifc):v.d+' ('+v.ip+')'}.`,nh(net,v.ip,v.ifc)]};
+  rs.slice(0,N-1).forEach((d,i)=>{const S=[];
+    if(i>0){S.push(rte(i,la,-1));for(let k=0;k<i-1;k++)S.push(rte(i,L[k],-1))}
+    for(let k=i+1;k<N-1;k++)S.push(rte(i,L[k],1));S.push(rte(i,lc,1));
+    T.push({dev:d,title:'Poti na '+d,req:`${i===0&&!p.addr?NOADDR+' ':''}Na ${d} nastavi statične poti (${how}) do vseh omrežij, ki niso neposredno povezana.`,steps:S})});
   T.push({dev:C,title:'Privzeta pot na '+C,req:`${C} je krajni usmerjevalnik: nastavi mu samo privzeto pot proti ${B} (z naslovom naslednjega skoka).`,steps:[
-    [R(C,'c'),`Privzeta pot prek ${ip.b2}.`,`ip route 0.0.0.0 0.0.0.0 ${ip.b2}`]]});
+    [R(C,'c'),`Privzeta pot prek ${ipL(N-2)}.`,`ip route 0.0.0.0 0.0.0.0 ${ipL(N-2)}`]]});
   T.push({dev:A,title:'Preveri',req:`Na ${A} se vrni v privilegirani način, prikaži statične poti in preveri povezljivost do PC-C.`,steps:[
     [R(A,'c'),'Vrni se v privilegirani način.','end'],[R(A),'Prikaži statične poti.','show ip route static'],[R(A),`Pinguj PC-C (${pcOf(P,lc)}).`,`ping ${pcOf(P,lc)}`]]});
   return{topo,tasks:T,hard:`Zagotovi povezljivost med PC-A in PC-C s statičnimi potmi (${how}). ${C} je krajni usmerjevalnik – nastavi mu samo privzeto pot.`};
@@ -132,23 +144,27 @@ window.SCENS=[
 }},
 
 /* ---------- EIGRP ---------- */
-{id:'eigrp',name:'EIGRP',desc:'Klasični ali imenovani EIGRP, nadomestne maske in pasivni LAN.',gen:p=>{
-  const P=plan(p),[A,B,C]=names(p,3,'R'),pa=rports(p),pb=rports(p),pc=rports(p),ab=P.link(),bc=P.link(),ac=P.link(),la=P.lan(),lc=P.lan();
+{id:'eigrp',name:'EIGRP',desc:'Klasični ali imenovani EIGRP na trikotniku, vrsti ali kvadratu, nadomestne maske in pasivni LAN.',gen:p=>{
+  // oblike: trikotnik, vrsta treh ali kvadrat štirih usmerjevalnikov; LAN na prvem in zadnjem
+  const SH3=[{n:3,e:[[0,1],[1,2,-1,1],[0,2,-1]],xy:[[160,220,'l'],[320,100,'t'],[480,220,'r']],w:640,zh:300,pc:[[160,400],[480,400]]},
+    {n:3,e:[[0,1],[1,2]],xy:[[140,150,'t'],[400,150,'t'],[660,150,'t']],w:800,zh:225,pc:[[140,390],[660,390]]},
+    {n:4,e:[[0,1],[1,2],[2,3],[3,0]],xy:[[170,110,'l'],[490,110,'r'],[490,280,'r'],[170,280,'l']],w:680,zh:290,pc:[[170,450],[490,450]],lan:[3,2]}];
+  const P=plan(p),sh=p.pick(SH3),rs=names(p,sh.n,'R'),pp=rs.map(()=>rports(p)),used=rs.map(()=>0),port=i=>pp[i][used[i]++];
   const as=p.pick([10,100,1,50,77,200]),named=p.int(0,2)===0,nm=p.pick(['WAN','PODJETJE','SKILLS','CORE']);
-  const lo={[A]:P.lo(1),[B]:P.lo(2),[C]:P.lo(3)};
-  const ip={a_b:ab.host(1),b_a:ab.host(2),b_c:bc.host(1),c_b:bc.host(2),a_c:ac.host(1),c_a:ac.host(2),aL:gwOf(P,la),cL:gwOf(P,lc)};
-  const topo={w:640,h:470,zones:[{x:20,y:20,w:600,h:300,label:'EIGRP AS '+as}],nodes:[
-    {id:A,t:'r',x:160,y:220,sub:['Lo0',lo[A]+'/32'],subPos:'l'},{id:B,t:'r',x:320,y:100,sub:['Lo0 '+lo[B]+'/32'],subPos:'t'},{id:C,t:'r',x:480,y:220,sub:['Lo0',lo[C]+'/32'],subPos:'r'},
-    {id:'PC-A',t:'pc',x:160,y:400,sub:[pcOf(P,la)]},{id:'PC-C',t:'pc',x:480,y:400,sub:[pcOf(P,lc)]}],
-   links:[{a:A,b:B,la:lbl(pa[0],ip.a_b),lb:lbl(pb[0],ip.b_a),mid:ab.cidr},{a:B,b:C,la:lbl(pb[1],ip.b_c),lb:lbl(pc[0],ip.c_b),mid:bc.cidr,side:-1,ms:1},
-     {a:A,b:C,la:lbl(pa[1],ip.a_c),lb:lbl(pc[1],ip.c_a),mid:ac.cidr,side:-1},{a:A,b:'PC-A',la:lbl(pa[2],ip.aL),mid:la.cidr},{a:C,b:'PC-C',la:lbl(pc[2],ip.cL),mid:lc.cidr,side:-1}]};
-  const T=[];
-  if(p.addr)T.push(addrTask(A,[[pa[0],ip.a_b,ab],[pa[1],ip.a_c,ac],[pa[2],ip.aL,la],['Loopback0',lo[A],Net(ip2n(lo[A]),32)]]),
-    addrTask(B,[[pb[0],ip.b_a,ab],[pb[1],ip.b_c,bc],['Loopback0',lo[B],Net(ip2n(lo[B]),32)]]),
-    addrTask(C,[[pc[0],ip.c_b,bc],[pc[1],ip.c_a,ac],[pc[2],ip.cL,lc],['Loopback0',lo[C],Net(ip2n(lo[C]),32)]]));
-  const nets={[A]:[[ab,ip.a_b],[ac,ip.a_c],[la,ip.aL]],[B]:[[ab,ip.b_a],[bc,ip.b_c]],[C]:[[bc,ip.c_b],[ac,ip.c_a],[lc,ip.cL]]};
-  const lan={[A]:pa[2],[C]:pc[2]};
-  [A,B,C].forEach(d=>{
+  const lo=Object.fromEntries(rs.map((d,i)=>[d,P.lo(i+1)])),[iA,iC]=sh.lan||[0,sh.n-1],A=rs[iA],C=rs[iC],B=rs[1];
+  const E=sh.e.map(([i,j,side,ms])=>{const n=P.link();return{i,j,n,pi:port(i),pj:port(j),ii:n.host(1),ij:n.host(2),side,ms}});
+  const la=P.lan(),lc=P.lan(),aL=gwOf(P,la),cL=gwOf(P,lc),lan={[A]:port(iA),[C]:port(iC)};
+  const lsub=(d,pos)=>pos==='t'?['Lo0 '+lo[d]+'/32']:['Lo0',lo[d]+'/32'];
+  const topo={w:sh.w,h:Math.max(sh.pc[0][1],sh.pc[1][1])+70,zones:[{x:20,y:20,w:sh.w-40,h:sh.zh,label:'EIGRP AS '+as}],nodes:[
+    ...rs.map((d,i)=>({id:d,t:'r',x:sh.xy[i][0],y:sh.xy[i][1],sub:lsub(d,sh.xy[i][2]),subPos:sh.xy[i][2]})),
+    {id:'PC-A',t:'pc',x:sh.pc[0][0],y:sh.pc[0][1],sub:[pcOf(P,la)]},{id:'PC-C',t:'pc',x:sh.pc[1][0],y:sh.pc[1][1],sub:[pcOf(P,lc)]}],
+   links:[...E.map(e=>({a:rs[e.i],b:rs[e.j],la:lbl(e.pi,e.ii),lb:lbl(e.pj,e.ij),mid:e.n.cidr,...(e.side?{side:e.side}:{}),...(e.ms?{ms:e.ms}:{})})),
+     {a:A,b:'PC-A',la:lbl(lan[A],aL),mid:la.cidr},{a:C,b:'PC-C',la:lbl(lan[C],cL),mid:lc.cidr,side:-1}]};
+  const T=[],ifs=Object.fromEntries(rs.map(d=>[d,[]])),nets=Object.fromEntries(rs.map(d=>[d,[]]));
+  E.forEach(e=>{ifs[rs[e.i]].push([e.pi,e.ii,e.n]);ifs[rs[e.j]].push([e.pj,e.ij,e.n]);nets[rs[e.i]].push([e.n,e.ii]);nets[rs[e.j]].push([e.n,e.ij])});
+  ifs[A].push([lan[A],aL,la]);ifs[C].push([lan[C],cL,lc]);nets[A].push([la,aL]);nets[C].push([lc,cL]);
+  if(p.addr)rs.forEach(d=>T.push(addrTask(d,[...ifs[d],['Loopback0',lo[d],Net(ip2n(lo[d]),32)]])));
+  rs.forEach(d=>{
     const m=named?'router-af':'router',S=[];
     if(named)S.push([R(d,'c'),`Zaženi EIGRP z imenom ${nm}.`,`router eigrp ${nm}`],[R(d,'router'),`Odpri address-family IPv4 z AS ${as}.`,`address-family ipv4 unicast autonomous-system ${as}`]);
     else S.push([R(d,'c'),`Zaženi EIGRP AS ${as}.`,`router eigrp ${as}`]);
@@ -193,28 +209,36 @@ window.SCENS=[
 }},
 
 /* ---------- VLAN in trunk ---------- */
-{id:'vlan',name:'VLAN-i in trunk',desc:'Dve stikali, računalniki v različnih VLAN-ih, trunk z native VLAN.',gen:p=>{
-  const[S1,S2]=names(p,2,'S'),M=p.pick(SMOD),V=vlans(p,p.int(2,3)),nat=p.pick([99,199,999,1000].filter(x=>!V.some(v=>v.id===x)));
-  const up1=p.pick(M.up),up2=p.pick(M.up),ports=k=>p.pickN(Array.from({length:M.nAcc},(_,i)=>i+1),k).sort((a,b)=>a-b);
-  const P1=ports(2),P2=ports(2),v1=p.pickN(V,2),v2=p.pickN(V,2);
+{id:'vlan',name:'VLAN-i in trunk',desc:'Dve ali tri stikala (vrsta ali drevo z jedrom), računalniki v različnih VLAN-ih, trunk z native VLAN.',gen:p=>{
+  const M=p.pick(SMOD),V=vlans(p,p.int(2,3)),nat=p.pick([99,199,999,1000].filter(x=>!V.some(v=>v.id===x))),three=p.int(0,1)===1,sw=names(p,three?3:2,'S');
+  const ports=k=>p.pickN(Array.from({length:M.nAcc},(_,i)=>i+1),k).sort((a,b)=>a-b);
   const allowed=[...V.map(v=>v.id),nat].sort((a,b)=>a-b).join(',');
-  const topo={w:640,h:420,nodes:[{id:S1,t:'sw',x:180,y:120},{id:S2,t:'sw',x:460,y:120},
-    {id:'PC1',t:'pc',x:90,y:330,sub:['VLAN '+v1[0].id]},{id:'PC2',t:'pc',x:260,y:330,sub:['VLAN '+v1[1].id]},{id:'PC3',t:'pc',x:380,y:330,sub:['VLAN '+v2[0].id]},{id:'PC4',t:'pc',x:550,y:330,sub:['VLAN '+v2[1].id]}],
-   links:[{a:S1,b:S2,la:SH(up1),lb:SH(up2),mid:'trunk · native '+nat},{a:S1,b:'PC1',la:SH(M.acc(P1[0]))},{a:S1,b:'PC2',la:SH(M.acc(P1[1]))},{a:S2,b:'PC3',la:SH(M.acc(P2[0]))},{a:S2,b:'PC4',la:SH(M.acc(P2[1]))}],
-   legend:[['VLAN','Ime'],...V.map(v=>[String(v.id),v.name]),[String(nat),'NATIVE']]};
-  const T=[];
-  [[S1,P1,v1,up1],[S2,P2,v2,up2]].forEach(([d,P_,vv,up])=>{
+  // dostopna stikala: {d, P (vrata), vv (VLAN-i računalnikov), ups}; jedro v drevesu nima računalnikov
+  let acc,core=null,topo;
+  if(!three){const[S1,S2]=sw,up1=p.pick(M.up),up2=p.pick(M.up);
+    acc=[{d:S1,P:ports(2),vv:p.pickN(V,2),ups:[up1]},{d:S2,P:ports(2),vv:p.pickN(V,2),ups:[up2]}];
+    topo={w:640,h:420,nodes:[{id:S1,t:'sw',x:180,y:120},{id:S2,t:'sw',x:460,y:120}],links:[{a:S1,b:S2,la:SH(up1),lb:SH(up2),mid:'trunk · native '+nat}]};
+  }else{const[C,S1,S2]=sw,[u1,u2]=p.shuffle(M.up);core={d:C,P:[],vv:[],ups:[u1,u2]};
+    acc=[{d:S1,P:ports(2),vv:p.pickN(V,2),ups:[p.pick(M.up)]},{d:S2,P:ports(2),vv:p.pickN(V,2),ups:[p.pick(M.up)]}];
+    topo={w:640,h:540,nodes:[{id:C,t:'sw',x:320,y:90},{id:S1,t:'sw',x:180,y:250},{id:S2,t:'sw',x:460,y:250}],
+      links:[{a:C,b:S1,la:SH(u1),lb:SH(acc[0].ups[0]),mid:'trunk'},{a:C,b:S2,la:SH(u2),lb:SH(acc[1].ups[0]),mid:'trunk',side:1}]};}
+  const y=three?450:330;
+  acc.forEach((s,k)=>s.vv.forEach((v,i)=>{const id='PC'+(2*k+i+1);topo.nodes.push({id,t:'pc',x:[90,260,380,550][2*k+i],y,sub:['VLAN '+v.id]});topo.links.push({a:s.d,b:id,la:SH(M.acc(s.P[i]))})}));
+  topo.legend=[['VLAN','Ime'],...V.map(v=>[String(v.id),v.name]),[String(nat),'NATIVE']];
+  const T=[],all=core?[core,...acc]:acc;
+  all.forEach(({d,P:P_,vv,ups})=>{
     T.push({dev:d,title:'VLAN-i na '+d,req:`Na ${d} ustvari vse VLAN-e iz tabele (tudi native) in jih poimenuj.`,steps:[...V,{id:nat,name:'NATIVE'}].flatMap((v,i)=>[
       [R(d,i?'vlan':'c'),`Ustvari VLAN ${v.id}.`,`vlan ${v.id}`],[R(d,'vlan'),`Poimenuj ga ${v.name}.`,`name ${v.name}`]])});
-    T.push({dev:d,title:'Dostopna vrata',req:`Na ${d} nastavi vrata proti računalnikom kot dostopna (access) v VLAN-u, ki je na sliki pri računalniku.`,steps:P_.flatMap((n,i)=>[
+    if(P_.length)T.push({dev:d,title:'Dostopna vrata',req:`Na ${d} nastavi vrata proti računalnikom kot dostopna (access) v VLAN-u, ki je na sliki pri računalniku.`,steps:P_.flatMap((n,i)=>[
       [R(d,i?'if':'c'),`Odpri ${SH(M.acc(n))}.`,`interface ${M.acc(n)}`],[R(d,'if'),'Nastavi access način.','switchport mode access'],[R(d,'if'),`Dodeli vrata VLAN-u ${vv[i].id}.`,`switchport access vlan ${vv[i].id}`]])});
-    T.push({dev:d,title:'Trunk',req:`Na ${d} nastavi povezavo med stikaloma kot trunk z native VLAN-om s slike in dovoli samo VLAN-e iz tabele.`,steps:[
-      [R(d,'c'),`Odpri ${SH(up)}.`,`interface ${up}`],[R(d,'if'),'Nastavi trunk način.','switchport mode trunk'],
-      [R(d,'if'),`Nastavi native VLAN ${nat}.`,`switchport trunk native vlan ${nat}`],[R(d,'if'),`Dovoli VLAN-e ${allowed}.`,`switchport trunk allowed vlan ${allowed}`]]});
+    T.push({dev:d,title:'Trunk',req:`Na ${d} nastavi ${ups.length>1?'povezave proti obema stikaloma':'povezavo proti drugemu stikalu'} kot trunk z native VLAN-om s slike in dovoli samo VLAN-e iz tabele.`,steps:ups.flatMap((up,i)=>[
+      [R(d,i?'if':'c'),`Odpri ${SH(up)}.`,`interface ${up}`],[R(d,'if'),'Nastavi trunk način.','switchport mode trunk'],
+      [R(d,'if'),`Nastavi native VLAN ${nat}.`,`switchport trunk native vlan ${nat}`],[R(d,'if'),`Dovoli VLAN-e ${allowed}.`,`switchport trunk allowed vlan ${allowed}`]])});
   });
+  const S1=acc[0].d;
   T.push({dev:S1,title:'Preveri',req:`Na ${S1} se vrni v privilegirani način in prikaži povzetek VLAN-ov ter trunk povezave.`,steps:[
     [R(S1,'c'),'Vrni se v privilegirani način.','end'],[R(S1),'Prikaži povzetek VLAN-ov.','show vlan brief'],[R(S1),'Prikaži trunk povezave.','show interfaces trunk']]});
-  return{topo,tasks:T,hard:`Na obeh stikalih ustvari VLAN-e iz tabele, računalnike daj v VLAN-e s slike, med stikaloma pa naredi trunk z native VLAN ${nat}, ki prenaša samo VLAN-e iz tabele.`};
+  return{topo,tasks:T,hard:`Na ${three?'vseh treh':'obeh'} stikalih ustvari VLAN-e iz tabele, računalnike daj v VLAN-e s slike, ${three?`povezave od ${core.d} do dostopnih stikal pa naj bodo trunki`:'med stikaloma pa naredi trunk'} z native VLAN ${nat}, ki ${three?`prenašajo`:`prenaša`} samo VLAN-e iz tabele.`};
 }},
 
 /* ---------- usmerjanje med VLAN-i ---------- */
@@ -579,6 +603,15 @@ window.SCENS=[
 }}
 
 ];
+/* ---------- naključna postavitev: zrcaljenje levo-desno ---------- */
+// oznake ostanejo na isti strani povezave kot v izvirniku (scenSVG: side/ms se pri nevodoravni povezavi obrneta)
+function mirrorTopo(T){const N=Object.fromEntries(T.nodes.map(n=>[n.id,n]));
+  T.links.forEach(L=>{const A=N[L.a],B=N[L.b],dx=B.x-A.x,dy=B.y-A.y,len=Math.hypot(dx,dy)||1,ux=dx/len,uy=dy/len;
+    const side=L.side||(ux>0.2&&uy>0.3?-1:1),ms=L.ms||side,hor=Math.abs(uy)<0.01;L.side=hor?side:-side;L.ms=hor?ms:-ms});
+  T.nodes.forEach(n=>{n.x=T.w-n.x;if(n.subPos==='l')n.subPos='r';else if(n.subPos==='r')n.subPos='l'});
+  (T.zones||[]).forEach(z=>{z.x=T.w-z.x-z.w});T.mirror=true;return T}
+// SCEN_GEN(sc, p): scenarij z vsakič drugačno postavitvijo (oblika v gen, tu še zrcaljenje)
+window.SCEN_GEN=(sc,p)=>{const o=sc.gen(p);if(p.rnd()<0.5)mirrorTopo(o.topo);return o};
 /* ---------- izpit (težki način): samo cilj, celotna konfiguracija vsake naprave ---------- */
 // SCEN_HARD(sc, out) -> {goal, sec, data, devs:[{dev, t, steps}]}; koraki = ime + varnost + vse naloge naprave (brez preverjanja)
 const HARD_DATA=[['Domena','skills.local'],['Lokalni uporabnik','netadmin (privilegij 15)'],['Geslo uporabnika in enable','SuperGeslo@2027']];

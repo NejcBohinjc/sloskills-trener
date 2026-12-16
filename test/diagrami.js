@@ -13,7 +13,7 @@ export function preveri(n=30,ids){
   const host=document.createElement('div');host.style.cssText='position:absolute;left:0;top:0;width:900px;visibility:hidden';document.body.appendChild(host);
   const out=[];
   for(const sc of window.SCENS.filter(s=>!ids||ids.includes(s.id)))for(let seed=1;seed<=n;seed++){
-    const T=sc.gen(window.SCEN_P(rng(seed),true)).topo;
+    const T=window.SCEN_GEN(sc,window.SCEN_P(rng(seed),true)).topo;
     host.innerHTML=window.scenSVG(T);const svg=host.querySelector('svg');svg.style.maxHeight='none';svg.style.width='900px';
     const sr=svg.getBoundingClientRect(),k=T.w/sr.width;
     const box=e=>{const r=e.getBoundingClientRect();return{x:(r.left-sr.left)*k,y:(r.top-sr.top)*k,w:r.width*k,h:r.height*k}};
@@ -38,6 +38,6 @@ export function pokazi(id,seeds=[1]){
   let g=document.getElementById('gal');if(!id){g&&g.remove();return}
   if(!g){g=document.createElement('div');g.id='gal';g.style.cssText='position:fixed;inset:0;z-index:99;background:var(--bg);overflow:auto;display:grid;gap:6px;padding:6px';document.body.appendChild(g)}
   g.style.gridTemplateColumns=`repeat(${seeds.length},1fr)`;
-  const sc=window.SCENS.find(s=>s.id===id);g.innerHTML=seeds.map(s=>`<div>${window.scenSVG(sc.gen(window.SCEN_P(rng(s),true)).topo)}</div>`).join('');
+  const sc=window.SCENS.find(s=>s.id===id);g.innerHTML=seeds.map(s=>`<div>${window.scenSVG(window.SCEN_GEN(sc,window.SCEN_P(rng(s),true)).topo)}</div>`).join('');
   g.querySelectorAll('svg').forEach(s=>{s.style.maxHeight='calc(100vh - 20px)';s.style.margin='0'});
 }

@@ -767,7 +767,7 @@ show running-config | include username|ssh|domain
 show ip interface brief | exclude unassigned
 show ip route | begin Gateway
 show logging | include OSPF|HSRP|LINK`},
-{h:'Zaključni izziv',p:`Ko predelaš poglavja, pojdi na zavihek **Konfiguracija 2026** in reši celotne naprave: najprej »Osnove – vse naprave«, nato DSW-01, RTR-HQ-01 in RTR-BR-01. Plonk listek odpri šele po koncu in primerjaj. Potem **Igra** (10 naključnih kartic) in **Scenariji** z naključnimi topologijami – tam naslove razbereš s slike kot na tekmovanju.`}],
+{h:'Zaključni izziv',p:`Ko predelaš poglavja, pojdi na zavihek **Konfiguracija 2027** in reši celotne naprave: najprej »Osnove – vse naprave«, nato DSW-01, RTR-HQ-01 in RTR-BR-01. Plonk listek odpri šele po koncu in primerjaj. Potem **Igra** (10 naključnih kartic) in **Scenariji** z naključnimi topologijami – tam naslove razbereš s slike kot na tekmovanju.`}],
 kviz:[
 ['Ping z DSW-01 na LAN PE-02 ne dela. Kaj preveriš najprej?',['IKEv2 proposal','Ali ima DSW-01 pot do 10.20.100.0/24 (show ip route)','HSRP','VTP'],1,'Najprej usmerjanje: ali pot sploh obstaja (iz OSPF, uvožena iz EIGRP). Če je ni, je težava v redistribuciji ali EIGRP.'],
 ['Kaj pomeni »up/down« v [[show ip interface brief]]?',['Vse dela','Fizično povezano, protokol L2 ne dela (npr. ni keepalive, napačna enkapsulacija ali ni soseda)','Administrativno ugasnjeno','Ni kabla'],1,'Status up = signal, Protocol down = L2 protokol ne dela. »administratively down« pa pomeni shutdown.'],

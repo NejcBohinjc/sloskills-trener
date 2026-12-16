@@ -1,4 +1,4 @@
-/* Konfiguracija 2026: celotna vzorčna rešitev za topologijo modula A (PDF 20. 11. 2026), naprava za napravo.
+/* Konfiguracija 2027: celotna vzorčna rešitev za topologijo modula A (PDF 20. 11. 2026), naprava za napravo.
    Naslovi in imena so iz plana kartic (window.PLAN v data-igra.js), zahteve po vzoru naloge 2024.
    Vsaka vaja je ena naprava: koraki so ukazi, specifični za napravo; plonk listek (ref) je celotna konfiguracija z osnovami.
    Gradnik B(dev): g = globalni ukaz, o = odpre način, s = ukaz v trenutnem načinu, x = izhod v način, e = privilegirani način. */
@@ -232,5 +232,5 @@ dev('t26-aswbr','ASW-BR-01',true,'ASW-BR-01 – stikalo PE-01',['Samostojno stik
 br('RTR-BR-02');
 
 window.TRACKS=window.TRACKS||[];
-window.TRACKS.push({id:'t26',name:'Konfiguracija 2026',mode:'ios',labs});
+window.TRACKS.push({id:'t26',name:'Konfiguracija 2027',mode:'ios',labs});
 })();

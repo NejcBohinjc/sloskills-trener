@@ -120,6 +120,27 @@ details.th{margin:0 0 14px}details.th summary{cursor:pointer;color:var(--mut);fo
 .pmain{max-width:78ch}.pnum{color:var(--mut);font-size:14px;margin:0}
 .pside{position:sticky;top:110px}.pmap .topo{max-height:52vh}.pside .labs a{font-size:14px;padding:6px 10px}
 .pdel{margin:28px 0}.pdel h2{font-size:clamp(20px,2.2vw,25px);border-bottom:1px solid var(--line);padding-bottom:6px}
+/* napredek priprave */
+.pbar{display:inline-block;vertical-align:middle;width:90px;height:7px;border-radius:4px;background:var(--pan);border:1px solid var(--line);overflow:hidden}
+.pbar i{display:block;height:100%;background:var(--ok);border-radius:3px;transition:width .3s}
+.pbar.lg{width:100%;max-width:420px;height:12px;border-radius:6px}.pbar.sm{width:100%;height:5px;margin-top:3px}
+.ptot{display:flex;gap:18px;align-items:center;flex-wrap:wrap;border:1px solid var(--line);border-radius:12px;padding:14px 18px;margin:0 0 22px;background:var(--pan)}
+.pbig b{display:block;font:600 38px/1 "Source Serif 4",Georgia,serif;color:var(--ok)}.pbig span{font-size:13px;color:var(--mut)}
+.pinfo{flex:1;min-width:220px}.pinfo p{margin:.5em 0 0;font-size:14px;color:var(--mut)}.pinfo a{color:var(--slate)}
+.plist em .pbar{margin-right:6px}.plist a.pfull{border-color:var(--ok)}.plist a.pfull::before{content:"✓";color:var(--ok)}
+.flagc{display:inline-block;font:600 12px Inter,sans-serif;color:#fff;background:#d9822b;border-radius:10px;padding:1px 7px;vertical-align:2px;margin-left:4px}
+.pflags{list-style:none;padding:0;margin:0 0 18px;display:grid;gap:6px}
+.pflags a{display:grid;gap:2px;padding:10px 14px;border:1px solid var(--line);border-left:4px solid #d9822b;border-radius:8px;text-decoration:none;color:var(--ink)}
+.pflags a:hover{border-color:#d9822b}.pflags span{font-size:13px;color:var(--mut)}.pflags em{font-size:14px;color:var(--ink);font-style:italic}
+.pchap{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;margin:4px 0 10px}.pchap #pcpct{font:600 15px Inter,sans-serif;color:var(--ok);min-width:7em}
+.pchap #pcbar{flex:1;min-width:160px}.pchap .ghost{font-size:13px;padding:4px 10px}
+.pmark{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0 0;padding-top:10px;border-top:1px dashed var(--line)}
+.mk{font:500 14px Inter,sans-serif;padding:6px 12px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer}
+.mk:hover{border-color:var(--slate)}.mkd.on{background:var(--ok);border-color:var(--ok);color:var(--bg)}.mkf.on{background:#d9822b;border-color:#d9822b;color:#fff}
+.pnote{flex-basis:100%;font:15px Inter,sans-serif;padding:8px 10px;border:1px solid #d9822b;border-radius:8px;background:var(--bg);color:var(--ink);resize:vertical}
+.pdel.flagged{border-left:4px solid #d9822b;padding-left:14px;margin-left:-18px}
+#pflags{margin-top:30px}.ptotal{margin:10px 0 6px;font-weight:600}.ptotal a{color:var(--ok)}
+.pside .labs a .flagc{font-size:11px}
 .pdel p{margin:.6em 0;line-height:1.6}.pdel ul,.pdel ol{padding-left:22px;line-height:1.55}.pdel li{margin:.35em 0}
 .pcode{background:var(--tbg);color:var(--tink);border:1px solid var(--line);border-radius:8px;padding:12px 14px;font-size:14px;line-height:1.5;overflow-x:auto}
 .pcode code{background:none;padding:0;color:inherit}
@@ -264,7 +285,7 @@ footer{color:var(--mut);font-size:13px;padding:24px max(4vw,16px);border-top:1px
  <div class="hd">
   <a class="brand" href="#topologija"><span class="tab0">IKT 2027</span><b>SloSkills trener</b></a>
   <nav class="tabs" aria-label="Področja">
-   <a href="#topologija"><i>1</i>Topologija</a><a href="#priprava"><i>2</i>Priprava</a><a href="#t26"><i>3</i>Konfiguracija 2026</a><a href="#igra"><i>4</i>Igra</a><a href="#scenariji"><i>5</i>Scenariji</a>
+   <a href="#topologija"><i>1</i>Topologija</a><a href="#priprava"><i>2</i>Priprava</a><a href="#t26"><i>3</i>Konfiguracija 2027</a><a href="#igra"><i>4</i>Igra</a><a href="#scenariji"><i>5</i>Scenariji</a>
    <span class="sep" aria-hidden="true"></span>
    <a href="#kako">Kako deluje</a><a href="#statistika">Statistika</a>
    <details class="more"><summary>Vaje</summary><div class="menu"><a href="#net">Cisco</a><a href="#win">Windows</a><a href="#lin">Linux</a></div></details>
@@ -286,17 +307,17 @@ footer{color:var(--mut);font-size:13px;padding:24px max(4vw,16px);border-top:1px
  <p id="pmsg" class="pmsg" aria-live="polite"></p>
  <p class="lnav"><span></span><button type="button" class="ghost" id="pclose">Zapri</button></p></dialog>
 <!-- ?v= ob vsaki spremembi poveča, da brskalnik ne uporabi stare različice iz predpomnilnika -->
-<script src="data-cisco.js?v=21"></script>
-<script src="data-win.js?v=21"></script>
-<script src="data-linux.js?v=21"></script>
-<script src="data-topo.js?v=21"></script>
-<script src="data-igra.js?v=21"></script>
-<script src="data-t26.js?v=21"></script>
-<script src="data-scen.js?v=21"></script>
-<script src="data-prip.js?v=21"></script>
-<script src="data-ios.js?v=21"></script>
-<script src="data-anim.js?v=21"></script>
-<script src="data-razlage.js?v=21"></script>
-<script src="app.js?v=21"></script>
+<script src="data-cisco.js?v=23"></script>
+<script src="data-win.js?v=23"></script>
+<script src="data-linux.js?v=23"></script>
+<script src="data-topo.js?v=23"></script>
+<script src="data-igra.js?v=23"></script>
+<script src="data-t26.js?v=23"></script>
+<script src="data-scen.js?v=23"></script>
+<script src="data-prip.js?v=23"></script>
+<script src="data-ios.js?v=23"></script>
+<script src="data-anim.js?v=23"></script>
+<script src="data-razlage.js?v=23"></script>
+<script src="app.js?v=23"></script>
 </body>
 </html>
