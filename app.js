@@ -970,7 +970,7 @@ function mcBlock(list,key,withOut){
   // list: [vprašanje, možnosti, pravilni indeks, razlaga] ali [vprašanje, izpis, možnosti, indeks, razlaga]
   return list.map((x,i)=>{const[q,out,o,a,why]=withOut?x:[x[0],null,x[1],x[2],x[3]];
     return`<div class="pq" data-k="${key}" data-i="${i}" data-a="${a}"><p class="lq">${i+1}. ${fmt(q)}</p>${out?`<pre class="pout"><code>${esc(out)}</code></pre>`:''}
-      <div class="opts">${o.map((t,j)=>`<button type="button" class="opt" data-o="${j}">${fmt(t)}</button>`).join('')}</div><div class="why" hidden>${fmt(why)}</div></div>`}).join('');
+      <div class="opts">${shuffle(o.map((t,j)=>[t,j])).map(([t,j])=>`<button type="button" class="opt" data-o="${j}">${fmt(t)}</button>`).join('')}</div><div class="why" hidden>${fmt(why)}</div></div>`}).join('');
 }
 // napredek priprave: deli (predelano / ne gre mi + opomba), kviz, odpravljanje napak, dril
 // ssk-prip-del: {poglavje:{indeks dela:{d:1, f:1, n:'opomba'}}}; ssk-prip: {poglavje:{kviz, kx:[napačni], nap, dril}}
