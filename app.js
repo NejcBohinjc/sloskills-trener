@@ -296,11 +296,11 @@ function moveRun(G,SS,g,s,e,promptOf){
 const TOPICS=[
  ['Preverjanje (show)',/^(do )?(show|ping|traceroute|debug|undebug|no debug|u all)\b/,'preverjanje'],
  ['HSRP in VRRP',/^(standby|vrrp|fhrp|track)\b/,'l3'],
- ['OSPF',/^(router ospf|ip ospf|ipv6 router ospf|ipv6 ospf|default-information|area \S+ range|redistribute eigrp|key chain|key \d|key-string|cryptographic-algorithm|bfd|auto-cost)/,'ospf'],
- ['EIGRP',/^(router eigrp|address-family|af-interface|topology base|eigrp |summary-address|no auto-summary|redistribute ospf|default-metric|bandwidth)/,'eigrp'],
+ ['OSPF',/^(router ospf|ip ospf|ipv6 router ospf|ipv6 ospf|default-information|area \S+ (range|stub|nssa)|redistribute eigrp|key chain|key \d|key-string|cryptographic-algorithm|bfd|auto-cost)/,'ospf'],
+ ['EIGRP',/^(router eigrp|address-family|af-interface|topology base|eigrp |summary-address|no auto-summary|redistribute ospf|default-metric|bandwidth|variance|maximum-paths)/,'eigrp'],
  ['BGP',/^(router bgp|neighbor|bgp )/,'rob'],
  ['NAT',/^ip nat\b/,'rob'],
- ['ACL',/^(ip access-list|access-list|permit|deny|remark|ip access-group|access-class)/,'varnost'],
+ ['ACL',/^(ip access-list|access-list|permit|deny|remark|\d+ (permit|deny|remark)|ip access-group|access-class)/,'varnost'],
  ['GRE in IPsec',/^(tunnel |interface tunnel|crypto ikev2|crypto ipsec|encryption|integrity|group \d|proposal|peer|pre-shared-key|address \d|match identity|authentication (remote|local)|keyring|set (transform-set|ikev2-profile)|mode tunnel)/,'wan'],
  ['EtherChannel',/^(channel-group|lacp|port-channel|interface port-channel)/,'etherchannel'],
  ['Varnost L2',/^(switchport port-security|ip dhcp snooping|no ip dhcp snooping|ip arp inspection|storm-control|errdisable|spanning-tree (portfast|bpduguard|guard)|template|source template|load-interval)/,'varnost'],
@@ -716,7 +716,7 @@ function viewGame(main){
     const sel=store.get('igra-teme',TM.map(t=>t[0])),best=store.get('igra-best',null);
     main.innerHTML=`<section class="band narrow"><h1>Igra s karticami</h1>
      <p class="lead">10 kartic, vsaka je ena zahteva iz naloge. Vtipkaj ukaze, kot bi jih na tekmovanju.</p>
-     <p class="chips">${TM.map(([id,n])=>`<label class="chk"><input type="checkbox" value="${id}" ${sel.includes(id)?'checked':''}> ${esc(n)}</label>`).join('')}</p>
+     <p class="chips">${TM.map(([id,n])=>`<label class="chk"><input type="checkbox" value="${id}" ${sel.includes(id)?'checked':''}> ${esc(n)} <em class="cn">${C.filter(c=>c.tema===id).length}</em></label>`).join('')}</p>
      <p class="lnav wrap"><button type="button" class="btn" id="go">Začni igro</button><button type="button" class="ghost" id="gomark" hidden></button>${best!==null?`<span class="note">Najboljše: ${esc(best)} / 10 brez napak</span>`:''}</p>
      <details class="ref"><summary>Vse kartice – z rdečo piko označi, česa ne znaš</summary><ul class="clist">${C.map(c=>`<li>${ndot('card:'+c.id)}<span>${esc(c.title)}</span><span class="note">${esc((TM.find(t=>t[0]===c.tema)||[])[1]||'')}</span></li>`).join('')}</ul></details>
      <details class="ref"><summary>Plan naslovov (velja za vse kartice)</summary>${planHtml()}</details></section>`;
@@ -1163,6 +1163,7 @@ function route(){
   else if(h==='iskanje')viewSearch(main);
   else{tab='topologija';viewTopo(main)}
   document.querySelectorAll('.tabs a').forEach(a=>a.classList.toggle('on',a.getAttribute('href')==='#'+tab));
+  document.querySelectorAll('.tabs details.more').forEach(d=>{d.open=false;d.classList.toggle('on',!!d.querySelector('a.on'))});
   window.scrollTo(0,0);
 }
 /* ---------- oznake stolpcev v tabelah .stack (ozek zaslon) ---------- */
@@ -1252,5 +1253,6 @@ syncUI();
 if(sess.get())syncNow(true);
 if(authMsg)$('#popen').click();
 
+document.addEventListener('click',e=>{document.querySelectorAll('details.more[open]').forEach(d=>{if(!d.contains(e.target))d.open=false})});
 window.addEventListener('hashchange',route);route();
 }

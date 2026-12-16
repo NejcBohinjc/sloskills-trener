@@ -29,13 +29,25 @@ pre,.scroll{overflow-x:auto}
 .band{padding-block:clamp(24px,3.5vw,48px);padding-left:max(4vw,16px);padding-right:max(4vw,16px);max-width:1320px;margin:0 auto}
 .alt{background:var(--pan);max-width:none}.alt>*{max-width:1240px;margin-inline:auto}
 header{border-bottom:1px solid var(--line);position:sticky;top:0;background:var(--bg);z-index:5}
-.hd{display:flex;align-items:center;gap:16px 24px;flex-wrap:wrap;padding:12px max(4vw,16px) 0;max-width:1320px;margin:0 auto}
+.hd{display:flex;align-items:center;gap:10px 18px;padding:10px max(3vw,16px);max-width:1440px;margin:0 auto}
+.brand{text-decoration:none;color:var(--ink);flex:none}
 .tab0{display:inline-block;background:var(--red);color:#fff;font:600 13px Inter,sans-serif;padding:4px 9px;border-radius:0 0 4px 4px;margin-top:-12px}
 .brand{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap}.brand b{font:600 clamp(24px,3vw,32px)/1.05 "Source Serif 4",Georgia,serif}
 .brand span{color:var(--mut);font-size:14px}.brand .tab0{color:#fff}
-.tabs{display:flex;gap:4px;overflow-x:auto;padding:10px max(4vw,16px) 0;max-width:1320px;margin:0 auto}
-.tabs a{flex:none;text-decoration:none;color:var(--ink);padding:10px 14px;border-bottom:3px solid transparent;font-weight:500;min-height:44px}
-.tabs a.on{border-color:var(--red)}.tabs a.end{margin-left:auto;color:var(--mut)}
+.tabs{display:flex;align-items:center;gap:4px;flex-wrap:wrap;flex:1;min-width:0}
+.sep{width:1px;height:24px;background:var(--line);margin:0 6px}
+.tabs a,.more summary{display:inline-flex;align-items:center;gap:7px;text-decoration:none;color:var(--ink);padding:8px 12px;border-radius:999px;font-weight:500;font-size:15px;min-height:40px;cursor:pointer;transition:background .15s}
+.tabs a:hover,.more summary:hover{background:var(--pan)}
+.tabs a i{font-style:normal;font:600 12px Inter,sans-serif;width:20px;height:20px;border-radius:50%;display:inline-grid;place-items:center;background:var(--pan);color:var(--mut)}
+.tabs a.on,.more.on>summary{background:var(--ink);color:var(--bg)}.tabs a.on i{background:var(--red);color:#fff}
+.tabs .ico{padding:8px 10px}.ico svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round}
+.more{position:relative}.more summary{list-style:none}.more summary::-webkit-details-marker{display:none}.more summary::after{content:'▾';font-size:11px;opacity:.7}
+.more .menu{position:absolute;top:calc(100% + 6px);left:0;background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:6px;display:grid;min-width:150px;box-shadow:0 8px 24px rgb(0 0 0/.25);z-index:20}
+.more .menu a{border-radius:8px}
+@media(max-width:1100px){.hd{flex-wrap:wrap}.tabs{order:3;flex-basis:100%}.hd .hdr{margin-left:auto}}
+@media(max-width:900px){.tabs a,.more summary{padding:7px 9px;font-size:14px}.sep{margin:0 2px}.tabs a i{display:none}}
+.chk .cn{font-style:normal;font-size:12px;color:var(--mut);background:var(--bg);border-radius:999px;padding:1px 7px}
+@media(max-width:600px){.tabs a,.more summary{padding:7px 10px;font-size:14px}.tabs a i{display:none}.sep{display:none}}
 .tabs a:focus-visible,button:focus-visible,input:focus-visible,.dev:focus-visible,a:focus-visible{outline:3px solid var(--slate);outline-offset:2px}
 button{font:inherit;cursor:pointer}
 .btn{background:var(--ink);color:var(--bg);border:0;border-radius:6px;padding:10px 16px;min-height:44px;font-weight:600}
@@ -249,10 +261,17 @@ footer{color:var(--mut);font-size:13px;padding:24px max(4vw,16px);border-top:1px
 </head>
 <body>
 <header>
- <div class="hd"><div class="brand"><span class="tab0">IKT 2027</span><b>SloSkills trener</b></div><button type="button" class="ghost hdr" id="popen">Napredek</button></div>
- <nav class="tabs" aria-label="Področja">
-  <a href="#topologija">1 · Topologija</a><a href="#priprava">2 · Priprava 2027</a><a href="#t26">3 · Konfiguracija 2026</a><a href="#igra">4 · Igra</a><a href="#scenariji">5 · Scenariji</a><a href="#kako">Kako deluje</a><a href="#statistika">Statistika</a><a href="#net">Cisco vaje</a><a href="#win">Windows</a><a href="#lin">Linux</a><a href="#iskanje" class="end">Iskanje</a>
- </nav>
+ <div class="hd">
+  <a class="brand" href="#topologija"><span class="tab0">IKT 2027</span><b>SloSkills trener</b></a>
+  <nav class="tabs" aria-label="Področja">
+   <a href="#topologija"><i>1</i>Topologija</a><a href="#priprava"><i>2</i>Priprava</a><a href="#t26"><i>3</i>Konfiguracija 2026</a><a href="#igra"><i>4</i>Igra</a><a href="#scenariji"><i>5</i>Scenariji</a>
+   <span class="sep" aria-hidden="true"></span>
+   <a href="#kako">Kako deluje</a><a href="#statistika">Statistika</a>
+   <details class="more"><summary>Vaje</summary><div class="menu"><a href="#net">Cisco</a><a href="#win">Windows</a><a href="#lin">Linux</a></div></details>
+   <a href="#iskanje" class="ico" aria-label="Iskanje" title="Iskanje"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5 21 21"/></svg></a>
+  </nav>
+  <button type="button" class="ghost hdr" id="popen">Napredek</button>
+ </div>
 </header>
 <main id="main"><p class="band">Nalagam …</p></main>
 <footer>Topologija SloveniaSkills 2027 (20. 11. 2026) in naloga 2024. Naslovi v modulu A so primeri. Napredek ostane v tem brskalniku – za drug računalnik ga izvozi (gumb Napredek).</footer>
@@ -267,17 +286,17 @@ footer{color:var(--mut);font-size:13px;padding:24px max(4vw,16px);border-top:1px
  <p id="pmsg" class="pmsg" aria-live="polite"></p>
  <p class="lnav"><span></span><button type="button" class="ghost" id="pclose">Zapri</button></p></dialog>
 <!-- ?v= ob vsaki spremembi poveča, da brskalnik ne uporabi stare različice iz predpomnilnika -->
-<script src="data-cisco.js?v=19"></script>
-<script src="data-win.js?v=19"></script>
-<script src="data-linux.js?v=19"></script>
-<script src="data-topo.js?v=19"></script>
-<script src="data-igra.js?v=19"></script>
-<script src="data-t26.js?v=19"></script>
-<script src="data-scen.js?v=19"></script>
-<script src="data-prip.js?v=19"></script>
-<script src="data-ios.js?v=19"></script>
-<script src="data-anim.js?v=19"></script>
-<script src="data-razlage.js?v=19"></script>
-<script src="app.js?v=19"></script>
+<script src="data-cisco.js?v=21"></script>
+<script src="data-win.js?v=21"></script>
+<script src="data-linux.js?v=21"></script>
+<script src="data-topo.js?v=21"></script>
+<script src="data-igra.js?v=21"></script>
+<script src="data-t26.js?v=21"></script>
+<script src="data-scen.js?v=21"></script>
+<script src="data-prip.js?v=21"></script>
+<script src="data-ios.js?v=21"></script>
+<script src="data-anim.js?v=21"></script>
+<script src="data-razlage.js?v=21"></script>
+<script src="app.js?v=21"></script>
 </body>
 </html>
