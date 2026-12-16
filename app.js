@@ -535,7 +535,14 @@ function Trainer(host,opts){
     save(true);opts.onDone&&opts.onDone(ok,n);
     const nb=$('[data-a="next"]',host);if(nb)nb.focus();
   }
-  function save(done){if(!opts.key)return;const P=store.get('prog',{});const ok=st.res.filter(Boolean).length;const o=P[opts.key]||{best:0,n:opts.steps.length};o.n=opts.steps.length;o.at=Math.max(o.at||0,st.done.size);if(done)o.best=Math.max(o.best||0,ok);P[opts.key]=o;store.set('prog',P);renderSide&&renderSide()}
+  // napredek: best/at za seznam vaj; cur = napol rešena vaja (opravljeni koraki), da se ob vrnitvi nadaljuje, kjer si ostal
+  function save(done){if(!opts.key)return;const P=store.get('prog',{});const ok=st.res.filter(Boolean).length;const o=P[opts.key]||{best:0,n:opts.steps.length};o.n=opts.steps.length;o.at=Math.max(o.at||0,st.done.size);if(done)o.best=Math.max(o.best||0,ok);
+    if(done)delete o.cur;else o.cur={done:[...st.done],res:st.res.map(x=>x?1:0)};P[opts.key]=o;store.set('prog',P);renderSide&&renderSide()}
+  function resume(){if(!opts.key||free)return;const o=store.get('prog',{})[opts.key];if(!o||o.n!==opts.steps.length)return;const n=opts.steps.length;
+    // starejši zapis brez cur: nadaljuj na koraku at (koraki pred njim ne štejejo kot brez napak)
+    const D=o.cur?o.cur.done.filter(i=>i>=0&&i<n):o.at>0&&o.at<n&&o.at>(o.best||0)?[...Array(o.at).keys()]:[];if(!D.length||D.length>=n)return;
+    D.forEach(i=>{st.done.add(i);st.res[i]=o.cur&&o.cur.res[i]?1:0});
+    const d=document.createElement('div');d.className='hl resume';d.innerHTML=`<em>↻ Nadaljuješ, kjer si ostal (${D.length} / ${n} ukazov že opravljenih). Za začetek od začetka klikni ↺.</em>`;hist.appendChild(d)}
   inp.addEventListener('input',()=>paint());
   inp.addEventListener('scroll',()=>{ov.scrollLeft=inp.scrollLeft});
   const hs={i:null,draft:''};
@@ -549,11 +556,11 @@ function Trainer(host,opts){
   host.addEventListener('click',e=>{const a=e.target.closest('[data-a]');if(!a)return;const k=a.dataset.a;
     if(k==='ex'){store.set('razlaga',!exOn());exSync();paint()}
     if(k==='how'){openHow(howFor(SS,curIdx(),i=>opts.steps[i]));return}
-    if(k==='hint')hint();if(k==='show')show();if(k==='skip')pass('skip');if(k==='skipall')skipAll();if(k==='reset'){st.g=0;st.done.clear();st.res=[];st.skipAll=0;G=G0.map(g=>g.slice());PR={};for(const i in CC)delete CC[i];hist.innerHTML='';load()}if(k==='next')opts.next();
+    if(k==='hint')hint();if(k==='show')show();if(k==='skip')pass('skip');if(k==='skipall')skipAll();if(k==='reset'){st.g=0;st.done.clear();st.res=[];st.skipAll=0;G=G0.map(g=>g.slice());PR={};for(const i in CC)delete CC[i];hist.innerHTML='';save();load()}if(k==='next')opts.next();
     if(k!=='next')inp.focus()});
   term.addEventListener('click',()=>inp.focus());
   term.addEventListener('animationend',e=>{if(e.animationName==='glow')term.classList.remove('err')});
-  exSync();load();
+  exSync();resume();load();
   return{focus:()=>inp.focus()};
 }
 let renderSide=null;
