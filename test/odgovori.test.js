@@ -8,7 +8,7 @@ const read=f=>fs.readFileSync(path.join(ROOT,f),'utf8');
 
 // podatki vaj (nastavijo window.TRACKS)
 const ctx={window:{}};vm.createContext(ctx);
-for(const f of ['data-cisco.js','data-win.js','data-linux.js','data-igra.js','data-t26.js','data-scen.js','data-topo.js','data-razlage.js','data-prip.js','data-anim.js','data-ios.js'])vm.runInContext(read(f),ctx,{filename:f});
+for(const f of ['data-cisco.js','data-win.js','data-linux.js','data-igra.js','data-t26.js','data-scen.js','data-topo.js','data-razlage.js','data-prip.js','data-anim.js','data-ios.js','data-kratice.js','data-ukazi.js'])vm.runInContext(read(f),ctx,{filename:f});
 
 // iz app.js vzamemo samo logiko ujemanja (brez DOM-a) in vaje naslovov
 const app=read('app.js');
@@ -17,8 +17,8 @@ const cut=(a,b)=>{const i=app.indexOf(a),j=app.indexOf(b,i);if(i<0||j<0)throw ne
 const logic=cut('/* ---------- normalizacija Cisco','/* ---------- trener');
 const addr=cut('const ADDR=','\nfunction icon(');
 const dev=cut('const DEV=','\nconst LINKS=');
-vm.runInContext(logic+'\n'+addr+'\n'+dev+'\nthis.API={examModel,examInput,classify,mergeData,compile,evaluate,stepGroups,ordKey,ifRun,moveRun,explain,explainTyped,tabComplete,options,optTok,tokIos,tokQ,aliasOf,ph,seeded,SCEN_SEEDS,ADDR,DEV};',ctx,{filename:'app.js (izsek)'});
-const {examModel,examInput,classify,mergeData,compile,evaluate,stepGroups,ordKey,ifRun,moveRun,explain,explainTyped,tabComplete,options,optTok,tokIos,tokQ,aliasOf,ph,seeded,SCEN_SEEDS,ADDR,DEV}=ctx.API;
+vm.runInContext(logic+'\n'+addr+'\n'+dev+'\nthis.API={cmdCat,exWords,kratList,TOPICS,examModel,examInput,classify,mergeData,compile,evaluate,stepGroups,ordKey,ifRun,moveRun,explain,explainTyped,tabComplete,options,optTok,tokIos,tokQ,aliasOf,ph,seeded,SCEN_SEEDS,ADDR,DEV};',ctx,{filename:'app.js (izsek)'});
+const {cmdCat,exWords,kratList,TOPICS,examModel,examInput,classify,mergeData,compile,evaluate,stepGroups,ordKey,ifRun,moveRun,explain,explainTyped,tabComplete,options,optTok,tokIos,tokQ,aliasOf,ph,seeded,SCEN_SEEDS,ADDR,DEV}=ctx.API;
 
 const labs=[];
 ctx.window.TRACKS.forEach(t=>t.labs.forEach(l=>labs.push({l,mode:l.mode||t.mode})));
@@ -205,6 +205,31 @@ eq('Razlaga systemctl',(explainTyped('sudo systemctl enable --now chrony','admin
       run('configure terminal');
       for(const b of order)for(const it of b.L)run(ansOf0(it.s));
       if(st.done.size!==M.items.length)fails.push(`izpit ${sc.id}#${sd} ${d.dev}: opravljenih ${st.done.size} / ${M.items.length}`)}}}}
+
+// 11) zbirka ukazov: vsak ukaz je sprejet, med tipkanjem ni rdeč, naloga pove vrednosti; vse vrstice plonk listkov so v zbirki
+{const CAT=cmdCat(),keys=new Set(),nd=w=>w.replace(/^do /,''),W=new Set(CAT.map(x=>x.m+'|'+nd(exWords(x.a,x.m).flat().join(' ')))),KC=CAT.map(x=>compile(x.s,x.m,x.s[0]));
+ CAT.forEach((x,i)=>{const nm='ukazi/'+x.t+': '+x.a;checks++;
+  if(keys.has(x.key))fails.push(nm+': podvojen ključ');keys.add(x.key);
+  if(!x.t||!x.s[1])fails.push(nm+': manjka tema ali naloga');
+  if(evaluate(x.a,KC[i],true).state!=='done')fails.push(nm+': odgovor ni sprejet');
+  for(let n=1;n<=x.a.length;n++)if(evaluate(x.a.slice(0,n),KC[i],false).state==='bad'){fails.push(nm+': začetek »'+x.a.slice(0,n)+'« je rdeč');break}});
+ // sestavni deli datotek (oklepaji, večvrstični docker) in vrstice, ki niso ukazi
+ const SKIP=/^([{}();\]]+|\[.*\]|options \{|server \{|location \/ \{|(lin-proxy01|lin-zbx01|lab-client) +IN A .*|-[ep] .*|docker run .*\\|pvs; vgs; lvs|(DSW|ASW|RTR)\S* +(Gi|\().*|ipconfig \/renew .*|mariadb -h .*)$/;
+ const chk=(src,txt,mode)=>txt.split(/\r?\n/).map(r=>r.trim()).filter(r=>r&&!/^[!#]/.test(r)).forEach(r=>{const c=r.replace(/\s+[!#] .*$/,'');checks++;
+  if(SKIP.test(c)||W.has(mode+'|'+nd(exWords(c,mode).flat().join(' '))))return;
+  if(!CAT.some((x,i)=>(x.m===mode||mode==='sh'&&x.g==='Linux')&&evaluate(c,KC[i],true).state==='done'))fails.push('v zbirki ukazov (data-ukazi.js) manjka: '+c+' ('+src+')')});
+ ctx.window.TRACKS.forEach(t=>t.labs.forEach(l=>{const m=l.mode||t.mode;chk(l.id,l.ref,m);chk(l.id,l.verify.join('\n'),m)}));
+ ctx.window.PRIP.forEach(p=>p.deli.forEach(d=>d.koda&&chk('prip/'+p.id,d.koda,'ios')));
+ ctx.window.ANIM.forEach(a=>a.cmds.forEach(c=>chk('anim/'+a.id,c.c,'ios')));
+ console.log(`zbirka: ${CAT.length} ukazov`)}
+
+// 12) kratice: velike črke v naslovih in nalogah so v data-kratice.js, prepoznajo se tudi v ukazih
+{const K=new Set(ctx.window.KRATICE.flatMap(([,o])=>Object.keys(o))),eq=(n,a,b)=>{checks++;if(JSON.stringify(a)!==JSON.stringify(b))fails.push(`kratice ${n}: dobil ${JSON.stringify(a)}`)};
+ eq('besedilo',kratList('Vklopi BFD za OSPF na RTR-ISP, VTPv3.'),['BFD','OSPF','VTP']);eq('ukaz',kratList('','ip ospf bfd'),['OSPF','BFD']);eq('brez',kratList('constructor toString','constructor'),[]);
+ ctx.window.KRATICE.forEach(([t,o])=>Object.entries(o).forEach(([k,x])=>{checks++;if(!x[0]||!x[1])fails.push('kratice: '+k+' brez imena ali pomena')}));
+ const OKW=new Set('NATIVE URGENT EXEC VLANS ADMINS GOSTI SKILLS PRIV ANY WILD ROOT POST ALL UPORABNIK CB'.split(' '));
+ const T=[...TOPICS.map(x=>x[0]),...ctx.window.ANIM.flatMap(a=>[a.short,a.title]),...ctx.window.CARDS.map(c=>c.title),...ctx.window.SCENS.map(x=>x.name)];
+ T.forEach(x=>(x.match(/(?<![\p{L}\d_.@-])[A-Z][A-Za-z]?[A-Z]+(?![\p{L}])/gu)||[]).forEach(w=>{checks++;if(!K.has(w)&&!K.has(w+5)&&!OKW.has(w))fails.push(`kratica ${w} (»${x}«) manjka v data-kratice.js`)}))}
 
 // 3) vsak ukaz ima razlago (gumb »Razlaga«)
 noEx.forEach(x=>fails.push('ni razlage: '+x));

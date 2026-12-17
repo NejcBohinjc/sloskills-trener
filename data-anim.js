@@ -119,6 +119,53 @@ cmds:[
 {c:'show ip route ospf',e:'Poti, ki jih je izračunal SPF (O, O IA, O E2).',s:5}]});
 
 /* ======================================================================= */
+A({id:'ospfkey',short:'OSPF key chain',title:'OSPF avtentikacija s key chain',desc:'Zakaj podpisovati OSPF pakete, kaj je key chain, kako nastane podpis in kaj se mora ujemati pri sosedu.',ch:'ospf',
+intro:`OSPF brez zaščite verjame **vsakomur**, ki na povezavi pošlje pravilen Hello. Z avtentikacijo usmerjevalnik vsak OSPF paket **podpiše** s skupno skrivnostjo, sosed pa sprejme samo pakete s pravilnim podpisom. **Key chain** je le shramba, v kateri je ta skrivnost zapisana.`,
+topo:{w:720,h:350,nodes:[{id:'R1',t:'r',x:120,y:190,tb:[-100,-180]},{id:'SW',t:'sw',x:360,y:190},{id:'R2',t:'r',x:600,y:190,tb:[-110,-180]},{id:'TUJEC',t:'pc',x:360,y:300}],
+ links:[['R1','SW','Gi1/0/1'],['SW','R2','Gi0/0/0'],['SW','TUJEC','']]},
+scenes:[
+{t:'Brez avtentikacije',p:`Naprava TUJEC pošlje svoj OSPF Hello. R1 nima načina, da bi preveril, kdo ga je poslal, zato z njo vzpostavi sosedstvo. Tujec lahko zdaj oglašuje **lažne poti** in promet preusmeri k sebi.
+
+Zato naloga zahteva avtentikacijo OSPF sosedstva.`,
+ hi:['TUJEC'],pk:[['TUJEC>SW>R1','Hello','hello'],['TUJEC>SW>R1','lažni LSA','upd',1.6]],tb:{R1:['Sosedje R1:','R2     FULL','TUJEC  FULL  (!)']}},
+{t:'Key chain = obesek s ključi',p:`Predstavljaj si obesek, na katerem visijo oštevilčeni ključi:
+
+- [[key chain OSPF]] – obesek z imenom OSPF. Ime je **lokalno**, sosed ima lahko drugo.
+- [[key 1]] – ključ številka 1 na tem obesku (Key ID).
+- [[key-string Skills@2027]] – skupna skrivnost (geslo) tega ključa.
+- [[cryptographic-algorithm hmac-sha-512]] – algoritem, s katerim se iz skrivnosti izračuna podpis.
+
+S tem si ključ samo **pripravil**. Na povezavi se ne spremeni še nič.`,
+ hi:['R1'],tb:{R1:['key chain OSPF','  key 1','    Skills@2027','    hmac-sha-512']}},
+{t:'Vklop na vmesniku',p:`Šele [[ip ospf authentication key-chain OSPF]] na vmesniku pove: »na tej povezavi podpisuj in preverjaj s ključi z obeska OSPF«.
+
+Če to narediš **samo na R1**, R1 zavrže Hello od R2, ker ni podpisan, R2 pa zavrže podpisanega od R1. Ko poteče Dead čas (privzeto 40 s), sosedstvo pade. To je med nastavljanjem običajno – vrne se, ko nastaviš še drugo stran.`,
+ hi:['R1'],pk:[['R2>SW>R1','brez podpisa','bad'],['R1>SW>R2','podpisan','bad',1]],tb:{R1:['Sosedje R1:','(prazno)'],R2:['Sosedje R2:','(prazno)']}},
+{t:'Kako nastane podpis',p:`R1 vzame OSPF paket in skrivnost ter z algoritmom HMAC-SHA-512 izračuna **podpis**. Na povezavo gredo paket, številka ključa in podpis. **Skrivnost se nikoli ne pošlje.**
+
+R2 pogleda številko ključa, s svojo skrivnostjo izračuna podpis še sam in ju primerja. Če sta enaka, paket sprejme.
+
+Pozor: vsebina paketa **ni šifrirana**, samo podpisana. Kdor prisluškuje, jo lahko prebere, ne more pa je ponarediti.`,
+ hi:['R1','R2'],pk:[['R1>SW>R2','Hello + ID 1 + podpis','hello']],tb:{R1:['paket + Skills@2027','  = podpis 9f3a…'],R2:['paket + Skills@2027','  = podpis 9f3a…','enako -> sprejmi']}},
+{t:'Obe strani nastavljeni',p:`R1 in R2 imata enak ključ, zato sta spet **FULL**. Tujec skrivnosti ne pozna, njegov Hello nima pravilnega podpisa in ga R1 zavrže.`,
+ hi:['R1','R2'],pk:[['R1>SW>R2','podpisan','hello'],['R2>SW>R1','podpisan','hello',.4],['TUJEC>SW>R1','brez ključa','bad',1.6]],tb:{R1:['Sosedje R1:','R2     FULL'],R2:['Sosedje R2:','R1     FULL']}},
+{t:'Kaj se mora ujemati',p:`Na obeh straneh mora biti **enako**:
+
+- številka ključa ([[key 1]]),
+- skrivnost ([[key-string]]) do znaka natančno, tudi velike in male črke ter presledek na koncu,
+- algoritem ([[cryptographic-algorithm]]).
+
+Ime key chaina je lahko različno. Če sosedstva ni, preveri [[show key chain]] in [[show ip ospf interface GigabitEthernet1/0/1]] (»Cryptographic authentication enabled«), razlog za zavrnjene pakete pa pokaže [[debug ip ospf adj]].`,
+ hi:['R1','R2'],pk:[['R1>SW>R2','ID 1','bad'],['R2>SW>R1','ID 2','bad',1]],tb:{R1:['key chain OSPF','  key 1','    hmac-sha-512'],R2:['key chain KLJUCI','  key 2   <- napaka','    hmac-sha-512']}}],
+cmds:[
+{c:'key chain OSPF',e:'Ustvari obesek s ključi. Ime je lokalno in si ga izbereš sam.',s:1},
+{c:'key 1',e:'Ključ številka 1. Številka gre v vsak paket, zato mora biti enaka pri sosedu.',s:1},
+{c:'key-string Skills@2027',e:'Skupna skrivnost. Iz nje se računa podpis, sama se ne pošilja.',s:3},
+{c:'cryptographic-algorithm hmac-sha-512',e:'Algoritem za podpis. Enak na obeh straneh.',s:3},
+{c:'ip ospf authentication key-chain OSPF',e:'Na vmesniku: podpisuj in preverjaj OSPF pakete s tem obeskom. Brez tega ukaza key chain ne naredi nič.',s:2},
+{c:'show ip ospf neighbor',e:'Sosed mora biti spet FULL, ko sta nastavljeni obe strani.',s:4}]});
+
+/* ======================================================================= */
 A({id:'bfd',short:'BFD',title:'BFD – izpad soseda v manj kot sekundi',desc:'Zakaj OSPF sam zazna izpad počasi, BFD seja, intervali, odjemalec OSPF, preklop na rezervo.',ch:'ospf',
 intro:'OSPF zazna mrtvega soseda šele, ko več Hello paketov ne pride (**dead interval**). Če vmesnik ostane prižgan (izpad je za vmesnim stikalom ali pri ponudniku), lahko to traja 40 s. **BFD** je lahek protokol, ki samo preverja »si še tam?« – na stotine milisekund.',
 topo:{w:720,h:360,nodes:[{id:'DSW-01',t:'l3',x:130,y:180,tb:[-110,50]},{id:'SW',t:'sw',x:360,y:90,sub:'vmesno stikalo'},{id:'RTR-HQ-01',t:'r',x:590,y:90,tb:[-70,48]},{id:'RTR-HQ-02',t:'r',x:590,y:290,sub:'rezervna pot'}],

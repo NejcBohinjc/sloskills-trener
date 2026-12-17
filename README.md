@@ -22,10 +22,13 @@ Tab dopolni enolično besedo, `?` izpiše možnosti kot pravi IOS (`data-ios.js`
   Vsakič nova topologija z drugimi imeni, vmesniki in naslovi; naslove razbereš s slike, na koncu je rešitev po napravah.
   **Izpit (težki način)**: samo kratek cilj in topologija; vsako napravo nastaviš v celoti (ime, varnost – SSH, uporabnik,
   gesla –, naslovi, protokol) v poljubnem vrstnem redu, kot na pravi napravi (načini, exit/end, globalni ukazi iz podnačina).
-- **Kako deluje** – 23 animiranih razlag (naslovi, statične poti, OSPF, BFD, EIGRP, redistribucija, BGP, VLAN, VTP, STP/MST,
+- **Ukazi** – zbirka vseh ukazov (Cisco, Windows, Linux) z razlago: iskanje, filtri po temi, oznaka »ne znam« in osvojeni ukazi.
+  Izbrani sklop vadiš vrstico po vrstico: na pamet (vidiš samo nalogo) ali s prepisovanjem. Napol opravljena vaja preživi osvežitev.
+- **Kako deluje** – 24 animiranih razlag (naslovi, statične poti, OSPF, OSPF key chain, BFD, EIGRP, redistribucija, BGP, VLAN, VTP, STP/MST,
   EtherChannel, med-VLAN, HSRP, VRRP, NAT, ACL, DHCP, DHCP snooping, GRE/IPsec, IPv6, varnost L2, NTP, SSH): po scenah se vidijo paketi,
   tabele naprav in stanja povezav, vsak ukaz je razložen in pokaže svojo sceno. Gumb »Kako deluje?« v vaji odpre
   animacijo teme trenutnega ukaza; povezave so tudi v Pripravi in Statistiki.
+- **Kratice** – polna imena in pomen kratic (BFD, OSPF, HSRP …); izpišejo se tudi ob nalogah, razlagah in animacijah.
 - **Statistika** – kaj ti gre in kaj ne: teme od najšibkejše (delež v prvo, napake, pomoč, zadnjih 20 poskusov),
   ukazi z največ napakami, gumb »Vadi« za dril s karticami teme in povezava na razlago v Pripravi.
 - **Cisco vaje, Windows, Linux** – vaje po korakih z navodilom za vsak ukaz.
@@ -62,7 +65,8 @@ poljuben vrstni red ukazov in blokov vmesnikov ter scenarije z več semeni.
 - `app.js` – ujemanje ukazov, trener, topologija, igra, scenariji (risanje `scenSVG`), iskanje.
 - `data-cisco.js`, `data-win.js`, `data-linux.js` – vaje; `data-t26.js` – Konfiguracija 2027;
   `data-igra.js` – kartice in plan naslovov; `data-scen.js` – scenariji; `data-topo.js` – lekcija topologije;
-  `data-razlage.js` – razlage ukazov; `data-prip.js` – poglavja Priprave 2027; `data-anim.js` – animacije »Kako deluje«.
+  `data-razlage.js` – razlage ukazov; `data-prip.js` – poglavja Priprave 2027; `data-anim.js` – animacije »Kako deluje«;
+  `data-ukazi.js` – dodatni ukazi zbirke, ki jih ni v vajah; `data-kratice.js` – kratice.
 
 Podrobnosti formata vaj in pravila so v `CLAUDE.md`.
 Naslovi za modul A in domena `skills.local` so primeri (PDF topologije ne podaja naslovov).
