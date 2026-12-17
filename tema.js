@@ -8,10 +8,11 @@ const apply=t=>{if(t)root.dataset.theme=t;else delete root.dataset.theme;label()
 const label=()=>{const b=document.getElementById('tema');if(!b)return;
   const t=current(),s=t==='dark'?'Svetli način':'Temni način';b.dataset.t=t;b.title=s;b.setAttribute('aria-label',s)};
 apply(saved());
-sys.addEventListener('change',label);
-window.addEventListener('storage',e=>{if(e.key===KEY||e.key===null)apply(saved())});
+// brez prehodov med preklopom: Chrome sicer obdrži staro ozadje elementov s transition (light-dark), besedilo pa se obrne
+const flip=fn=>{root.classList.add('preklop');fn();document.querySelectorAll('.tabs *').forEach(e=>getComputedStyle(e).backgroundColor);root.classList.remove('preklop')};
+sys.addEventListener('change',()=>flip(label));
+window.addEventListener('storage',e=>{if(e.key===KEY||e.key===null)flip(()=>apply(saved()))});
 document.addEventListener('DOMContentLoaded',()=>{label();
   document.getElementById('tema').onclick=()=>{const t=current()==='dark'?'light':'dark';try{localStorage.setItem(KEY,t)}catch(e){}
-    // brez prehodov med preklopom: sicer se besedilo obrne takoj, ozadje pa šele po prehodu
-    root.classList.add('preklop');apply(t);document.querySelectorAll('.tabs *').forEach(e=>getComputedStyle(e).backgroundColor);root.classList.remove('preklop')}});
+    flip(()=>apply(t))}});
 }
