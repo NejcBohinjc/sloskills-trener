@@ -413,7 +413,8 @@ function histKey(e,inp,h,paint){
 const rHintOf=a=>{const m=(a||'').toLowerCase().match(/^router (ospf|eigrp|bgp) (\S+)/);return m?(m[1]==='eigrp'&&!/^\d+$/.test(m[2])?'eigrpn':m[1]):null};
 function routerHint(SS,i){for(let k=i;k>=0;k--){const h=rHintOf(ansOf(SS[k]));if(h)return h;if(/^(interface|line |vlan )/i.test(ansOf(SS[k])))return null}return null}
 function Trainer(host,opts){
-  // opts: {steps:[{step,lab,mode}], key, onDone, next, free}
+  // opts: {steps:[{step,lab,mode}], key, onDone, next, free, cur, onSave}
+  // cur/onSave: stanje napol rešene naloge shrani klicatelj (igra) – onSave(stanje) po vsakem ukazu, cur = stanje za nadaljevanje
   // free: koraki so skriti (velja navodilo kartice), ukazi v isti skupini v poljubnem vrstnem redu
   // bloki vmesnikov (interface …) se lahko v prostem načinu rešijo v poljubnem vrstnem redu
   const free=!!opts.free,SS=opts.steps.map(x=>x.step),G0=free?stepGroups(SS):SS.map((_,i)=>[i]);
@@ -442,7 +443,8 @@ function Trainer(host,opts){
   const comp=i=>CC[i]||(CC[i]=compile(opts.steps[i].step,opts.steps[i].mode,promptOf(i)));
   // korak je na voljo, če pred njim v skupini ni neopravljene vrstice istega ACL
   const avail=i=>{const k=ordKey(SS[i]);return!k||!G[st.g].some(j=>j<i&&!st.done.has(j)&&ordKey(SS[j])===k)};
-  const curIdx=()=>G[st.g].find(i=>!st.done.has(i));
+  const curIdx=()=>(G[st.g]||[]).find(i=>!st.done.has(i)); // undefined, ko je naloga končana
+  const ended=()=>st.g>=G.length;
   const exBtn=$('[data-a="ex"]',host),exBox=$('.ex',host);
   const exOn=()=>store.get('razlaga',false);
   function exSync(){exBtn.setAttribute('aria-pressed',exOn());exBtn.classList.toggle('on',exOn())}
@@ -467,7 +469,7 @@ function Trainer(host,opts){
     if(j&&j.T)j.T.forEach((t,k)=>{h+=esc(raw.slice(p,t.a));const bad=j.state==='short'||k>=j.fail;h+=bad?`<span class="r">${esc(raw.slice(t.a,t.b))}</span>`:esc(raw.slice(t.a,t.b));p=t.b});
     h+=esc(raw.slice(p));ov.innerHTML=h+' ';ov.scrollLeft=inp.scrollLeft;
     $('.fld',host).className='fld'+(j?' isbad':'');
-    if(!j)msg.innerHTML='';
+    if(!j&&!ended())msg.innerHTML=''; // po koncu je v msg gumb »Naslednja«
     // razlaga vtipkanega ukaza (ne izda, ali je pravilen); prazno polje = razlaga zadnjega oddanega
     let ex='';
     if(exOn()&&C){if(!raw.trim())ex=lastEx;else{const x=explainTyped(raw,promptOf(curIdx()),C.mode);if(x)ex=exHtml(x)}}
@@ -527,6 +529,7 @@ function Trainer(host,opts){
   }
   function show(){st.helped=true;msg.innerHTML=`<span class="h">Rešitev: <code>${esc(C.src[0])}</code>${C.src.length>1?' · tudi: '+C.src.slice(1).filter(x=>!/^do show/.test(x)).map(x=>`<code>${esc(x)}</code>`).join(' '):''}</span>`;inp.value=C.src[0];paint();inp.focus()}
   function finish(){
+    inp.value='';paint();
     $('.bar i',host).style.width='100%';$('.line',host).hidden=true;$('.task',host).hidden=false;
     const ok=st.res.filter(Boolean).length,n=opts.steps.length;
     $('.cnt',host).textContent=`Končano: ${ok} / ${n} brez napak`;
@@ -536,13 +539,17 @@ function Trainer(host,opts){
     const nb=$('[data-a="next"]',host);if(nb)nb.focus();
   }
   // napredek: best/at za seznam vaj; cur = napol rešena vaja (opravljeni koraki), da se ob vrnitvi nadaljuje, kjer si ostal
-  function save(done){if(!opts.key)return;const P=store.get('prog',{});const ok=st.res.filter(Boolean).length;const o=P[opts.key]||{best:0,n:opts.steps.length};o.n=opts.steps.length;o.at=Math.max(o.at||0,st.done.size);if(done)o.best=Math.max(o.best||0,ok);
+  function save(done){if(opts.onSave)opts.onSave({done:[...st.done],res:st.res.map(x=>x?1:0),skip:st.skipAll||0,G,PR});if(!opts.key)return;const P=store.get('prog',{});const ok=st.res.filter(Boolean).length;const o=P[opts.key]||{best:0,n:opts.steps.length};o.n=opts.steps.length;o.at=Math.max(o.at||0,st.done.size);if(done)o.best=Math.max(o.best||0,ok);
     if(done)delete o.cur;else o.cur={done:[...st.done],res:st.res.map(x=>x?1:0)};P[opts.key]=o;store.set('prog',P);renderSide&&renderSide()}
-  function resume(){if(!opts.key||free)return;const o=store.get('prog',{})[opts.key];if(!o||o.n!==opts.steps.length)return;const n=opts.steps.length;
+  const note=n=>{const d=document.createElement('div');d.className='hl resume';d.innerHTML=`<em>↻ Nadaljuješ, kjer si ostal (${n} / ${opts.steps.length} ukazov že opravljenih). Za začetek od začetka klikni ↺.</em>`;hist.appendChild(d)};
+  function resume(){const c=opts.cur;
+    // G in PR: vrstni red blokov vmesnikov, kot jih je uporabnik odprl
+    if(c&&c.done.length&&c.G.flat().length===SS.length){G=c.G.map(g=>g.slice());PR={...c.PR};c.done.forEach(i=>{st.done.add(i);st.res[i]=c.res[i]?1:0});st.skipAll=c.skip;return note(c.done.length)}
+    if(!opts.key||free)return;const o=store.get('prog',{})[opts.key];if(!o||o.n!==opts.steps.length)return;const n=opts.steps.length;
     // starejši zapis brez cur: nadaljuj na koraku at (koraki pred njim ne štejejo kot brez napak)
     const D=o.cur?o.cur.done.filter(i=>i>=0&&i<n):o.at>0&&o.at<n&&o.at>(o.best||0)?[...Array(o.at).keys()]:[];if(!D.length||D.length>=n)return;
     D.forEach(i=>{st.done.add(i);st.res[i]=o.cur&&o.cur.res[i]?1:0});
-    const d=document.createElement('div');d.className='hl resume';d.innerHTML=`<em>↻ Nadaljuješ, kjer si ostal (${D.length} / ${n} ukazov že opravljenih). Za začetek od začetka klikni ↺.</em>`;hist.appendChild(d)}
+    note(D.length)}
   inp.addEventListener('input',()=>paint());
   inp.addEventListener('scroll',()=>{ov.scrollLeft=inp.scrollLeft});
   const hs={i:null,draft:''};
@@ -555,7 +562,8 @@ function Trainer(host,opts){
   });
   host.addEventListener('click',e=>{const a=e.target.closest('[data-a]');if(!a)return;const k=a.dataset.a;
     if(k==='ex'){store.set('razlaga',!exOn());exSync();paint()}
-    if(k==='how'){openHow(howFor(SS,curIdx(),i=>opts.steps[i]));return}
+    if(k==='how'){const s=i=>opts.steps[i];openHow(howFor(SS,curIdx(),s)||SS.map((_,i)=>howAt(SS,i,s)).find(Boolean));return}
+    if(ended()&&/^(hint|show|skip|skipall)$/.test(k))return;
     if(k==='hint')hint();if(k==='show')show();if(k==='skip')pass('skip');if(k==='skipall')skipAll();if(k==='reset'){st.g=0;st.done.clear();st.res=[];st.skipAll=0;G=G0.map(g=>g.slice());PR={};for(const i in CC)delete CC[i];hist.innerHTML='';save();load()}if(k==='next')opts.next();
     if(k!=='next')inp.focus()});
   term.addEventListener('click',()=>inp.focus());
@@ -718,6 +726,12 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-nevem]');i
     x.title=N[k]?'Označeno: tega ne znam (klikni za odznačitev)':'Označi z rdečo piko: tega ne znam'});
   document.dispatchEvent(new CustomEvent('nevem'))},true);
 
+// napol odigrana igra (preživi osvežitev strani); ne ssk-*: se ne izvozi in ne sinhronizira
+const GAMEK='sloskills-igra';
+const gameSave=o=>{try{o?localStorage.setItem(GAMEK,JSON.stringify(o)):localStorage.removeItem(GAMEK)}catch(e){}};
+function gameLoad(){try{const o=JSON.parse(localStorage.getItem(GAMEK));if(!o)return null;
+  const deck=o.deck.map(d=>({...d,c:CARDS.find(c=>c.id===d.id)}));
+  return deck.length&&deck.every(d=>d.c&&d.steps.length)&&deck[o.k]?{...o,deck}:null}catch(e){return null}}
 function viewGame(main){
   const C=window.CARDS,TM=window.TEME;
   function start(){
@@ -734,24 +748,26 @@ function viewGame(main){
     $('#go').addEventListener('click',()=>document.removeEventListener('nevem',upd));
     $('#go').focus();
   }
-  function play(s,again,only){
+  function play(s,again,only,sv){
     const pick=a=>a[Math.floor(Math.random()*a.length)];
-    const deck=again?again.map(d=>({...d,res:null})):only?only.map(c=>({c,...c.gen({pick}),res:null})):shuffle(C.map((c,i)=>i).filter(i=>s.includes(C[i].tema))).slice(0,10).sort((a,b)=>a-b).map(i=>({c:C[i],...C[i].gen({pick}),res:null}));
-    let k=0;
+    const deck=sv?sv.deck:again?again.map(d=>({...d,res:null})):only?only.map(c=>({c,...c.gen({pick}),res:null})):shuffle(C.map((c,i)=>i).filter(i=>s.includes(C[i].tema))).slice(0,10).sort((a,b)=>a-b).map(i=>({c:C[i],...C[i].gen({pick}),res:null}));
+    let k=sv?sv.k:0,cur=sv?sv.cur:null;if(sv)again=sv.again;
+    const keep=()=>gameSave({s,k,cur,again:!!again,deck:deck.map(d=>({id:d.c.id,dev:d.dev,req:d.req,steps:d.steps,res:d.res}))});
     main.innerHTML=`<section class="band narrow"><div class="gtop"><div class="dots" aria-hidden="true">${deck.map(()=>'<i></i>').join('')}</div><button type="button" class="ghost" id="quit">Končaj</button></div>
      <article class="kar" id="kar"></article><details class="ref"><summary>Plan naslovov</summary>${planHtml()}</details></section>`;
     $('#quit').onclick=summary;
     const dots=()=>main.querySelectorAll('.dots i').forEach((d,i)=>{d.className=i===k?'cur':deck[i].res===null?'':deck[i].res?'ok':'help'});
     function card(){
       if(k>=deck.length)return summary();
-      dots();const d=deck[k],tn=TM.find(t=>t[0]===d.c.tema)[1];
+      keep();dots();const d=deck[k],tn=TM.find(t=>t[0]===d.c.tema)[1];
       $('#kar').innerHTML=`<div class="khead"><span class="kdev">${esc(d.dev)}</span><span class="ktema">${esc(tn)}</span><span class="knum">${k+1} / ${deck.length}</span>${ndot('card:'+d.c.id,'ne znam')}</div>
        <h2>${esc(d.c.title)}</h2><p class="req">${esc(d.req)}</p><div id="ktr"></div>`;
-      Trainer($('#ktr'),{steps:d.steps.map(st=>({step:st,mode:'ios'})),unit:'Ukaz',free:true,nextLabel:k+1<deck.length?'Naslednja kartica':'Rezultat',
+      Trainer($('#ktr'),{steps:d.steps.map(st=>({step:st,mode:'ios'})),unit:'Ukaz',free:true,cur,onSave:c=>{cur=c;keep()},nextLabel:k+1<deck.length?'Naslednja kartica':'Rezultat',
         doneHtml:(ok,n)=>ok===n?'✓ Kartica rešena brez napak in pomoči.':`Kartica rešena, ${n-ok} od ${n} ukazov z napako ali pomočjo (?, namig, rešitev).`,
-        onDone:(ok,n)=>{d.res=ok===n;dots()},next:()=>{k++;card()}}).focus();
+        onDone:(ok,n)=>{d.res=ok===n;keep();dots()},next:()=>{k++;cur=null;card()}}).focus();
     }
     function summary(){
+      gameSave(null);
       const ok=deck.filter(d=>d.res).length;
       if(deck.every(d=>d.res!==null)&&!again){const b=store.get('igra-best',0);if(ok>b)store.set('igra-best',ok)}
       const miss=deck.filter(d=>d.res!==true);
@@ -764,7 +780,7 @@ function viewGame(main){
     }
     card();
   }
-  start();
+  const sv=gameLoad();if(sv)play(sv.s,null,null,sv);else start();
 }
 
 /* ---------- scenariji: naključna topologija za eno temo ---------- */

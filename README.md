@@ -30,6 +30,7 @@ Tab dopolni enolično besedo, `?` izpiše možnosti kot pravi IOS (`data-ios.js`
   ukazi z največ napakami, gumb »Vadi« za dril s karticami teme in povezava na razlago v Pripravi.
 - **Cisco vaje, Windows, Linux** – vaje po korakih z navodilom za vsak ukaz.
 - **Iskanje** – po ukazih in nalogah.
+- **Temni način** – gumb luna/sonce ob iskanju v meniju; brez izbire stran sledi nastavitvi sistema, izbira se shrani v brskalniku.
 - **Napredek** – prijava s povezavo po e-pošti: napredek se samodejno shrani v oblak (Supabase) in naloži na vsakem računalniku.
   Brez prijave je napredek samo v brskalniku (ročni izvoz/uvoz).
 
@@ -57,6 +58,7 @@ poljuben vrstni red ukazov in blokov vmesnikov ter scenarije z več semeni.
 ## Datoteke
 
 - `index.html` – izgled (CSS) in ogrodje; ob spremembi JS povečaj `?v=` pri skriptah.
+- `tema.js` – svetla/temna tema (preklop in shranjena izbira).
 - `app.js` – ujemanje ukazov, trener, topologija, igra, scenariji (risanje `scenSVG`), iskanje.
 - `data-cisco.js`, `data-win.js`, `data-linux.js` – vaje; `data-t26.js` – Konfiguracija 2027;
   `data-igra.js` – kartice in plan naslovov; `data-scen.js` – scenariji; `data-topo.js` – lekcija topologije;
