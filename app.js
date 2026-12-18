@@ -1087,7 +1087,7 @@ function viewPrep(main,id){
       <p class="lnav wrap"><button type="button" class="btn" id="dgo">Začni dril</button></p><div id="dril"></div></section>`:''}
     <p class="lnav wrap pnav">${k?`<a class="btn sec" href="#p-${C[k-1].id}">← ${esc(C[k-1].title)}</a>`:'<span></span>'}${k+1<C.length?`<a class="btn" href="#p-${C[k+1].id}">${esc(C[k+1].title)} →</a>`:`<a class="btn" href="#priprava">Pregled napredka →</a>`}</p>
    </article>
-   <aside class="pside"><div class="pmap">${topoSVG()}</div><p class="note">Označene naprave: ${esc((c.hi||[]).join(', ')||'vse')}</p><p class="ptotal" id="ptotal"></p><nav class="labs" id="pnavl"></nav></aside></section>`;
+   <aside class="pside"><div class="pmap">${topoSVG()}</div><button type="button" class="ghost hlink" id="pbig" title="Pokaži topologijo čez cel zaslon">⛶ Celozaslonsko</button><p class="note">Označene naprave: ${esc((c.hi||[]).join(', ')||'vse')}</p><p class="ptotal" id="ptotal"></p><nav class="labs" id="pnavl"></nav></aside></section>`;
   // napredek poglavja in stranski seznam
   function prog(){
     const P2=store.get('prip',{}),D2=store.get('prip-del',{}),u=prepUnits(c),dn=prepDone(c,P2,D2),pc=Math.round(100*dn/u);
@@ -1109,6 +1109,11 @@ function viewPrep(main,id){
   // mini topologija: označi naprave poglavja
   const hi=new Set(c.hi||[]);main.querySelectorAll('.pmap .dev').forEach(g=>{g.classList.toggle('hi',hi.has(g.dataset.dev));g.classList.toggle('dim',hi.size>0&&!hi.has(g.dataset.dev))});
   main.querySelectorAll('.pmap .lk').forEach(g=>g.classList.toggle('dim',hi.size>0&&!(hi.has(g.dataset.a)&&hi.has(g.dataset.b))));
+  // topologija čez cel zaslon (kopija z označenimi napravami); skrije se z ✕, Esc ali klikom zunaj
+  const big=$('#topobig');
+  $('#pbig').onclick=()=>{$('#tbbody').innerHTML=main.querySelector('.pmap').innerHTML;big.showModal()};
+  $('#tbclose').onclick=()=>big.close();
+  big.onclick=e=>{if(e.target===big)big.close()};
   // kvizi in odpravljanje napak
   const score={kviz:{ok:0,n:0},nap:{ok:0,n:0}},wrong=[];
   main.addEventListener('click',e=>{const b=e.target.closest('.pq .opt');if(!b)return;const q=b.closest('.pq');if(q.dataset.done)return;q.dataset.done=1;
