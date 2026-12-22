@@ -2,8 +2,320 @@
 (function(){
 const H=h=>'root@'+h+':~#';
 const F=f=>f+' ›';
+const V='service_vault@lin-node2:~$';
 window.TRACKS=window.TRACKS||[];
 window.TRACKS.push({id:'lin',name:'Linux (Debian 13)',mode:'sh',labs:[
+
+/* ---------- Naloga 2024 (Linux): lin-node1 10.1.40.111, lin-node2 10.1.40.112, domena creditbank.local – po zapiskih iz šole ---------- */
+{id:'l24-repo',title:'2024 · Repozitorij iz ISO',dev:['lin-node1 .111','lin-node2 .112'],
+theory:['Naloga omenja CentOS (dnf, .repo), v šoli je Debian 13 (trixie): apt in /etc/apt/sources.list. Enako na obeh vozliščih.','ISO (debian-13.8.0-amd64-DVD-1.iso) v ESXi: Edit VM → CD/DVD Drive 1 → Datastore ISO file, obkljukaj Connect in Connect at power on. V VM-ju je /dev/sr0.','fstab vrstica mora biti v ENI vrstici (6 polj), sicer »parse error at line N«.','URI ima tri poševnice: file:///mnt/ISO (file://mnt/ISO da »Invalid URI«).','[trusted=yes] je bližnjica – NI ZA SLOSKILLS (DVD je podpisan, preveri brez).','lin-node2: zakomentiraj tudi ostanek namestitve »deb cdrom:[Debian …]«. Brez sudo uporabi su - (geslo roota).'],
+ref:`mkdir -p /mnt/ISO
+# /etc/fstab
+/dev/sr0 /mnt/ISO iso9660 defaults,ro,nofail 0 0
+systemctl daemon-reload
+mount -a
+findmnt /mnt/ISO
+# /etc/apt/sources.list – spletne vire zakomentiraj, dodaj ISO
+deb file:///mnt/ISO trixie main
+apt update
+apt-cache policy tree`,
+verify:['findmnt /mnt/ISO','apt-cache policy tree'],
+steps:[
+[H('lin-node1'),'Ustvari mapo /mnt/ISO.','mkdir -p /mnt/ISO'],
+[F('/etc/fstab'),'Trajno priklopi /dev/sr0 na /mnt/ISO (iso9660, samo branje, brez ustavitve zagona, če ISO manjka).','/dev/sr0 /mnt/ISO iso9660 defaults,ro,nofail 0 0','Vse v eni vrstici: naprava, mapa, tip, možnosti, dump 0, pass 0.','txt'],
+[H('lin-node1'),'Ponovno naloži systemd enote po spremembi fstab.','systemctl daemon-reload'],
+[H('lin-node1'),'Priklopi vse iz fstab.','mount -a'],
+[H('lin-node1'),'Preveri priklop /mnt/ISO.','findmnt /mnt/ISO'],
+[F('/etc/apt/sources.list'),'Zakomentiraj spletni vir deb http://deb.debian.org/debian trixie main.','# deb http://deb.debian.org/debian trixie main','Pred vrstico dodaj #.','txt'],
+[F('/etc/apt/sources.list'),'Dodaj repozitorij iz /mnt/ISO za trixie main.',['deb file:///mnt/ISO trixie main','deb [trusted=yes] file:///mnt/ISO trixie main'],'Tri poševnice: file:// + /mnt/ISO.','txt'],
+[H('lin-node1'),'Osveži seznam paketov.','apt update'],
+[H('lin-node1'),'Preveri, iz katerega vira bi se namestil paket tree.','apt-cache policy tree'],
+[H('lin-node1'),'Namesti tree (iz ISO).',['apt install -y tree','apt install tree -y']]
+]},
+
+{id:'l24-dns',title:'2024 · DNS na lin-node2 (nmcli)',dev:['lin-node2 .112'],
+theory:['lin-node2 je grafični (NetworkManager): DNS nastaviš z nmcli na povezavi, nato povezavo ponovno vklopiš – brez tega se ne uporabi.','Če nslookup prek DC dela, ping creditbank.local pa ne (»Name or service not known«): v /etc/nsswitch.conf je za .local mDNS – vrstica mora biti hosts: files dns.','google.com prek DC ne gre (DC nima posredovalnika) – za nalogo ni pomembno.'],
+ref:`nmcli con show
+nmcli con mod "Wired connection 1" ipv4.dns "10.1.40.10 10.1.40.11"
+nmcli con up "Wired connection 1"
+# /etc/nsswitch.conf
+hosts: files dns
+getent hosts creditbank.local
+nslookup creditbank.local 10.1.40.10`,
+verify:['getent hosts creditbank.local','nslookup creditbank.local 10.1.40.10'],
+steps:[
+[H('lin-node2'),'Prikaži povezave NetworkManagerja.','nmcli con show'],
+[H('lin-node2'),'Na povezavi »Wired connection 1« nastavi DNS strežnika 10.1.40.10 in 10.1.40.11.','nmcli con mod "Wired connection 1" ipv4.dns "10.1.40.10 10.1.40.11"'],
+[H('lin-node2'),'Ponovno vklopi povezavo, da se DNS uporabi.','nmcli con up "Wired connection 1"'],
+[F('/etc/nsswitch.conf'),'Imena razrešuj iz /etc/hosts in DNS (brez mDNS).','hosts: files dns',null,'txt'],
+[H('lin-node2'),'Preveri razreševanje creditbank.local prek sistema.','getent hosts creditbank.local'],
+[H('lin-node2'),'Vprašaj DC 10.1.40.10 za creditbank.local.','nslookup creditbank.local 10.1.40.10']
+]},
+
+{id:'l24-rsyslog',title:'2024 · Centralni rsyslog',dev:['lin-node1 .111 (strežnik)','lin-node2 .112 (odjemalec)'],
+theory:['lin-node1 sprejema dnevnike po TCP in UDP na 514, lin-node2 pošilja vse (*.*) na 10.1.40.111: @ = UDP, @@ = TCP.','Naloga omenja firewalld (CentOS) – na Debianu ga ni, uporabi nftables (ufw ni na ISO).','Če node1 še ne posluša, rsyslog na node2 javi »cannot connect to …:514«.','Ime v dnevniku: hostnamectl set-hostname lin-node1 in v /etc/hosts zamenjaj »debian« v vrstici 127.0.1.1.'],
+ref:`# lin-node1
+apt install rsyslog
+systemctl enable --now rsyslog
+# /etc/rsyslog.d/10-remote.conf
+module(load="imudp")
+input(type="imudp" port="514")
+module(load="imtcp")
+input(type="imtcp" port="514")
+rsyslogd -N1
+systemctl restart rsyslog
+ss -tulnp | grep 514
+apt install nftables
+systemctl enable --now nftables
+nft add table inet filter
+nft add chain inet filter input '{ type filter hook input priority 0 ; policy accept ; }'
+nft add rule inet filter input tcp dport 514 accept
+nft add rule inet filter input udp dport 514 accept
+nft list ruleset > /etc/nftables.conf
+# lin-node2 /etc/rsyslog.d/50-remote.conf
+*.* @10.1.40.111:514
+*.* @@10.1.40.111:514
+nft add chain inet filter output '{ type filter hook output priority 0 ; policy accept ; }'
+nft add rule inet filter output tcp dport 514 accept
+nft add rule inet filter output udp dport 514 accept
+logger "test iz node2"
+grep "test iz node2" /var/log/syslog`,
+verify:['ss -tulnp | grep 514','grep "test iz node2" /var/log/syslog'],
+steps:[
+[H('lin-node1'),'Namesti rsyslog.',['apt install rsyslog','apt install -y rsyslog']],
+[H('lin-node1'),'Omogoči in takoj zaženi rsyslog.','systemctl enable --now rsyslog'],
+[F('/etc/rsyslog.d/10-remote.conf'),'Naloži modul za UDP sprejem.','module(load="imudp")',null,'txt'],
+[F('/etc/rsyslog.d/10-remote.conf'),'Poslušaj UDP na vratih 514.','input(type="imudp" port="514")',null,'txt'],
+[F('/etc/rsyslog.d/10-remote.conf'),'Naloži modul za TCP sprejem.','module(load="imtcp")',null,'txt'],
+[F('/etc/rsyslog.d/10-remote.conf'),'Poslušaj TCP na vratih 514.','input(type="imtcp" port="514")',null,'txt'],
+[H('lin-node1'),'Preveri sintakso konfiguracije rsyslog.','rsyslogd -N1'],
+[H('lin-node1'),'Ponovno zaženi rsyslog.','systemctl restart rsyslog'],
+[H('lin-node1'),'Preveri, da posluša na 514 (TCP in UDP).','ss -tulnp | grep 514'],
+[H('lin-node1'),'Namesti nftables.',['apt install nftables','apt install -y nftables']],
+[H('lin-node1'),'Omogoči in zaženi nftables.','systemctl enable --now nftables'],
+[H('lin-node1'),'Ustvari tabelo filter (inet).','nft add table inet filter'],
+[H('lin-node1'),'Ustvari verigo input (filter, hook input, prioriteta 0, privzeto accept).',"nft add chain inet filter input '{ type filter hook input priority 0 ; policy accept ; }'"],
+[H('lin-node1'),'Dovoli vhodni TCP 514.','nft add rule inet filter input tcp dport 514 accept'],
+[H('lin-node1'),'Dovoli vhodni UDP 514.','nft add rule inet filter input udp dport 514 accept'],
+[H('lin-node1'),'Shrani pravila v /etc/nftables.conf.','nft list ruleset > /etc/nftables.conf'],
+[F('/etc/rsyslog.d/50-remote.conf'),'Na lin-node2 pošiljaj vse dnevnike po UDP na 10.1.40.111:514.','*.* @10.1.40.111:514',null,'txt'],
+[F('/etc/rsyslog.d/50-remote.conf'),'Pošiljaj vse dnevnike še po TCP na 10.1.40.111:514.','*.* @@10.1.40.111:514',null,'txt'],
+[H('lin-node2'),'Ponovno zaženi rsyslog.','systemctl restart rsyslog'],
+[H('lin-node2'),'Ustvari verigo output (filter, hook output, prioriteta 0, privzeto accept).',"nft add chain inet filter output '{ type filter hook output priority 0 ; policy accept ; }'",'Najprej enako kot na node1: namesti nftables in ustvari tabelo inet filter.'],
+[H('lin-node2'),'Dovoli izhodni TCP 514.','nft add rule inet filter output tcp dport 514 accept'],
+[H('lin-node2'),'Dovoli izhodni UDP 514.','nft add rule inet filter output udp dport 514 accept'],
+[H('lin-node2'),'Pošlji testno sporočilo »test iz node2«.','logger "test iz node2"'],
+[H('lin-node1'),'Poišči sporočilo v /var/log/syslog.','grep "test iz node2" /var/log/syslog']
+]},
+
+{id:'l24-dhcp',title:'2024 · DHCP z dnsmasq',dev:['lin-node2 .112'],
+theory:['isc-dhcp-server in kea nista na Debian DVD-1, je samo dnsmasq-base (program brez storitve) – zato lasten systemd unit.','Območje »Računalniki«: 10.1.50.50–10.1.50.100, prehod 10.1.50.1, DNS obeh DC, domena creditbank.local, zakup 14 dni.','port=0 izklopi DNS del dnsmasq (samo DHCP).','ExecStart mora biti v eni vrstici (prelom da »bad command line options«). Unit preveriš s systemd-analyze verify.','Lab obseg 10.1.40.200–254 s prehodom 10.1.40.1 je samo za vajo – NI ZA SLOSKILLS.'],
+ref:`apt install dnsmasq-base
+# /etc/dnsmasq.conf
+port=0
+interface=ens192
+dhcp-range=10.1.50.50,10.1.50.100,14d
+dhcp-option=3,10.1.50.1
+dhcp-option=6,10.1.40.10,10.1.40.11
+dhcp-option=15,creditbank.local
+dnsmasq -C /etc/dnsmasq.conf --test
+# /etc/systemd/system/dnsmasq-dhcp.service
+[Unit]
+Description=dnsmasq DHCP
+After=network-online.target
+Wants=network-online.target
+[Service]
+ExecStart=/usr/sbin/dnsmasq -k -C /etc/dnsmasq.conf
+Restart=on-failure
+[Install]
+WantedBy=multi-user.target
+systemctl daemon-reload
+systemctl enable --now dnsmasq-dhcp
+ss -ulnp | grep :67
+cat /var/lib/misc/dnsmasq.leases`,
+verify:['ss -ulnp | grep :67','cat /var/lib/misc/dnsmasq.leases'],
+steps:[
+[H('lin-node2'),'Namesti dnsmasq-base.',['apt install dnsmasq-base','apt install -y dnsmasq-base']],
+[F('/etc/dnsmasq.conf'),'Izklopi DNS del (samo DHCP).','port=0',null,'txt'],
+[F('/etc/dnsmasq.conf'),'Poslušaj samo na vmesniku ens192.','interface=ens192',null,'txt'],
+[F('/etc/dnsmasq.conf'),'Deli naslove 10.1.50.50–10.1.50.100 z zakupom 14 dni.','dhcp-range=10.1.50.50,10.1.50.100,14d',null,'txt'],
+[F('/etc/dnsmasq.conf'),'Privzeti prehod (opcija 3) 10.1.50.1.','dhcp-option=3,10.1.50.1',null,'txt'],
+[F('/etc/dnsmasq.conf'),'DNS strežnika (opcija 6) 10.1.40.10 in 10.1.40.11.','dhcp-option=6,10.1.40.10,10.1.40.11',null,'txt'],
+[F('/etc/dnsmasq.conf'),'Domena (opcija 15) creditbank.local.','dhcp-option=15,creditbank.local',null,'txt'],
+[H('lin-node2'),'Preveri sintakso /etc/dnsmasq.conf.','dnsmasq -C /etc/dnsmasq.conf --test'],
+[F('dnsmasq-dhcp.service'),'Začni razdelek [Unit].','[Unit]',null,'txt'],
+[F('dnsmasq-dhcp.service'),'Opis: dnsmasq DHCP.','Description=dnsmasq DHCP',null,'txt'],
+[F('dnsmasq-dhcp.service'),'Zaženi po vzpostavitvi omrežja.','After=network-online.target',null,'txt'],
+[F('dnsmasq-dhcp.service'),'Zahtevaj vzpostavljeno omrežje.','Wants=network-online.target',null,'txt'],
+[F('dnsmasq-dhcp.service'),'Začni razdelek [Service].','[Service]',null,'txt'],
+[F('dnsmasq-dhcp.service'),'Zaženi /usr/sbin/dnsmasq v ospredju (-k) s konfiguracijo /etc/dnsmasq.conf.','ExecStart=/usr/sbin/dnsmasq -k -C /etc/dnsmasq.conf',null,'txt'],
+[F('dnsmasq-dhcp.service'),'Ob napaki ponovno zaženi.','Restart=on-failure',null,'txt'],
+[F('dnsmasq-dhcp.service'),'Začni razdelek [Install].','[Install]',null,'txt'],
+[F('dnsmasq-dhcp.service'),'Zaženi v običajnem večuporabniškem načinu.','WantedBy=multi-user.target',null,'txt'],
+[H('lin-node2'),'Ponovno naloži systemd enote.','systemctl daemon-reload'],
+[H('lin-node2'),'Omogoči in zaženi dnsmasq-dhcp.','systemctl enable --now dnsmasq-dhcp'],
+[H('lin-node2'),'Preveri, da posluša na UDP 67.','ss -ulnp | grep :67'],
+[H('lin-node2'),'Prikaži dodeljene naslove.','cat /var/lib/misc/dnsmasq.leases']
+]},
+
+{id:'l24-vault',title:'2024 · Vaultwarden v Podmanu',dev:['lin-node2 .112'],
+theory:['Vaultwarden je slika za Podman na ISO 3rd_party (drugi CD pogon, /dev/sr1).','Podman ni na DVD-1 – na tekmovanju bo na ISO; v labu začasen spletni vir in drug vmesnik: NI ZA SLOSKILLS.','Zabojnik teče kot service_vault (rootless). systemd datoteka gre v ~/.config/systemd/user (ne »userd«).','loginctl enable-linger: uporabniški servisi tečejo tudi brez prijave. Pri su - nastavi XDG_RUNTIME_DIR.','podman generate systemd je zastarel (priporočen Quadlet), a deluje.','Če servis obvisi v activating: podman system migrate, podman rm -af, nov zagon. Prijava prek http://IP:8080 ne gre (rabi HTTPS) – dovolj je, da se stran prikaže.'],
+ref:`mkdir -p /mnt/3rd
+# /etc/fstab
+/dev/sr1 /mnt/3rd iso9660 defaults,ro,nofail 0 0
+mount -a
+adduser service_vault
+mkdir -p /var/vault
+cp /mnt/3rd/vaultwarden.tar /var/vault/
+chown service_vault /var/vault/vaultwarden.tar
+loginctl enable-linger service_vault
+# kot service_vault
+podman load -i /var/vault/vaultwarden.tar
+podman tag docker.io/vaultwarden/server:latest vaultwarden:latest
+podman run -d --name vaultwarden -p 8080:80 -v vw-data:/data vaultwarden:latest
+curl -I http://localhost:8080
+mkdir -p ~/.config/systemd/user
+cd ~/.config/systemd/user
+podman generate systemd --new --name vaultwarden --files
+podman rm -f vaultwarden
+export XDG_RUNTIME_DIR=/run/user/$(id -u)
+systemctl --user daemon-reload
+systemctl --user enable --now container-vaultwarden.service
+# root: požarni zid
+nft add rule inet filter input tcp dport 8080 accept
+nft list ruleset > /etc/nftables.conf`,
+verify:['podman ps','curl -I http://localhost:8080'],
+steps:[
+[H('lin-node2'),'Ustvari mapo /mnt/3rd.','mkdir -p /mnt/3rd'],
+[F('/etc/fstab'),'Trajno priklopi /dev/sr1 (ISO 3rd_party) na /mnt/3rd samo za branje, nofail.','/dev/sr1 /mnt/3rd iso9660 defaults,ro,nofail 0 0',null,'txt'],
+[H('lin-node2'),'Priklopi vse iz fstab.','mount -a'],
+[H('lin-node2'),'Ustvari uporabnika service_vault.','adduser service_vault'],
+[H('lin-node2'),'Namesti Podman.',['apt install podman','apt install -y podman']],
+[H('lin-node2'),'Ustvari mapo /var/vault.','mkdir -p /var/vault'],
+[H('lin-node2'),'Kopiraj /mnt/3rd/vaultwarden.tar v /var/vault/.','cp /mnt/3rd/vaultwarden.tar /var/vault/'],
+[H('lin-node2'),'Lastnik datoteke naj bo service_vault.','chown service_vault /var/vault/vaultwarden.tar'],
+[H('lin-node2'),'Dovoli servise service_vault tudi brez prijave (linger).','loginctl enable-linger service_vault'],
+[V,'Uvozi sliko iz /var/vault/vaultwarden.tar.','podman load -i /var/vault/vaultwarden.tar'],
+[V,'Označi docker.io/vaultwarden/server:latest kot vaultwarden:latest.','podman tag docker.io/vaultwarden/server:latest vaultwarden:latest'],
+[V,'Zaženi zabojnik vaultwarden v ozadju: vrata 8080 → 80, zvezek vw-data na /data.','podman run -d --name vaultwarden -p 8080:80 -v vw-data:/data vaultwarden:latest'],
+[V,'Prikaži delujoče zabojnike.','podman ps'],
+[V,'Preveri glave odgovora na http://localhost:8080.','curl -I http://localhost:8080'],
+[V,'Ustvari mapo ~/.config/systemd/user.','mkdir -p ~/.config/systemd/user'],
+[V,'Pojdi v to mapo.','cd ~/.config/systemd/user'],
+[V,'Ustvari systemd datoteko za zabojnik vaultwarden (nov zabojnik ob zagonu, zapiši v datoteko).','podman generate systemd --new --name vaultwarden --files'],
+[V,'Ugasni in odstrani zabojnik vaultwarden.','podman rm -f vaultwarden'],
+[V,'Nastavi XDG_RUNTIME_DIR na /run/user/<tvoj UID>.','export XDG_RUNTIME_DIR=/run/user/$(id -u)'],
+[V,'Ponovno naloži uporabniške systemd enote.','systemctl --user daemon-reload'],
+[V,'Omogoči in zaženi container-vaultwarden.service.','systemctl --user enable --now container-vaultwarden.service'],
+[H('lin-node2'),'Kot root dovoli vhodni TCP 8080.','nft add rule inet filter input tcp dport 8080 accept'],
+[H('lin-node2'),'Shrani pravila v /etc/nftables.conf.','nft list ruleset > /etc/nftables.conf']
+]},
+
+{id:'l24-lamp',title:'2024 · Sklad LAMP (todo_list.php)',dev:['lin-node2 .112'],
+theory:['Naloga omenja CentOS (httpd, mysql), na Debianu: apache2, mariadb-server, php (+ libapache2-mod-php, php-mysql).','Podatke vnese root, service_mysql dobi samo pravice (SELECT zadošča, sprejemljivo tudi ALL PRIVILEGES na todo_db.*).','Skripta /var/www/html/todo_list.php: new mysqli(…), query("SELECT * FROM todo_table"), izpis glave tabele iz fetch_fields() in vrstic iz fetch_assoc() z htmlspecialchars.','Prazna stran: tail /var/log/apache2/error.log. Če se prikaže koda PHP: manjka libapache2-mod-php ali php-mysql. Ogled: http://10.1.40.112/todo_list.php.'],
+ref:`apt install apache2 mariadb-server php libapache2-mod-php php-mysql
+systemctl enable --now apache2 mariadb
+mariadb
+CREATE USER 'service_mysql'@'localhost' IDENTIFIED BY 'Skills@2027';
+CREATE DATABASE todo_db;
+USE todo_db;
+CREATE TABLE todo_table (ime_stranke VARCHAR(100), st_zaposlenih SMALLINT, letni_dobicek_stranke INT, letni_stroski_stranke INT);
+INSERT INTO todo_table VALUES ('Podjetje A', 25, 120000, 80000), ('Podjetje B', 10, 45000, 30000);
+GRANT SELECT ON todo_db.* TO 'service_mysql'@'localhost';
+FLUSH PRIVILEGES;
+# /var/www/html/todo_list.php
+$c = new mysqli("localhost", "service_mysql", "Skills@2027", "todo_db");
+$r = $c->query("SELECT * FROM todo_table");
+systemctl restart apache2
+curl http://localhost/todo_list.php`,
+verify:['curl http://localhost/todo_list.php'],
+steps:[
+[H('lin-node2'),'Namesti apache2, mariadb-server, php, libapache2-mod-php in php-mysql.',['apt install apache2 mariadb-server php libapache2-mod-php php-mysql','apt install -y apache2 mariadb-server php libapache2-mod-php php-mysql']],
+[H('lin-node2'),'Omogoči in zaženi apache2 in mariadb.','systemctl enable --now apache2 mariadb'],
+[H('lin-node2'),'Odpri MariaDB kot root.','mariadb'],
+['MariaDB [(none)]>',"Ustvari uporabnika service_mysql@localhost z geslom Skills@2027.","CREATE USER 'service_mysql'@'localhost' IDENTIFIED BY 'Skills@2027';",null,'sql'],
+['MariaDB [(none)]>','Ustvari bazo todo_db.','CREATE DATABASE todo_db;',null,'sql'],
+['MariaDB [(none)]>','Uporabi bazo todo_db.','USE todo_db;',null,'sql'],
+['MariaDB [todo_db]>','Ustvari tabelo todo_table: ime_stranke VARCHAR(100), st_zaposlenih SMALLINT, letni_dobicek_stranke INT, letni_stroski_stranke INT.','CREATE TABLE todo_table (ime_stranke VARCHAR(100), st_zaposlenih SMALLINT, letni_dobicek_stranke INT, letni_stroski_stranke INT);',null,'sql'],
+['MariaDB [todo_db]>',"Vnesi vrstici ('Podjetje A', 25, 120000, 80000) in ('Podjetje B', 10, 45000, 30000).","INSERT INTO todo_table VALUES ('Podjetje A', 25, 120000, 80000), ('Podjetje B', 10, 45000, 30000);",null,'sql'],
+['MariaDB [todo_db]>','Uporabniku service_mysql@localhost dovoli branje baze todo_db.',["GRANT SELECT ON todo_db.* TO 'service_mysql'@'localhost';","GRANT ALL PRIVILEGES ON todo_db.* TO 'service_mysql'@'localhost';"],null,'sql'],
+['MariaDB [todo_db]>','Osveži pravice.','FLUSH PRIVILEGES;',null,'sql'],
+[F('/var/www/html/todo_list.php'),'Poveži se na localhost kot service_mysql (Skills@2027) z bazo todo_db (spremenljivka $c).','$c = new mysqli("localhost", "service_mysql", "Skills@2027", "todo_db");',null,'txt'],
+[F('/var/www/html/todo_list.php'),'Preberi vse vrstice iz todo_table (spremenljivka $r).','$r = $c->query("SELECT * FROM todo_table");',null,'txt'],
+[H('lin-node2'),'Ponovno zaženi apache2.','systemctl restart apache2'],
+[H('lin-node2'),'Prikaži stran http://localhost/todo_list.php.','curl http://localhost/todo_list.php']
+]},
+
+{id:'l24-ad',title:'2024 · Domena AD in SSH (še ni preizkušeno)',dev:['lin-node1 .111','DC01 10.1.40.10'],
+theory:['NALOGA ŠE NI KONČANA – ukazi so pripravljeni po navodilih naloge za Debian, v šoli še niso preizkušeni. Po preizkusu popravi.','Paketi CentOS → Debian: samba-common/-tools → samba-common-bin, krb5 → krb5-user, openldap-clients → ldap-utils.','Pred vključitvijo: DNS na DC (10.1.40.10, .11) – realm discover mora najti creditbank.local.','AD skupini lin_sudo_users in lin_normal_users ter uporabnike (nik_adm, katja_adm = privilegirana; nik, katja, jan = navadni) ustvariš na DC01; spodaj primer za nik_adm, ostale enako.','SSSD privzeto uporablja polna imena: nik_adm@creditbank.local, skupina lin_sudo_users@creditbank.local.'],
+ref:`apt install -y sssd realmd oddjob oddjob-mkhomedir adcli samba-common-bin krb5-user ldap-utils
+realm discover creditbank.local
+realm join -U Administrator creditbank.local
+pam-auth-update --enable mkhomedir
+adduser credit_admin
+usermod -aG sudo credit_admin
+realm permit -g lin_sudo_users@creditbank.local lin_normal_users@creditbank.local
+# /etc/sudoers.d/lin_sudo_users
+%lin_sudo_users@creditbank.local ALL=(ALL:ALL) ALL
+# /etc/ssh/sshd_config
+PermitRootLogin no
+systemctl restart ssh
+id nik_adm@creditbank.local
+realm list`,
+verify:['realm list','id nik_adm@creditbank.local'],
+steps:[
+[H('lin-node1'),'Namesti sssd, realmd, oddjob, oddjob-mkhomedir, adcli, samba-common-bin, krb5-user in ldap-utils.','apt install -y sssd realmd oddjob oddjob-mkhomedir adcli samba-common-bin krb5-user ldap-utils'],
+[H('lin-node1'),'Odkrij domeno creditbank.local.','realm discover creditbank.local'],
+[H('lin-node1'),'Vključi lin-node1 v creditbank.local z uporabnikom Administrator.','realm join -U Administrator creditbank.local'],
+[H('lin-node1'),'Ob prvi prijavi samodejno ustvari domačo mapo.','pam-auth-update --enable mkhomedir'],
+[H('lin-node1'),'Ustvari lokalnega uporabnika credit_admin.','adduser credit_admin'],
+[H('lin-node1'),'Dodaj credit_admin v skupino sudo.','usermod -aG sudo credit_admin'],
+['[DC01] PS C:\\>','Ustvari globalno skupino lin_sudo_users.','New-ADGroup -Name lin_sudo_users -GroupScope Global',null,'ps'],
+['[DC01] PS C:\\>','Ustvari globalno skupino lin_normal_users.','New-ADGroup -Name lin_normal_users -GroupScope Global',null,'ps'],
+['[DC01] PS C:\\>','Ustvari omogočenega uporabnika nik_adm z geslom Skills@2027.','New-ADUser -Name nik_adm -AccountPassword (ConvertTo-SecureString "Skills@2027" -AsPlainText -Force) -Enabled $true','Enako še za katja_adm, nik, katja in jan.','ps'],
+['[DC01] PS C:\\>','V lin_sudo_users dodaj nik_adm in katja_adm.','Add-ADGroupMember -Identity lin_sudo_users -Members nik_adm,katja_adm',null,'ps'],
+['[DC01] PS C:\\>','V lin_normal_users dodaj nik, katja in jan.','Add-ADGroupMember -Identity lin_normal_users -Members nik,katja,jan',null,'ps'],
+[H('lin-node1'),'Dovoli prijavo samo skupinama lin_sudo_users in lin_normal_users (polna imena).','realm permit -g lin_sudo_users@creditbank.local lin_normal_users@creditbank.local'],
+[F('/etc/sudoers.d/lin_sudo_users'),'Skupini lin_sudo_users@creditbank.local daj polne sudo pravice.','%lin_sudo_users@creditbank.local ALL=(ALL:ALL) ALL',null,'txt'],
+[F('/etc/ssh/sshd_config'),'Prepovej SSH prijavo za root.','PermitRootLogin no',null,'txt'],
+[H('lin-node1'),'Ponovno zaženi SSH.','systemctl restart ssh'],
+[H('lin-node1'),'Preveri, ali sistem vidi AD uporabnika nik_adm.','id nik_adm@creditbank.local'],
+[H('lin-node1'),'Prikaži stanje domene.','realm list']
+]},
+
+{id:'l24-zabbix',title:'2024 · Zabbix v Podmanu (še ni preizkušeno)',dev:['lin-node1 .111'],
+theory:['NALOGA ŠE NI KONČANA – ukazi so pripravljeni po navodilih naloge (uradni Zabbix zabojniki), v šoli še niso preizkušeni.','Slike so na ISO 3rd_party: mysql, zabbix-java-gateway, zabbix-server-mysql, zabbix-web-nginx-mysql → kopiraj v /var/zabbix/ in uvozi s podman load. Točna imena in oznake preveri s podman images.','Omrežje zabbix-net: 172.20.0.0/16, naslovi zabojnikov iz 172.20.240.0/20.','Vrstni red zagona: mysql-server → zabbix-java-gateway → zabbix-server-mysql → zabbix-web-nginx-mysql. Spletni vmesnik: http://10.1.40.111 (Admin / zabbix).','h) SNMP: v spletnem vmesniku Data collection → Hosts → Create host, vmesnik SNMP (na nadzorovanem strežniku mora teči snmpd).'],
+ref:`mkdir -p /mnt/3rd
+mount -a
+apt install -y podman
+mkdir -p /var/zabbix
+cp /mnt/3rd/*.tar /var/zabbix/
+podman load -i /var/zabbix/mysql.tar
+podman load -i /var/zabbix/zabbix-java-gateway.tar
+podman load -i /var/zabbix/zabbix-server-mysql.tar
+podman load -i /var/zabbix/zabbix-web-nginx-mysql.tar
+podman images
+podman network create --subnet 172.20.0.0/16 --ip-range 172.20.240.0/20 zabbix-net
+podman ps`,
+verify:['podman ps','curl -I http://localhost'],
+steps:[
+[H('lin-node1'),'Ustvari mapo /mnt/3rd.','mkdir -p /mnt/3rd'],
+[F('/etc/fstab'),'Trajno priklopi /dev/sr1 (ISO 3rd_party) na /mnt/3rd samo za branje, nofail.','/dev/sr1 /mnt/3rd iso9660 defaults,ro,nofail 0 0',null,'txt'],
+[H('lin-node1'),'Priklopi vse iz fstab.','mount -a'],
+[H('lin-node1'),'Namesti Podman.',['apt install -y podman','apt install podman']],
+[H('lin-node1'),'Ustvari mapo /var/zabbix.','mkdir -p /var/zabbix'],
+[H('lin-node1'),'Kopiraj vse .tar slike z /mnt/3rd v /var/zabbix/.','cp /mnt/3rd/*.tar /var/zabbix/'],
+[H('lin-node1'),'Uvozi sliko /var/zabbix/mysql.tar.','podman load -i /var/zabbix/mysql.tar','Enako še za zabbix-java-gateway.tar, zabbix-server-mysql.tar in zabbix-web-nginx-mysql.tar.'],
+[H('lin-node1'),'Prikaži uvožene slike (imena in oznake).','podman images'],
+[H('lin-node1'),'Ustvari omrežje zabbix-net 172.20.0.0/16 z obsegom 172.20.240.0/20.','podman network create --subnet 172.20.0.0/16 --ip-range 172.20.240.0/20 zabbix-net'],
+[H('lin-node1'),'Zaženi mysql-server (mysql:8.0) v zabbix-net: baza zabbix, uporabnik zabbix/zabbix_pwd, root geslo root_pwd.','podman run -d --name mysql-server --network zabbix-net -e MYSQL_DATABASE=zabbix -e MYSQL_USER=zabbix -e MYSQL_PASSWORD=zabbix_pwd -e MYSQL_ROOT_PASSWORD=root_pwd mysql:8.0'],
+[H('lin-node1'),'Zaženi zabbix-java-gateway v zabbix-net.','podman run -d --name zabbix-java-gateway --network zabbix-net zabbix/zabbix-java-gateway:latest'],
+[H('lin-node1'),'Zaženi zabbix-server-mysql v zabbix-net: baza na mysql-server, java gateway zabbix-java-gateway, vrata 10051.','podman run -d --name zabbix-server-mysql --network zabbix-net -e DB_SERVER_HOST=mysql-server -e MYSQL_DATABASE=zabbix -e MYSQL_USER=zabbix -e MYSQL_PASSWORD=zabbix_pwd -e ZBX_JAVAGATEWAY=zabbix-java-gateway -p 10051:10051 zabbix/zabbix-server-mysql:latest'],
+[H('lin-node1'),'Zaženi zabbix-web-nginx-mysql v zabbix-net: strežnik zabbix-server-mysql, baza na mysql-server, vrata 80 → 8080.','podman run -d --name zabbix-web-nginx-mysql --network zabbix-net -e ZBX_SERVER_HOST=zabbix-server-mysql -e DB_SERVER_HOST=mysql-server -e MYSQL_DATABASE=zabbix -e MYSQL_USER=zabbix -e MYSQL_PASSWORD=zabbix_pwd -p 80:8080 zabbix/zabbix-web-nginx-mysql:latest'],
+[H('lin-node1'),'Prikaži delujoče zabojnike.','podman ps'],
+[H('lin-node1'),'Preveri spletni vmesnik na http://localhost.','curl -I http://localhost']
+]},
+
 
 {id:'l-net',title:'Omrežje, ime, hosts',dev:['lin-db01 .11','lin-zbx01 .12','lin-proxy01 .21','lab-client .100'],
 theory:['Debian 13 strežnik uporablja ifupdown: /etc/network/interfaces. Ime vmesnika preveri z ip a (na ESXi pogosto ens192, na Proxmox ens18).','FQDN: hostnamectl + vrstica v /etc/hosts.','DNS odjemalec: /etc/resolv.conf (nameserver, search lab.local).'],

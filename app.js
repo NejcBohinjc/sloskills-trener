@@ -44,7 +44,8 @@ function tokQ(raw,ci){ // presledki, narekovaji, oklepaji
 }
 function tokTxt(raw,mode){
   const re=mode==='sql'?/[(),;]|'[^']*'?|"[^"]*"?|`[^`]*`?|[^\s(),;'"`]+/g:/[{};]|[^\s{};]+/g;
-  const T=[];let m;while(m=re.exec(raw)){let s=m[0];if(mode==='sql'){s=s.replace(/^['"`]|['"`]$/g,'').toLowerCase()}T.push({s,a:m.index,b:m.index+m[0].length})}
+  // open: nezaprt narekovaj v SQL (»'Podjetje « med tipkanjem ni napaka)
+  const T=[];let m;while(m=re.exec(raw)){let s=m[0];const q=/^['"`]/.test(s),open=mode==='sql'&&q&&(s.length===1||s.slice(-1)!==s[0]);if(mode==='sql'){s=s.replace(/^['"`]|['"`]$/g,'').toLowerCase()}T.push({s,a:m.index,b:m.index+m[0].length,open})}
   return T;
 }
 const BOOL=new Set(['-y','-d','--now','-r','-x509','-nodes','-noout','-text','-avz','-a','-ra','-tulpn','-tulnp','-tlnpu','-tlpn','-m','-includemanagementtools','-installdns','-restart','-createptr','-applyonallzones','-asplaintext','-reset','-force','-quiet','-repair','-f','-it','--rm']);

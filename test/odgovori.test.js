@@ -215,10 +215,11 @@ eq('Razlaga systemctl',(explainTyped('sudo systemctl enable --now chrony','admin
   for(let n=1;n<=x.a.length;n++)if(evaluate(x.a.slice(0,n),KC[i],false).state==='bad'){fails.push(nm+': začetek »'+x.a.slice(0,n)+'« je rdeč');break}});
  // sestavni deli datotek (oklepaji, večvrstični docker) in vrstice, ki niso ukazi
  const SKIP=/^([{}();\]]+|\[.*\]|options \{|server \{|location \/ \{|(lin-proxy01|lin-zbx01|lab-client) +IN A .*|-[ep] .*|docker run .*\\|pvs; vgs; lvs|(DSW|ASW|RTR)\S* +(Gi|\().*|ipconfig \/renew .*|mariadb -h .*)$/;
- const chk=(src,txt,mode)=>txt.split(/\r?\n/).map(r=>r.trim()).filter(r=>r&&!/^[!#]/.test(r)).forEach(r=>{const c=r.replace(/\s+[!#] .*$/,'');checks++;
-  if(SKIP.test(c)||W.has(mode+'|'+nd(exWords(c,mode).flat().join(' '))))return;
-  if(!CAT.some((x,i)=>(x.m===mode||mode==='sh'&&x.g==='Linux')&&evaluate(c,KC[i],true).state==='done'))fails.push('v zbirki ukazov (data-ukazi.js) manjka: '+c+' ('+src+')')});
- ctx.window.TRACKS.forEach(t=>t.labs.forEach(l=>{const m=l.mode||t.mode;chk(l.id,l.ref,m);chk(l.id,l.verify.join('\n'),m)}));
+ // vrstica je v zbirki, če je zbirka ima (vzorec ali ukaz) ali če je korak iste vaje (isti vzorec z drugimi vrednostmi je v zbirki samo enkrat)
+ const chk=(src,txt,mode,lab)=>{const LK=lab?lab.steps.map(x=>compile(x,x[4]||mode,x[0])):[];txt.split(/\r?\n/).map(r=>r.trim()).filter(r=>r&&!/^[!#]/.test(r)).forEach(r=>{const c=r.replace(/\s+[!#] .*$/,'');checks++;
+  if(SKIP.test(c)||W.has(mode+'|'+nd(exWords(c,mode).flat().join(' ')))||LK.some(k=>evaluate(c,k,true).state==='done'))return;
+  if(!CAT.some((x,i)=>(x.m===mode||mode==='sh'&&x.g==='Linux')&&evaluate(c,KC[i],true).state==='done'))fails.push('v zbirki ukazov (data-ukazi.js) manjka: '+c+' ('+src+')')});}
+ ctx.window.TRACKS.forEach(t=>t.labs.forEach(l=>{const m=l.mode||t.mode;chk(l.id,l.ref,m,l);chk(l.id,l.verify.join('\n'),m,l)}));
  ctx.window.PRIP.forEach(p=>p.deli.forEach(d=>d.koda&&chk('prip/'+p.id,d.koda,'ios')));
  ctx.window.ANIM.forEach(a=>a.cmds.forEach(c=>chk('anim/'+a.id,c.c,'ios')));
  console.log(`zbirka: ${CAT.length} ukazov`)}
