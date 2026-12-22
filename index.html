@@ -12,7 +12,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;600&family=Source+Serif+4:opsz,wght@8..60,600&display=swap" rel="stylesheet">
 <!-- v glavi in brez defer: tema se nastavi pred prvim izrisom, da stran ne utripne -->
-<script src="tema.js?v=28"></script>
+<script src="tema.js?v=30"></script>
 <style>
 :root{color-scheme:light dark;
 --bg:light-dark(#fff,#10191e);--ink:light-dark(#121212,#e8eef1);--mut:light-dark(#4a5560,#9fb0ba);
@@ -223,6 +223,14 @@ svg.scen .dl,svg.scen .ds,svg.scen .zl{paint-order:stroke;stroke:var(--bg);strok
 .ulist{list-style:none;padding:0;margin:0}.ulist li{display:flex;gap:12px;align-items:flex-start;justify-content:space-between;padding:9px 0;border-bottom:1px solid var(--line)}.ulist p{margin:4px 0 0;font-size:15px}.ulist code{overflow-wrap:anywhere}.ulist li .note{font:12.5px "JetBrains Mono",monospace}
 .ulist li.ok code::before{content:"✓ ";color:var(--ok);font-weight:600}
 .utit{font-size:clamp(22px,2.6vw,30px);margin:0}.ucp{display:block;margin-top:10px;padding:8px 12px;font-size:16px;line-height:1.5;white-space:pre-wrap}.ucx{display:block;margin-top:8px;font:400 15px/1.5 Inter,sans-serif;color:var(--mut)}#uend2 .ghost{margin-top:10px}
+/* Packet Tracer */
+.ptcats{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:12px;margin:0 0 16px}
+.ptcat{border:1px solid var(--line);border-radius:12px;padding:8px 12px 12px;margin:0;display:flex;flex-wrap:wrap;gap:6px;align-content:flex-start;align-items:flex-start}
+.ptcat legend{padding:0 4px}.ptcat legend .chk{background:none;padding:0;min-height:0}
+.ptcat select,#ptn{font:inherit;margin-left:6px;background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:6px;padding:2px 6px}
+.ptpart{border-top:1px solid var(--line);padding-top:18px;margin-top:22px}.ptpart h3{margin-top:1.2em}
+.ptreq li,.ptver li{margin:.35em 0}.ptwarn{background:var(--pan);border-left:4px solid #e6a23c;padding:8px 12px;border-radius:0 6px 6px 0}
+@media print{header,footer,.shead button,#ptnew,#ptprint,#ptback{display:none!important}.ptpart{break-inside:auto}.ptsheet details.ref{display:none}body{background:#fff;color:#000}}
 /* napredek */
 .hd .hdr{margin-left:auto}
 .tema{display:inline-flex;align-items:center;min-height:40px;background:none;border:0;border-radius:999px;color:var(--ink);transition:background .15s}.tema:hover{background:var(--pan)}.tema .sonce,.tema[data-t=dark] .luna{display:none}.tema[data-t=dark] .sonce{display:block}
@@ -304,7 +312,7 @@ footer{color:var(--mut);font-size:13px;padding:24px max(4vw,16px);border-top:1px
  <div class="hd">
   <a class="brand" href="#topologija"><span class="tab0">IKT 2027</span><b>SloSkills trener</b></a>
   <nav class="tabs" aria-label="Področja">
-   <a href="#topologija"><i>1</i>Topologija</a><a href="#priprava"><i>2</i>Priprava</a><a href="#t26"><i>3</i>Konfiguracija 2027</a><a href="#igra"><i>4</i>Igra</a><a href="#scenariji"><i>5</i>Scenariji</a>
+   <a href="#topologija"><i>1</i>Topologija</a><a href="#priprava"><i>2</i>Priprava</a><a href="#t26"><i>3</i>Konfiguracija 2027</a><a href="#igra"><i>4</i>Igra</a><a href="#scenariji"><i>5</i>Scenariji</a><a href="#pt"><i>6</i>Packet Tracer</a>
    <span class="sep" aria-hidden="true"></span>
    <a href="#ukazi">Ukazi</a><a href="#kako">Kako deluje</a><a href="#kratice">Kratice</a><a href="#statistika">Statistika</a>
    <details class="more"><summary>Vaje</summary><div class="menu"><a href="#net">Cisco</a><a href="#win">Windows</a><a href="#lin">Linux</a></div></details>
@@ -328,19 +336,19 @@ footer{color:var(--mut);font-size:13px;padding:24px max(4vw,16px);border-top:1px
  <p id="pmsg" class="pmsg" aria-live="polite"></p>
  <p class="lnav"><span></span><button type="button" class="ghost" id="pclose">Zapri</button></p></dialog>
 <!-- ?v= ob vsaki spremembi poveča, da brskalnik ne uporabi stare različice iz predpomnilnika -->
-<script src="data-cisco.js?v=28"></script>
-<script src="data-win.js?v=28"></script>
-<script src="data-linux.js?v=28"></script>
-<script src="data-topo.js?v=28"></script>
-<script src="data-igra.js?v=28"></script>
-<script src="data-t26.js?v=28"></script>
-<script src="data-scen.js?v=28"></script>
-<script src="data-prip.js?v=28"></script>
-<script src="data-ios.js?v=28"></script>
-<script src="data-anim.js?v=28"></script>
-<script src="data-razlage.js?v=28"></script>
-<script src="data-kratice.js?v=28"></script>
-<script src="data-ukazi.js?v=28"></script>
-<script src="app.js?v=29"></script>
+<script src="data-cisco.js?v=30"></script>
+<script src="data-win.js?v=30"></script>
+<script src="data-linux.js?v=30"></script>
+<script src="data-topo.js?v=30"></script>
+<script src="data-igra.js?v=30"></script>
+<script src="data-t26.js?v=30"></script>
+<script src="data-scen.js?v=30"></script>
+<script src="data-prip.js?v=30"></script>
+<script src="data-ios.js?v=30"></script>
+<script src="data-anim.js?v=30"></script>
+<script src="data-razlage.js?v=30"></script>
+<script src="data-kratice.js?v=30"></script>
+<script src="data-ukazi.js?v=30"></script>
+<script src="app.js?v=31"></script>
 </body>
 </html>

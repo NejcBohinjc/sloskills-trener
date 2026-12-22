@@ -48,7 +48,8 @@ function names(p,n,kind){const st=p.int(0,2),c=p.pickN(CITY,n);
   if(st===1)return c.map(x=>(kind==='R'?'R-':'SW-')+x);
   return c.map(x=>(kind==='R'?'RTR-':'ASW-')+x);}
 const RMOD=[['GigabitEthernet0/0/0','GigabitEthernet0/0/1','GigabitEthernet0/0/2'],['GigabitEthernet0/0','GigabitEthernet0/1','GigabitEthernet0/2'],['GigabitEthernet0/0/0','GigabitEthernet0/0/1','GigabitEthernet0/1/0','GigabitEthernet0/1/1']];
-const rports=p=>p.shuffle(p.pick(RMOD));
+// p.pt (Packet Tracer): samo modela z vmesniki, ki jih PT ima brez modulov (ISR4331 G0/0/0–2, 2911 G0/0–2)
+const rports=p=>p.shuffle(p.pick(p.pt?RMOD.slice(0,2):RMOD));
 // stikalo: dostopna vrata in uplinki
 const SMOD=[{acc:n=>'FastEthernet0/'+n,nAcc:24,up:['GigabitEthernet0/1','GigabitEthernet0/2'],rng:(a,b)=>`FastEthernet0/${a}-${b}`,pre:'FastEthernet0/'},
             {acc:n=>'GigabitEthernet1/0/'+n,nAcc:20,up:['GigabitEthernet1/0/23','GigabitEthernet1/0/24'],rng:(a,b)=>`GigabitEthernet1/0/${a}-${b}`,pre:'GigabitEthernet1/0/'}];

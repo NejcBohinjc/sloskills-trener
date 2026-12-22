@@ -1336,6 +1336,71 @@ function viewSearch(main){
 }
 
 /* ---------- usmerjanje ---------- */
+/* ---------- Packet Tracer: naključna naloga za postavitev omrežja ---------- */
+// kategorije -> teme scenarijev; vsaka naloga ima 1–3 dele (vsak del svoja topologija), zahteve, kable, modele in rešitev
+const PT_CATS=[['Usmerjanje',['static','ospf','ospfarea','eigrp','redist','bgp']],['Stikala',['vlan','intervlan','etherchannel','stp','hsrp','vtpmst']],
+  ['Storitve',['dhcp','nat','mgmt']],['Varnost',['acl','l2sec']],['WAN in VPN',['gre','ipsec']],['IPv6',['ipv6']]];
+// česa Packet Tracer ne podpira (ali samo delno)
+const PT_NOTE={ipsec:'Packet Tracer ne podpira IKEv2 – v PT nastavi GRE tunel in poti, IPsec del preskoči (ali uporabi IKEv1: crypto isakmp).',
+  vtpmst:'Packet Tracer ne podpira VTP v3 in MST – uporabi vtp version 2 in spanning-tree mode rapid-pvst z vlan … priority.',
+  l2sec:'Dynamic ARP Inspection v Packet Tracerju morda ni na voljo – preskoči ga, če ukaz ne obstaja.',
+  eigrp:'Packet Tracer nima imenovanega EIGRP (router eigrp IME) – če naloga zahteva imenovanega, uporabi klasični router eigrp AS.'};
+const PT_OFF=new Set(['ipsec','vtpmst']); // privzeto izključeni (PT jih ne podpira v celoti)
+function ptModel(t,ifs){
+  if(t==='pc')return'PC-PT';if(t==='srv')return'Server-PT';if(t==='cloud')return'Router 2911 (ponudnik, samo naslov s slike)';
+  if(t==='l3')return'3650-24PS (dodaj napajalnik AC-POWER-SUPPLY)';
+  if(t==='sw')return ifs.some(i=>/^G1\/0\//.test(i))?'3650-24PS (dodaj napajalnik AC-POWER-SUPPLY)':'2960-24TT';
+  return ifs.some(i=>/^G0\/0\/\d/.test(i))?'ISR4331':'2911';
+}
+const ptIf=l=>l?String(l).replace(/\s+(\.\d+|::\d+).*$/,'').replace(/\s*\(.*\)$/,''):'';
+function viewPT(main){
+  const S=window.SCENS,byId=Object.fromEntries(S.map(s=>[s.id,s]));
+  const allIds=PT_CATS.flatMap(c=>c[1]).filter(id=>byId[id]);
+  function start(){
+    const sel=store.get('pt-sel',allIds.filter(id=>!PT_OFF.has(id))),n=store.get('pt-n',1),osn=store.get('pt-osn',true);
+    main.innerHTML=`<section class="band narrow"><h1>Packet Tracer</h1>
+     <p class="lead">Naključna naloga za vajo v Cisco Packet Tracerju: dobiš topologijo, kable, naslove in zahteve – omrežje postaviš in nastaviš sam. Rešitev je na koncu skrita.</p>
+     <div class="ptcats">${PT_CATS.map(([name,ids])=>`<fieldset class="ptcat"><legend><label class="chk"><input type="checkbox" data-cat="${esc(name)}"> <b>${esc(name)}</b></label></legend>
+      ${ids.filter(id=>byId[id]).map(id=>`<label class="chk"><input type="checkbox" value="${id}" ${sel.includes(id)?'checked':''}> ${esc(byId[id].name)}${PT_NOTE[id]&&PT_OFF.has(id)?' <em class="cn" title="'+esc(PT_NOTE[id])+'">PT delno</em>':''}</label>`).join('')}</fieldset>`).join('')}</div>
+     <p class="lnav wrap"><label class="chk">Delov naloge <select id="ptn">${[1,2,3].map(k=>`<option ${k===n?'selected':''}>${k}</option>`).join('')}</select></label>
+      <label class="chk"><input type="checkbox" id="ptosn" ${osn?'checked':''}> Dodaj osnove (ime, gesla, SSH)</label>
+      <button type="button" class="btn" id="ptgo">Nova naloga →</button></p><p class="note" id="ptmsg"></p></section>`;
+    const boxes=()=>[...main.querySelectorAll('.ptcat input[value]')];
+    const syncCat=()=>main.querySelectorAll('[data-cat]').forEach(c=>{const b=[...c.closest('fieldset').querySelectorAll('input[value]')];c.checked=b.every(x=>x.checked);c.indeterminate=!c.checked&&b.some(x=>x.checked)});
+    main.querySelectorAll('[data-cat]').forEach(c=>c.onchange=()=>{c.closest('fieldset').querySelectorAll('input[value]').forEach(x=>x.checked=c.checked);syncCat()});
+    boxes().forEach(b=>b.onchange=syncCat);syncCat();
+    $('#ptgo').onclick=()=>{const s=boxes().filter(b=>b.checked).map(b=>b.value);if(!s.length){$('#ptmsg').textContent='Izberi vsaj eno temo.';return}
+      const k=+$('#ptn').value,o=$('#ptosn').checked;store.set('pt-sel',s);store.set('pt-n',k);store.set('pt-osn',o);show(s,k,o)};
+    $('#ptgo').focus();
+  }
+  function show(sel,n,osn){
+    const pick=shuffle(sel.slice()).slice(0,n),seed=1+Math.floor(Math.random()*999999),rnd=seeded(seed);
+    const parts=pick.map(id=>{const sc=byId[id],p=window.SCEN_P(rnd,true);p.pt=true;const out=window.SCEN_GEN(sc,p);return{sc,out,H:window.SCEN_HARD(sc,out)}});
+    const part=({sc,out,H},i)=>{
+      const T=out.topo,ifsOf=id=>T.links.flatMap(l=>l.a===id?[ptIf(l.la)]:l.b===id?[ptIf(l.lb)]:[]).filter(Boolean);
+      const isVer=t=>/^Preveri/.test(t.title),work=out.tasks.filter(t=>!isVer(t)),ver=out.tasks.filter(isVer).flatMap(t=>t.steps).map(ansOf).filter(a=>!/^(end|exit)$/.test(a));
+      const cab=T.links.map(l=>[l.a,ptIf(l.la)||(/^(PC|SRV)/.test(l.a)?'Fa0':'—'),l.b,ptIf(l.lb)||(/^(PC|SRV)/.test(l.b)?'Fa0':'—'),(l.n>1?l.n+'× ':'')+(l.dash?'tunel (ni kabla)':l.w?'baker (WAN)':'baker')]);
+      const devs=[...new Set(out.tasks.map(t=>t.dev))];
+      const sol=osn?H.devs:devs.map(d=>({dev:d,steps:out.tasks.filter(t=>t.dev===d).flatMap(t=>t.steps)}));
+      return`<article class="ptpart"><h2>${parts.length>1?`Del ${i+1}: `:''}${esc(sc.name)}</h2>
+       ${PT_NOTE[sc.id]?`<p class="ptwarn">⚠ ${esc(PT_NOTE[sc.id])}</p>`:''}
+       <div class="sscroll">${scenSVG(T)}</div>${T.legend?`<div class="scroll">${tblHtml(T.legend)}</div>`:''}${out.note?`<p class="note">${esc(out.note)}</p>`:''}
+       <h3>1. Postavi naprave in kable</h3>
+       <div class="scroll">${tblHtml([['Naprava','Model v Packet Tracerju'],...T.nodes.map(d=>[d.id,ptModel(d.t,ifsOf(d.id))])])}</div>
+       <div class="scroll">${tblHtml([['Naprava','Vmesnik','Naprava','Vmesnik','Kabel'],...cab.filter(c=>!/tunel/.test(c[4]))])}</div>
+       <h3>2. Naslovi</h3><p>Vmesnikom nastavi naslove s slike (».1« = zadnji oktet v omrežju na povezavi). Računalnikom in strežnikom nastavi naslov s slike, masko omrežja in privzeti prehod – vmesnik usmerjevalnika v istem omrežju (kjer piše DHCP ali SLAAC, naj naslov dobijo samodejno).</p>
+       <h3>3. Zahteve</h3><ol class="ptreq">${osn?`<li>${esc(H.sec)} ${H.data.map(([a,b])=>esc(a)+': '+esc(b)).join(' · ')}.</li>`:''}${work.map(t=>`<li><b>${esc(t.dev)} – ${esc(t.title)}:</b> ${esc(t.req)}</li>`).join('')}</ol>
+       <p class="note"><b>Cilj:</b> ${esc(H.goal)}</p>
+       <h3>4. Preveri</h3><ul class="ptver">${[...new Set(ver)].map(v=>`<li><code>${esc(v)}</code></li>`).join('')}<li>Ping med računalniki (Command Prompt na PC) – mora uspeti.</li></ul>
+       <details class="ref"><summary>Rešitev – konfiguracija po napravah</summary>${sol.map(d=>`<h3>${esc(d.dev)}</h3><pre><code>${esc(cfgText(d.steps))}</code></pre>`).join('')}</details></article>`};
+    main.innerHTML=`<section class="band narrow ptsheet"><div class="shead"><h1>Naloga za Packet Tracer</h1><span class="note">št. ${seed}</span>
+      <button type="button" class="ghost" id="ptnew">Nova naloga</button><button type="button" class="ghost" id="ptprint">Natisni</button><button type="button" class="ghost" id="ptback">Teme</button></div>
+      <p class="note">Nasvet: v PT kable povezuj z »Automatic« (ali bakreni ravni/prekrižani). Stikalo 3650 v PT nima napajalnika – dodaj modul AC-POWER-SUPPLY. Imena vmesnikov na sliki so taka, kot jih imajo modeli v tabeli.</p>
+      ${parts.map(part).join('')}</section>`;
+    $('#ptnew').onclick=()=>show(sel,n,osn);$('#ptback').onclick=start;$('#ptprint').onclick=()=>window.print();
+  }
+  start();
+}
 function route(){
   const old=$('#main'),main=old.cloneNode(false);old.replaceWith(main);
   const h=location.hash.slice(1)||'topologija';renderSide=null;
@@ -1344,6 +1409,7 @@ function route(){
   else if(TR.some(x=>x.id===h)){const t=TR.find(x=>x.id===h);const last=store.get('last-'+h,t.labs[0].id);location.replace('#'+(LABS[last]?last:t.labs[0].id));return}
   else if(h==='igra')viewGame(main);
   else if(h==='scenariji')viewScen(main);
+  else if(h==='pt')viewPT(main);
   else if(h==='statistika')viewStat(main);
   else if(h==='kako'||h.startsWith('k-')){tab='kako';viewHow(main,h==='kako'?null:h.slice(2))}
   else if(h==='priprava'||h.startsWith('p-')){tab='priprava';viewPrep(main,h==='priprava'?null:h.slice(2))}
