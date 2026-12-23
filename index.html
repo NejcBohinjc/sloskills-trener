@@ -12,12 +12,12 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;600&family=Source+Serif+4:opsz,wght@8..60,600&display=swap" rel="stylesheet">
 <!-- v glavi in brez defer: tema se nastavi pred prvim izrisom, da stran ne utripne -->
-<script src="tema.js?v=48"></script>
+<script src="tema.js?v=49"></script>
 <style>
 :root{color-scheme:light dark;
 --bg:light-dark(#fff,#10191e);--ink:light-dark(#121212,#e8eef1);--mut:light-dark(#4a5560,#9fb0ba);
 --pan:light-dark(#e3ecf0,#18262d);--line:light-dark(#cfd9de,#2a3b44);--red:#e3120b;--slate:light-dark(#2e6f8e,#6fb3d3);
---ok:light-dark(#137a3a,#4fd08a);--bad:light-dark(#c4120a,#ff6b63);
+--ok:light-dark(#137a3a,#4fd08a);--bad:light-dark(#c4120a,#ff6b63);--rum:light-dark(#d39a1f,#d8b04a);
 --tbg:#0c1418;--tink:#d9e4ea;--tok:#4fd08a;--tbad:#ff6b63;--tmut:#7d929d;
 --on:light-dark(#fff,#10191e)}/* napis na --slate in --bad */
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}.preklop *{transition:none!important}
@@ -250,7 +250,7 @@ dialog::backdrop{background:rgb(0 0 0/.5)}dialog h3{margin-top:1em}
 .labs{display:flex;flex-direction:column;gap:2px}
 .labs a{display:flex;flex-direction:column;gap:5px;padding:8px 10px;border-radius:6px;text-decoration:none;color:var(--ink);font-size:15px}
 .labs a.on{background:var(--pan);font-weight:600}.labs a:hover{background:var(--pan)}
-.labs i{display:block;height:4px;border-radius:2px;background:linear-gradient(90deg,var(--ok) var(--p),light-dark(#d39a1f,#d8b04a) var(--p) var(--d,var(--p)),var(--line) var(--d,var(--p)))}
+.labs i{display:block;height:4px;border-radius:2px;background:linear-gradient(90deg,var(--ok) var(--p),var(--rum) var(--p) var(--y,var(--d,var(--p))),var(--bad) var(--y,var(--d,var(--p))) var(--d,var(--p)),var(--line) var(--d,var(--p)))}
 .th li{margin:.25em 0}
 .seg{display:inline-flex;border:1px solid var(--line);border-radius:999px;padding:3px;margin:0 0 14px;background:var(--pan)}.seg a{padding:6px 14px;border-radius:999px;text-decoration:none;color:var(--mut);font-size:14px}.seg a.on{background:var(--bg);color:var(--ink);font-weight:600;box-shadow:0 1px 3px rgb(0 0 0/.15)}
 .term .line[hidden]{display:none}.zah{list-style:lower-roman;margin:.2em 0 1em;padding-left:2.2em}.zah li{margin:.25em 0}.ntoc{list-style:none;padding:0;margin:0}.ntoc>li{border-top:1px solid var(--line);padding:12px 0}.ntoc>li>a{display:flex;justify-content:space-between;gap:12px;color:var(--ink);font-size:17px;margin-bottom:4px}.ntoc>li>a i{font-style:normal;color:var(--mut);flex:none}.ntoc .req{font-size:16px}
@@ -258,6 +258,7 @@ dialog::backdrop{background:rgb(0 0 0/.5)}dialog h3{margin-top:1em}
 .term.sterm{height:clamp(320px,60vh,680px)}.sout{margin:4px 0 12px;white-space:pre;overflow-x:auto;font:inherit;font-size:15px;line-height:1.45;color:var(--tk,inherit);cursor:text}.swhy{border-left:3px solid var(--ok);padding:8px 12px;margin:12px 0;background:var(--pan)}
 .showq{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2.5fr);gap:24px;align-items:start}.showq>div{min-width:0}@media(max-width:1400px){.showq{grid-template-columns:minmax(0,1fr)}}.sq{margin-top:16px}.showw .kar{min-width:0}
 .stema{margin:0 0 14px;padding:8px 12px}.stema select{width:100%;margin:8px 0;font:inherit;font-size:15px;padding:8px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--ink)}.stdev{display:flex;flex-wrap:wrap;gap:6px}.stdev .chip.on{border-color:var(--slate)}@media(max-width:600px){.ml{font-size:19px}.mv{font-size:18px}.mt{display:none}}
+.hl .sout{margin:4px 0 8px;font:inherit;font-size:.86em;line-height:1.4;white-space:pre;overflow-x:auto;color:var(--tmut)}
 .mocband{padding-bottom:0}.mocband .ref{margin-top:0}.moc{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:10px clamp(16px,3vw,40px);align-items:center;padding-top:8px}@media(max-width:860px){.moc{grid-template-columns:minmax(0,1fr)}}.mdril{grid-column:1/-1}.mgraf svg{display:block;width:100%;max-height:440px}
 .mr{fill:none;stroke:var(--line);stroke-width:1}.mr.z{stroke:color-mix(in srgb,var(--mut) 45%,var(--line))}.mp{fill:color-mix(in srgb,var(--slate) 22%,transparent);stroke:var(--slate);stroke-width:2;stroke-linejoin:round}.md{fill:var(--slate);stroke:var(--bg);stroke-width:2}.mt{fill:var(--mut);font:11px Inter,sans-serif}
 .ml{fill:var(--ink);font:600 14px Inter,sans-serif}.mv{fill:var(--mut);font-weight:500;font-size:13px}.mo{cursor:pointer;outline:none}.mo.ni .ml{fill:var(--mut);font-weight:500}.mh{fill:transparent}.mo:hover .mh,.mo:focus-visible .mh,.mo.on .mh{fill:color-mix(in srgb,var(--slate) 13%,transparent)}.mo:hover .ml,.mo.on .ml{text-decoration:underline}
@@ -275,7 +276,7 @@ dialog::backdrop{background:rgb(0 0 0/.5)}dialog h3{margin-top:1em}
 .trtop.sektop{display:block}.sektop .cnt{display:flex;flex-wrap:wrap;gap:2px 8px;align-items:baseline;margin-bottom:8px}.sektop .cnt b{font-size:16px}.sektop .cnt span{margin-left:auto;color:var(--mut);font-weight:500}
 .seks{display:flex;flex-wrap:wrap;gap:8px 0}.sek{flex:1 1 auto;min-width:0;border-left:2px solid var(--mut)}.sek:last-child{border-right:2px solid var(--mut)}.skl{display:flex;align-items:center;padding:0 3px 3px 5px;white-space:nowrap}.skl button:first-child{border:0;background:none;padding:0;margin:0;font:inherit;font-size:13px;line-height:1.5;color:var(--mut);cursor:pointer}.skl button:first-child:disabled{cursor:default}.skl button:first-child:not(:disabled):hover{color:var(--ink);text-decoration:underline}.sek.ok .skl button:first-child{color:var(--ok)}.sek.on .skl button:first-child{color:var(--ink);font-weight:700}
 .skl .ndot{padding:4px}.skl .ndot>span{width:9px;height:9px;border-width:1.5px}.sbar[data-sek]{cursor:pointer}.usek{list-style:none;padding:0;margin:.4em 0 0;display:flex;flex-wrap:wrap;gap:6px 18px}.usek li{display:flex;align-items:center;gap:6px}.umark>p{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:0}h1 .ndot{font-family:Inter,sans-serif;font-weight:400}
-.sbar{height:6px;background:var(--line);overflow:hidden}.sbar i{display:block;height:100%;background:var(--ok);transition:width .3s}
+.sbar{height:6px;background:var(--line);overflow:hidden}.sbar i{display:block;height:100%;background:linear-gradient(90deg,var(--ok) var(--g,100%),var(--rum) var(--g,100%) var(--y,100%),var(--bad) var(--y,100%));transition:width .3s}
 .bar{flex:1 1 120px;height:6px;background:var(--line);border-radius:3px;overflow:hidden}.bar i{display:block;height:100%;background:var(--ok);transition:width .3s}
 .task{font:600 clamp(18px,2vw,21px)/1.35 "Source Serif 4",Georgia,serif;margin:.4em 0 .7em;min-height:2.7em}
 .task .src{display:block;font:500 13px Inter,sans-serif;color:var(--mut);margin-bottom:4px}
@@ -358,21 +359,21 @@ footer{color:var(--mut);font-size:13px;padding:24px max(4vw,16px);border-top:1px
  <p id="pmsg" class="pmsg" aria-live="polite"></p>
  <p class="lnav"><span></span><button type="button" class="ghost" id="pclose">Zapri</button></p></dialog>
 <!-- ?v= ob vsaki spremembi poveča, da brskalnik ne uporabi stare različice iz predpomnilnika -->
-<script src="data-cisco.js?v=48"></script>
-<script src="data-win.js?v=48"></script>
-<script src="data-linux.js?v=48"></script>
-<script src="data-topo.js?v=48"></script>
-<script src="data-igra.js?v=48"></script>
-<script src="data-t26.js?v=48"></script>
-<script src="data-scen.js?v=48"></script>
-<script src="data-prip.js?v=48"></script>
-<script src="data-ios.js?v=48"></script>
-<script src="data-anim.js?v=48"></script>
-<script src="data-razlage.js?v=48"></script>
-<script src="data-kratice.js?v=48"></script>
-<script src="data-ukazi.js?v=48"></script>
-<script src="data-naloga.js?v=48"></script>
-<script src="data-show.js?v=48"></script>
-<script src="app.js?v=48"></script>
+<script src="data-cisco.js?v=49"></script>
+<script src="data-win.js?v=49"></script>
+<script src="data-linux.js?v=49"></script>
+<script src="data-topo.js?v=49"></script>
+<script src="data-igra.js?v=49"></script>
+<script src="data-t26.js?v=49"></script>
+<script src="data-scen.js?v=49"></script>
+<script src="data-prip.js?v=49"></script>
+<script src="data-ios.js?v=49"></script>
+<script src="data-anim.js?v=49"></script>
+<script src="data-razlage.js?v=49"></script>
+<script src="data-kratice.js?v=49"></script>
+<script src="data-ukazi.js?v=49"></script>
+<script src="data-naloga.js?v=49"></script>
+<script src="data-show.js?v=49"></script>
+<script src="app.js?v=49"></script>
 </body>
 </html>
