@@ -17,8 +17,8 @@ const cut=(a,b)=>{const i=app.indexOf(a),j=app.indexOf(b,i);if(i<0||j<0)throw ne
 const logic=cut('/* ---------- normalizacija Cisco','/* ---------- trener');
 const addr=cut('const ADDR=','\nfunction icon(');
 const dev=cut('const DEV=','\nconst LINKS=');
-vm.runInContext(logic+'\n'+addr+'\n'+dev+'\nthis.API={showRun,showPipe,showExec,badWord,nalogaDev,nalogaNeed,nalogaDevs,needSteps,routerHint,cmdCat,exWords,kratList,TOPICS,examModel,examInput,classify,mergeData,compile,evaluate,stepGroups,ordKey,ifRun,moveRun,explain,explainTyped,tabComplete,options,optTok,tokIos,tokQ,aliasOf,ph,seeded,SCEN_SEEDS,ADDR,DEV};',ctx,{filename:'app.js (izsek)'});
-const {showRun,showPipe,showExec,badWord,nalogaDev,nalogaNeed,nalogaDevs,needSteps,routerHint,cmdCat,exWords,kratList,TOPICS,examModel,examInput,classify,mergeData,compile,evaluate,stepGroups,ordKey,ifRun,moveRun,explain,explainTyped,tabComplete,options,optTok,tokIos,tokQ,aliasOf,ph,seeded,SCEN_SEEDS,ADDR,DEV}=ctx.API;
+vm.runInContext(logic+'\n'+addr+'\n'+dev+'\nthis.API={cmdKey,showRun,showPipe,showExec,badWord,nalogaDev,nalogaNeed,nalogaDevs,needSteps,routerHint,cmdCat,exWords,kratList,TOPICS,examModel,examInput,classify,mergeData,compile,evaluate,stepGroups,ordKey,ifRun,moveRun,explain,explainTyped,tabComplete,options,optTok,tokIos,tokQ,aliasOf,ph,seeded,SCEN_SEEDS,ADDR,DEV};',ctx,{filename:'app.js (izsek)'});
+const {cmdKey,showRun,showPipe,showExec,badWord,nalogaDev,nalogaNeed,nalogaDevs,needSteps,routerHint,cmdCat,exWords,kratList,TOPICS,examModel,examInput,classify,mergeData,compile,evaluate,stepGroups,ordKey,ifRun,moveRun,explain,explainTyped,tabComplete,options,optTok,tokIos,tokQ,aliasOf,ph,seeded,SCEN_SEEDS,ADDR,DEV}=ctx.API;
 
 const labs=[];
 ctx.window.TRACKS.forEach(t=>t.labs.forEach(l=>labs.push({l,mode:l.mode||t.mode})));
@@ -295,6 +295,13 @@ ctx.window.TRACKS.find(t=>t.id==='t26').labs.forEach(l=>{checks++;const L=l.step
  ctx.window.TRACKS.forEach(t=>t.labs.forEach(l=>{const m=l.mode||t.mode;chk(l.id,l.ref,m,l);chk(l.id,l.verify.join('\n'),m,l)}));
  ctx.window.PRIP.forEach(p=>p.deli.forEach(d=>d.koda&&chk('prip/'+p.id,d.koda,'ios')));
  ctx.window.ANIM.forEach(a=>a.cmds.forEach(c=>chk('anim/'+a.id,c.c,'ios')));
+ // rdeča pika: vsak ukaz, ki ga lahko označiš v terminalu, je v zbirki (sicer ga seznam označenih ne bi pokazal)
+ {const no=new Map(),chk2=(SS,m,id)=>SS.forEach((s,i)=>{checks++;const k=cmdKey(SS,i,s[4]||m);if(!keys.has(k))no.set(k,id)});
+  ctx.window.TRACKS.forEach(t=>t.labs.forEach(l=>chk2(l.steps,l.mode||t.mode,l.id)));NAd();
+  for(const c of ctx.window.CARDS)for(let s=1;s<=30;s++){const r=rng(s);chk2(c.gen({pick:a=>a[Math.floor(r()*a.length)]}).steps,'ios',c.id)}
+  for(const sc of ctx.window.SCENS)for(let s=1;s<=SCEN_SEEDS;s++){const o=ctx.window.SCEN_GEN(sc,ctx.window.SCEN_P(rng(s),true));o.tasks.forEach(t=>chk2(t.steps,'ios',sc.id))}
+  function NAd(){ctx.window.NALOGA.DEVS.forEach(d=>{const X=nalogaDev(d);X.M.items.forEach(it=>{checks++;const k=cmdKey(X.steps,it.i,'ios');if(!keys.has(k))no.set(k,'naloga '+d)})})}
+  [...no].forEach(([k,id])=>fails.push(`rdeča pika: ukaza »${k}« (${id}) ni v zbirki`))}
  console.log(`zbirka: ${CAT.length} ukazov`)}
 
 // 12) kratice: velike črke v naslovih in nalogah so v data-kratice.js, prepoznajo se tudi v ukazih
