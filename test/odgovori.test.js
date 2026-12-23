@@ -231,6 +231,8 @@ eq('Razlaga systemctl',(explainTyped('sudo systemctl enable --now chrony','admin
       for(const b of order)for(const it of b.L){if(it.ctx==='#'){if(st.lvl==='config')run('end')}else if(st.lvl==='exec')run('configure terminal');run(ansOf0(it.s))}
       if(st.done.size!==M.items.length)fails.push(`izpit ${sc.id}#${sd} ${d.dev}: opravljenih ${st.done.size} / ${M.items.length}`)}}}}
 
+// 10a) konfiguracija 2027: vsak korak ima sekcijo za vrstico napredka, sekcije se ne ponovijo
+ctx.window.TRACKS.find(t=>t.id==='t26').labs.forEach(l=>{checks++;const L=l.steps.map(s=>s.k).filter((k,i,a)=>k!==a[i-1]);if(L.some(k=>!k)||new Set(L).size!==L.length||L.length<2)fails.push(`${l.id}: sekcije napredka: ${L.join(', ')}`);if(process.env.NAL)console.log(l.id+': '+L.map(k=>k+' '+l.steps.filter(s=>s.k===k).length).join(' | '))})
 // 10b) naloga 2027 (po navodilih): vsak ukaz spada k eni točki, vsaka točka je rešljiva na vsaki napravi, vrednosti so v navodilih ali tabelah
 {const NA=ctx.window.NALOGA,IDS=new Set(NA.tocke.map(t=>t.id)),free=new Set();
  for(const d of NA.DEVS){const {M,steps}=nalogaDev(d),K=new Set(M.items.map(it=>ansOf0(it.s)));

@@ -490,6 +490,8 @@ function histKey(e,inp,h,paint){
   h.i=Math.max(0,h.i+(up?-1:1));inp.value=h.i>=L.length?h.draft:L[h.i];if(h.i>=L.length)h.i=null;
   paint();const n=inp.value.length;inp.setSelectionRange(n,n);return true;
 }
+// [{k:ime, a:prvi korak, n:število}] ali null, če koraki nimajo sekcij
+function sekcije(SS){const L=[];SS.forEach((s,i)=>{const x=L[L.length-1];if(x&&x.k===s.k)x.n++;else L.push({k:s.k,a:i,n:1})});return L.length>1&&L.every(x=>x.k)?L:null}
 function Trainer(host,opts){
   // opts: {steps:[{step,lab,mode}], key, onDone, next, free, cur, onSave}
   // cur/onSave: stanje napol rešene naloge shrani klicatelj (igra) – onSave(stanje) po vsakem ukazu, cur = stanje za nadaljevanje
@@ -500,8 +502,10 @@ function Trainer(host,opts){
   let G=G0.map(g=>g.slice()),PR={};
   const promptOf=i=>PR[i]||opts.steps[i].step[0];
   const st={g:0,done:new Set(),res:[],wrong:0,helped:false,shown:false,sol:0,hl:0}; // shown = pri tem ukazu je bila prikazana rešitev (šteje kot nerešeno), sol = koliko takih
+  // sekcije (konfiguracija 2027): zaporedni koraki z istim s.k; vsaka je svoj del vrstice napredka
+  const SEK=sekcije(SS);
   host.innerHTML=`<div class="tr">
-   <div class="trtop"><span class="cnt"></span><div class="bar"><i></i></div></div>
+   <div class="trtop${SEK?' sektop':''}"><span class="cnt"></span>${SEK?`<div class="seks">${SEK.map(s=>`<div class="sek" style="flex-grow:${s.n};--n:${s.n}" title="${esc(s.k)}: ${s.n} ukazov"><span>${esc(s.k)}</span><div class="sbar"><i></i></div></div>`).join('')}</div>`:'<div class="bar"><i></i></div>'}</div>
    <div class="tbtns">
     <button type="button" class="ghost" data-a="hint">Namig</button>
     <button type="button" class="ghost" data-a="show" title="Pokaži rešitev">Rešitev</button>
@@ -530,12 +534,17 @@ function Trainer(host,opts){
   const exOn=()=>store.get('razlaga',false);
   function exSync(){exBtn.setAttribute('aria-pressed',exOn());exBtn.classList.toggle('on',exOn())}
   function cur(){return opts.steps[curIdx()]}
+  function sekPaint(at){
+    const n=SS.length,k=st.done.size;let now=null;
+    host.querySelectorAll('.sek').forEach((e,j)=>{const s=SEK[j];let d=0;for(let i=s.a;i<s.a+s.n;i++)if(st.done.has(i))d++;
+      const on=at!==undefined&&at>=s.a&&at<s.a+s.n;if(on)now={s,d};e.classList.toggle('on',on);e.classList.toggle('ok',d===s.n);$('i',e).style.width=d/s.n*100+'%'});
+    if(now)$('.cnt',host).innerHTML=`<b>${esc(now.s.k)}</b> ${now.d+1} / ${now.s.n}<span>skupaj ${k} / ${n} · še ${n-k}</span>`}
   function load(){
     while(st.g<G.length&&G[st.g].every(i=>st.done.has(i)))st.g++;
     if(st.g>=G.length)return finish();
     const s=cur(),k=st.done.size;C=comp(curIdx());st.wrong=0;st.helped=false;st.shown=false;st.hl=0;
-    $('.cnt',host).textContent=`${opts.unit||'Korak'} ${k+1} / ${opts.steps.length}`;
-    $('.bar i',host).style.width=(k/opts.steps.length*100)+'%';
+    if(SEK)sekPaint(curIdx());
+    else{$('.cnt',host).textContent=`${opts.unit||'Korak'} ${k+1} / ${opts.steps.length}`;$('.bar i',host).style.width=(k/opts.steps.length*100)+'%'}
     const task=$('.task',host);task.hidden=free;
     $('.tkrat',host).innerHTML=free?'':kratBox(s.step[1]);
     task.innerHTML=opts.taskHtml?opts.taskHtml(curIdx()):(s.lab&&opts.showLab?`<span class="src">${esc(s.lab.title)}</span>`:'')+esc(s.step[1]);
@@ -614,7 +623,8 @@ function Trainer(host,opts){
   function show(){st.helped=st.shown=true;msg.innerHTML=`<span class="h">Rešitev: <code>${esc(C.src[0])}</code>${C.src.length>1?' · tudi: '+C.src.slice(1).filter(x=>!/^do show/.test(x)).map(x=>`<code>${esc(x)}</code>`).join(' '):''}</span>`;inp.value=C.src[0];paint();inp.focus()}
   function finish(){
     inp.value='';paint();$('.tkrat',host).innerHTML='';
-    $('.bar i',host).style.width='100%';$('.line',host).hidden=true;$('.task',host).hidden=false;
+    if(SEK)sekPaint();else $('.bar i',host).style.width='100%';
+    $('.line',host).hidden=true;$('.task',host).hidden=false;
     const ok=st.res.filter(Boolean).length,n=opts.steps.length;
     $('.cnt',host).textContent=`Končano: ${ok} / ${n} brez napak${st.sol?` · ✗ z rešitvijo: ${st.sol} (nerešeno)`:''}`;
     $('.task',host).innerHTML=st.skipAll===n?'⏭ Preskočeno.':opts.doneHtml?opts.doneHtml(ok,n):`Vaja končana. ${ok===n?'Vse pravilno v prvo, brez pomoči.':'Ponovi jo, dokler ne gre vse v prvo brez pomoči.'}`;
