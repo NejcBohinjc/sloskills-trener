@@ -883,7 +883,9 @@ function viewTopo(main){
 }
 
 /* ---------- vaja ---------- */
-function progOf(id){const p=store.get('prog',{})[id];const l=LABS[id];if(!p)return 0;return Math.round(100*Math.max(p.best||0,0)/l.steps.length)}
+// p = delež ukazov brez napak in pomoči, d = delež vseh opravljenih; šteje tudi napol rešena vaja (cur)
+function progOf(id){const x=store.get('prog',{})[id],n=LABS[id].steps.length;if(!x)return{p:0,d:0};const c=x.cur||{done:[],res:[]},pc=v=>Math.min(100,Math.round(100*v/n)),ok=Math.max(x.best||0,c.done.filter(i=>c.res[i]).length);
+  return{p:pc(ok),d:pc(Math.max(ok,x.at||0,c.done.length))}}
 function viewLab(main,id){
   const l=LABS[id],t=l.track;store.set('last-'+t.id,id);if(t.id==='t26')store.set('t26-nacin','dev');
   main.innerHTML=`<section class="band lab"><aside class="side">${t.id==='t26'?nacin('dev'):''}<h2>${esc(t.name)}</h2><nav class="labs"></nav></aside>
@@ -894,7 +896,7 @@ function viewLab(main,id){
     <details class="ref"><summary>Celotna konfiguracija (plonk listek)</summary><div class="cbar"><button type="button" class="ghost" id="cp">Kopiraj</button></div><pre><code>${esc(l.ref)}</code></pre></details>
     ${l.verify.length?`<div class="ver"><h3>Preveri z</h3><p>${l.verify.map(v=>`<code>${esc(v)}</code>`).join(' ')}</p></div>`:''}
    </article></section>`;
-  renderSide=()=>{const nav=$('.labs',main);if(!nav)return;nav.innerHTML=t.labs.map(x=>{const p=progOf(x.id);return`<a href="#${x.id}" class="${x.id===id?'on':''}"><span>${esc(x.title)}</span><i style="--p:${p}%" title="${p} %"></i></a>`}).join('')};
+  renderSide=()=>{const nav=$('.labs',main);if(!nav)return;nav.innerHTML=t.labs.map(x=>{const p=progOf(x.id);return`<a href="#${x.id}" class="${x.id===id?'on':''}"><span>${esc(x.title)}</span><i style="--p:${p.p}%;--d:${p.d}%" title="Opravljeno ${p.d} %, od tega brez napak in pomoči ${p.p} %"></i></a>`}).join('')};
   renderSide();
   const i=t.labs.indexOf(l),nx=t.labs[i+1];
   const tr=Trainer($('#trn'),{steps:l.steps.map(s=>({step:s,lab:l,mode:s[4]||l.mode})),key:l.id,next:nx?()=>{location.hash=nx.id}:null});
