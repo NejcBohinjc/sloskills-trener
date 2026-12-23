@@ -606,6 +606,7 @@ function Trainer(host,opts){
     <button type="button" class="ghost" data-a="hint">Namig</button>
     <button type="button" class="ghost" data-a="show" title="Pokaži rešitev">Rešitev</button>
     <button type="button" class="ghost" data-a="skip">Preskoči</button>
+    ${SEK?'<button type="button" class="ghost" data-a="skipsek" title="Preostale ukaze te sekcije označi kot opravljene">Preskoči sekcijo</button>':''}
     <button type="button" class="ghost" data-a="skipall" title="Preskoči vse preostale ukaze te naloge">Preskoči vse</button>
     <span class="tsep"></span>
     <button type="button" class="ghost tog" data-a="ex" aria-pressed="false" title="Razloži ukaz med tipkanjem">Razlaga</button>
@@ -631,18 +632,28 @@ function Trainer(host,opts){
   const exOn=()=>store.get('razlaga',false);
   function exSync(){exBtn.setAttribute('aria-pressed',exOn());exBtn.classList.toggle('on',exOn())}
   function cur(){return opts.steps[curIdx()]}
-  // skok na sekcijo a (prvi korak): na prvi neopravljen ukaz; opravljena sekcija (ali znova) se začne od začetka, ostale ostanejo
+  // skok na sekcijo a (prvi korak): na prvi neopravljen ukaz; opravljena sekcija se samo pokaže, od začetka gre le z znova=true
   function skok(a,znova){const s=SEK&&SEK.find(x=>x.a===a);if(!s)return;const R=[...Array(s.n).keys()].map(i=>s.a+i);
-    if(znova||R.every(i=>st.done.has(i))){R.forEach(i=>{st.done.delete(i);st.res[i]=0});st.skipAll=0;judged=null;
-      const d=document.createElement('div');d.className='hl resume';d.innerHTML=`<em>↻ ${esc(s.k)} od začetka</em>`;hist.appendChild(d);hist.scrollTop=hist.scrollHeight}
-    st.g=G.findIndex(x=>x.some(i=>R.includes(i)&&!st.done.has(i)));load();save();foc()}
+    if(znova){R.forEach(i=>{st.done.delete(i);st.res[i]=0});st.skipAll=0;judged=null;
+      const d=document.createElement('div');d.className='hl resume';d.innerHTML=`<em>↻ ${esc(s.k)} od začetka</em>`;hist.appendChild(d)}
+    else if(R.every(i=>st.done.has(i)))return pregled(s,R);
+    st.g=G.findIndex(x=>x.some(i=>R.includes(i)&&!st.done.has(i)));load();hist.scrollTop=hist.scrollHeight;save();foc()}
+  // opravljena sekcija: izpiše njene ukaze, napredka ne spremeni
+  function pregled(s,R){st.view=s;const nx=SS.findIndex((_,i)=>!st.done.has(i)),y=nx<0?null:SEK.find(z=>nx>=z.a&&nx<z.a+z.n);
+    const d=document.createElement('div');d.className='hl resume';d.innerHTML=`<em>${esc(s.k)} – opravljeni ukazi:</em>`;hist.appendChild(d);
+    R.forEach(i=>addHist(st.res[i]?'ok':'okh',comp(i).src[0],st.res[i]?'✓':'✓ s pomočjo, po napaki ali preskočeno',i));hist.scrollTop=hist.scrollHeight;
+    sekPaint(s.a);$('.cnt',host).innerHTML=`<b>${esc(s.k)}</b> opravljeno<span>skupaj ${st.done.size} / ${SS.length} · še ${SS.length-st.done.size}</span>`;
+    $('.line',host).hidden=true;$('.tkrat',host).innerHTML='';$('.task',host).textContent=`${s.k} je opravljen del.`;exBox.hidden=true;
+    msg.innerHTML=`<button type="button" class="btn" data-a="naprej">${y?`Nadaljuj: ${esc(y.k)} →`:'Nazaj'}</button> <button type="button" class="btn sec" data-a="resek">↺ Vadi ${esc(s.k)} znova</button>`;
+    $('[data-a="naprej"]',host).focus({preventScroll:true})}
   if(SEK)$('.seks',host).addEventListener('click',e=>{const b=e.target.closest('[data-sek]');if(b)skok(+b.dataset.sek)});
   function sekPaint(at){
     const n=SS.length,k=st.done.size;let now=null;
     host.querySelectorAll('.sek').forEach((e,j)=>{const s=SEK[j];let d=0;for(let i=s.a;i<s.a+s.n;i++)if(st.done.has(i))d++;
-      const on=at!==undefined&&at>=s.a&&at<s.a+s.n;if(on)now={s,d};e.classList.toggle('on',on);e.classList.toggle('ok',d===s.n);const b=$('button',e);b.title=d===s.n?`${s.k}: opravljeno – klikni, da jo vadiš znova`:`Skoči na ${s.k} (${d} / ${s.n})`;$('i',e).style.width=d/s.n*100+'%'});
+      const on=at!==undefined&&at>=s.a&&at<s.a+s.n;if(on)now={s,d};e.classList.toggle('on',on);e.classList.toggle('ok',d===s.n);const b=$('button',e);b.title=d===s.n?`${s.k}: opravljeno – pokaži ukaze`:`Skoči na ${s.k} (${d} / ${s.n})`;$('i',e).style.width=d/s.n*100+'%'});
     if(now)$('.cnt',host).innerHTML=`<b>${esc(now.s.k)}</b> ${now.d+1} / ${now.s.n}<span>skupaj ${k} / ${n} · še ${n-k}</span>`}
   function load(){
+    st.view=null;
     while(st.g<G.length&&G[st.g].every(i=>st.done.has(i)))st.g++;
     // po skoku na drugo sekcijo se na koncu vrne na prvi neopravljen ukaz
     if(st.g>=G.length&&SEK){const g=G.findIndex(x=>x.some(i=>!st.done.has(i)));if(g>=0)st.g=g}
@@ -687,6 +698,8 @@ function Trainer(host,opts){
   }
   // premakne blok vmesnika [s,e) na trenutno mesto in popravi pozive (prvi blok ima poziv iz config, ostali iz if)
   function moveBlock(s,e){const N=moveRun(G,SS,st.g,s,e,promptOf);Object.keys(N).forEach(i=>{PR[i]=N[i];delete CC[i]})}
+  function skipSek(){const i=curIdx(),x=SEK.find(y=>i>=y.a&&i<y.a+y.n);if(!x)return;let n=0;for(let j=x.a;j<x.a+x.n;j++)if(!st.done.has(j)){st.res[j]=0;st.done.add(j);n++}
+    judged=null;const d=document.createElement('div');d.className='hl resume';d.innerHTML=`<em>${esc(x.k)}: preskočenih ukazov ${n}</em>`;hist.appendChild(d);hist.scrollTop=hist.scrollHeight;load();save()}
   function skipAll(){
     const left=opts.steps.map((_,i)=>i).filter(i=>!st.done.has(i));if(!left.length)return;
     left.forEach(i=>{st.res[i]=0;st.done.add(i)});st.skipAll=left.length;judged=null;
@@ -762,8 +775,10 @@ function Trainer(host,opts){
   host.addEventListener('click',e=>{const a=e.target.closest('[data-a]');if(!a)return;const k=a.dataset.a;
     if(k==='ex'){store.set('razlaga',!exOn());exSync();paint()}
     if(k==='how'){if(opts.src){const o=orig(curIdx()??SS.length-1);openHow(howFor(o.SS,o.i,()=>({mode:o.m,lab:o.lab})));return}const s=i=>opts.steps[i];openHow(howFor(SS,curIdx(),s)||SS.map((_,i)=>howAt(SS,i,s)).find(Boolean));return}
-    if(ended()&&/^(hint|show|skip|skipall)$/.test(k))return;
-    if(k==='hint')hint();if(k==='show')show();if(k==='skip')pass('skip');if(k==='skipall')skipAll();if(k==='resek'){const i=curIdx(),x=SEK.find(y=>i>=y.a&&i<y.a+y.n);if(x)skok(x.a,true);return}
+    if(ended()&&/^(hint|show|skip|skipsek|skipall)$/.test(k))return;
+    if(st.view&&/^(hint|show|skip|skipsek)$/.test(k))return; // pregled opravljene sekcije
+    if(k==='hint')hint();if(k==='show')show();if(k==='skip')pass('skip');if(k==='skipall')skipAll();if(k==='skipsek')skipSek();if(k==='naprej'){st.g=0;load();return foc()}
+    if(k==='resek'){if(st.view)return skok(st.view.a,true);const i=curIdx(),x=SEK.find(y=>i>=y.a&&i<y.a+y.n);if(x)skok(x.a,true);return}
     if(k==='reset'&&SEK&&st.done.size>5&&!ended()&&!confirm('Začnem celo vajo znova? Opravljeni ukazi te naprave se pobrišejo (statistika ostane).'))return;
     if(k==='reset'){st.g=0;st.done.clear();st.res=[];st.skipAll=0;G=G0.map(g=>g.slice());PR={};for(const i in CC)delete CC[i];hist.innerHTML='';save();load()}if(k==='next')opts.next();
     if(k!=='next')foc()});
