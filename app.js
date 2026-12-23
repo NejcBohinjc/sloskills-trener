@@ -2,7 +2,7 @@
 /* ---------- pomožne ---------- */
 const $=(s,r=document)=>r.querySelector(s);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const store={get(k,d){try{const v=localStorage.getItem('ssk-'+k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem('ssk-'+k,JSON.stringify(v))}catch(e){}store.onset&&store.onset(k)}};
+const store={get(k,d){try{const v=localStorage.getItem('ssk-'+k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem('ssk-'+k,JSON.stringify(v))}catch(e){}store.onset&&store.onset(k)},del(k){try{localStorage.removeItem('ssk-'+k)}catch(e){}store.onset&&store.onset(k)}};
 const TR=window.TRACKS;
 const LABS={};TR.forEach(t=>t.labs.forEach(l=>{l.track=t;l.mode=l.mode||t.mode;LABS[l.id]=l}));
 
@@ -373,6 +373,9 @@ function mergeData(L,R){
   per('ssk-show',(a,b)=>Math.max(a,b));per('ssk-show-kviz',(a,b)=>Math.max(a,b));
   per('ssk-nevem',(a,b)=>Math.abs(a)>=Math.abs(b)?a:b);
   per('ssk-naloga',(a,b)=>{const o={...b};Object.keys(a).forEach(d=>{const x=a[d],y=b[d];o[d]=!y||(x.done&&!y.done)||x.ok?x:y});return o});
+  // Packet Tracer: pri vsaki nalogi velja novejša sprememba (m); izbrisana (x) izgubi tudi shranjeno vsebino
+  per('ssk-pt',(a,b)=>(a.m||0)>=(b.m||0)?a:b);
+  Object.entries(J(out['ssk-pt'])||{}).forEach(([id,x])=>{if(x.x)delete out['ssk-ptn-'+id]});
   per('ssk-prip-del',(a,b)=>{const o={...b};Object.keys(a).forEach(i=>{o[i]={...(b[i]||{}),...a[i]}});return o});
   return out;
 }
@@ -1780,30 +1783,53 @@ function ptModel(t,ifs){
   if(t==='sw')return ifs.some(i=>/^G1\/0\//.test(i))?'3650-24PS (dodaj napajalnik AC-POWER-SUPPLY)':'2960-24TT';
   return ifs.some(i=>/^G0\/0\/\d/.test(i))?'ISR4331':'2911';
 }
+// shranjene naloge: store 'pt' = {id:{t: čas, m: zadnja sprememba, seed, ids: teme, osn, ime: naprave, done: čas|0, x: izbrisana}},
+// store 'ptn-<id>' = izžrebana vsebina (da se naloga ne spremeni, če se spremeni generator); brez nje se sestavi iz številke
+const ptAll=()=>store.get('pt',{});
+function ptSet(id,o){const A=ptAll();A[id]={...A[id],...o,m:Date.now()};store.set('pt',A)}
+function ptGen(ids,seed){const rnd=seeded(seed);return ids.map(id=>{const sc=window.SCENS.find(s=>s.id===id),p=window.SCEN_P(rnd,true);p.pt=true;return window.SCEN_GEN(sc,p)})}
+function ptNew(ids,seed,osn){
+  const old=Object.entries(ptAll()).find(([,x])=>!x.x&&x.seed===seed&&x.ids.join()===ids.join());if(old)return old[0];
+  const id=Date.now().toString(36),out=ptGen(ids,seed);
+  store.set('ptn-'+id,out);ptSet(id,{t:Date.now(),seed,ids,osn,done:0,ime:out.flatMap(o=>o.topo.nodes.filter(n=>!/^(pc|srv|cloud)$/.test(n.t)).map(n=>n.id)).join(', ')});return id}
 const ptIf=l=>l?String(l).replace(/\s+(\.\d+|::\d+).*$/,'').replace(/\s*\(.*\)$/,''):'';
-function viewPT(main){
+function viewPT(main,nid){
   const S=window.SCENS,byId=Object.fromEntries(S.map(s=>[s.id,s]));
+  const dat=t=>new Date(t).toLocaleDateString('sl-SI'),ime=x=>x.ids.map(i=>byId[i].name).join(' + '),live=()=>Object.entries(ptAll()).filter(([,x])=>!x.x&&x.ids&&x.ids.every(i=>byId[i]));
+  const go=(ids,seed,osn)=>{location.hash='pt-'+ptNew(ids,seed,osn)};
+  const nova=(sel,n,osn)=>go(shuffle(sel.slice()).slice(0,n),1+Math.floor(Math.random()*999999),osn);
+  function seznam(){const L=live().sort((a,b)=>b[1].t-a[1].t),row=([id,x])=>`<li><label class="chk"><input type="checkbox" data-ptd="${id}" ${x.done?'checked':''}> Narejeno</label><div class="ptn"><a href="#pt-${id}">${esc(ime(x))}</a><span class="note">št. ${x.seed} · ${dat(x.t)}${x.done?' · narejeno '+dat(x.done):''} · ${esc(x.ime||'')}</span></div><button type="button" class="ghost" data-ptx="${id}" aria-label="Odstrani nalogo št. ${x.seed}" title="Odstrani s seznama">✕</button></li>`;
+    const A=L.filter(([,x])=>!x.done),B=L.filter(([,x])=>x.done);
+    $('#ptl',main).innerHTML=`<h2>Moje naloge${L.length?` <span class="note">narejenih ${B.length} / ${L.length}</span>`:''}</h2>${L.length?'':'<p class="note">Vsaka nova naloga se shrani sem.</p>'}${A.length?`<ul class="ptl">${A.map(row).join('')}</ul>`:''}${B.length?`<details class="ref"${A.length?'':' open'}><summary>Narejene (${B.length})</summary><ul class="ptl">${B.map(row).join('')}</ul></details>`:''}`}
   const allIds=PT_CATS.flatMap(c=>c[1]).filter(id=>byId[id]);
   function start(){
     const sel=store.get('pt-sel',allIds.filter(id=>!PT_OFF.has(id))),n=store.get('pt-n',1),osn=store.get('pt-osn',true);
     main.innerHTML=`<section class="band narrow"><h1>Packet Tracer</h1>
      <p class="lead">Naključna naloga za vajo v Cisco Packet Tracerju: dobiš topologijo, kable, naslove in zahteve – omrežje postaviš in nastaviš sam. Rešitev je na koncu skrita.</p>
+     <div id="ptl"></div><h2>Nova naloga</h2>
      <div class="ptcats">${PT_CATS.map(([name,ids])=>`<fieldset class="ptcat"><legend><label class="chk"><input type="checkbox" data-cat="${esc(name)}"> <b>${esc(name)}</b></label></legend>
       ${ids.filter(id=>byId[id]).map(id=>`<label class="chk"><input type="checkbox" value="${id}" ${sel.includes(id)?'checked':''}> ${esc(byId[id].name)}${PT_NOTE[id]&&PT_OFF.has(id)?' <em class="cn" title="'+esc(PT_NOTE[id])+'">PT delno</em>':''}</label>`).join('')}</fieldset>`).join('')}</div>
      <p class="lnav wrap"><label class="chk">Delov naloge <select id="ptn">${[1,2,3].map(k=>`<option ${k===n?'selected':''}>${k}</option>`).join('')}</select></label>
       <label class="chk"><input type="checkbox" id="ptosn" ${osn?'checked':''}> Dodaj osnove (ime, gesla, SSH)</label>
-      <button type="button" class="btn" id="ptgo">Nova naloga →</button></p><p class="note" id="ptmsg"></p></section>`;
+      <button type="button" class="btn" id="ptgo">Nova naloga →</button></p><p class="note" id="ptmsg"></p>
+     <details class="ref"><summary>Odpri nalogo po številki</summary><p class="note">Številka je na vrhu lista z nalogo (»št. …«). Ista številka in tema dasta isto nalogo. Velja za naloge z enim delom.</p>
+      <p class="lnav wrap"><label class="chk">Št. <input id="ptnum" type="text" inputmode="numeric" maxlength="6" size="7" autocomplete="off"></label><label class="chk">Tema <select id="ptnt">${allIds.map(id=>`<option value="${id}" ${id==='ospf'?'selected':''}>${esc(byId[id].name)}</option>`).join('')}</select></label><button type="button" class="btn sec" id="ptngo">Odpri</button></p><p class="note" id="ptnmsg"></p></details></section>`;
+    seznam();
+    $('#ptl',main).onchange=e=>{const c=e.target.closest('[data-ptd]');if(c){ptSet(c.dataset.ptd,{done:c.checked?Date.now():0});seznam()}};
+    $('#ptl',main).onclick=e=>{const b=e.target.closest('[data-ptx]');if(!b)return;const id=b.dataset.ptx,x=ptAll()[id];if(!confirm(`Odstranim nalogo »${ime(x)}« (št. ${x.seed}) s seznama?`))return;ptSet(id,{x:1});store.del('ptn-'+id);seznam()};
+    $('#ptnum').onkeydown=e=>{if(e.key==='Enter')$('#ptngo').click()};
+    $('#ptngo').onclick=()=>{const v=$('#ptnum').value.trim(),k=+v;if(!/^\d+$/.test(v)||k<1||k>999999){$('#ptnmsg').textContent='Vpiši številko od 1 do 999999.';return}go([$('#ptnt').value],k,$('#ptosn').checked)};
     const boxes=()=>[...main.querySelectorAll('.ptcat input[value]')];
     const syncCat=()=>main.querySelectorAll('[data-cat]').forEach(c=>{const b=[...c.closest('fieldset').querySelectorAll('input[value]')];c.checked=b.every(x=>x.checked);c.indeterminate=!c.checked&&b.some(x=>x.checked)});
     main.querySelectorAll('[data-cat]').forEach(c=>c.onchange=()=>{c.closest('fieldset').querySelectorAll('input[value]').forEach(x=>x.checked=c.checked);syncCat()});
     boxes().forEach(b=>b.onchange=syncCat);syncCat();
     $('#ptgo').onclick=()=>{const s=boxes().filter(b=>b.checked).map(b=>b.value);if(!s.length){$('#ptmsg').textContent='Izberi vsaj eno temo.';return}
-      const k=+$('#ptn').value,o=$('#ptosn').checked;store.set('pt-sel',s);store.set('pt-n',k);store.set('pt-osn',o);show(s,k,o)};
-    $('#ptgo').focus();
+      const k=+$('#ptn').value,o=$('#ptosn').checked;store.set('pt-sel',s);store.set('pt-n',k);store.set('pt-osn',o);nova(s,k,o)};
+    $('#ptgo').focus({preventScroll:true});
   }
-  function show(sel,n,osn){
-    const pick=shuffle(sel.slice()).slice(0,n),seed=1+Math.floor(Math.random()*999999),rnd=seeded(seed);
-    const parts=pick.map(id=>{const sc=byId[id],p=window.SCEN_P(rnd,true);p.pt=true;const out=window.SCEN_GEN(sc,p);return{sc,out,H:window.SCEN_HARD(sc,out)}});
+  function show(id){
+    const x=ptAll()[id],osn=x.osn,seed=x.seed,O=store.get('ptn-'+id,null)||ptGen(x.ids,seed);
+    const parts=x.ids.map((k,i)=>({sc:byId[k],out:O[i],H:window.SCEN_HARD(byId[k],O[i])}));
     const part=({sc,out,H},i)=>{
       const T=out.topo,ifsOf=id=>T.links.flatMap(l=>l.a===id?[ptIf(l.la)]:l.b===id?[ptIf(l.lb)]:[]).filter(Boolean);
       const isVer=t=>/^Preveri/.test(t.title),work=out.tasks.filter(t=>!isVer(t)),ver=out.tasks.filter(isVer).flatMap(t=>t.steps).map(ansOf).filter(a=>!/^(end|exit)$/.test(a));
@@ -1821,13 +1847,15 @@ function viewPT(main){
        <p class="note"><b>Cilj:</b> ${esc(H.goal)}</p>
        <h3>4. Preveri</h3><ul class="ptver">${[...new Set(ver)].map(v=>`<li><code>${esc(v)}</code></li>`).join('')}<li>Ping med računalniki (Command Prompt na PC) – mora uspeti.</li></ul>
        <details class="ref"><summary>Rešitev – konfiguracija po napravah</summary>${sol.map(d=>`<h3>${esc(d.dev)}</h3><pre><code>${esc(cfgText(d.steps))}</code></pre>`).join('')}</details></article>`};
-    main.innerHTML=`<section class="band narrow ptsheet"><div class="shead"><h1>Naloga za Packet Tracer</h1><span class="note">št. ${seed}</span>
-      <button type="button" class="ghost" id="ptnew">Nova naloga</button><button type="button" class="ghost" id="ptprint">Natisni</button><button type="button" class="ghost" id="ptback">Teme</button></div>
+    main.innerHTML=`<section class="band narrow ptsheet"><div class="shead"><h1>Naloga za Packet Tracer</h1><span class="note">št. ${seed} · ${dat(x.t)}</span>
+      <label class="chk ptdone"><input type="checkbox" id="ptdone" ${x.done?'checked':''}> Narejeno</label>
+      <button type="button" class="ghost" id="ptnew">Nova naloga</button><button type="button" class="ghost" id="ptprint">Natisni</button><button type="button" class="ghost" id="ptback">Vse naloge</button></div>
       <p class="note">Nasvet: v PT kable povezuj z »Automatic« (ali bakreni ravni/prekrižani). Stikalo 3650 v PT nima napajalnika – dodaj modul AC-POWER-SUPPLY. Imena vmesnikov na sliki so taka, kot jih imajo modeli v tabeli.</p>
       ${parts.map(part).join('')}</section>`;
-    $('#ptnew').onclick=()=>show(sel,n,osn);$('#ptback').onclick=start;$('#ptprint').onclick=()=>window.print();
+    $('#ptdone').onchange=e=>ptSet(id,{done:e.target.checked?Date.now():0});
+    $('#ptnew').onclick=()=>{const sel=store.get('pt-sel',x.ids).filter(k=>byId[k]);nova(sel.length?sel:x.ids,store.get('pt-n',1),store.get('pt-osn',true))};$('#ptback').onclick=()=>{location.hash='pt'};$('#ptprint').onclick=()=>window.print();
   }
-  start();
+  if(nid&&live().some(([k])=>k===nid))show(nid);else start();
 }
 function route(){
   const old=$('#main'),main=old.cloneNode(false);old.replaceWith(main);
@@ -1839,7 +1867,7 @@ function route(){
   else if(h==='t26-naprave'||TR.some(x=>x.id===h)){const t=TR.find(x=>x.id===(h==='t26-naprave'?'t26':h));h=t.id;const last=store.get('last-'+h,t.labs[0].id);location.replace('#'+(LABS[last]?last:t.labs[0].id));return}
   else if(h==='igra')viewGame(main);
   else if(h==='scenariji')viewScen(main);
-  else if(h==='pt')viewPT(main);
+  else if(h==='pt'||h.startsWith('pt-')){tab='pt';viewPT(main,h.slice(3))}
   else if(h==='statistika')viewStat(main);
   else if(h==='kako'||h.startsWith('k-')){tab='kako';viewHow(main,h==='kako'?null:h.slice(2))}
   else if(h==='priprava'||h.startsWith('p-')){tab='priprava';viewPrep(main,h==='priprava'?null:h.slice(2))}
@@ -1918,6 +1946,7 @@ async function syncNow(first){
     const rows=await sbFetch(`/rest/v1/napredek?select=data&user_id=eq.${encodeURIComponent(v.id)}`),R=rows&&rows[0]?rows[0].data:null;
     const L=localData(),M=R?mergeData(L,R):L,ch=JSON.stringify(M)!==JSON.stringify(L);
     if(ch)Object.entries(M).forEach(([k,x])=>{try{localStorage.setItem(k,x)}catch(e){}});
+    Object.keys(L).forEach(k=>{if(k.startsWith('ssk-ptn-')&&!(k in M))localStorage.removeItem(k)}); // vsebina naloge PT, izbrisane na drugi napravi
     if(!R||JSON.stringify(M)!==JSON.stringify(R))await sbFetch('/rest/v1/napredek?on_conflict=user_id',{method:'POST',headers:{Prefer:'resolution=merge-duplicates,return=minimal'},body:JSON.stringify({user_id:v.id,data:M,updated_at:new Date().toISOString()})});
     lastSync=new Date();syncErr='';
     if(ch&&first)route(); // samo ob prvi sinhronizaciji (sicer bi prekinili delo v trenerju)

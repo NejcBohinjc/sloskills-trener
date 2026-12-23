@@ -263,6 +263,11 @@ ctx.window.TRACKS.find(t=>t.id==='t26').labs.forEach(l=>{checks++;const L=l.step
 // ponudnika (RTR-ISP) ne nastavljamo: nobena vaja, točka, izpis ali scenarij modula A nima korakov na njem
 {checks++;const x=[...ctx.window.TRACKS.flatMap(t=>t.labs.filter(l=>l.steps.some(s=>/^RTR-ISP/.test(s[0]))).map(l=>l.id)),...ctx.window.NALOGA.DEVS.filter(d=>/ISP/.test(d)),...Object.keys(ctx.window.SHOW.izpisi).filter(d=>/ISP/.test(d))];for(const sc of ctx.window.SCENS)for(let sd=1;sd<=6;sd++)if(ctx.window.SCEN_GEN(sc,ctx.window.SCEN_P(seeded(sd),true)).tasks.some(t=>t.dev==='ISP'))x.push('scenarij '+sc.id);
  if(x.length)fails.push('RTR-ISP se nastavlja v: '+x.join(', '))}
+// Packet Tracer: shranjena naloga (JSON) da iste zahteve in rešitev, ista številka isto nalogo; združevanje naprav: velja novejša sprememba, izbrisana se ne vrne
+{const W=ctx.window,J=JSON.stringify,g=(sc,sd)=>{const p=W.SCEN_P(seeded(sd),true);p.pt=true;return W.SCEN_GEN(sc,p)};
+ for(const sc of W.SCENS)for(let sd=1;sd<=20;sd++){checks++;const o=g(sc,sd),j=J(o);if(J(g(sc,sd))!==j||J(W.SCEN_HARD(sc,JSON.parse(j)))!==J(W.SCEN_HARD(sc,o)))fails.push(`pt ${sc.id}#${sd}: shranjena naloga ni enaka`)}
+ const x=mergeData({'ssk-pt':J({a:{m:5,done:5},b:{m:9,x:1},c:{m:1}})},{'ssk-pt':J({a:{m:3,done:0},b:{m:2},d:{m:1}}),'ssk-ptn-b':'[]','ssk-ptn-d':'[1]'}),p=JSON.parse(x['ssk-pt']);checks++;
+ if(!p.a.done||!p.b.x||!p.c||!p.d||'ssk-ptn-b' in x||x['ssk-ptn-d']!=='[1]')fails.push('pt merge: '+J(x))}
 // 10b) naloga 2027 (po navodilih): vsak ukaz spada k eni točki, vsaka točka je rešljiva na vsaki napravi, vrednosti so v navodilih ali tabelah
 {const NA=ctx.window.NALOGA,IDS=new Set(NA.tocke.map(t=>t.id)),free=new Set();
  for(const d of NA.DEVS){const {M,steps}=nalogaDev(d),K=new Set(M.items.map(it=>ansOf0(it.s)));
