@@ -113,7 +113,7 @@ function dev(id,d,sw,title,theory,rows,build,verify){
 
 // osnove (enako na vseh napravah)
 {const b=B('ASW-01');base(b);save(b);
- labs.push({id:'t26-osnove',title:'Osnove – vse naprave',dev:['vseh 11 naprav'],theory:['Te ukaze vtipkaš na vsaki napravi modula A (ASW-01/02/03, DSW-01/02, RTR-HQ-01/02, RTR-ISP, RTR-BR-01/02, ASW-BR-01) takoj za hostname.',
+ labs.push({id:'t26-osnove',title:'Osnove – vse naprave',dev:['vseh 10 naprav'],theory:['Te ukaze vtipkaš na vsaki napravi modula A (ASW-01/02/03, DSW-01/02, RTR-HQ-01/02, RTR-BR-01/02, ASW-BR-01) takoj za hostname. RTR-ISP je ponudnikov in ga ne nastavljaš.',
   'Vrstni red: ime → domena → uporabnik → RSA ključ (potrebuje ime in domeno) → SSH → linije.','Geslo za vse: '+PW+'. Domena skills.local. Uporabnik netadmin (privilege 15).'],
   ref:refOf(b.E),verify:['show running-config','show ip ssh','show clock detail','show users'],steps:stepsOf(b.E)})}
 
@@ -194,14 +194,6 @@ function hq(d){const one=d==='RTR-HQ-01',links=L3.filter(x=>x[2]===d),[wan,isp]=
    ['show ip ospf neighbor','show ip eigrp neighbors','show ip bgp summary','show crypto ikev2 sa','show ip nat translations','show ip route']);
 }
 hq('RTR-HQ-01');hq('RTR-HQ-02');
-
-dev('t26-isp','RTR-ISP',false,'RTR-ISP – ponudnik',['Ponudnik povezuje vse štiri robne usmerjevalnike (/30 omrežja 203.0.113.0/28). Na tekmovanju je pogosto že nastavljen – vseeno ga znaj.',
-  'eBGP AS 64496 proti RTR-HQ-01 in RTR-HQ-02 (AS 65001). Podružnici imata samo privzeto pot.'],
- [['Gi0/0/0','203.0.113.1/30','RTR-HQ-01'],['Gi0/0/1','203.0.113.5/30','RTR-HQ-02'],['Gi0/1/0','203.0.113.9/30','RTR-BR-01'],['Gi0/1/1','203.0.113.13/30','RTR-BR-02']],
- b=>{b.k('Vmesniki');[['GigabitEthernet0/0/0','203.0.113.1','RTR-HQ-01'],['GigabitEthernet0/0/1','203.0.113.5','RTR-HQ-02'],['GigabitEthernet0/1/0','203.0.113.9','RTR-BR-01'],['GigabitEthernet0/1/1','203.0.113.13','RTR-BR-02']]
-   .forEach(([i,ip,t])=>b.o('if',`Odpri ${SH(i)} (proti ${t}).`,`interface ${i}`).s(`Opiši vrata: ${t}.`,`description ${t}`).s(`Nastavi naslov ${ip}/30.`,`ip address ${ip} 255.255.255.252`).s('Prižgi.','no shutdown'));
-  b.k('BGP').o('router','Zaženi BGP v AS 64496.','router bgp 64496').s('Dodaj RTR-HQ-01 (AS 65001).','neighbor 203.0.113.2 remote-as 65001').s('Dodaj RTR-HQ-02 (AS 65001).','neighbor 203.0.113.6 remote-as 65001')},
- ['show ip interface brief','show ip bgp summary','show ip route']);
 
 function br(d){const one=d==='RTR-BR-01',[wan,isp]=ISP[d],tus=TU.filter(x=>x[2]===d);
   dev(one?'t26-br01':'t26-br02',d,false,one?'RTR-BR-01 – podružnica PE-01':'RTR-BR-02 – podružnica PE-02',[

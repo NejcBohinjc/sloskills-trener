@@ -864,7 +864,7 @@ const DEV={
 'DSW-02':{x:410,y:335,t:'l3',role:'Distribucijsko L3 stikalo (v PDF-ju napačno še enkrat "DSW-01"). MST root inst. 2, HSRP aktiven za 130/140.',labs:['l3sw','mst','hsrp','ospf','etherchannel']},
 'RTR-HQ-01':{x:150,y:470,t:'r',role:'Robni usmerjevalnik CL. Povezan z obema DSW in z RTR-ISP. OSPF proti DSW, EIGRP čez tunele, redistribucija, NAT, BGP.',labs:['ospf','eigrp','redist','nat','bgp','gre']},
 'RTR-HQ-02':{x:410,y:470,t:'r',role:'Drugi robni usmerjevalnik CL (redundanca). Enake vloge kot RTR-HQ-01.',labs:['ospf','eigrp','redist','nat','gre']},
-'RTR-ISP':{x:280,y:575,t:'r',role:'Ponudnik (internet). Povezuje CL (oba HQ) in obe podružnici. Statične poti/BGP.',labs:['bgp','static']},
+'RTR-ISP':{x:280,y:575,t:'r',role:'Ponudnik (internet). Povezuje CL (oba HQ) in obe podružnici. Ne nastavljaš ga – je že nastavljen.',labs:[]},
 'RTR-BR-01':{x:130,y:690,t:'r',role:'Usmerjevalnik podružnice PE-01. Za njim stikalo ASW-BR-01 (router-on-a-stick). EIGRP čez GRE/IPsec, DHCP.',labs:['roas','eigrp','gre','services']},
 'ASW-BR-01':{x:130,y:810,t:'sw',role:'Dostopno stikalo podružnice PE-01. Trunk do RTR-BR-01.',labs:['roas','vlan','l2sec']},
 'RTR-BR-02':{x:430,y:690,t:'r',role:'Usmerjevalnik PE-02 (v PDF-ju napačno "RTR-BR-01"). Brez stikala – LAN npr. na loopbacku.',labs:['eigrp','gre','static']}

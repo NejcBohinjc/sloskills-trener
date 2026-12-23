@@ -474,7 +474,7 @@ steps:[
 [R('RTR-HQ-01'),'Prikaži statične poti.','show ip route static']
 ]},
 
-{id:'bgp',title:'BGP proti ISP',dev:['RTR-HQ-01','RTR-ISP'],
+{id:'bgp',title:'BGP proti ISP',dev:['RTR-HQ-01'],
 theory:['eBGP: različna AS. Sosed z neighbor X remote-as ASN.','network ukaz oglašuje omrežje, ki MORA obstajati v usmerjevalni tabeli z enako masko.','router-id ročno (npr. loopback ali javni naslov).','update-source je pomemben pri seji med loopbacki (iBGP).'],
 ref:`router bgp 65001
  bgp router-id 10.255.0.11

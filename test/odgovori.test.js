@@ -260,6 +260,9 @@ eq('Razlaga systemctl',(explainTyped('sudo systemctl enable --now chrony','admin
  [['OSPF',80],['NAT in DHCP',57],['BGP in poti',null],['VPN',null]].forEach(([i,e])=>{checks++;if(v(i)!==e)fails.push(`graf: ${i} = ${v(i)}, pričakoval ${e}`)})}
 // 10a) konfiguracija 2027: vsak korak ima sekcijo za vrstico napredka, sekcije se ne ponovijo
 ctx.window.TRACKS.find(t=>t.id==='t26').labs.forEach(l=>{checks++;const L=l.steps.map(s=>s.k).filter((k,i,a)=>k!==a[i-1]);if(L.some(k=>!k)||new Set(L).size!==L.length||L.length<2)fails.push(`${l.id}: sekcije napredka: ${L.join(', ')}`);if(process.env.NAL)console.log(l.id+': '+L.map(k=>k+' '+l.steps.filter(s=>s.k===k).length).join(' | '))})
+// ponudnika (RTR-ISP) ne nastavljamo: nobena vaja, točka, izpis ali scenarij modula A nima korakov na njem
+{checks++;const x=[...ctx.window.TRACKS.flatMap(t=>t.labs.filter(l=>l.steps.some(s=>/^RTR-ISP/.test(s[0]))).map(l=>l.id)),...ctx.window.NALOGA.DEVS.filter(d=>/ISP/.test(d)),...Object.keys(ctx.window.SHOW.izpisi).filter(d=>/ISP/.test(d))];for(const sc of ctx.window.SCENS)for(let sd=1;sd<=6;sd++)if(ctx.window.SCEN_GEN(sc,ctx.window.SCEN_P(seeded(sd),true)).tasks.some(t=>t.dev==='ISP'))x.push('scenarij '+sc.id);
+ if(x.length)fails.push('RTR-ISP se nastavlja v: '+x.join(', '))}
 // 10b) naloga 2027 (po navodilih): vsak ukaz spada k eni točki, vsaka točka je rešljiva na vsaki napravi, vrednosti so v navodilih ali tabelah
 {const NA=ctx.window.NALOGA,IDS=new Set(NA.tocke.map(t=>t.id)),free=new Set();
  for(const d of NA.DEVS){const {M,steps}=nalogaDev(d),K=new Set(M.items.map(it=>ansOf0(it.s)));

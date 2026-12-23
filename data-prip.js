@@ -16,7 +16,7 @@ deli:[
 Naloga 2024 je imela 6 sklopov: osnove (1a–1i), L2 povezljivost (EtherChannel, VTP, VLAN, MST), osnovna IP povezljivost (SVI, HSRP, IPv6, robni usmerjevalniki), usmerjanje (OSPF, BGP, EIGRP, povzemanje), varna povezava CL–PE (GRE, IPsec, EIGRP, redistribucija) in varnost/upravljanje (NTP, root guard, dostopna vrata, DHCP snooping, BFD). Topologija 2027 ima iste gradnike, zato pričakuj zelo podobne zahteve.`},
 {h:'Vrstni red gradnje',p:`Gradi od spodaj navzgor, tako da lahko vsak sloj preveriš, preden dodaš naslednjega:
 
-1. **Osnove na vseh 11 napravah** – ime, gesla, uporabnik, domena, RSA, SSH, linije, čas, dnevnik. Shrani.
+1. **Osnove na vseh 10 napravah** – ime, gesla, uporabnik, domena, RSA, SSH, linije, čas, dnevnik. Shrani.
 2. **L2 v CL** – VTP (najprej DSW-01 kot primary), VLAN-i, EtherChannel, trunki, MST.
 3. **L3 v CL** – [[ip routing]], SVI-ji, HSRP, routed povezave DSW–RTR-HQ, Loopback0.
 4. **OSPF** v CL – sosedstva, key chain, oglaševanje, privzeta pot.

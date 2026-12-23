@@ -193,20 +193,21 @@ window.SCENS=[
    links:[{a:A,b:I,la:lbl(pa[0],ip.a),lb:lbl(pi[0],ip.ia),mid:ai.cidr},{a:I,b:B,la:lbl(pi[1],ip.ib),lb:lbl(pb[0],ip.b),mid:bi.cidr},
      {a:A,b:'PC-A',la:lbl(pa[1],ip.aL),mid:la.cidr},{a:B,b:'PC-B',la:lbl(pb[1],ip.bL),mid:lb.cidr}]};
   const T=[],L32=Net(0,32);
-  if(p.addr)T.push(addrTask(A,[[pa[0],ip.a,ai],[pa[1],ip.aL,la],['Loopback0',lo[A],L32]]),addrTask(I,[[pi[0],ip.ia,ai],[pi[1],ip.ib,bi],['Loopback0',lo[I],L32]]),addrTask(B,[[pb[0],ip.b,bi],[pb[1],ip.bL,lb],['Loopback0',lo[B],L32]]));
+  if(p.addr)T.push(addrTask(A,[[pa[0],ip.a,ai],[pa[1],ip.aL,la],['Loopback0',lo[A],L32]]),...(p.pt?[addrTask(I,[[pi[0],ip.ia,ai],[pi[1],ip.ib,bi],['Loopback0',lo[I],L32]])]:[]),addrTask(B,[[pb[0],ip.b,bi],[pb[1],ip.bL,lb],['Loopback0',lo[B],L32]]));
   const head=(d,as)=>[[R(d,'c'),`Zaženi BGP v AS ${as}.`,`router bgp ${as}`],[R(d,'router'),`Nastavi router-id ${lo[d]}.`,`bgp router-id ${lo[d]}`]];
   const desc=p.int(0,1)===1;
   T.push({dev:A,title:'BGP na '+A,req:`${p.addr?'':NOADDR+' '}Na ${A} zaženi BGP v svojem AS, router-id nastavi na Loopback0, vzpostavi eBGP sejo s ponudnikom${desc?' (opis soseda ISP)':''} in oglašuj LAN ter Loopback0 (network z masko).`,steps:[...head(A,asA),
     [R(A,'router'),`Dodaj soseda ${ip.ia} v AS ${asI}.`,`neighbor ${ip.ia} remote-as ${asI}`],...(desc?[[R(A,'router'),'Opiši soseda kot ISP.',`neighbor ${ip.ia} description ISP`]]:[]),
     [R(A,'router'),`Oglašuj ${la.cidr}.`,`network ${la.addr} mask ${la.mask}`],[R(A,'router'),`Oglašuj ${lo[A]}/32.`,`network ${lo[A]} mask 255.255.255.255`]]});
-  T.push({dev:I,title:'BGP na ponudniku',req:`Na ${I} zaženi BGP v AS ${asI}, router-id nastavi na Loopback0 in vzpostavi eBGP seji z obema strankama.`,steps:[...head(I,asI),
+  // ponudnik je že nastavljen; samo v Packet Tracerju ga mora postaviti uporabnik (sicer seje ni)
+  if(p.pt)T.push({dev:I,title:'BGP na ponudniku',req:`Na ${I} zaženi BGP v AS ${asI}, router-id nastavi na Loopback0 in vzpostavi eBGP seji z obema strankama.`,steps:[...head(I,asI),
     [R(I,'router'),`Dodaj soseda ${ip.a} v AS ${asA}.`,`neighbor ${ip.a} remote-as ${asA}`],[R(I,'router'),`Dodaj soseda ${ip.b} v AS ${asB}.`,`neighbor ${ip.b} remote-as ${asB}`]]});
   T.push({dev:B,title:'BGP na '+B,req:`Na ${B} zaženi BGP v svojem AS, router-id nastavi na Loopback0, vzpostavi eBGP sejo s ponudnikom in oglašuj LAN ter Loopback0.`,steps:[...head(B,asB),
     [R(B,'router'),`Dodaj soseda ${ip.ib} v AS ${asI}.`,`neighbor ${ip.ib} remote-as ${asI}`],
     [R(B,'router'),`Oglašuj ${lb.cidr}.`,`network ${lb.addr} mask ${lb.mask}`],[R(B,'router'),`Oglašuj ${lo[B]}/32.`,`network ${lo[B]} mask 255.255.255.255`]]});
   T.push({dev:A,title:'Preveri',req:`Na ${A} se vrni v privilegirani način, prikaži povzetek BGP sosedov in BGP poti v usmerjevalni tabeli.`,steps:[
     [R(A,'c'),'Vrni se v privilegirani način.','end'],[R(A),'Prikaži povzetek BGP.','show ip bgp summary'],[R(A),'Prikaži BGP poti.','show ip route bgp']]});
-  return{topo,tasks:T,hard:`Vzpostavi eBGP: ${A} je v AS ${asA}, ${B} v AS ${asB}, ponudnik ${I} v AS ${asI}. Router-id = Loopback0. ${A} in ${B} oglašujeta svoj LAN in Loopback0.${desc?` Na ${A} soseda ponudnika opiši z »ISP«.`:''}`};
+  return{topo,tasks:T,hard:`Vzpostavi eBGP: ${A} je v AS ${asA}, ${B} v AS ${asB}, ponudnik ${I} v AS ${asI}${p.pt?'':' (že nastavljen)'}. Router-id = Loopback0. ${A} in ${B} oglašujeta svoj LAN in Loopback0.${desc?` Na ${A} soseda ponudnika opiši z »ISP«.`:''}`};
 }},
 
 /* ---------- VLAN in trunk ---------- */
