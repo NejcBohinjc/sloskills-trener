@@ -598,7 +598,7 @@ function Trainer(host,opts){
     <button type="button" class="ghost" data-a="show" title="Pokaži rešitev">Rešitev</button>
     <button type="button" class="ghost" data-a="skip">Preskoči</button>
     <button type="button" class="ghost" data-a="skipall" title="Preskoči vse preostale ukaze te naloge">Preskoči vse</button>
-    <span class="ndnow"></span><span class="tsep"></span>
+    <span class="tsep"></span>
     <button type="button" class="ghost tog" data-a="ex" aria-pressed="false" title="Razloži ukaz med tipkanjem">Razlaga</button>
     <button type="button" class="ghost" data-a="how" title="Animirana razlaga protokola trenutnega ukaza">Kako deluje?</button>
     <button type="button" class="ghost" data-a="reset" title="Začni znova">↺</button></div>
@@ -640,7 +640,6 @@ function Trainer(host,opts){
     const task=$('.task',host);task.hidden=free;
     $('.tkrat',host).innerHTML=free?'':kratBox(s.step[1]);
     task.innerHTML=opts.taskHtml?opts.taskHtml(curIdx()):(s.lab&&opts.showLab?`<span class="src">${esc(s.lab.title)}</span>`:'')+esc(s.step[1]);
-    const o=orig(curIdx());$('.ndnow',host).innerHTML=free?'':ndot('cmd:'+cmdKey(o.SS,o.i,o.m),'ne gre mi');
     $('.line .pr',host).textContent=promptOf(curIdx());
     inp.value='';judged=null;paint();msg.textContent='';msg.className='msg';
     inp.disabled=false;$('.line',host).hidden=false;
@@ -717,7 +716,7 @@ function Trainer(host,opts){
   function finish(){
     inp.value='';paint();$('.tkrat',host).innerHTML='';
     if(SEK)sekPaint();else $('.bar i',host).style.width='100%';
-    $('.line',host).hidden=true;$('.task',host).hidden=false;$('.ndnow',host).innerHTML='';
+    $('.line',host).hidden=true;$('.task',host).hidden=false;
     const ok=st.res.filter(Boolean).length,n=opts.steps.length;
     $('.cnt',host).textContent=`Končano: ${ok} / ${n} brez napak${st.sol?` · ✗ z rešitvijo: ${st.sol} (nerešeno)`:''}`;
     $('.task',host).innerHTML=st.skipAll===n?'⏭ Preskočeno.':opts.doneHtml?opts.doneHtml(ok,n):`Vaja končana. ${ok===n?'Vse pravilno v prvo, brez pomoči.':'Ponovi jo, dokler ne gre vse v prvo brez pomoči.'}`;
