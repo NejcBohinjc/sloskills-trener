@@ -92,6 +92,12 @@ function evaluate(raw,c,submit){
   if(submit&&best.state==='ok')best.state='short';
   return best;
 }
+// katera beseda je napačna: r = rezultat evaluate (state 'bad'); pove tudi pričakovano besedo, kjer je znana
+function badWord(raw,r,c){
+  const x=r.T[r.fail],w=x?raw.slice(x.a,x.b):'',sp=c.specs[r.si||0],seq=Array.isArray(sp),e=seq?sp[r.fail]:null,exp=e&&(e.s||e);
+  if(!w)return'Preveri zadnjo besedo.';
+  if(seq&&!exp)return`Beseda »${w}« je odveč.`;
+  return`Beseda »${w}« je napačna${typeof exp==='string'?` – na tem mestu pričakujem »${exp}«`:''}.`}
 function seqIos(T,S,partial){
   const n=T.length;
   for(let k=0;k<n;k++){const t=T[k].s,s=S[k];const last=k===n-1;
@@ -266,14 +272,16 @@ function explainTyped(raw,prompt,mode){
   if(Array.isArray(D)){const x=D.find(([re])=>re.test(raw.trim()));return x?{k:'',t:x[1]}:null}
   return exLookup(typedWords(raw,prompt,mode),mode);
 }
-// Tab: dopolni trenutno besedo (ne doda naslednje), če je med znanimi ukazi enolična ali natančno vtipkana (kot IOS)
+// Tab: dopolni trenutno besedo (ne doda naslednje), če je med znanimi ukazi enolična ali natančno vtipkana;
+// pri več možnostih dopolni do skupnega začetka (authenticat → authentication, možno je še authentication-key), brez presledka
 function tabComplete(raw,prompt,mode,hint){
   if(!raw.trim()||/\s$/.test(raw))return null;
   const kw=options(raw,prompt,mode,hint).list.map(x=>x.w).filter(w=>!isPh(w));
   const T=mode==='ios'?tokIos(raw):tokQ(raw,mode!=='sh'),last=T[T.length-1];
   const t=mode==='sh'?last.s:last.s.toLowerCase();
-  const w=kw.length===1?kw[0]:kw.find(x=>x===t);
-  if(!w)return null;
+  const lc=x=>mode==='ios'?x.toLowerCase():x,w=kw.length===1?kw[0]:kw.find(x=>lc(x)===t);
+  if(!w){if(!kw.length)return null;let p=lc(kw[0]);kw.forEach(x=>{while(!lc(x).startsWith(p))p=p.slice(0,-1)});
+    return p.length>t.length&&p.startsWith(t)?raw.slice(0,last.a)+p:null}
   return raw.slice(0,last.a)+w+' ';
 }
 // skupine korakov: v istem načinu poljuben vrstni red; ukazi, ki odprejo ali zapustijo način, so samostojni
@@ -605,11 +613,11 @@ function Trainer(host,opts){
     st.helped=true;const s=cur();
     if(free&&!st.hl){st.hl=1;msg.innerHTML=`<span class="h">Namig: ${esc(s.step[1])}${s.step[3]?' '+esc(s.step[3]):''}</span>`;return}
     const r=evaluate(inp.value,C,false);
-    let t='';if(r.state==='bad'){const sp=C.specs[r.si||0];const exp=C.mode==='ios'?(sp[r.fail]||{}).s:Array.isArray(sp)?sp[r.fail]:null;t=exp?`Na tem mestu pričakujem »${exp}«.`:''}
+    let t='';if(r.state==='bad')t=badWord(inp.value,r,C);
     else if(r.next)t=`Naslednje: »${r.next}«`;
     else if(r.state==='empty'){const w=C.src[0].split(/\s+/);t=`Začne se z »${w[0]}«.`}
     if(s.step[3])t+=(t?' ':'')+s.step[3];
-    msg.innerHTML=`<span class="h">Namig: ${esc(t||'Že skoraj – preveri presledke in vrstni red.')}</span>`;
+    msg.innerHTML=`<span class="h">Namig: ${esc(t||'Ukaz je videti pravilen – pritisni Enter.')}</span>`;
   }
   function help(){
     st.helped=true;
@@ -950,10 +958,13 @@ function Exam(host,opts){
   function upd(){$('.cnt',host).textContent=need?`${dev}: opravljeno ${Math.round(100*nd()/N)} %`:`${dev}: ${nd()} / ${N} ukazov`;$('.bar i',host).style.width=(nd()/N*100)+'%';$('.line .pr',host).textContent=prompt()}
   function paint(){const raw=inp.value,bad=judged===raw&&raw;ov.innerHTML=(bad?`<span class="r">${esc(raw)}</span>`:esc(raw))+' ';ov.scrollLeft=inp.scrollLeft;$('.fld',host).className='fld'+(bad?' isbad':'')}
   function line(cls,pr,text,note){const d=document.createElement('div');d.className='hl '+cls;d.innerHTML=`<span class="pr">${esc(pr)}</span> <span>${esc(text)}</span>${note?` <em>${esc(note)}</em>`:''}`;hist.appendChild(d);while(hist.children.length>60)hist.firstChild.remove();term.scrollTop=term.scrollHeight}
+  // napačen ukaz: če se začetek ujema z zahtevanim ukazom tega načina, povej, pri kateri besedi se konča (pričakovane ne izda)
+  function exBad(raw){let b=null;M.items.forEach(it=>{if(st.done.has(it)||it.ctx!==st.path)return;const r=evaluate(raw,it.c,true);if((r.state==='bad'&&r.fail>0||r.state==='short')&&(!b||r.score>b.score))b=r});
+    if(!b)return'Napačen ukaz ali ga naloga ne zahteva.';if(b.state==='short')return'Ukaz ni dokončan.';const x=b.T[b.fail];return`Napačen ukaz – napaka pri »${raw.slice(x.a,x.b)}«.`}
   function submit(){
     const pr=prompt(),raw=inp.value,r=examInput(M,st,raw);if(r.k==='empty')return;
     if(r.k==='bad'){judged=raw;paint();st.err++;st.w++;term.classList.remove('err');void term.offsetWidth;term.classList.add('err');
-      msg.innerHTML=`<span class="r">${r.why==='exec'?'% Najprej odpri konfiguracijski način.':r.why==='ctx'?`% Ukaz je pravilen, a spada ${r.it.ctx==='#'?'v privilegirani način':r.it.ctx?`pod »${esc(r.it.ctx.split('>').pop())}«`:'v globalni konfiguracijski način'}.`:'% Napačen ukaz ali ga naloga ne zahteva.'}</span>`;return}
+      msg.innerHTML=`<span class="r">${r.why==='exec'?'% Najprej odpri konfiguracijski način.':r.why==='ctx'?`% Ukaz je pravilen, a spada ${r.it.ctx==='#'?'v privilegirani način':r.it.ctx?`pod »${esc(r.it.ctx.split('>').pop())}«`:'v globalni konfiguracijski način'}.`:'% '+exBad(raw)}</span>`;return}
     msg.innerHTML='';judged=null;term.classList.remove('err');
     if(r.k==='ok'&&need&&!need.has(r.it)){const p=opts.pid(r.it);line('qm',pr,raw,p?`sprejeto – to je del točke ${p}`:'');if(/^hostname /i.test(ansOf(r.it.s)))st.name=dev}
     else if(r.k==='ok'){const c=!st.w&&!st.h&&!st.sol;recordStat(classify(SS,r.it.i,'ios'),c,st.w+(st.sol?1:0),st.h||st.sol);st.w=0;st.h=false;
