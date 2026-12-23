@@ -8,7 +8,7 @@ const read=f=>fs.readFileSync(path.join(ROOT,f),'utf8');
 
 // podatki vaj (nastavijo window.TRACKS)
 const ctx={window:{}};vm.createContext(ctx);
-for(const f of ['data-cisco.js','data-win.js','data-linux.js','data-igra.js','data-t26.js','data-scen.js','data-topo.js','data-razlage.js','data-prip.js','data-anim.js','data-ios.js','data-kratice.js','data-ukazi.js','data-naloga.js'])vm.runInContext(read(f),ctx,{filename:f});
+for(const f of ['data-cisco.js','data-win.js','data-linux.js','data-igra.js','data-t26.js','data-scen.js','data-topo.js','data-razlage.js','data-prip.js','data-anim.js','data-ios.js','data-kratice.js','data-ukazi.js','data-naloga.js','data-show.js'])vm.runInContext(read(f),ctx,{filename:f});
 
 // iz app.js vzamemo samo logiko ujemanja (brez DOM-a) in vaje naslovov
 const app=read('app.js');
@@ -17,8 +17,8 @@ const cut=(a,b)=>{const i=app.indexOf(a),j=app.indexOf(b,i);if(i<0||j<0)throw ne
 const logic=cut('/* ---------- normalizacija Cisco','/* ---------- trener');
 const addr=cut('const ADDR=','\nfunction icon(');
 const dev=cut('const DEV=','\nconst LINKS=');
-vm.runInContext(logic+'\n'+addr+'\n'+dev+'\nthis.API={badWord,nalogaDev,nalogaNeed,nalogaDevs,needSteps,routerHint,cmdCat,exWords,kratList,TOPICS,examModel,examInput,classify,mergeData,compile,evaluate,stepGroups,ordKey,ifRun,moveRun,explain,explainTyped,tabComplete,options,optTok,tokIos,tokQ,aliasOf,ph,seeded,SCEN_SEEDS,ADDR,DEV};',ctx,{filename:'app.js (izsek)'});
-const {badWord,nalogaDev,nalogaNeed,nalogaDevs,needSteps,routerHint,cmdCat,exWords,kratList,TOPICS,examModel,examInput,classify,mergeData,compile,evaluate,stepGroups,ordKey,ifRun,moveRun,explain,explainTyped,tabComplete,options,optTok,tokIos,tokQ,aliasOf,ph,seeded,SCEN_SEEDS,ADDR,DEV}=ctx.API;
+vm.runInContext(logic+'\n'+addr+'\n'+dev+'\nthis.API={showRun,showPipe,showExec,badWord,nalogaDev,nalogaNeed,nalogaDevs,needSteps,routerHint,cmdCat,exWords,kratList,TOPICS,examModel,examInput,classify,mergeData,compile,evaluate,stepGroups,ordKey,ifRun,moveRun,explain,explainTyped,tabComplete,options,optTok,tokIos,tokQ,aliasOf,ph,seeded,SCEN_SEEDS,ADDR,DEV};',ctx,{filename:'app.js (izsek)'});
+const {showRun,showPipe,showExec,badWord,nalogaDev,nalogaNeed,nalogaDevs,needSteps,routerHint,cmdCat,exWords,kratList,TOPICS,examModel,examInput,classify,mergeData,compile,evaluate,stepGroups,ordKey,ifRun,moveRun,explain,explainTyped,tabComplete,options,optTok,tokIos,tokQ,aliasOf,ph,seeded,SCEN_SEEDS,ADDR,DEV}=ctx.API;
 
 const labs=[];
 ctx.window.TRACKS.forEach(t=>t.labs.forEach(l=>labs.push({l,mode:l.mode||t.mode})));
@@ -85,6 +85,9 @@ for(const sc of ctx.window.SCENS){
   }
   labs.push({l:{id:'scen/'+sc.id,steps:[...seen.values()]},mode:'ios'});
 }
+// show ukazi in popravki kviza »Najdi napako« gredo skozi iste preveritve kot vaje (odgovor, razlaga, ?)
+{const S=ctx.window.SHOW;Object.entries(S.izpisi).forEach(([d,L])=>labs.push({l:{id:'show/'+d,steps:L.map(x=>[d+'#',x.q,x.c])},mode:'ios'}));
+ S.napake.forEach(x=>labs.push({l:{id:'napaka/'+x.id,steps:[...Object.keys(x.o).map(c=>[x.dev+'#','',c]),...x.fix]},mode:'ios'}))}
 // priprava 2027: drili kažejo na obstoječe kartice, odgovori kvizov so veljavni, naprave obstajajo
 for(const c of ctx.window.PRIP){const nm='priprava '+c.id;
   if(!c.title||!c.cilj||!c.deli||!c.deli.length)fails0.push(`${nm}: manjka title/cilj/deli`);
@@ -260,6 +263,22 @@ ctx.window.TRACKS.find(t=>t.id==='t26').labs.forEach(l=>{checks++;const L=l.step
  if(process.env.NAL)console.log([...free].join('\n'));
  console.log(`naloga 2027: ${NA.tocke.length} točk`)}
 
+// 10c) show: izpisi, kviz in simulacija running-config
+{const S=ctx.window.SHOW,ids=new Set();
+ for(const [d,L] of Object.entries(S.izpisi)){const outs=Object.fromEntries(L.flatMap(x=>x.c.map(c=>[c,x.o])));L.forEach(x=>{checks++;if(!x.q||!x.w||!x.o||!x.t)fails.push(`show ${d} ${x.c[0]}: manjka q/w/o/t`);x.c.forEach(c=>{const r=showExec(c,outs,'');if(r.k!=='out'||!x.c.includes(r.key))fails.push(`show ${d}: »${c}« ne vrne svojega izpisa`)});
+   if(x.o.split('\n').some(l=>l.length>112))fails.push(`show ${d} ${x.c[0]}: predolga vrstica`)})}
+ for(const x of S.napake){const nm='napaka '+x.id;checks++;if(ids.has(x.id))fails.push(nm+': podvojen id');ids.add(x.id);
+  if(new Set(x.v).size!==4||!x.why||!x.fix.length||!Object.keys(x.o).length)fails.push(nm+': manjkajo možnosti, razlaga, popravek ali izpis');
+  if(!nalogaDevs(x.pid).includes(x.dev))fails.push(`${nm}: točka ${x.pid} ne velja za ${x.dev}`);
+  let a,b;try{a=showRun(x.dev);b=showRun(x.dev,x.mut)}catch(e){fails.push(nm+': '+e.message);continue}
+  if(x.mut.length?a===b:a!==b)fails.push(nm+': sprememba se v running-config ne vidi');
+  Object.keys(x.o).forEach(c=>{if(showExec(c,x.o,b).k!=='out')fails.push(`${nm}: »${c}« ne vrne izpisa`)});
+  if(process.env.SHOW)console.log('\n== '+x.id+' '+x.dev+'\n'+b.split('\n').filter(l=>!a.split('\n').includes(l)).join('\n'))}
+ const run=showRun('RTR-HQ-01'),q=(c,re)=>{checks++;const r=showExec(c,{},run);if(!re.test(r.t))fails.push(`show »${c}«: ${r.k} ${r.t.slice(0,200)}`)};
+ q('sh run | s router ospf',/^router ospf 1\n router-id 10\.255\.0\.11\n/);q('show running-config interface gi0/1/0',/interface GigabitEthernet0\/1\/0\n description RTR-ISP\n ip address 203\.0\.113\.2 255\.255\.255\.252/);
+ q('sh run | i ^ntp',/^ntp master 1\nntp source Loopback0\nntp peer 10\.255\.0\.12$/);q('sh run | count ^interface',/= 6$/);q('conf t',/samo gledaš/);q('sh blabla',/Invalid/);q('show ip ospf',/pripravljen|Incomplete/);
+ if(/SuperGeslo|undefined/.test(run))fails.push('show running-config izpiše nešifrirano geslo ali undefined');
+ if(process.env.SHOW)console.log(run)}
 // 11) zbirka ukazov: vsak ukaz je sprejet, med tipkanjem ni rdeč, naloga pove vrednosti; vse vrstice plonk listkov so v zbirki
 {const CAT=cmdCat(),keys=new Set(),nd=w=>w.replace(/^do /,''),W=new Set(CAT.map(x=>x.m+'|'+nd(exWords(x.a,x.m).flat().join(' ')))),KC=CAT.map(x=>compile(x.s,x.m,x.s[0]));
  CAT.forEach((x,i)=>{const nm='ukazi/'+x.t+': '+x.a;checks++;

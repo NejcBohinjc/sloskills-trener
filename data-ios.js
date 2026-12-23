@@ -2659,6 +2659,40 @@ ${PIPE}
 ${IF}
 @show running-config interface <if>
 ${PIPE}
+@show lacp
+<1-128>|Channel group number
+counters|Traffic information
+internal|Internal information
+neighbor|Neighbor information
+sys-id|LACP System ID
+@show lacp neighbor
+detail|Detail information
+${PIPE}
+@show errdisable
+detect|Error disable detection
+flap-values|Error disable flap values
+recovery|Error disable recovery
+@show errdisable recovery
+${PIPE}
+@show clock
+detail|Display detailed information
+${PIPE}
+@show bgp
+all|All address families
+ipv4|Address family
+ipv6|Address family
+neighbors|Detailed information on TCP and BGP neighbor connections
+summary|Summary of BGP neighbor status
+vpnv4|Address family
+${PIPE}
+@show bgp ipv4
+multicast|Address Family modifier
+unicast|Address Family modifier
+@show bgp ipv4 unicast
+A.B.C.D|Network in the BGP routing table to display
+neighbors|Detailed information on TCP and BGP neighbor connections
+summary|Summary of BGP neighbor status
+${PIPE}
 @show ip dhcp snooping
 binding|DHCP snooping bindings
 database|DHCP snooping database agent
@@ -3487,6 +3521,8 @@ md5|Use MD5 algorithm
 @ip ospf message-digest-key <1-255> md5
 <0-7>|Encryption type (0 for not yet encrypted, 7 for proprietary)
 LINE|The OSPF password (key) (maximum 16 characters)
+@no channel-group
+${CR}
 @lacp rate
 fast|Specifies that LACP packets are sent at the fast rate
 normal|Specifies that LACP packets are sent at the normal rate
@@ -3726,7 +3762,9 @@ rtr:`@passive-interface
 ${IF}
 default|Suppress routing updates on all interfaces
 `,
-'std-nacl':`${std('permit')}
+'std-nacl':`@no <1-2147483647>
+${CR}
+${std('permit')}
 ${std('deny')}
 @<1-2147483647>
 deny|Specify packets to reject

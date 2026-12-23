@@ -4,6 +4,7 @@
    txt/sql: seznam [regex, razlaga], preverjen na pravilnem odgovoru. */
 window.RAZLAGE={
 ios:{
+'no *':'Iz seznama ACL odstrani vrstico s to zaporedno številko.',
 'ip tftp source-interface *':'Paketi TFTP (kopiranje, arhiv) imajo za izvor naslov tega vmesnika – pomembno, kadar strežnik ali požarni zid dovoli samo določen naslov.',
 'archive':'Odpri nastavitve samodejnega arhiviranja konfiguracije.',
 'path *':'Kam se shranjuje arhiv; $h = ime naprave, $t = čas.',
