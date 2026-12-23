@@ -12,7 +12,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;600&family=Source+Serif+4:opsz,wght@8..60,600&display=swap" rel="stylesheet">
 <!-- v glavi in brez defer: tema se nastavi pred prvim izrisom, da stran ne utripne -->
-<script src="tema.js?v=42"></script>
+<script src="tema.js?v=43"></script>
 <style>
 :root{color-scheme:light dark;
 --bg:light-dark(#fff,#10191e);--ink:light-dark(#121212,#e8eef1);--mut:light-dark(#4a5560,#9fb0ba);
@@ -268,7 +268,8 @@ dialog::backdrop{background:rgb(0 0 0/.5)}dialog h3{margin-top:1em}
 .trtop{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:10px}.trtop .cnt{flex:none;min-width:5.5em}.trtop .bar{flex:1}.trtop{margin-bottom:8px}.tbtns{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-bottom:10px}.tbtns button{font-size:13px;padding:4px 11px;line-height:1.4}.tsep{flex:1 1 0;min-width:0}
 .cnt{font-weight:600;font-size:14px;min-width:110px}
 .trtop.sektop{display:block}.sektop .cnt{display:flex;flex-wrap:wrap;gap:2px 8px;align-items:baseline;margin-bottom:8px}.sektop .cnt b{font-size:16px}.sektop .cnt span{margin-left:auto;color:var(--mut);font-weight:500}
-.seks{display:flex;flex-wrap:wrap;gap:8px 0}.sek{flex:1 1 auto;min-width:0;border:0;border-left:2px solid var(--mut);padding:0;margin:0;background:none;font:inherit;text-align:left;cursor:pointer}.sek:disabled{cursor:default;opacity:1}.sek:not(:disabled):hover>span{color:var(--ink);text-decoration:underline}.sek:not(:disabled):hover .sbar{filter:brightness(1.35)}.sek:last-child{border-right:2px solid var(--mut)}.sek>span{display:block;font-size:13px;line-height:1.5;color:var(--mut);white-space:nowrap;padding:0 7px 3px 5px}.sek.ok>span{color:var(--ok)}.sek.on>span{color:var(--ink);font-weight:700}
+.seks{display:flex;flex-wrap:wrap;gap:8px 0}.sek{flex:1 1 auto;min-width:0;border-left:2px solid var(--mut)}.sek:last-child{border-right:2px solid var(--mut)}.skl{display:flex;align-items:center;padding:0 3px 3px 5px;white-space:nowrap}.skl button:first-child{border:0;background:none;padding:0;margin:0;font:inherit;font-size:13px;line-height:1.5;color:var(--mut);cursor:pointer}.skl button:first-child:disabled{cursor:default}.skl button:first-child:not(:disabled):hover{color:var(--ink);text-decoration:underline}.sek.ok .skl button:first-child{color:var(--ok)}.sek.on .skl button:first-child{color:var(--ink);font-weight:700}
+.skl .ndot{padding:4px}.skl .ndot>span{width:9px;height:9px;border-width:1.5px}.sbar[data-sek]{cursor:pointer}.usek{list-style:none;padding:0;margin:.4em 0 0;display:flex;flex-wrap:wrap;gap:6px 18px}.usek li{display:flex;align-items:center;gap:6px}.umark>p{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:0}h1 .ndot{font-family:Inter,sans-serif;font-weight:400}
 .sbar{height:6px;background:var(--line);overflow:hidden}.sbar i{display:block;height:100%;background:var(--ok);transition:width .3s}
 .bar{flex:1 1 120px;height:6px;background:var(--line);border-radius:3px;overflow:hidden}.bar i{display:block;height:100%;background:var(--ok);transition:width .3s}
 .task{font:600 clamp(18px,2vw,21px)/1.35 "Source Serif 4",Georgia,serif;margin:.4em 0 .7em;min-height:2.7em}
@@ -309,7 +310,7 @@ dialog::backdrop{background:rgb(0 0 0/.5)}dialog h3{margin-top:1em}
 .tog.on{background:var(--slate);color:var(--on);border-color:var(--slate);opacity:1}
 .hl.qm,.hl.resume{color:var(--tmut)}.opl{margin:2px 0 8px 2ch;display:grid;gap:1px 18px}
 .opl div{display:grid;grid-template-columns:minmax(9ch,max-content) 1fr;gap:12px}.opl b{color:#9fd3ef;font-weight:600}.opl span{color:#b3c4cd;font:16px/1.45 Inter,sans-serif;padding-top:2px}
-.opl.many{grid-template-columns:repeat(auto-fill,minmax(25ch,1fr))}.hl{position:relative}.hl .ndot{position:absolute;right:2px;top:3px;padding:4px 6px}.hl:has(.ndot){padding-right:30px}.term .ndot>span{border-color:var(--tmut)}.term .ndot.on>span{background:#ff4d4d;border-color:#ff4d4d}.ndnow .ndot{margin-left:4px}.umark{display:flex;flex-wrap:wrap;align-items:center;gap:8px}.opl.many div{display:block}
+.opl.many{grid-template-columns:repeat(auto-fill,minmax(25ch,1fr))}.hl{position:relative}.hl .ndot{position:absolute;right:2px;top:3px;padding:4px 6px}.hl:has(.ndot){padding-right:30px}.term .ndot>span{border-color:var(--tmut)}.term .ndot.on>span{background:#ff4d4d;border-color:#ff4d4d}.ndnow .ndot{margin-left:4px}.umark{margin:0 0 14px}.opl.many div{display:block}
 .ex{margin-top:8px;padding:8px 10px;border-radius:6px;background:#16252d;color:#c9d8e0;font:16px/1.45 Inter,sans-serif}
 .ex code{background:#22323a;color:#9fe0bd}.ex .exi{color:#6fb3d3;font-weight:600}
 .chk{display:inline-flex;align-items:center;gap:6px;background:var(--pan);border-radius:999px;padding:6px 12px;min-height:44px}
@@ -352,21 +353,21 @@ footer{color:var(--mut);font-size:13px;padding:24px max(4vw,16px);border-top:1px
  <p id="pmsg" class="pmsg" aria-live="polite"></p>
  <p class="lnav"><span></span><button type="button" class="ghost" id="pclose">Zapri</button></p></dialog>
 <!-- ?v= ob vsaki spremembi poveča, da brskalnik ne uporabi stare različice iz predpomnilnika -->
-<script src="data-cisco.js?v=42"></script>
-<script src="data-win.js?v=42"></script>
-<script src="data-linux.js?v=42"></script>
-<script src="data-topo.js?v=42"></script>
-<script src="data-igra.js?v=42"></script>
-<script src="data-t26.js?v=42"></script>
-<script src="data-scen.js?v=42"></script>
-<script src="data-prip.js?v=42"></script>
-<script src="data-ios.js?v=42"></script>
-<script src="data-anim.js?v=42"></script>
-<script src="data-razlage.js?v=42"></script>
-<script src="data-kratice.js?v=42"></script>
-<script src="data-ukazi.js?v=42"></script>
-<script src="data-naloga.js?v=42"></script>
-<script src="data-show.js?v=42"></script>
-<script src="app.js?v=42"></script>
+<script src="data-cisco.js?v=43"></script>
+<script src="data-win.js?v=43"></script>
+<script src="data-linux.js?v=43"></script>
+<script src="data-topo.js?v=43"></script>
+<script src="data-igra.js?v=43"></script>
+<script src="data-t26.js?v=43"></script>
+<script src="data-scen.js?v=43"></script>
+<script src="data-prip.js?v=43"></script>
+<script src="data-ios.js?v=43"></script>
+<script src="data-anim.js?v=43"></script>
+<script src="data-razlage.js?v=43"></script>
+<script src="data-kratice.js?v=43"></script>
+<script src="data-ukazi.js?v=43"></script>
+<script src="data-naloga.js?v=43"></script>
+<script src="data-show.js?v=43"></script>
+<script src="app.js?v=43"></script>
 </body>
 </html>

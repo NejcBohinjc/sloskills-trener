@@ -17,8 +17,8 @@ const cut=(a,b)=>{const i=app.indexOf(a),j=app.indexOf(b,i);if(i<0||j<0)throw ne
 const logic=cut('/* ---------- normalizacija Cisco','/* ---------- trener');
 const addr=cut('const ADDR=','\nfunction icon(');
 const dev=cut('const DEV=','\nconst LINKS=');
-vm.runInContext(logic+'\n'+addr+'\n'+dev+'\nthis.API={cmdKey,showRun,showPipe,showExec,badWord,nalogaDev,nalogaNeed,nalogaDevs,needSteps,routerHint,cmdCat,exWords,kratList,TOPICS,examModel,examInput,classify,mergeData,compile,evaluate,stepGroups,ordKey,ifRun,moveRun,explain,explainTyped,tabComplete,options,optTok,tokIos,tokQ,aliasOf,ph,seeded,SCEN_SEEDS,ADDR,DEV};',ctx,{filename:'app.js (izsek)'});
-const {cmdKey,showRun,showPipe,showExec,badWord,nalogaDev,nalogaNeed,nalogaDevs,needSteps,routerHint,cmdCat,exWords,kratList,TOPICS,examModel,examInput,classify,mergeData,compile,evaluate,stepGroups,ordKey,ifRun,moveRun,explain,explainTyped,tabComplete,options,optTok,tokIos,tokQ,aliasOf,ph,seeded,SCEN_SEEDS,ADDR,DEV}=ctx.API;
+vm.runInContext(logic+'\n'+addr+'\n'+dev+'\nthis.API={markedSek,sekcije,cmdKey,showRun,showPipe,showExec,badWord,nalogaDev,nalogaNeed,nalogaDevs,needSteps,routerHint,cmdCat,exWords,kratList,TOPICS,examModel,examInput,classify,mergeData,compile,evaluate,stepGroups,ordKey,ifRun,moveRun,explain,explainTyped,tabComplete,options,optTok,tokIos,tokQ,aliasOf,ph,seeded,SCEN_SEEDS,ADDR,DEV};',ctx,{filename:'app.js (izsek)'});
+const {markedSek,sekcije,cmdKey,showRun,showPipe,showExec,badWord,nalogaDev,nalogaNeed,nalogaDevs,needSteps,routerHint,cmdCat,exWords,kratList,TOPICS,examModel,examInput,classify,mergeData,compile,evaluate,stepGroups,ordKey,ifRun,moveRun,explain,explainTyped,tabComplete,options,optTok,tokIos,tokQ,aliasOf,ph,seeded,SCEN_SEEDS,ADDR,DEV}=ctx.API;
 
 const labs=[];
 ctx.window.TRACKS.forEach(t=>t.labs.forEach(l=>labs.push({l,mode:l.mode||t.mode})));
@@ -301,6 +301,9 @@ ctx.window.TRACKS.find(t=>t.id==='t26').labs.forEach(l=>{checks++;const L=l.step
   for(const c of ctx.window.CARDS)for(let s=1;s<=30;s++){const r=rng(s);chk2(c.gen({pick:a=>a[Math.floor(r()*a.length)]}).steps,'ios',c.id)}
   for(const sc of ctx.window.SCENS)for(let s=1;s<=SCEN_SEEDS;s++){const o=ctx.window.SCEN_GEN(sc,ctx.window.SCEN_P(rng(s),true));o.tasks.forEach(t=>chk2(t.steps,'ios',sc.id))}
   function NAd(){ctx.window.NALOGA.DEVS.forEach(d=>{const X=nalogaDev(d);X.M.items.forEach(it=>{checks++;const k=cmdKey(X.steps,it.i,'ios');if(!keys.has(k))no.set(k,'naloga '+d)})})}
+  // cele sekcije in točke navodil: označena sekcija da vse svoje ukaze za vajo
+  {const N={};ctx.window.TRACKS.find(t=>t.id==='t26').labs.forEach(l=>sekcije(l.steps).forEach(s=>N[`sek:${l.id}|${s.k}`]=1));ctx.window.NALOGA.tocke.forEach(t=>N['nal:'+t.id]=1);
+   const Z=markedSek(N);if(Z.length!==Object.keys(N).length)fails.push(`označene sekcije: ${Z.length} / ${Object.keys(N).length}`);Z.forEach(z=>{checks++;if(!z.ukazi.length||z.ukazi.some(k=>!keys.has(k)))fails.push(`označena sekcija ${z.key}: brez ukazov ali ukaz ni v zbirki`)})}
   [...no].forEach(([k,id])=>fails.push(`rdeča pika: ukaza »${k}« (${id}) ni v zbirki`))}
  console.log(`zbirka: ${CAT.length} ukazov`)}
 

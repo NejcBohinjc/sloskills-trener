@@ -552,6 +552,16 @@ function cmdCat(){
   return CCAT=[...M.values()].map((x,n)=>({x,n})).sort((p,q)=>G.indexOf(p.x.g)-G.indexOf(q.x.g)||T.indexOf(p.x.t)-T.indexOf(q.x.t)||p.n-q.n).map(o=>o.x);
 }
 
+// [{k:ime, a:prvi korak, n:število}] ali null, če koraki nimajo sekcij
+function sekcije(SS){const L=[];SS.forEach((s,i)=>{const x=L[L.length-1];if(x&&x.k===s.k)x.n++;else L.push({k:s.k,a:i,n:1})});return L.length>1&&L.every(x=>x.k)?L:null}
+// označene sekcije konfiguracije 2027 (»sek:vaja|ime«) in točke navodil (»nal:4a«): [{key, ime, kje, href, ukazi: ključi zbirke}]
+function markedSek(N=store.get('nevem',{})){
+  const T=(window.TRACKS||[]).find(t=>t.id==='t26'),on=k=>N[k]>0,L=[];
+  if(T)T.labs.forEach(l=>(sekcije(l.steps)||[]).forEach(x=>{const key=`sek:${l.id}|${x.k}`;if(on(key))L.push({key,ime:x.k,kje:l.dev[0],href:l.id,ukazi:[...new Set(l.steps.slice(x.a,x.a+x.n).map((_,i)=>x.a+i).filter(i=>!EX_NAV.test(ansOf(l.steps[i]))).map(i=>cmdKey(l.steps,i,'ios')))]})}));
+  if(window.NALOGA)window.NALOGA.tocke.forEach(t=>{const key='nal:'+t.id;if(!on(key))return;const S=new Set();nalogaDevs(t.id).forEach(d=>{const X=nalogaDev(d),nd=nalogaNeed(d,t.id),st=needSteps(X.M,nd);X.M.items.filter(it=>st.includes(it.s)).forEach(it=>S.add(cmdKey(X.steps,it.i,'ios')))});
+    L.push({key,ime:`${t.id} ${t.h}`,kje:'navodila',href:'n-'+t.id,ukazi:[...S]})});
+  return L}
+
 /* ---------- trener ---------- */
 // zgodovina vnesenih ukazov (puščica gor/dol, Ctrl+P/Ctrl+N kot v IOS), skupna vsem terminalom
 const CMDH={L:[],add(t){t=t.trim();if(t&&this.L[this.L.length-1]!==t)this.L.push(t);if(this.L.length>200)this.L.shift()}};
@@ -569,8 +579,6 @@ function termFit(host,inp,hist){
     if(b.top<hh-2||b.bottom>window.innerHeight+2)window.scrollTo({top:b.top+window.scrollY-hh-8,behavior:'instant'})};
   inp.addEventListener('input',see);tr.addEventListener('click',e=>{if(e.target.closest('[data-a]')&&!e.target.closest('[data-a="how"]'))see()});
   return()=>inp.focus({preventScroll:true})}
-// [{k:ime, a:prvi korak, n:število}] ali null, če koraki nimajo sekcij
-function sekcije(SS){const L=[];SS.forEach((s,i)=>{const x=L[L.length-1];if(x&&x.k===s.k)x.n++;else L.push({k:s.k,a:i,n:1})});return L.length>1&&L.every(x=>x.k)?L:null}
 function Trainer(host,opts){
   // opts: {steps:[{step,lab,mode}], key, onDone, next, free, cur, onSave}
   // cur/onSave: stanje napol rešene naloge shrani klicatelj (igra) – onSave(stanje) po vsakem ukazu, cur = stanje za nadaljevanje
@@ -584,7 +592,7 @@ function Trainer(host,opts){
   // sekcije (konfiguracija 2027): zaporedni koraki z istim s.k; vsaka je svoj del vrstice napredka
   const SEK=sekcije(SS);
   host.innerHTML=`<div class="tr">
-   <div class="trtop${SEK?' sektop':''}"><span class="cnt"></span>${SEK?`<div class="seks">${SEK.map(s=>`<button type="button" class="sek" style="flex-grow:${s.n}" data-sek="${s.a}"><span>${esc(s.k)}</span><div class="sbar"><i></i></div></button>`).join('')}</div>`:'<div class="bar"><i></i></div>'}</div>
+   <div class="trtop${SEK?' sektop':''}"><span class="cnt"></span>${SEK?`<div class="seks">${SEK.map(s=>`<div class="sek" style="flex-grow:${s.n}"><div class="skl"><button type="button" data-sek="${s.a}">${esc(s.k)}</button>${opts.key?ndot(`sek:${opts.key}|${s.k}`):''}</div><div class="sbar" data-sek="${s.a}"><i></i></div></div>`).join('')}</div>`:'<div class="bar"><i></i></div>'}</div>
    <div class="tbtns">
     <button type="button" class="ghost" data-a="hint">Namig</button>
     <button type="button" class="ghost" data-a="show" title="Pokaži rešitev">Rešitev</button>
@@ -619,7 +627,7 @@ function Trainer(host,opts){
   function sekPaint(at){
     const n=SS.length,k=st.done.size;let now=null;
     host.querySelectorAll('.sek').forEach((e,j)=>{const s=SEK[j];let d=0;for(let i=s.a;i<s.a+s.n;i++)if(st.done.has(i))d++;
-      const on=at!==undefined&&at>=s.a&&at<s.a+s.n;if(on)now={s,d};e.classList.toggle('on',on);e.classList.toggle('ok',d===s.n);e.disabled=d===s.n;e.title=d===s.n?`${s.k}: opravljeno`:`Skoči na ${s.k} (${d} / ${s.n})`;$('i',e).style.width=d/s.n*100+'%'});
+      const on=at!==undefined&&at>=s.a&&at<s.a+s.n;if(on)now={s,d};e.classList.toggle('on',on);e.classList.toggle('ok',d===s.n);const b=$('button',e);b.disabled=d===s.n;b.title=d===s.n?`${s.k}: opravljeno`:`Skoči na ${s.k} (${d} / ${s.n})`;$('i',e).style.width=d/s.n*100+'%'});
     if(now)$('.cnt',host).innerHTML=`<b>${esc(now.s.k)}</b> ${now.d+1} / ${now.s.n}<span>skupaj ${k} / ${n} · še ${n-k}</span>`}
   function load(){
     while(st.g<G.length&&G[st.g].every(i=>st.done.has(i)))st.g++;
@@ -1094,14 +1102,14 @@ function viewNaloga(main,pid){
      <p class="lead">Navodila v slogu naloge 2024 za topologijo 2027. Točka pove, kaj mora delovati – ukaze poiščeš sam in jih vtipkaš na pravi napravi.</p>
      <p class="note">Vadbeno besedilo, ni uradna naloga. Vrednosti so iz vzorčnega plana tega trenerja, politika gesel in BFD sta dodana po nalogi 2024. Sklop 7 so dodatne teme (TFTP, IP SLA, filtriranje BGP …).</p>
      <p class="lnav wrap"><a class="btn" href="#n-${nx.id}">${dn?`Nadaljuj: ${nx.id} ${esc(nx.h)}`:'Začni s točko 1a'} →</a><span class="note">${dn} / ${T.length} točk opravljenih</span>${dn||Object.keys(P).length?'<button type="button" class="ghost" id="nreset">Začni znova</button>':''}</p>
-     ${N.SKLOPI.map(s=>`<h2>${s.n}. ${esc(s.h)}</h2>${s.p?`<p class="note">${esc(s.p)}</p>`:''}<ol class="ntoc">${s.t.map(t=>{const x=S[T.findIndex(y=>y.id===t.id)];return`<li class="${x.ok?'ok':''}"><a href="#n-${t.id}"><b>${t.id.slice(1)}. ${esc(t.h)}</b><i>${mark(x)}</i></a>${tockaHtml(t)}</li>`}).join('')}</ol>`).join('')}
+     ${N.SKLOPI.map(s=>`<h2>${s.n}. ${esc(s.h)}</h2>${s.p?`<p class="note">${esc(s.p)}</p>`:''}<ol class="ntoc">${s.t.map(t=>{const x=S[T.findIndex(y=>y.id===t.id)];return`<li class="${x.ok?'ok':''}"><a href="#n-${t.id}"><b>${t.id.slice(1)}. ${esc(t.h)}</b><i>${mark(x)}</i></a>${ndot('nal:'+t.id,'ne gre mi')}${tockaHtml(t)}</li>`}).join('')}</ol>`).join('')}
      <h2>Tabele</h2>${Object.values(N.TAB).map(([h,r])=>`<h3>${esc(h)}</h3><div class="scroll">${tblHtml(r)}</div>`).join('')}</section>`;
     const b=$('#nreset');if(b)b.onclick=()=>{if(confirm('Izbrišem napredek navodil 2027?')){store.set('naloga',{});viewNaloga(main)}};
     return}
   const i=T.findIndex(t=>t.id===pid),t=T[i];if(!t){location.replace('#navodila');return}
   const L=nalogaDevs(pid);let dev=null;store.set('naloga-last',pid);
   main.innerHTML=`<section class="band nal">${nacin('nav')}<details class="ref nvse"><summary>Vse točke</summary><nav class="labs" id="nnav"></nav></details>
-   <div class="nalg"><article class="nzah"><p class="pnum"><a href="#navodila">Navodila 2027</a> · ${t.s.n}. ${esc(t.s.h)}</p><h1>${t.id.slice(1)}. ${esc(t.h)}</h1>${tockaHtml(t)}
+   <div class="nalg"><article class="nzah"><p class="pnum"><a href="#navodila">Navodila 2027</a> · ${t.s.n}. ${esc(t.s.h)}</p><h1>${t.id.slice(1)}. ${esc(t.h)} ${ndot('nal:'+t.id,'ne gre mi')}</h1>${tockaHtml(t)}
      ${(t.tab||[]).map(k=>`<details class="ref tbl" open><summary>${esc(N.TAB[k][0])}</summary><div class="scroll">${tblHtml(N.TAB[k][1])}</div></details>`).join('')}
      <details class="ref ntopo"><summary>Topologija</summary><button type="button" class="ghost hlink" id="nbig">⛶ Celozaslonsko</button><div class="pmap">${topoSVG()}</div></details></article>
     <div class="fit"><p class="note">${t.enako?'Konfiguracija je na vseh naštetih napravah enaka – v vaji zadošča ena, izberi jo:':L.length>1?'Nastavi vse naprave:':'Naprava:'}</p><div class="chips" id="ndev" role="group" aria-label="Naprava"></div>
@@ -1548,7 +1556,7 @@ function viewUkazi(main){
     cmdSave(null);
     main.innerHTML=`<section class="band ukz"><h1>Vsi ukazi</h1>
      <p class="lead">${ALL.length} različnih ukazov iz vaj, kartic, scenarijev in plonk listkov. Izberi sklop in jih vtipkaj vrstico po vrstico.</p>
-     <p class="umark" id="umark"></p>
+     <div class="umark" id="umark"></div>
      <p class="chips" id="ug">${['',...G].map(g=>`<button type="button" class="chip${F.g===g?' on':''}" data-g="${g}" aria-pressed="${F.g===g}">${g||'Vse'} (${ALL.filter(x=>!g||x.g===g).length})</button>`).join('')}</p>
      <div class="ufil"><label>Tema <select id="ut"></select></label>
       <label>Pokaži <select id="uw"><option value="">vse ukaze</option><option value="new">samo še neosvojene</option><option value="mark">samo označene z rdečo piko</option></select></label>
@@ -1566,10 +1574,14 @@ function viewUkazi(main){
       $('#ul').innerHTML=n?[...by.entries()].map(([k,X])=>`<section class="utop"><div class="uhead"><h2>${esc(X[0].t)}</h2><span class="note">${X.filter(x=>K[x.key]).length} / ${X.length}</span><button type="button" class="ghost" data-top="${esc(k)}" data-c="">Vadi na pamet</button><button type="button" class="ghost" data-top="${esc(k)}" data-c="1">Prepisuj</button></div>
        ${kratBox(X[0].t)}<ul class="ulist">${X.map(x=>`<li${K[x.key]?' class="ok"':''}><div><code>${esc(x.a)}</code> <span class="note">${esc(x.s[0])}</span><p>${esc(x.x||x.s[1])}</p></div>${ndot('cmd:'+x.key)}</li>`).join('')}</ul></section>`).join(''):'<p class="note">Ni zadetkov.</p>';
     }
-    const marked=()=>ALL.filter(x=>nevem('cmd:'+x.key)),mk=()=>{const el=$('#umark');if(!el){document.removeEventListener('nevem',mk);return}const n=marked().length;
-      el.innerHTML=`<span class="ndot on" aria-hidden="true"><span></span></span> ${n?`Ukazi, ki mi ne gredo: <b>${n}</b> <button type="button" class="btn" data-m="run">Vadi jih</button> <button type="button" class="ghost" data-m="show">${F.w==='mark'?'Pokaži vse':'Pokaži seznam'}</button>`:'Ob vsakem ukazu lahko klikneš rdečo piko – tukaj se zbere seznam ukazov, ki ti ne gredo.'}`};
+    const marked=()=>ALL.filter(x=>nevem('cmd:'+x.key)),mk=()=>{const el=$('#umark');if(!el){document.removeEventListener('nevem',mk);return}
+      const n=marked().length,Z=markedSek(),all=new Set([...marked().map(x=>x.key),...Z.flatMap(z=>z.ukazi)]);
+      el.innerHTML=(n||Z.length?`<p><span class="ndot on" aria-hidden="true"><span></span></span> Ne gre mi: <b>${n}</b> ukazov, <b>${Z.length}</b> sekcij <button type="button" class="btn" data-m="run">Vadi vse (${all.size})</button>${n?` <button type="button" class="ghost" data-m="show">${F.w==='mark'?'Pokaži vse ukaze':'Pokaži označene ukaze'}</button>`:''}</p>`:'<p class="note">Ob vsakem ukazu, sekciji (OSPF, NAT …) in točki navodil lahko klikneš rdečo piko – tukaj se zbere, kar ti ne gre.</p>')
+       +(Z.length?`<ul class="usek">${Z.map(z=>`<li>${ndot(z.key)}<a href="#${esc(z.href)}"><b>${esc(z.ime)}</b></a><span class="note">${esc(z.kje)}</span><button type="button" class="ghost" data-z="${esc(z.key)}">Vadi (${z.ukazi.length})</button></li>`).join('')}</ul>`:'')};
     mk();document.addEventListener('nevem',mk);
-    $('#umark').onclick=e=>{const b=e.target.closest('[data-m]');if(!b)return;if(b.dataset.m==='run')return go(marked(),false);const on=F.w!=='mark';F.w=on?'mark':'';if(on){F.g='';F.t=''}keep();list()};
+    $('#umark').onclick=e=>{const z=e.target.closest('[data-z]'),b=e.target.closest('[data-m]'),X=k=>k.map(q=>by.get(q)).filter(Boolean);
+      if(z)return go(X(markedSek().find(y=>y.key===z.dataset.z).ukazi),false);if(!b)return;
+      if(b.dataset.m==='run')return go(X([...new Set([...marked().map(x=>x.key),...markedSek().flatMap(y=>y.ukazi)])]),false);const on=F.w!=='mark';F.w=on?'mark':'';if(on){F.g='';F.t=''}keep();list()};
     topics();draw();
     $('#ug').onclick=e=>{const b=e.target.closest('[data-g]');if(!b)return;F.g=b.dataset.g;$('#ug').querySelectorAll('[data-g]').forEach(x=>{const on=x===b;x.classList.toggle('on',on);x.setAttribute('aria-pressed',on)});topics();keep();draw()};
     ut.onchange=()=>{F.t=ut.value;keep();draw()};uw.onchange=()=>{F.w=uw.value;keep();draw()};$('#umix').onchange=e=>{F.mix=e.target.checked;keep()};
