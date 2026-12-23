@@ -332,6 +332,8 @@ ctx.window.TRACKS.find(t=>t.id==='t26').labs.forEach(l=>{checks++;const L=l.step
  ctx.window.ANIM.forEach(a=>a.cmds.forEach(c=>chk('anim/'+a.id,c.c,'ios')));
  // rdeča pika: vsak ukaz, ki ga lahko označiš v terminalu, je v zbirki (sicer ga seznam označenih ne bi pokazal)
  {const no=new Map(),chk2=(SS,m,id)=>SS.forEach((s,i)=>{checks++;const k=cmdKey(SS,i,s[4]||m);if(!keys.has(k))no.set(k,id)});
+  // Packet Tracer: pika ob koraku namiga
+  for(const sc of ctx.window.SCENS)for(let sd=1;sd<=60;sd++){const p=ctx.window.SCEN_P(seeded(sd),true);p.pt=true;const o=ctx.window.SCEN_GEN(sc,p);o.tasks.forEach(t=>chk2(t.steps,'ios','pt '+sc.id));chk2(ctx.window.SCEN_HARD(sc,o).devs[0].steps,'ios','pt '+sc.id)}
   ctx.window.TRACKS.forEach(t=>t.labs.forEach(l=>chk2(l.steps,l.mode||t.mode,l.id)));NAd();
   for(const c of ctx.window.CARDS)for(let s=1;s<=30;s++){const r=rng(s);chk2(c.gen({pick:a=>a[Math.floor(r()*a.length)]}).steps,'ios',c.id)}
   for(const sc of ctx.window.SCENS)for(let s=1;s<=SCEN_SEEDS;s++){const o=ctx.window.SCEN_GEN(sc,ctx.window.SCEN_P(rng(s),true));o.tasks.forEach(t=>chk2(t.steps,'ios',sc.id))}
