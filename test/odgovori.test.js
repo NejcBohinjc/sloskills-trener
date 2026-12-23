@@ -8,7 +8,7 @@ const read=f=>fs.readFileSync(path.join(ROOT,f),'utf8');
 
 // podatki vaj (nastavijo window.TRACKS)
 const ctx={window:{}};vm.createContext(ctx);
-for(const f of ['data-cisco.js','data-win.js','data-linux.js','data-igra.js','data-t26.js','data-scen.js','data-topo.js','data-razlage.js','data-prip.js','data-anim.js','data-ios.js','data-kratice.js','data-ukazi.js'])vm.runInContext(read(f),ctx,{filename:f});
+for(const f of ['data-cisco.js','data-win.js','data-linux.js','data-igra.js','data-t26.js','data-scen.js','data-topo.js','data-razlage.js','data-prip.js','data-anim.js','data-ios.js','data-kratice.js','data-ukazi.js','data-naloga.js'])vm.runInContext(read(f),ctx,{filename:f});
 
 // iz app.js vzamemo samo logiko ujemanja (brez DOM-a) in vaje naslovov
 const app=read('app.js');
@@ -17,8 +17,8 @@ const cut=(a,b)=>{const i=app.indexOf(a),j=app.indexOf(b,i);if(i<0||j<0)throw ne
 const logic=cut('/* ---------- normalizacija Cisco','/* ---------- trener');
 const addr=cut('const ADDR=','\nfunction icon(');
 const dev=cut('const DEV=','\nconst LINKS=');
-vm.runInContext(logic+'\n'+addr+'\n'+dev+'\nthis.API={cmdCat,exWords,kratList,TOPICS,examModel,examInput,classify,mergeData,compile,evaluate,stepGroups,ordKey,ifRun,moveRun,explain,explainTyped,tabComplete,options,optTok,tokIos,tokQ,aliasOf,ph,seeded,SCEN_SEEDS,ADDR,DEV};',ctx,{filename:'app.js (izsek)'});
-const {cmdCat,exWords,kratList,TOPICS,examModel,examInput,classify,mergeData,compile,evaluate,stepGroups,ordKey,ifRun,moveRun,explain,explainTyped,tabComplete,options,optTok,tokIos,tokQ,aliasOf,ph,seeded,SCEN_SEEDS,ADDR,DEV}=ctx.API;
+vm.runInContext(logic+'\n'+addr+'\n'+dev+'\nthis.API={nalogaDev,nalogaNeed,nalogaDevs,needSteps,routerHint,cmdCat,exWords,kratList,TOPICS,examModel,examInput,classify,mergeData,compile,evaluate,stepGroups,ordKey,ifRun,moveRun,explain,explainTyped,tabComplete,options,optTok,tokIos,tokQ,aliasOf,ph,seeded,SCEN_SEEDS,ADDR,DEV};',ctx,{filename:'app.js (izsek)'});
+const {nalogaDev,nalogaNeed,nalogaDevs,needSteps,routerHint,cmdCat,exWords,kratList,TOPICS,examModel,examInput,classify,mergeData,compile,evaluate,stepGroups,ordKey,ifRun,moveRun,explain,explainTyped,tabComplete,options,optTok,tokIos,tokQ,aliasOf,ph,seeded,SCEN_SEEDS,ADDR,DEV}=ctx.API;
 
 const labs=[];
 ctx.window.TRACKS.forEach(t=>t.labs.forEach(l=>labs.push({l,mode:l.mode||t.mode})));
@@ -99,13 +99,14 @@ for(const [i,q] of [...ctx.window.LESSON.map((x,i)=>['lekcija #'+(i+1),x.q]),...
 for(const x of ctx.window.LESSON)(x.hi||[]).forEach(d=>{if(!DEV[d])fails0.push(`lekcija ${x.t}: neznana naprava ${d}`)});
 
 // pomoč IOS (data-ios.js): beseda iz seznama »?« pokrije vtipkano vrednost (obseg, A.B.C.D, WORD …) ali ključno besedo
-function covers(w,v,kw){const lw=w.toLowerCase(),lv=v.toLowerCase();if(lw===lv)return true;if(kw)return false;
+function covers(w,v,kw){const lw=w.toLowerCase(),lv=v.toLowerCase();if(lw===lv||(lw==='null'&&lv==='null0'))return true;if(kw)return false;
   const al=aliasOf(v);if(al)return lw===al;
-  const m=w.match(/^<([\d.]+) ?- ?([\d.]+)>$/);if(m)return /^[\d.]+$/.test(v)&&+v>=+m[1]&&+v<=+m[2];
+  const m=w.match(/^<(-?[\d.]+) ?- ?(-?[\d.]+)>$/);if(m)return /^-?[\d.]+$/.test(v)&&+v>=+m[1]&&+v<=+m[2];
+  if(/:$/.test(w))return lv.startsWith(lw);if(/^A\.B\.C\.D\/nn/.test(w))return /^\d+(\.\d+){3}\/\d+$/.test(v);
   if(/A\.B\.C\.D/.test(w))return /^\d+\.\d+\.\d+\.\d+$/.test(v)||/^Hostname/.test(w);
-  if(/^X:X/.test(w))return v.includes(':');
+  if(/^X:X/.test(w))return v.includes(':');if(w==='hh:mm')return /^\d+:\d+$/.test(v);if(/^\/nn/.test(w))return /^\/\d+$/.test(v);
   return /^(WORD|LINE)/.test(w)}
-let steps=0,checks=checks0;const fails=fails0,noEx=[];
+let steps=0,checks=checks0;const fails=fails0,noEx=[],vals=new Set(); // vals: vrednosti, ki jih pokrije WORD/LINE
 for(const {l,mode:labMode} of labs){
   l.steps.forEach((step,si)=>{
     steps++;
@@ -123,7 +124,14 @@ for(const {l,mode:labMode} of labs){
           const raw=k<T.length?ans.slice(0,T[k].a):ans+' ',o=options(raw,step[0],mode);
           if(k===T.length){if(!o.cr)fails.push(`${where} ? ne ponudi <cr> za: ${ans}`);break}
           const x=S[k],w=x.kw?x.s:(mode==='ios'&&aliasOf(x.s))||ph(x.s);
-          if(!o.list.some(y=>y.w===w||(mode==='ios'&&covers(y.w,x.s,x.kw)))){fails.push(`${where} ? pri »${raw}« ne ponudi »${w}«`);break}}
+          if(mode==='ios'){ // samo pravi seznami (data-ios.js), brez slovenskih nadomestkov; globalni ukaz v podnačinu je v »more«
+            const L=[...o.list,...(o.more||[])];
+            if(o.cr&&!L.length&&k)break; // besedilo do konca vrstice (LINE)
+            if(raw===''&&x.s==='u')break; // vgrajeni vzdevek u = undebug
+            if(o.leaf||!L.length){fails.push(`${where} ? pri »${raw}« nima seznama (data-ios.js), naslednje: »${x.s}«`);break}
+            L.forEach(y=>{if(/[^\x20-\x7e]|številka/.test(y.w))fails.push(`${where} ? pri »${raw}« izpiše »${y.w}«`)});
+            if(!L.some(y=>covers(y.w,x.s,x.kw))&&!(x.kw&&L.filter(y=>y.w.startsWith(x.s)).length===1)){if(L.some(y=>/^(WORD|LINE|DAY|MONTH)$/.test(y.w)))vals.add(raw+'→ '+x.s);else{fails.push(`${where} ? pri »${raw}« ne ponudi »${w}«`);break}}}
+          else if(!o.list.some(y=>y.w===w)){fails.push(`${where} ? pri »${raw}« ne ponudi »${w}«`);break}}
       }
       const r=evaluate(ans,C,true);
       if(r.state!=='done')fails.push(`${where} odgovor ni sprejet (${r.state}): ${ans}`);
@@ -135,6 +143,23 @@ for(const {l,mode:labMode} of labs){
     }
   });
 }
+
+// 4b) enako z namigom protokola (router ospf/eigrp/bgp), kot ga pokliče trener
+{const seen=new Set(),run=(id,SS,m)=>SS.forEach((st,i)=>{if((st[4]||m)!=='ios')return;const h=routerHint(SS,i);if(!h||!/\(config-router/.test(st[0]))return;
+   for(const ans of [].concat(st[2])){const key=h+'|'+st[0].replace(/^[^(]*/,'')+'|'+ans;if(seen.has(key))continue;seen.add(key);const T=tokIos(ans),S=optTok(ans,'ios');
+     for(let k=0;k<=T.length;k++){checks++;const raw=k<T.length?ans.slice(0,T[k].a):ans+' ',o=options(raw,st[0],'ios',h),L=[...o.list,...(o.more||[])];
+       if(k===T.length){if(!o.cr)fails.push(`${id} [${h}] ? ne ponudi <cr> za: ${ans}`);break}
+       if(o.leaf||!L.some(y=>covers(y.w,S[k].s,S[k].kw)||/^(WORD|LINE)$/.test(y.w))){fails.push(`${id} [${h}] ? pri »${raw}« ne ponudi »${S[k].s}«`);break}}}});
+ ctx.window.TRACKS.forEach(t=>t.labs.forEach(l=>run(l.id,l.steps,l.mode||t.mode)));
+ for(const c of ctx.window.CARDS)for(let s=1;s<=60;s++){const r=rng(s);run('kartica '+c.id,c.gen({pick:a=>a[Math.floor(r()*a.length)]}).steps,'ios')}
+ for(const sc of ctx.window.SCENS)for(let s=1;s<=SCEN_SEEDS;s++)ctx.window.SCEN_GEN(sc,ctx.window.SCEN_P(rng(s),true)).tasks.forEach(t=>run('scenarij '+sc.id,t.steps,'ios'))}
+// 4c) izpis »?« kot na pravem usmerjevalniku (posnetek R-MPLS-CB-01, IOS-XE 17.12) in brez besed iz rešitev
+{const q=(raw,exp,p='R1(config)#')=>{checks++;const o=options(raw,p,'ios'),got=[...o.list.map(x=>x.w),...(o.cr?['<cr>']:[])].join(' ');if(got!==exp)fails.push(`? pri »${raw}«: dobil »${got}«, pričakoval »${exp}«`)};
+ q('service timestamps ','debug log <cr>');q('service timestamps log ','datetime uptime <cr>');q('service timestamps log datetime ','localtime msec show-timezone year <cr>');
+ q('clock timezone ','WORD');q('clock timezone CET ','<-23 - 23>');q('clock timezone CET 1 ','<0-59> <cr>');
+ q('clock summer-time ','WORD');q('clock summer-time CEST ','date recurring');q('clock summer-time CEST recurring ','<1-4> first last <cr>');q('clock summer-time CEST recurring last ','DAY');
+ q('clock summer-time CEST recurring last Sun ','MONTH');q('clock summer-time CEST recurring last Sun Mar ','hh:mm');q('clock summer-time CEST recurring last Sun Mar 2:00 last Sun Oct 3:00 ','<1-1440> <cr>');
+ q('interface vlan ','<1-4094>');q('username ','WORD');q('blabla ','')}
 
 // 5) Tab dopolni kot IOS (enolična beseda med znanimi ukazi), razlaga razume okrajšave
 const ansOf0=x=>[].concat(x[2])[0];const eq=(name,got,exp)=>{checks++;if(got!==exp)fails.push(`${name}: dobil »${got}«, pričakoval »${exp}«`)};
@@ -203,8 +228,28 @@ eq('Razlaga systemctl',(explainTyped('sudo systemctl enable --now chrony','admin
     for(const order of [B,[...B].reverse()]){const st={lvl:'exec',path:'',done:new Set()};checks++;
       const run=t=>{const r=examInput(M,st,t);if(r.k==='bad')fails.push(`izpit ${sc.id}#${sd} ${d.dev}: »${t}« zavrnjen (pot ${st.path})`);return r};
       run('configure terminal');
-      for(const b of order)for(const it of b.L)run(ansOf0(it.s));
+      for(const b of order)for(const it of b.L){if(it.ctx==='#'){if(st.lvl==='config')run('end')}else if(st.lvl==='exec')run('configure terminal');run(ansOf0(it.s))}
       if(st.done.size!==M.items.length)fails.push(`izpit ${sc.id}#${sd} ${d.dev}: opravljenih ${st.done.size} / ${M.items.length}`)}}}}
+
+// 10b) naloga 2027 (po navodilih): vsak ukaz spada k eni točki, vsaka točka je rešljiva na vsaki napravi, vrednosti so v navodilih ali tabelah
+{const NA=ctx.window.NALOGA,IDS=new Set(NA.tocke.map(t=>t.id)),free=new Set();
+ for(const d of NA.DEVS){const {M,steps}=nalogaDev(d),K=new Set(M.items.map(it=>ansOf0(it.s)));
+  steps.forEach(s=>{checks++;const a=ansOf0(s);if(!K.has(a)&&!/^(end|exit|exit-\S+|configure terminal|(do )?show .*|write memory)$/.test(a))fails.push(`naloga ${d}: ukaz »${a}« ni v modelu`)});
+  M.items.forEach(it=>{checks++;if(it.pid===null||it.pid&&!IDS.has(it.pid))fails.push(`naloga ${d}: ukaz »${ansOf0(it.s)}« (${it.ctx}) nima točke`);if(!explain(ansOf0(it.s),'ios'))noEx.push(ansOf0(it.s))})}
+ for(const t of NA.tocke){const L=nalogaDevs(t.id);if(!L.length)fails.push(`naloga ${t.id}: brez naprav`);(t.tab||[]).forEach(k=>{if(!NA.TAB[k])fails.push(`naloga ${t.id}: ni tabele ${k}`)});
+  if(t.enako){const S=new Set(L.map(d=>[...nalogaNeed(d,t.id)].map(it=>ansOf0(it.s)).join('|')));if(S.size!==1||(t.s.n===1&&L.length!==NA.DEVS.length))fails.push(`naloga ${t.id}: ni enaka na vseh napravah`)}
+  const TXT=(t.p+' '+(t.z||[]).join(' ')+' '+(t.tab||[]).map(k=>NA.TAB[k][1].flat().join(' ')).join(' ')).toLowerCase();
+  for(const d of L){const {M}=nalogaDev(d),need=nalogaNeed(d,t.id),all=needSteps(M,need),its=M.items.filter(it=>all.includes(it.s));checks++;
+   for(const order of [its,[...its].sort((a,b)=>(b.ctx||b.path||'').split('>')[0].localeCompare((a.ctx||a.path||'').split('>')[0]))]){
+    const st={lvl:'exec',path:'',done:new Set(),need};let bad=null;
+    for(const it of order){if(it.ctx==='#'){st.lvl='exec';st.path=''}else if(st.lvl==='exec')examInput(M,st,'configure terminal');
+     if(it.ctx&&it.ctx!=='#'&&st.path!==it.ctx){st.path='';let p='';for(const g of it.ctx.split('>')){p=p?p+'>'+g:g;const o=M.items.find(x=>x.path===p);examInput(M,st,ansOf0(o.s))}}
+     const r=examInput(M,st,ansOf0(it.s));if(r.k==='bad')bad=ansOf0(it.s)}
+    if(bad||[...need].some(it=>!st.done.has(it)))fails.push(`naloga ${t.id} ${d}: ni rešljiva (${bad||'manjkajo ukazi'})`)}
+   // vrednosti, ki jih besedilo ali tabele točke ne povedo (naslovi, imena, številke)
+   [...need].forEach(it=>ansOf0(it.s).split(' ').forEach(w=>{if(/[\d_@!]|^[A-Z]{2}/.test(w)&&!TXT.includes(w.toLowerCase().replace(/^gigabitethernet/,'gi')))free.add(`${t.id}: ${w}  (${ansOf0(it.s)})`)}))}}
+ if(process.env.NAL)console.log([...free].join('\n'));
+ console.log(`naloga 2027: ${NA.tocke.length} točk`)}
 
 // 11) zbirka ukazov: vsak ukaz je sprejet, med tipkanjem ni rdeč, naloga pove vrednosti; vse vrstice plonk listkov so v zbirki
 {const CAT=cmdCat(),keys=new Set(),nd=w=>w.replace(/^do /,''),W=new Set(CAT.map(x=>x.m+'|'+nd(exWords(x.a,x.m).flat().join(' ')))),KC=CAT.map(x=>compile(x.s,x.m,x.s[0]));

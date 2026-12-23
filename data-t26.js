@@ -28,7 +28,8 @@ function refOf(E){let prev=0;const L=[];
     if(x.ind===null&&x.p.endsWith('#')&&!/\(/.test(x.p)&&!/^(end|exit|write|copy|configure)/.test(a)&&!/^(do )?show /.test(a)){L.push('! privilegirani način: '+a);prev=0;return}
     if(x.ind===null||x.ind<0||/^(do )?show /.test(first(x.a)))return;if(x.ind===0&&prev>0)L.push('!');L.push(' '.repeat(x.ind)+first(x.a));prev=x.ind});
   return L.join('\n');}
-const stepsOf=E=>E.map(x=>x.h?[x.p,x.t,x.a,x.h]:[x.p,x.t,x.a]);
+// lastnost g: globalni ukaz (vtipkan morda iz podnačina) – za model naprave v navodilih (nalogaDev v app.js)
+const stepsOf=E=>E.map(x=>{const s=x.h?[x.p,x.t,x.a,x.h]:[x.p,x.t,x.a];s.g=x.ind===0;return s});
 
 /* ---------- gradniki ---------- */
 function base(b){

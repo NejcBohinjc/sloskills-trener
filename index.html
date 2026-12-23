@@ -12,7 +12,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;600&family=Source+Serif+4:opsz,wght@8..60,600&display=swap" rel="stylesheet">
 <!-- v glavi in brez defer: tema se nastavi pred prvim izrisom, da stran ne utripne -->
-<script src="tema.js?v=31"></script>
+<script src="tema.js?v=35"></script>
 <style>
 :root{color-scheme:light dark;
 --bg:light-dark(#fff,#10191e);--ink:light-dark(#121212,#e8eef1);--mut:light-dark(#4a5560,#9fb0ba);
@@ -251,6 +251,10 @@ dialog::backdrop{background:rgb(0 0 0/.5)}dialog h3{margin-top:1em}
 .labs a.on{background:var(--pan);font-weight:600}.labs a:hover{background:var(--pan)}
 .labs i{display:block;height:4px;border-radius:2px;background:linear-gradient(90deg,var(--ok) var(--p),var(--line) var(--p))}
 .th li{margin:.25em 0}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:999px;padding:3px;margin:0 0 14px;background:var(--pan)}.seg a{padding:6px 14px;border-radius:999px;text-decoration:none;color:var(--mut);font-size:14px}.seg a.on{background:var(--bg);color:var(--ink);font-weight:600;box-shadow:0 1px 3px rgb(0 0 0/.15)}
+.term .line[hidden]{display:none}.zah{list-style:lower-roman;margin:.2em 0 1em;padding-left:2.2em}.zah li{margin:.25em 0}.ntoc{list-style:none;padding:0;margin:0}.ntoc>li{border-top:1px solid var(--line);padding:12px 0}.ntoc>li>a{display:flex;justify-content:space-between;gap:12px;color:var(--ink);font-size:17px;margin-bottom:4px}.ntoc>li>a i{font-style:normal;color:var(--mut);flex:none}.ntoc .req{font-size:16px}
+.nsk{display:block;font-size:13px;color:var(--mut);font-weight:500;margin:12px 0 2px;padding:0 10px}.nal .labs a{font-size:14px;padding:6px 10px}.ntopo .topo{max-height:60vh}
+@media(min-width:861px){.nal .side{max-height:calc(100vh - 140px);overflow-y:auto}}
 .ref{margin-top:20px;border:1px solid var(--line);border-radius:8px;padding:10px 14px}
 .ref summary{cursor:pointer;font-weight:600;min-height:32px}
 .ref pre{background:var(--pan);padding:12px;border-radius:6px;font-size:14px;line-height:1.5}
@@ -267,7 +271,7 @@ dialog::backdrop{background:rgb(0 0 0/.5)}dialog h3{margin-top:1em}
 .term{background:var(--tbg);color:var(--tink);border-radius:10px;padding:14px 16px;font-size:15px;max-height:420px;overflow-y:auto;border:1px solid var(--line)}
 .hl{white-space:pre-wrap;word-break:break-word;padding:1px 0}
 .hl .pr,.line .pr{color:var(--tmut)}
-.hl.ok span:not(.pr){color:var(--tok)}.hl.okh span:not(.pr){color:#e6c35c}.hl.shown span:not(.pr){color:var(--tmut);text-decoration:line-through}
+.hl.ok span:not(.pr){color:var(--tok)}.hl.okh span:not(.pr){color:#e6c35c}.hl.sol span:not(.pr),.hl.sol em{color:#ff7b72}.hl.shown span:not(.pr){color:var(--tmut);text-decoration:line-through}
 .hl em{font-style:normal;color:var(--tmut);font-size:13px}
 .line{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:4px}
 .line .pr{white-space:nowrap}
@@ -336,19 +340,20 @@ footer{color:var(--mut);font-size:13px;padding:24px max(4vw,16px);border-top:1px
  <p id="pmsg" class="pmsg" aria-live="polite"></p>
  <p class="lnav"><span></span><button type="button" class="ghost" id="pclose">Zapri</button></p></dialog>
 <!-- ?v= ob vsaki spremembi poveča, da brskalnik ne uporabi stare različice iz predpomnilnika -->
-<script src="data-cisco.js?v=31"></script>
-<script src="data-win.js?v=31"></script>
-<script src="data-linux.js?v=31"></script>
-<script src="data-topo.js?v=31"></script>
-<script src="data-igra.js?v=31"></script>
-<script src="data-t26.js?v=31"></script>
-<script src="data-scen.js?v=31"></script>
-<script src="data-prip.js?v=31"></script>
-<script src="data-ios.js?v=31"></script>
-<script src="data-anim.js?v=31"></script>
-<script src="data-razlage.js?v=31"></script>
-<script src="data-kratice.js?v=31"></script>
-<script src="data-ukazi.js?v=31"></script>
-<script src="app.js?v=32"></script>
+<script src="data-cisco.js?v=35"></script>
+<script src="data-win.js?v=35"></script>
+<script src="data-linux.js?v=35"></script>
+<script src="data-topo.js?v=35"></script>
+<script src="data-igra.js?v=35"></script>
+<script src="data-t26.js?v=35"></script>
+<script src="data-scen.js?v=35"></script>
+<script src="data-prip.js?v=35"></script>
+<script src="data-ios.js?v=35"></script>
+<script src="data-anim.js?v=35"></script>
+<script src="data-razlage.js?v=35"></script>
+<script src="data-kratice.js?v=35"></script>
+<script src="data-ukazi.js?v=35"></script>
+<script src="data-naloga.js?v=35"></script>
+<script src="app.js?v=35"></script>
 </body>
 </html>

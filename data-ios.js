@@ -3,7 +3,8 @@
    Pot so polne ključne besede in nadomestki (A.B.C.D, WORD, <1-99> …), npr. »@ip route A.B.C.D«.
    Načini so kot ctxOf v app.js; router in router-af imata še protokol: router:ospf, router:eigrp (številka AS),
    router:eigrpn (imenovani EIGRP), router:bgp, router-af:eigrpn, router-af:bgp.
-   Seznami se združijo z ukazi iz vaj (app.js, options). */
+   Seznami so edini vir za »?« pri IOS: beseda, ki je tu ni, se ne izpiše (tudi če je v odgovoru vaje).
+   Ukaz, ki ga v podnačinu ni, se poišče med globalnimi (config) – kot na napravi. Daljša nadaljevanja so v MORE. */
 (function(){
 const IF=`Auto-Template|Auto-Template interface
 FastEthernet|FastEthernet IEEE 802.3
@@ -34,7 +35,6 @@ const SRC=`A.B.C.D|Source address
 any|Any source host
 host|A single source host
 object-group|Source network object group`;
-const NO_IF_RANGE='';
 window.IOSHELP={
 exec:`@
 access-enable|Create a temporary Access-List entry
@@ -477,6 +477,7 @@ service|Modify use of network based services
 snmp-server|Modify SNMP engine parameters
 spanning-tree|Spanning Tree Subsystem
 template|Template configuration
+tftp-server|Provide TFTP service for netload requests
 track|Object Tracking configuration commands
 udld|Configure global UDLD setting
 username|Establish User Name Authentication
@@ -816,13 +817,20 @@ nagle|Enable Nagle's congestion control algorithm
 pad|Enable PAD commands
 password-encryption|Encrypt system passwords
 password-recovery|Disable password recovery
-private-config-encryption|Encrypt private config file
+private-config-encryption|Enable private config file encryption
+prompt|Enable mode specific prompt
+pt-vty-logging|Log significant VTY-Async events
+scripting|scripting
 sequence-numbers|Stamp logger messages with a sequence number
+slave-coredump|slave-coredump
+slave-log|Enable log capability of slave IPs
 tcp-keepalives-in|Generate keepalives on idle incoming network connections
 tcp-keepalives-out|Generate keepalives on idle outgoing network connections
 tcp-small-servers|Enable small TCP servers (e.g., ECHO)
+telnet-zeroidle|Set TCP window 0 when connection is idle
 timestamps|Timestamp debug/log messages
 udp-small-servers|Enable small UDP servers (e.g., ECHO)
+unsupported-transceiver|enable support for third-party transceivers
 @crypto
 ca|Certification authority
 dynamic-map|Specify a dynamic crypto map template
@@ -2388,9 +2396,1482 @@ exit|Exit from tracking configuration mode
 no|Negate a command or set its defaults
 `
 };
-// besedilo → {pot: [[beseda, opis]]}
+// ---------- nadaljevanja ukazov ----------
+// »=pot|cilj« = po tej poti veljajo isti seznami kot pri cilju (npr. po »ntp server X key 1« spet možnosti od »ntp server X«);
+// <if> v poti = vmesnik s številko (GigabitEthernet1/0/1)
+const LEV=`<0-7>|Logging severity level
+alerts|Immediate action needed           (severity=1)
+critical|Critical conditions               (severity=2)
+debugging|Debugging messages                (severity=7)
+emergencies|System is unusable                (severity=0)
+errors|Error conditions                  (severity=3)
+informational|Informational messages            (severity=6)
+notifications|Normal but significant conditions (severity=5)
+warnings|Warning conditions                (severity=4)`;
+const CR='<cr>|<cr>';
+const PIPE=`|Output modifiers
+<cr>|<cr>`;
+const AUTHN=`cache|Use Cached-group
+enable|Use enable password for authentication.
+group|Use Server-group
+krb5|Use Kerberos 5 authentication.
+line|Use line password for authentication.
+local|Use local username authentication.
+local-case|Use case-sensitive local username authentication.
+none|NO authentication.`;
+const AUTHZ=`cache|Use Cached-group
+group|Use server-group.
+if-authenticated|Succeed if user has authenticated.
+krb5-instance|Use Kerberos instance privilege maps.
+local|Use local database.
+none|No authorization (always succeeds).`;
+const PW=`0|Specifies an UNENCRYPTED password will follow
+7|Specifies a HIDDEN password will follow
+LINE|The UNENCRYPTED (cleartext) user password`;
+const TS=`ah-md5-hmac|AH-HMAC-MD5 transform
+ah-sha-hmac|AH-HMAC-SHA transform
+ah-sha256-hmac|AH-HMAC-SHA256 transform
+esp-md5-hmac|ESP transform using HMAC-MD5 auth
+esp-sha-hmac|ESP transform using HMAC-SHA auth
+esp-sha256-hmac|ESP transform using HMAC-SHA256 auth
+esp-sha384-hmac|ESP transform using HMAC-SHA384 auth
+esp-sha512-hmac|ESP transform using HMAC-SHA512 auth
+<cr>|<cr>`;
+const STDA=`@~
+Hostname or A.B.C.D|Address to match
+any|Any source host
+host|A single host address
+@~ Hostname or A.B.C.D
+A.B.C.D|Wildcard bits
+log|Log matches against this entry
+<cr>|<cr>
+@~ Hostname or A.B.C.D A.B.C.D
+log|Log matches against this entry
+<cr>|<cr>
+@~ any
+log|Log matches against this entry
+<cr>|<cr>
+@~ host
+Hostname or A.B.C.D|Host address
+@~ host Hostname or A.B.C.D
+log|Log matches against this entry
+<cr>|<cr>`;
+const std=p=>STDA.split('\n').slice(4).join('\n').replace(/~/g,p),stdAll=p=>STDA.replace(/~/g,p);
+const WEEK=(a,b)=>`<1-4>|Week number to ${a}
+first|First week of the month
+last|Last week of the month${b?'\n'+CR:''}`;
+const RT=`<1-255>|Distance metric for this route
+multicast|multicast route
+name|Specify name of the next hop
+permanent|permanent route
+tag|Set tag for this route
+track|Install route depending on tracked item
+<cr>|<cr>`;
+const RT2=RT.split('\n').slice(1).join('\n');
+const NTPS=`burst|Send a burst when peer is reachable
+iburst|Send a burst when peer is unreachable
+key|Configure peer authentication key
+maxpoll|Maximum poll interval
+minpoll|Minimum poll interval
+normal-sync|Disable rapid sync at startup
+prefer|Prefer this peer when possible
+source|Interface for source address
+version|Configure NTP version
+<cr>|<cr>`;
+const ntp=(p,h)=>`@${p} ${h}
+${NTPS}
+@${p} ${h} key
+<1-4294967295>|Peer key number
+@${p} ${h} version
+<1-4>|NTP version number
+@${p} ${h} minpoll
+<4-17>|Poll value in Log2
+@${p} ${h} maxpoll
+<4-17>|Poll value in Log2
+@${p} ${h} source
+${IF}
+${['key <1-4294967295>','version <1-4>','minpoll <4-17>','maxpoll <4-17>','source <if>','prefer','burst','iburst','normal-sync'].map(x=>`=${p} ${h} ${x}|${p} ${h}`).join('\n')}`;
+const OV=`interface|Specify interface for global address
+pool|Name pool of global addresses`;
+const OVL=`match-in-vrf|match incoming vrf
+overload|Overload an address translation
+vrf|Specify vrf
+<cr>|<cr>`;
+// EIGRP: metrika iz petih vrednosti
+const EM=['<1-4294967295>|Bandwidth metric in Kbits per second','<0-4294967295>|EIGRP delay metric, in 10 microsecond units','<0-255>|EIGRP reliability metric where 255 is 100% reliable','<1-255>|EIGRP Effective bandwidth metric (Loading) where 255 is 100% loaded','<1-65535>|EIGRP MTU of the path'];
+const emet=p=>EM.map((l,i)=>`@${[p,...EM.slice(0,i).map(x=>x.split('|')[0])].join(' ')}\n${l}`).join('\n');
+const EMP=EM.map(x=>x.split('|')[0]).join(' ');
+const RED=`metric|Metric for redistributed routes
+route-map|Route map reference
+<cr>|<cr>`;
+const eigRed=['static','connected','bgp <1-4294967295>','eigrp <1-65535>','rip'].map(s=>`@redistribute ${s}\n${RED}\n=redistribute ${s} metric|redistribute ospf <1-65535> metric`).join('\n')+`
+@redistribute bgp
+<1-4294967295>|Autonomous system number
+@redistribute eigrp
+<1-65535>|Autonomous system number
+@redistribute ospf <1-65535> route-map
+WORD|Pointer to route-map entries
+=redistribute ospf <1-65535> route-map WORD|redistribute ospf <1-65535>
+=redistribute ospf <1-65535> metric ${EMP}|redistribute ospf <1-65535>
+@redistribute ospf <1-65535> match
+external|Redistribute OSPF external routes
+internal|Redistribute OSPF internal routes
+nssa-external|Redistribute OSPF NSSA external routes
+=redistribute ospf <1-65535> match external|redistribute ospf <1-65535>
+=redistribute ospf <1-65535> match internal|redistribute ospf <1-65535>
+=redistribute ospf <1-65535> match nssa-external|redistribute ospf <1-65535>`;
+const STUB=`@eigrp stub
+connected|Do advertise connected routes
+leak-map|Allow dynamic prefixes based on the leak-map
+receive-only|Set receive only neighbor
+redistributed|Do advertise redistributed routes
+static|Do advertise static routes
+summary|Do advertise summary routes
+<cr>|<cr>
+=eigrp stub connected|eigrp stub
+=eigrp stub redistributed|eigrp stub
+=eigrp stub static|eigrp stub
+=eigrp stub summary|eigrp stub`;
+const LB=`@maximum-paths
+<1-32>|Number of paths
+@variance
+<1-128>|Metric variance multiplier`;
+const MORE={
+exec:`@|
+append|Append redirected output to URL (URLs supporting append operation only)
+begin|Begin with the line that matches
+count|Count number of lines which match regexp
+exclude|Exclude lines that match
+format|Format the output using the specified spec file
+include|Include lines that match
+redirect|Redirect output to URL
+section|Filter a section of output
+tee|Copy output to URL
+@| begin
+LINE|Regular Expression
+@| count
+LINE|Regular Expression
+@| exclude
+LINE|Regular Expression
+@| include
+LINE|Regular Expression
+@| section
+exclude|Exclude section(s) of output
+include|Include section(s) of output
+LINE|Regular Expression
+@| section exclude
+LINE|Regular Expression
+@| section include
+LINE|Regular Expression
+@ping WORD
+data|specify data pattern
+df-bit|enable do not fragment bit in IP header
+dscp|Specify DSCP value in ASCII/Numeric
+repeat|specify repeat count
+size|specify datagram size
+source|specify source address or name
+timeout|specify timeout interval
+tos|specify type of service value
+validate|validate reply data
+verbose|verbose output
+<cr>|<cr>
+@ping WORD source
+A.B.C.D|Source address
+${IF}
+@ping WORD repeat
+<1-2147483647>|repeat count
+@ping WORD size
+<36-18024>|Size
+@ping WORD timeout
+<0-3600>|timeout in seconds
+=ping WORD source A.B.C.D|ping WORD
+=ping WORD source <if>|ping WORD
+=ping WORD repeat <1-2147483647>|ping WORD
+=ping WORD size <36-18024>|ping WORD
+=ping WORD timeout <0-3600>|ping WORD
+=ping WORD df-bit|ping WORD
+=ping WORD validate|ping WORD
+=ping WORD verbose|ping WORD
+@ping ip
+WORD|Ping destination address or hostname
+<cr>|<cr>
+=ping ip WORD|ping WORD
+@traceroute WORD
+numeric|display numeric address
+port|specify port number
+probe|specify number of probes per hop
+source|specify source address or name
+timeout|specify time out
+ttl|specify minimum and maximum ttl
+<cr>|<cr>
+@traceroute WORD source
+A.B.C.D|Source address
+${IF}
+=traceroute WORD source A.B.C.D|traceroute WORD
+=traceroute WORD source <if>|traceroute WORD
+=traceroute WORD numeric|traceroute WORD
+@show aaa
+attributes|Show attributes supported by AAA subsystem
+clients|Show Statistics for aaa clients
+common-criteria|Show AAA common-criteria information
+dead-criteria|Show AAA dead-criteria information
+local|Show AAA local method options
+method-lists|Show method lists
+servers|Show statistics for aaa servers
+sessions|Show AAA sessions as seen by AAA Session MIB
+user|Show users active on the system
+@show aaa common-criteria
+policy|Show AAA common-criteria policy
+@show aaa common-criteria policy
+all|Show all the common-criteria policies
+name|Show a specific common-criteria policy
+@show aaa common-criteria policy name
+WORD|Name of the policy
+@show cdp
+entry|Information for specific neighbor entry
+interface|CDP interface status and configuration
+neighbors|CDP neighbor entries
+tlv|CDP optional TLVs
+traffic|CDP statistics
+${PIPE}
+@show cdp neighbors
+${IF}
+detail|Show detailed information
+${PIPE}
+@show interfaces status
+err-disabled|Show interface error disabled state
+inactive|Show interface inactive state
+module|Limit display to interfaces on module
+${PIPE}
+@show interfaces <if>
+accounting|Show interface accounting
+capabilities|Show interface capabilities information
+counters|Show interface counters
+description|Show interface description
+etherchannel|Show interface etherchannel information
+stats|Show interface packets & octets, in & out, by switching path
+status|Show interface line status
+switchport|Show interface switchport information
+transceiver|Show interface transceiver
+trunk|Show interface trunk information
+${PIPE}
+@show running-config interface
+${IF}
+@show running-config interface <if>
+${PIPE}
+@show ip dhcp snooping
+binding|DHCP snooping bindings
+database|DHCP snooping database agent
+statistics|DHCP snooping statistics
+${PIPE}
+@show ip ospf database
+adv-router|Advertising Router link states
+asbr-summary|ASBR summary link states
+database-summary|Summary of database
+external|External link states
+network|Network link states
+nssa-external|NSSA External link states
+opaque-area|Opaque Area link states
+opaque-as|Opaque AS link states
+opaque-link|Opaque Link-Local link states
+router|Router link states
+self-originate|Self-originated link states
+summary|Network summary link states
+${PIPE}
+`,
+config:`@interface <if>
+${CR}
+@interface range
+${IF}
+macro|macro keyword
+@interface range <if>
+,|comma
+${CR}
+@clock timezone
+WORD|name of time zone
+@clock timezone WORD
+<-23 - 23>|Hours offset from UTC
+@clock timezone WORD <-23 - 23>
+<0-59>|Minutes offset from UTC
+${CR}
+@clock timezone WORD <-23 - 23> <0-59>
+${CR}
+@clock summer-time
+WORD|name of time zone in summer
+@clock summer-time WORD
+date|Configure absolute summer time
+recurring|Configure recurring summer time
+@clock summer-time WORD date
+<1-31>|Date to start
+MONTH|Month to start
+@clock summer-time WORD recurring
+${WEEK('start',1)}
+=clock summer-time WORD recurring <1-4>|clock summer-time WORD recurring last
+=clock summer-time WORD recurring first|clock summer-time WORD recurring last
+@clock summer-time WORD recurring last
+DAY|Weekday to start
+@clock summer-time WORD recurring last DAY
+MONTH|Month to start
+@clock summer-time WORD recurring last DAY MONTH
+hh:mm|Time to start (hh:mm)
+@clock summer-time WORD recurring last DAY MONTH hh:mm
+${WEEK('end',0)}
+=clock summer-time WORD recurring last DAY MONTH hh:mm last|#ctend
+=clock summer-time WORD recurring last DAY MONTH hh:mm first|#ctend
+=clock summer-time WORD recurring last DAY MONTH hh:mm <1-4>|#ctend
+@#ctend
+DAY|Weekday to end
+@#ctend DAY
+MONTH|Month to end
+@#ctend DAY MONTH
+hh:mm|Time to end (hh:mm)
+@#ctend DAY MONTH hh:mm
+<1-1440>|Offset to add in minutes
+${CR}
+@#ctend DAY MONTH hh:mm <1-1440>
+${CR}
+@aaa authentication
+arap|Set authentication lists for arap.
+attempts|Set the maximum number of login attempts
+banner|Message to use when starting login/authentication.
+dot1x|Set authentication lists for IEEE 802.1x.
+enable|Set authentication list for enable.
+fail-message|Message to use for failed login/authentication.
+login|Set authentication lists for logins.
+password-prompt|Text to use when prompting for a password
+ppp|Set authentication lists for ppp.
+suppress|Do not send access request for a specific type of user.
+username-prompt|Text to use when prompting for a username
+@aaa authentication login
+WORD|Named authentication list (max 31 characters, longer will be rejected).
+default|The default authentication list.
+@aaa authentication login default
+${AUTHN}
+=aaa authentication login WORD|aaa authentication login default
+@aaa authentication login default local
+${AUTHN}
+${CR}
+@aaa authentication login default group
+WORD|Server-group name
+ldap|Use list of all LDAP hosts.
+radius|Use list of all Radius hosts.
+tacacs+|Use list of all Tacacs+ hosts.
+=aaa authentication login default group radius|aaa authentication login default local
+=aaa authentication login default group tacacs+|aaa authentication login default local
+@aaa authorization
+auth-proxy|For Authentication Proxy Services
+cache|For AAA cache configuration
+commands|For exec (shell) commands.
+config-commands|For configuration mode commands.
+configuration|For downloading configurations from AAA server
+console|For enabling console authorization
+exec|For starting an exec (shell).
+network|For network services. (PPP, SLIP, ARAP)
+reverse-access|For reverse access connections
+template|Enable template authorization
+@aaa authorization exec
+WORD|Named authorization list (max 31 characters, longer will be rejected).
+default|The default authorization list.
+@aaa authorization exec default
+${AUTHZ}
+=aaa authorization exec WORD|aaa authorization exec default
+@aaa authorization exec default local
+${AUTHZ}
+${CR}
+@aaa common-criteria
+policy|Common Criteria policy definition
+@aaa common-criteria policy
+WORD|Name of the policy
+${std('access-list <1-99> permit')}
+${std('access-list <1-99> deny')}
+=access-list <1300-1999>|access-list <1-99>
+=access-list <2000-2699>|access-list <100-199>
+@banner motd
+LINE|c banner-text c, where 'c' is a delimiting character
+@banner login
+LINE|c banner-text c, where 'c' is a delimiting character
+@banner exec
+LINE|c banner-text c, where 'c' is a delimiting character
+@crypto ikev2 keyring
+WORD|Name of IKEv2 Keyring
+@crypto ikev2 profile
+WORD|Name of IKEv2 Profile
+@crypto ikev2 proposal
+WORD|Name of IKEv2 proposal
+default|Default IKEv2 proposal
+@crypto ikev2 policy
+WORD|Name of IKEv2 policy
+default|Default IKEv2 policy
+@crypto ipsec profile
+WORD|Ipsec profile name
+default|Default ipsec profile
+@crypto ipsec transform-set WORD esp-aes
+128|128 bit keys.
+192|192 bit keys.
+256|256 bit keys.
+${TS}
+@crypto ipsec transform-set WORD esp-aes 128
+${TS}
+=crypto ipsec transform-set WORD esp-aes 192|crypto ipsec transform-set WORD esp-aes 128
+=crypto ipsec transform-set WORD esp-aes 256|crypto ipsec transform-set WORD esp-aes 128
+@crypto key generate rsa general-keys modulus
+<512-4096>|size of the key modulus [512-4096]
+@ip arp
+entry|ARP table entry configuration
+gratuitous|Generate gratuitous ARP for PPP/SLIP peer addresses
+incomplete|Incomplete ARP configuration
+inspection|Arp Inspection configuration
+proxy|Proxy ARP configuration
+queue|ARP input packet queue size
+@ip arp inspection
+filter|Specify ARP acl to be applied
+log-buffer|Log Buffer Configuration
+smartlog|Smartlog all the logged pkts
+validate|Validate addresses
+vlan|Enable/Disable ARP Inspection on vlans
+@ip arp inspection vlan
+WORD|vlan range, example: 1,3-5,7,9-11
+@ip arp inspection vlan WORD
+logging|Configure type of logging
+${CR}
+@ip arp inspection validate
+dst-mac|Validate destination MAC address
+ip|Validate IP addresses
+src-mac|Validate source MAC address
+@ip default-gateway
+A.B.C.D|IP address of default gateway
+@ip dhcp excluded-address A.B.C.D
+A.B.C.D|High IP address
+${CR}
+@ip dhcp snooping vlan
+WORD|DHCP Snooping vlan first number or vlan range, example: 1,3-5,7,9-11
+@ip dhcp snooping information
+option|DHCP Snooping information option
+@ip dhcp snooping information option
+allow-untrusted|DHCP Snooping information option allow-untrusted
+format|Option 82 information format
+${CR}
+@ip domain-name
+WORD|Default domain name
+vrf|Specify VRF
+@ip name-server
+A.B.C.D|Domain server IP address (maximum of 6)
+X:X:X:X::X|Domain server IP address (maximum of 6)
+vrf|Specify VRF
+@ip nat inside source list
+<1-2699>|Access list number for local addresses
+WORD|Access list name for local addresses
+@ip nat inside source list <1-2699>
+${OV}
+@ip nat inside source list <1-2699> interface
+${IF}
+@ip nat inside source list <1-2699> interface <if>
+${OVL}
+@ip nat inside source list <1-2699> interface <if> overload
+${CR}
+@ip nat inside source list <1-2699> pool
+WORD|Pool name for global addresses
+@ip nat inside source list <1-2699> pool WORD
+${OVL}
+@ip nat inside source list <1-2699> pool WORD overload
+${CR}
+=ip nat inside source list WORD|ip nat inside source list <1-2699>
+@ip nat inside source static
+A.B.C.D|Inside local IP address
+esp|IPSec-ESP (Tunnel mode) support
+network|Subnet translation
+tcp|Transmission Control Protocol
+udp|User Datagram Protocol
+@ip nat inside source static A.B.C.D
+A.B.C.D|Inside global IP address
+interface|Specify interface for global address
+@ip nat inside source static A.B.C.D A.B.C.D
+extendable|Extend this translation when used
+no-alias|Do not create an alias for the global address
+no-payload|No translation of embedded address/port in the payload
+redundancy|NAT redundancy operation
+route-map|Specify route-map
+vrf|Specify vrf
+${CR}
+@ip nat inside source static tcp
+A.B.C.D|Inside local IP address
+@ip nat inside source static tcp A.B.C.D
+<1-65535>|Local UDP/TCP port
+@ip nat inside source static tcp A.B.C.D <1-65535>
+A.B.C.D|Inside global IP address
+interface|Specify interface for global address
+@ip nat inside source static tcp A.B.C.D <1-65535> A.B.C.D
+<1-65535>|Global UDP/TCP port
+@ip nat inside source static tcp A.B.C.D <1-65535> interface
+${IF}
+@ip nat inside source static tcp A.B.C.D <1-65535> interface <if>
+<1-65535>|Global UDP/TCP port
+@ip nat inside source static tcp A.B.C.D <1-65535> A.B.C.D <1-65535>
+extendable|Extend this translation when used
+no-alias|Do not create an alias for the global address
+no-payload|No translation of embedded address/port in the payload
+redundancy|NAT redundancy operation
+route-map|Specify route-map
+vrf|Specify vrf
+${CR}
+@ip nat inside source static tcp A.B.C.D <1-65535> A.B.C.D <1-65535> extendable
+${CR}
+=ip nat inside source static tcp A.B.C.D <1-65535> interface <if> <1-65535>|ip nat inside source static tcp A.B.C.D <1-65535> A.B.C.D <1-65535>
+=ip nat inside source static udp|ip nat inside source static tcp
+@ip nat pool WORD
+A.B.C.D|Start IP address
+netmask|Specify the network mask
+prefix-length|Specify the prefix length
+@ip nat pool WORD A.B.C.D
+A.B.C.D|End IP address
+@ip nat pool WORD A.B.C.D A.B.C.D
+netmask|Specify the network mask
+prefix-length|Specify the prefix length
+@ip nat pool WORD A.B.C.D A.B.C.D netmask
+A.B.C.D|Network mask
+@ip nat pool WORD A.B.C.D A.B.C.D prefix-length
+<1-32>|Prefix length
+@ip route A.B.C.D A.B.C.D A.B.C.D
+${RT}
+@ip route A.B.C.D A.B.C.D <if>
+A.B.C.D|Forwarding router's address
+dhcp|Default gateway obtained from DHCP
+${RT}
+=ip route A.B.C.D A.B.C.D <if> A.B.C.D|ip route A.B.C.D A.B.C.D A.B.C.D
+=ip route A.B.C.D A.B.C.D <if> <1-255>|ip route A.B.C.D A.B.C.D A.B.C.D <1-255>
+@ip route A.B.C.D A.B.C.D A.B.C.D <1-255>
+${RT2}
+@ip route A.B.C.D A.B.C.D A.B.C.D name
+WORD|Specify name of the next hop
+@ip route A.B.C.D A.B.C.D A.B.C.D tag
+<1-4294967295>|Tag value
+@ip route A.B.C.D A.B.C.D A.B.C.D track
+<1-1000>|tracked object number
+=ip route A.B.C.D A.B.C.D A.B.C.D <1-255> track|ip route A.B.C.D A.B.C.D A.B.C.D track
+=ip route A.B.C.D A.B.C.D A.B.C.D <1-255> name|ip route A.B.C.D A.B.C.D A.B.C.D name
+@ipv6 route X:X:X:X::X/<0-128>
+X:X:X:X::X|IPv6 address of next-hop
+${IF}
+@ipv6 route X:X:X:X::X/<0-128> X:X:X:X::X
+<1-254>|Administrative distance
+multicast|Route only usable by multicast
+name|Specify name for route
+permanent|permanent route
+tag|Tag value
+track|Install route depending on tracked item
+unicast|Route only usable by unicast
+${CR}
+@ipv6 route X:X:X:X::X/<0-128> <if>
+<1-254>|Administrative distance
+X:X:X:X::X|IPv6 address of next-hop
+name|Specify name for route
+tag|Tag value
+${CR}
+=ipv6 route X:X:X:X::X/<0-128> <if> X:X:X:X::X|ipv6 route X:X:X:X::X/<0-128> X:X:X:X::X
+@logging buffered
+${LEV}
+<4096-2147483647>|Logging buffer size
+discriminator|Establish MD-Buffer association
+filtered|Enable filtered logging
+xml|Enable logging in XML to XML logging buffer
+${CR}
+@logging buffered <4096-2147483647>
+${LEV}
+discriminator|Establish MD-Buffer association
+${CR}
+@logging console
+${LEV}
+discriminator|Establish MD-Console association
+filtered|Enable filtered logging
+xml|Enable logging in XML
+${CR}
+@logging monitor
+${LEV}
+discriminator|Establish MD-Monitor association
+filtered|Enable filtered logging
+xml|Enable logging in XML
+${CR}
+@logging trap
+${LEV}
+${CR}
+@logging host
+Hostname or A.B.C.D|IP address of the syslog server
+ipv6|Configure IPv6 syslog server
+@logging host Hostname or A.B.C.D
+discriminator|Specify a message discriminator identifier for this logging session
+filtered|Enable filtered logging
+sequence-num-session|Include session sequence number tag in syslog message
+session-id|Specify syslog message session ID tagging
+transport|Specify the transport protocol (default=UDP)
+vrf|Set VRF option
+xml|Enable logging in XML
+${CR}
+@logging source-interface
+${IF}
+@logging source-interface <if>
+vrf|Specify the vrf of source interface for logging transactions
+${CR}
+@monitor
+capture|Control Plane and Data Plane Capture
+session|Configure a SPAN session
+@monitor session
+<1-66>|SPAN session number
+@monitor session <1-66>
+destination|SPAN destination interface or VLAN
+filter|SPAN filter
+source|SPAN source interface, VLAN
+type|SPAN type
+@monitor session <1-66> source
+interface|SPAN source interface
+remote|SPAN source Remote
+vlan|SPAN source VLAN
+@monitor session <1-66> source interface
+${IF}
+@monitor session <1-66> source interface <if>
+,|Specify another range of interfaces
+-|Specify a range of interfaces
+both|Monitor received and transmitted traffic
+rx|Monitor received traffic only
+tx|Monitor transmitted traffic only
+${CR}
+@monitor session <1-66> source vlan
+WORD|SPAN source VLAN
+@monitor session <1-66> destination
+interface|SPAN destination interface
+remote|SPAN destination Remote
+@monitor session <1-66> destination interface
+${IF}
+@monitor session <1-66> destination interface <if>
+,|Specify another range of interfaces
+-|Specify a range of interfaces
+encapsulation|Set encapsulation for destination interface
+ingress|Enable ingress traffic forwarding
+${CR}
+@ntp authentication-key
+<1-4294967295>|Key number
+@ntp authentication-key <1-4294967295>
+cmac-aes-128|CMAC-AES-128 (digest length = 128 bits, key length = [16-32] bytes)
+hmac-sha1|HMAC-SHA1 (digest length = 160 bits, key length = [1-32] bytes)
+hmac-sha2-256|HMAC-SHA2-256 (digest length = 256 bits, key length = [1-32] bytes)
+md5|MD5 authentication
+sha1|SHA1 authentication
+@ntp authentication-key <1-4294967295> md5
+WORD|Authentication key
+@ntp authentication-key <1-4294967295> md5 WORD
+<0-4294967295>|Authentication key encryption type
+${CR}
+@ntp trusted-key
+<1-4294967295>|Key number
+${ntp('ntp server','Hostname or A.B.C.D')}
+${ntp('ntp peer','Hostname or A.B.C.D')}
+@service timestamps
+debug|Timestamp debug messages
+log|Timestamp log messages
+${CR}
+@service timestamps log
+datetime|Timestamp with date and time
+uptime|Timestamp with system uptime
+${CR}
+=service timestamps debug|service timestamps log
+@snmp-server community
+WORD|SNMP community string
+@snmp-server community WORD
+<1-99>|Std IP accesslist allowing access with this community string
+<1300-1999>|Expanded IP accesslist allowing access with this community string
+WORD|Access-list name
+ipv6|Specify IPv6 Named Access-List
+ro|Read-only access with this community string
+rw|Read-write access with this community string
+view|Restrict this community to a named MIB view
+${CR}
+@snmp-server location
+LINE|The physical location of this node
+@snmp-server contact
+LINE|identification of the contact person for this managed node
+@snmp-server enable
+informs|Enable SNMP Informs
+traps|Enable SNMP Traps
+@snmp-server group
+WORD|Name of the group
+@snmp-server group WORD
+v1|group using the v1 security model
+v2c|group using the v2c security model
+v3|group using the User Security Model (SNMPv3)
+@snmp-server group WORD v3
+auth|group using the authNoPriv Security Level
+noauth|group using the noAuthNoPriv Security Level
+priv|group using SNMPv3 authPriv security level
+@snmp-server group WORD v3 priv
+access|specify an access-list associated with this group
+context|specify a context to associate these views for the group
+match|context name match criteria
+notify|specify a notify view for the group
+read|specify a read view for the group
+write|specify a write view for the group
+${CR}
+=snmp-server group WORD v3 auth|snmp-server group WORD v3 priv
+=snmp-server group WORD v3 noauth|snmp-server group WORD v3 priv
+@snmp-server user
+WORD|Name of the user
+@snmp-server user WORD
+WORD|Group to which the user belongs
+@snmp-server user WORD WORD
+remote|Specify a remote SNMP entity to which the user belongs
+v1|user using the v1 security model
+v2c|user using the v2c security model
+v3|user using the v3 security model
+@snmp-server user WORD WORD v3
+access|specify an access-list associated with this group
+auth|authentication parameters for the user
+encrypted|specifying passwords as MD5 or SHA digests
+${CR}
+@snmp-server user WORD WORD v3 auth
+md5|Use HMAC MD5 algorithm for authentication
+sha|Use HMAC SHA algorithm for authentication
+@snmp-server user WORD WORD v3 auth sha
+WORD|authentication password for user
+=snmp-server user WORD WORD v3 auth md5|snmp-server user WORD WORD v3 auth sha
+@snmp-server user WORD WORD v3 auth sha WORD
+access|specify an access-list associated with this group
+priv|encryption parameters for the user
+${CR}
+@snmp-server user WORD WORD v3 auth sha WORD priv
+3des|Use 168 bit 3DES algorithm for encryption
+aes|Use AES algorithm for encryption
+des|Use 56 bit DES algorithm for encryption
+@snmp-server user WORD WORD v3 auth sha WORD priv aes
+128|Use 128 bit AES algorithm for encryption
+192|Use 192 bit AES algorithm for encryption
+256|Use 256 bit AES algorithm for encryption
+@snmp-server user WORD WORD v3 auth sha WORD priv aes 128
+WORD|privacy password for user
+=snmp-server user WORD WORD v3 auth sha WORD priv aes 192|snmp-server user WORD WORD v3 auth sha WORD priv aes 128
+=snmp-server user WORD WORD v3 auth sha WORD priv aes 256|snmp-server user WORD WORD v3 auth sha WORD priv aes 128
+@snmp-server user WORD WORD v3 auth sha WORD priv aes 128 WORD
+access|specify an access-list associated with this group
+${CR}
+@spanning-tree loopguard
+default|Enable loopguard by default on all ports
+@track <1-1000> interface
+${IF}
+@track <1-1000> interface <if>
+ip|IP parameters
+ipv6|IPv6 parameters
+line-protocol|Track interface line-protocol
+@track <1-1000> interface <if> line-protocol
+${CR}
+@track <1-1000> ip
+route|IP route
+sla|IP Service Level Agreement
+@username WORD password
+${PW}
+=username WORD privilege <0-15> password|username WORD password
+=username WORD privilege <0-15> secret|username WORD secret
+@username WORD common-criteria-policy
+WORD|Name of the common-criteria policy
+@username WORD common-criteria-policy WORD
+password|Specify the password for the user
+privilege|Set user privilege level
+secret|Specify the secret for the user
+=username WORD common-criteria-policy WORD password|username WORD password
+=username WORD common-criteria-policy WORD secret|username WORD secret
+=username WORD privilege <0-15> common-criteria-policy|username WORD common-criteria-policy
+@vtp mode client
+mst|Set the mode for MST VTP instance.
+unknown|Set the mode for unknown VTP instances.
+vlan|Set the mode for VLAN VTP instance.
+${CR}
+=vtp mode server|vtp mode client
+=vtp mode transparent|vtp mode client
+=vtp mode off|vtp mode client
+@vtp password WORD
+hidden|Set the VTP password hidden option
+secret|Specify the vtp password in encrypted form
+${CR}
+@ip tftp
+blocksize|Specify TFTP client blocksize
+min-timeout|Set minimum timeout period for retransmission
+source-interface|Specify interface for source address in TFTP connections
+@ip tftp source-interface
+${IF}
+@tftp-server
+bootflash:|Allow URL TFTP load requests from bootflash:
+flash:|Allow URL TFTP load requests from flash:
+nvram:|Allow URL TFTP load requests from nvram:
+@tftp-server bootflash:
+<1-99>|IP access list of requesting hosts
+<1300-1999>|IP expanded access list of requesting hosts
+alias|Specify an alias for the filename
+${CR}
+=tftp-server flash:|tftp-server bootflash:
+@login
+block-for|Set quiet-mode active time period
+delay|Set delay between successive fail login
+on-failure|Set options for failed login attempt
+on-success|Set options for successful login attempt
+quiet-mode|Set quiet-mode options
+@login block-for
+<1-65535>|Time period in seconds
+@login block-for <1-65535>
+attempts|Set max number of fail attempts
+@login block-for <1-65535> attempts
+<1-65535>|Set max number of fail attempts
+@login block-for <1-65535> attempts <1-65535>
+within|Watch period for fail attempts
+@login block-for <1-65535> attempts <1-65535> within
+<1-65535>|Time period in seconds
+@login on-failure
+every|Periodicity of trap/syslog generated
+log|Generate syslogs on failure logins
+trap|Generate traps on failure logins
+${CR}
+@login on-success
+every|Periodicity of trap/syslog generated
+log|Generate syslogs on successful logins
+trap|Generate traps on successful logins
+${CR}
+@login on-failure log
+every|Periodicity of syslog generated
+${CR}
+@login on-success log
+every|Periodicity of syslog generated
+${CR}
+@lldp
+holdtime|Specify the holdtime (in sec) to be sent in packets
+reinit|Delay (in sec) for LLDP initialization on any interface
+run|Enable LLDP
+timer|Specify the rate at which LLDP packets are sent (in sec)
+tlv-select|Selection of LLDP TLVs to send
+@cdp
+advertise-v2|CDP sends version-2 advertisements
+holdtime|Specify the holdtime (in sec) to be sent in packets
+run|Enable CDP
+source-interface|Insert the interface's IP in all CDP packets
+timer|Specify the rate at which CDP packets are sent (in sec)
+@ip http
+access-class|Restrict http server access by access-class
+authentication|Set http server authentication method
+client|Set http client parameters
+max-connections|Set maximum number of concurrent http server connections
+path|Set base path for HTML
+port|Set http server port
+secure-server|Enable HTTP secure server
+server|Enable http server
+timeout-policy|Set http server time-out policy parameters
+@ip prefix-list
+WORD|Name of a prefix list
+sequence-number|Include/exclude sequence numbers in NVGEN
+@ip prefix-list WORD
+deny|Specify packets to reject
+description|Prefix-list specific description
+permit|Specify packets to forward
+seq|sequence number of an entry
+@ip prefix-list WORD seq
+<1-4294967294>|Sequence number
+@ip prefix-list WORD seq <1-4294967294>
+deny|Specify packets to reject
+permit|Specify packets to forward
+@ip prefix-list WORD permit
+A.B.C.D/nn|IP prefix <network>/<length>, e.g., 35.0.0.0/8
+@ip prefix-list WORD permit A.B.C.D/nn
+ge|Minimum prefix length to be matched
+le|Maximum prefix length to be matched
+${CR}
+=ip prefix-list WORD deny|ip prefix-list WORD permit
+=ip prefix-list WORD seq <1-4294967294> permit|ip prefix-list WORD permit
+=ip prefix-list WORD seq <1-4294967294> deny|ip prefix-list WORD permit
+@ip sla
+<1-2147483647>|Entry Number
+enable|Enable Event Notifications
+group|Group Configuration or Group Scheduling
+key-chain|Use MD5 authentication for IP SLAs control message
+logging|Enable Syslog
+low-memory|Configure Low Water Memory Mark
+reaction-configuration|IP SLAs Reaction-Configuration
+reaction-trigger|IP SLAs Trigger Assignment
+reset|IP SLAs Reset
+responder|Enable IP SLAs Responder
+restart|Restart An Active Entry
+schedule|IP SLAs Entry Scheduling
+@ip sla schedule
+<1-2147483647>|Entry number
+@ip sla schedule <1-2147483647>
+ageout|How long to keep this Entry when inactive
+life|Length of time to execute in seconds
+recurring|Probe to be scheduled automatically every day
+start-time|When to start this entry
+${CR}
+@ip sla schedule <1-2147483647> life
+<0-2147483647>|Life seconds (default 3600)
+forever|continue running forever
+@ip sla schedule <1-2147483647> start-time
+after|Start after a certain amount of time from now
+hh:mm|Start time (hh:mm)
+now|Start now
+pending|Start pending
+random|Start after a random interval
+=ip sla schedule <1-2147483647> life forever|ip sla schedule <1-2147483647>
+=ip sla schedule <1-2147483647> life <0-2147483647>|ip sla schedule <1-2147483647>
+=ip sla schedule <1-2147483647> start-time now|ip sla schedule <1-2147483647>
+@track <1-1000> ip sla
+<1-2147483647>|Entry number
+@track <1-1000> ip sla <1-2147483647>
+reachability|Reachability
+state|Return code state
+${CR}
+@track <1-1000> ip sla <1-2147483647> reachability
+${CR}
+@ip arp inspection validate src-mac
+dst-mac|Validate destination MAC address
+ip|Validate IP addresses
+src-mac|Validate source MAC address
+${CR}
+=ip arp inspection validate dst-mac|ip arp inspection validate src-mac
+=ip arp inspection validate ip|ip arp inspection validate src-mac
+=ip arp inspection validate src-mac dst-mac|ip arp inspection validate src-mac
+=ip arp inspection validate src-mac ip|ip arp inspection validate src-mac
+`,
+archive:`@
+default|Set a command to its defaults
+exit|Exit from archive configuration mode
+log|Logging commands
+maximum|maximum number of backup copies
+no|Negate a command or set its defaults
+path|path for backups
+rollback|Rollback parameters
+time-period|Period of time in minutes to automatically archive the running-config
+write-memory|Enable automatic backup generation during write memory
+@path
+bootflash:|Write archive on bootflash: file system
+flash:|Write archive on flash: file system
+ftp:|Write archive on ftp: file system
+http:|Write archive on http: file system
+https:|Write archive on https: file system
+scp:|Write archive on scp: file system
+tftp:|Write archive on tftp: file system
+@time-period
+<1-525600>|Number of minutes to wait between archive creation
+@maximum
+<1-14>|maximum number of backup copies
+`,
+'ip-sla':`@
+dhcp|DHCP Operation
+dns|DNS Query Operation
+exit|Exit Operation Configuration
+ftp|FTP Operation
+http|HTTP Operation
+icmp-echo|ICMP Echo Operation
+icmp-jitter|ICMP Jitter Operation
+path-echo|Path Discovered ICMP Echo Operation
+path-jitter|Path Discovered ICMP Jitter Operation
+tcp-connect|TCP Connect Operation
+udp-echo|UDP Echo Operation
+udp-jitter|UDP Jitter Operation
+@icmp-echo
+Hostname or A.B.C.D|Destination IP address or hostname
+X:X:X:X::X|Destination IPv6 address
+@icmp-echo Hostname or A.B.C.D
+source-interface|Source Interface (ingress icmp packet interface)
+source-ip|Source address
+${CR}
+@icmp-echo Hostname or A.B.C.D source-interface
+${IF}
+`,
+'ip-sla-echo':`@
+data-pattern|Data Pattern
+default|Set a command to its defaults
+exit|Exit operation configuration
+frequency|Frequency of an operation
+history|History and Distribution Data
+no|Negate a command or set its defaults
+owner|Owner of Entry
+request-data-size|Request data size
+tag|User defined tag
+threshold|Operation threshold in milliseconds
+timeout|Timeout of an operation
+tos|Type Of Service
+verify-data|Verify data
+vrf|Configure IP SLAs for a VPN Routing/Forwarding instance
+@frequency
+<1-604800>|Frequency in seconds (default 60)
+@threshold
+<0-60000>|Millisecond threshold value
+@timeout
+<0-604800000>|Timeout in milliseconds
+`,
+'cc-policy':`@
+char-changes|Number of change characters between old and new passwords
+copy|Copy the common criteria policy parameters from an existing policy
+default|Set a command to its defaults
+exit|Exit from common criteria policy configuration mode
+lifetime|lifetime for the password
+lower-case|Number of lower-case characters
+max-length|Specify the maximum length of the password
+min-length|Specify the minimum length of the password
+no|Negate a command or set its defaults
+numeric-count|Number of numeric characters
+special-case|Number of special characters
+upper-case|Number of upper-case characters
+@char-changes
+<1-127>|Number of change characters
+@lower-case
+<1-127>|Number of lower-case characters
+@upper-case
+<1-127>|Number of upper-case characters
+@special-case
+<1-127>|Number of special characters
+@numeric-count
+<1-127>|Number of numeric characters
+@min-length
+<1-127>|Minimum length of the password
+@max-length
+<1-127>|Maximum length of the password
+@lifetime
+day|lifetime in days
+hour|lifetime in hours
+minute|lifetime in minutes
+month|lifetime in months
+second|lifetime in seconds
+year|lifetime in years
+@lifetime month
+<1-12>|Months
+@lifetime day
+<1-30>|Days
+@lifetime year
+<1-99>|Years
+`,
+if:`@cdp
+enable|Enable CDP on interface
+tlv|Enable the sending of particular CDP TLVs on interface
+@lldp
+med-tlv-select|Selection of LLDP MED TLVs to send
+receive|Enable LLDP reception on interface
+tlv-select|Selection of LLDP TLVs to send
+transmit|Enable LLDP transmission on interface
+@ip arp
+gratuitous|Gratuitous ARP
+inspection|Arp Inspection configuration
+timeout|Set ARP cache timeout
+@ip arp inspection
+limit|Configure Rate limit of incoming ARP packets
+trust|Configure Trust state
+@ip arp inspection limit
+none|No limit
+rate|Rate Limit
+@ip arp inspection limit rate
+<0-2048>|Packets per second
+@ip dhcp
+client|Configure DHCP client parameters for this interface
+relay|DHCP relay configuration parameters
+server|Configure DHCP server parameters for this interface
+snooping|DHCP Snooping
+@ip dhcp snooping
+information|DHCP Snooping information
+limit|DHCP Snooping limit
+trust|DHCP Snooping trust config
+vlan|DHCP Snooping vlan
+@ip dhcp snooping limit
+rate|DHCP Snooping limit
+@ip dhcp snooping limit rate
+<1-2048>|DHCP snooping rate limit
+@ip nat inside
+${CR}
+@ip nat outside
+${CR}
+@ip ospf authentication key-chain
+LINE|Key-chain name
+@ip ospf message-digest-key
+<1-255>|Key ID
+@ip ospf message-digest-key <1-255>
+md5|Use MD5 algorithm
+@ip ospf message-digest-key <1-255> md5
+<0-7>|Encryption type (0 for not yet encrypted, 7 for proprietary)
+LINE|The OSPF password (key) (maximum 16 characters)
+@lacp rate
+fast|Specifies that LACP packets are sent at the fast rate
+normal|Specifies that LACP packets are sent at the normal rate
+@lacp port-priority
+<0-65535>|Priority value
+@source
+template|Get config from a template
+@source template
+WORD|Template name
+@spanning-tree portfast edge
+trunk|Enable portfast edge on the interface even in trunk mode
+${CR}
+@standby <0-255> authentication md5 key-string
+0|Specifies an UNENCRYPTED key string will follow
+7|Specifies a HIDDEN key string will follow
+WORD|Key string (64 chars max)
+@standby <0-255> authentication md5 key-string WORD
+timeout|Set the key-string timeout
+${CR}
+@standby <0-255> authentication md5 key-chain
+WORD|Name of key-chain
+@standby <0-255> preempt delay
+minimum|Delay at least this long
+reload|Delay after reload
+sync|Wait for IP redundancy clients
+@standby <0-255> timers
+<1-254>|Hello interval in seconds
+msec|Specify hello interval in milliseconds
+@standby <0-255> timers <1-254>
+<2-255>|Hold time in seconds
+@standby <0-255> track <1-1000>
+decrement|Priority decrement
+shutdown|Shutdown group
+${CR}
+@standby <0-255> track <1-1000> decrement
+<1-255>|Decrement value
+@storm-control broadcast level <0.00 - 100.00>
+<0.00 - 100.00>|Enter falling threshold
+${CR}
+=storm-control multicast|storm-control broadcast
+=storm-control unicast|storm-control broadcast
+@switchport trunk allowed vlan add
+WORD|VLAN IDs of the allowed VLANs when this port is in trunking mode
+=switchport trunk allowed vlan remove|switchport trunk allowed vlan add
+=switchport trunk allowed vlan except|switchport trunk allowed vlan add
+@switchport voice
+vlan|Vlan for voice traffic
+@switchport voice vlan
+<1-4094>|Vlan for voice traffic
+dot1p|Priority tagged on PVID
+name|Set VLAN when interface is in access mode
+none|Don't tell telephone about voice vlan
+untagged|Untagged on PVID
+@tunnel protection ipsec profile
+WORD|Ipsec profile
+@tunnel protection ipsec profile WORD
+isakmp-profile|Specify isakmp profile to use
+shared|Share IPSec sockets with other tunnels
+${CR}
+@tunnel mode gre
+ip|over IP
+ipv6|over IPv6
+multipoint|over IP (multipoint)
+@tunnel mode ipsec
+ipv4|over IPv4
+ipv6|over IPv6
+@vrrp <1-255> authentication md5
+key-chain|Set key chain
+key-string|Set key string
+@vrrp <1-255> authentication md5 key-string
+0|Specifies an UNENCRYPTED key string will follow
+7|Specifies a HIDDEN key string will follow
+WORD|Key string (64 chars max)
+@vrrp <1-255> preempt
+delay|Wait before preempting
+${CR}
+@vrrp <1-255> track
+<1-1000>|Tracked object
+@vrrp <1-255> track <1-1000>
+decrement|Priority decrement
+${CR}
+`,
+line:`@exec-timeout <0-35791>
+<0-2147483>|Timeout in seconds
+${CR}
+@login authentication
+WORD|Use an authentication list with this name.
+default|Use the default authentication list.
+@privilege level
+<0-15>|Default privilege level for line
+`,
+'router:ospf':`=area A.B.C.D|area <0-4294967295>
+@area <0-4294967295> authentication
+message-digest|Use message-digest authentication
+${CR}
+@area <0-4294967295> range
+A.B.C.D|IP address to match
+@area <0-4294967295> range A.B.C.D
+A.B.C.D|IP mask for address
+@area <0-4294967295> range A.B.C.D A.B.C.D
+advertise|Advertise this range (default)
+cost|User specified metric for this range
+not-advertise|DoNotAdvertise this range
+${CR}
+@area <0-4294967295> stub
+no-ext-capability|Do not send domain specific capabilities into stub area
+no-summary|Do not send summary LSA into stub area
+${CR}
+@area <0-4294967295> nssa
+default-information-originate|Originate Type 7 default into NSSA area
+no-redistribution|No redistribution into this NSSA area
+no-summary|Do not send summary LSA into NSSA
+translate|Translate LSA
+${CR}
+@auto-cost reference-bandwidth
+<1-4294967>|The reference bandwidth in terms of Mbits per second
+@default-information originate metric
+<0-16777214>|OSPF default metric
+@default-information originate metric-type
+1|Set OSPF External Type 1 metrics
+2|Set OSPF External Type 2 metrics
+=default-information originate always|default-information originate
+=default-information originate metric <0-16777214>|default-information originate
+=default-information originate metric-type 1|default-information originate
+=default-information originate metric-type 2|default-information originate
+@redistribute eigrp <1-65535> metric
+<0-16777214>|OSPF default metric
+@redistribute eigrp <1-65535> metric-type
+1|Set OSPF External Type 1 metrics
+2|Set OSPF External Type 2 metrics
+@redistribute eigrp <1-65535> tag
+<0-4294967295>|32-bit tag value
+@redistribute eigrp <1-65535> route-map
+WORD|Pointer to route-map entries
+=redistribute eigrp <1-65535> subnets|redistribute eigrp <1-65535>
+=redistribute eigrp <1-65535> metric <0-16777214>|redistribute eigrp <1-65535>
+=redistribute eigrp <1-65535> metric-type 1|redistribute eigrp <1-65535>
+=redistribute eigrp <1-65535> metric-type 2|redistribute eigrp <1-65535>
+=redistribute eigrp <1-65535> tag <0-4294967295>|redistribute eigrp <1-65535>
+=redistribute eigrp <1-65535> route-map WORD|redistribute eigrp <1-65535>
+=redistribute static|redistribute eigrp <1-65535>
+=redistribute connected|redistribute eigrp <1-65535>
+@redistribute bgp
+<1-4294967295>|Autonomous system number
+=redistribute bgp <1-4294967295>|redistribute eigrp <1-65535>
+@maximum-paths
+<1-32>|Number of paths
+`,
+'router:eigrp':`@network A.B.C.D A.B.C.D
+${CR}
+${emet('default-metric').split('\n').slice(2).join('\n')}
+${emet('redistribute ospf <1-65535> metric')}
+${eigRed}
+${STUB}
+${LB}
+`,
+'router:eigrpn':`@address-family ipv4 unicast autonomous-system <1-65535>
+${CR}
+`,
+'router-af:eigrpn':`@network A.B.C.D A.B.C.D
+${CR}
+${STUB}
+`,
+'router-af-interface':`@authentication key-chain
+WORD|name of key-chain
+@authentication mode
+hmac-sha-256|HMAC-SHA-256 Authentication
+md5|Keyed message digest
+@authentication mode hmac-sha-256
+<0-7>|Encryption type (0 to disable encryption, 7 for proprietary)
+LINE|password
+@hello-interval
+<1-65535>|Seconds between hello transmissions
+@hold-time
+<1-65535>|Seconds before neighbor is considered down
+@bandwidth-percent
+<1-999999>|Maximum bandwidth percentage that EIGRP may use
+@summary-address A.B.C.D
+A.B.C.D|Subnet mask
+@summary-address A.B.C.D A.B.C.D
+leak-map|Allow dynamic prefixes based on the leak-map
+${CR}
+`,
+'router-af-topology':`${emet('redistribute ospf <1-65535> metric').split('\n').slice(2).join('\n')}
+${emet('default-metric')}
+${eigRed}
+${LB}
+`,
+'router:bgp':`@neighbor A.B.C.D update-source
+${IF}
+@neighbor A.B.C.D ebgp-multihop
+<1-255>|maximum hop count
+${CR}
+@neighbor A.B.C.D route-map
+WORD|Name of route map
+@neighbor A.B.C.D route-map WORD
+in|Apply map to incoming routes
+out|Apply map to outbound routes
+@neighbor A.B.C.D prefix-list
+WORD|Name of a prefix list
+@neighbor A.B.C.D prefix-list WORD
+in|Filter incoming updates
+out|Filter outgoing updates
+@neighbor A.B.C.D password
+LINE|Password
+@network A.B.C.D mask A.B.C.D
+backdoor|Specify a BGP backdoor route
+route-map|Route-map to modify the attributes
+${CR}
+@address-family
+ipv4|Address family
+ipv6|Address family
+l2vpn|Address family
+vpnv4|Address family
+@address-family ipv4
+multicast|Address Family modifier
+unicast|Address Family modifier
+vrf|Specify parameters for a VPN Routing/Forwarding instance
+${CR}
+@aggregate-address
+A.B.C.D|Aggregate address
+@aggregate-address A.B.C.D
+A.B.C.D|Aggregate mask
+@aggregate-address A.B.C.D A.B.C.D
+as-set|Generate AS set path information
+summary-only|Filter more specific routes from updates
+${CR}
+`,
+'router-af:bgp':`@network A.B.C.D mask
+A.B.C.D|Network mask
+@network A.B.C.D mask A.B.C.D
+backdoor|Specify a BGP backdoor route
+route-map|Route-map to modify the attributes
+${CR}
+`,
+rtr:`@passive-interface
+${IF}
+default|Suppress routing updates on all interfaces
+`,
+'std-nacl':`${std('permit')}
+${std('deny')}
+@<1-2147483647>
+deny|Specify packets to reject
+permit|Specify packets to forward
+remark|Access list entry comment
+=<1-2147483647> permit|permit
+=<1-2147483647> deny|deny
+=<1-2147483647> remark|remark
+`,
+'ext-nacl':`@<1-2147483647>
+deny|Specify packets to reject
+dynamic|Specify a DYNAMIC list of PERMITs or DENYs
+evaluate|Evaluate an access list
+permit|Specify packets to forward
+remark|Access list entry comment
+=<1-2147483647> permit|permit
+=<1-2147483647> deny|deny
+=<1-2147483647> remark|remark
+`,
+'dhcp-config':`@default-router Hostname or A.B.C.D
+Hostname or A.B.C.D|Router's name or IP address
+${CR}
+=default-router Hostname or A.B.C.D Hostname or A.B.C.D|default-router Hostname or A.B.C.D
+@dns-server Hostname or A.B.C.D
+Hostname or A.B.C.D|Server's name or IP address
+${CR}
+=dns-server Hostname or A.B.C.D Hostname or A.B.C.D|dns-server Hostname or A.B.C.D
+@lease <0-365>
+<0-23>|Hours
+${CR}
+@lease <0-365> <0-23>
+<0-59>|Minutes
+${CR}
+`,
+'ikev2-keyring-peer':`@address A.B.C.D
+A.B.C.D|specify mask
+${CR}
+`,
+'ikev2-profile':`@keyring local
+WORD|Keyring name
+@match identity remote address
+A.B.C.D|IPv4 address
+X:X:X:X::X/<0-128>|IPv6 address prefix
+@match identity remote address A.B.C.D
+A.B.C.D|specify mask
+${CR}
+`,
+'ipsec-profile':`@set ikev2-profile
+WORD|IKEv2 Profile name
+@set isakmp-profile
+WORD|ISAKMP Profile name
+@set transform-set
+WORD|Proposal tag
+@set transform-set WORD
+WORD|Proposal tag
+${CR}
+@set pfs
+group1|D-H Group1 (768-bit modp)
+group14|D-H Group14 (2048-bit modp)
+group15|D-H Group15 (3072-bit modp)
+group16|D-H Group16 (4096-bit modp)
+group19|D-H Group19 (256-bit ecp)
+group2|D-H Group2 (1024-bit modp)
+group20|D-H Group20 (384-bit ecp)
+group21|D-H Group21 (521-bit ecp)
+group24|D-H Group24 (2048-bit modp, 256 bit subgroup)
+group5|D-H Group5 (1536-bit modp)
+${CR}
+`,
+template:`@
+aaa|Authentication, Authorization and Accounting.
+access-session|Access Session specific Interface Configuration Commands
+authentication|Auth Manager Interface Configuration Commands
+default|Set a command to its defaults
+description|Interface specific description
+dot1x|Interface Config Commands for IEEE 802.1X
+exit|Exit from template configuration mode
+ip|IP template config
+keepalive|Enable keepalive
+load-interval|Specify interval for load calculation for an interface
+mab|MAC Authentication Bypass Interface Config Commands
+no|Negate a command or set its defaults
+service-policy|Configure CPL Service Policy
+source|Get config from another source
+spanning-tree|Spanning Tree Subsystem
+storm-control|storm configuration
+subscriber|Subscriber inactivity timeout value.
+switchport|Set switching mode characteristics
+`
+};
+for(const k in MORE)window.IOSHELP[k]=(window.IOSHELP[k]||'')+'\n'+MORE[k];
+// številke vmesnikov (»interface vlan ?«)
+window.IOSIF={'Auto-Template':'<1-999>|Auto-Template interface number',FastEthernet:'<0-9>|FastEthernet interface number',GigabitEthernet:'<0-9>|GigabitEthernet interface number',TenGigabitEthernet:'<0-9>|TenGigabitEthernet interface number',
+  Loopback:'<0-2147483647>|Loopback interface number',Null:'<0-0>|Null interface number','Port-channel':'<1-128>|Port-channel interface number',Tunnel:'<0-2147483647>|Tunnel interface number',Vlan:'<1-4094>|Vlan interface number'};
+for(const k in window.IOSIF)window.IOSIF[k]=[window.IOSIF[k].split('|')];
+// besedilo → {pot: [[beseda, opis]]}, preusmeritve pod ključem '>'+pot
+const rows=t=>t.split('\n').filter(l=>l.trim()).map(l=>{const i=l.indexOf('|'),w=i<0?l:l.slice(0,i),d=i<0?'':l.slice(i+1);return w===''?['|','Output modifiers']:[w,d]});
 for(const k in window.IOSHELP){const T={};let cur='';
   window.IOSHELP[k].split('\n').forEach(l=>{if(!l.trim())return;if(l[0]==='@'){cur=l.slice(1).trim();T[cur]=T[cur]||[];return}
-    const i=l.indexOf('|');const w=i<0?l:l.slice(0,i),d=i<0?'':l.slice(i+1);(T[cur]=T[cur]||[]).push(w===''?['|','Output modifiers']:[w,d])});
+    if(l[0]==='='){const i=l.lastIndexOf('|');T['>'+l.slice(1,i)]=l.slice(i+1);return}
+    const r=rows(l)[0],L=T[cur]=T[cur]||[];if(!L.some(x=>x[0]===r[0]))L.push(r)});
   window.IOSHELP[k]=T}
+// service timestamps … datetime: msec, localtime, show-timezone in year v poljubnem vrstnem redu
+{const T=window.IOSHELP.config,O={localtime:'Use local time zone for timestamps',msec:'Include milliseconds in timestamp','show-timezone':'Add time zone information to timestamp',year:'Include year in timestamp'};
+ (function go(p,left){T[p]=[...left.map(w=>[w,O[w]]),['<cr>','<cr>']];left.forEach(w=>go(p+' '+w,left.filter(x=>x!==w)))})('service timestamps log datetime',Object.keys(O))}
+// razširjeni ACL: protokol → vir → (vrata) → cilj → (vrata, možnosti); vozlišča #tcp0…#tcp4 si delijo vsi zapisi
+{const P=['Port number',{tcp:{bgp:'Border Gateway Protocol (179)',domain:'Domain Name Service (53)',echo:'Echo (7)',ftp:'File Transfer Protocol (21)','ftp-data':'FTP data connections (20)',nntp:'Network News Transport Protocol (119)',pop3:'Post Office Protocol v3 (110)',smtp:'Simple Mail Transport Protocol (25)',sunrpc:'Sun Remote Procedure Call (111)',syslog:'Syslog (514)',tacacs:'TAC Access Control System (49)',telnet:'Telnet (23)',whois:'Nicname (43)',www:'World Wide Web (HTTP, 80)'},
+   udp:{bootpc:'Bootstrap Protocol (BOOTP) client (68)',bootps:'Bootstrap Protocol (BOOTP) server (67)',domain:'Domain Name Service (DNS, 53)',echo:'Echo (7)',isakmp:'Internet Security Association and Key Management Protocol (500)','non500-isakmp':'Internet Security Association and Key Management Protocol (4500)',ntp:'Network Time Protocol (123)',rip:'Routing Information Protocol (router, in.routed, 520)',snmp:'Simple Network Management Protocol (161)',snmptrap:'SNMP Traps (162)',syslog:'System Logger (514)',tacacs:'TAC Access Control System (49)',tftp:'Trivial File Transfer Protocol (69)',time:'Time (37)'}}];
+ const OPS=[['eq','Match only packets on a given port number'],['gt','Match only packets with a greater port number'],['lt','Match only packets with a lower port number'],['neq','Match only packets not on a given port number'],['range','Match only packets in the range of port numbers']];
+ const COM=rows(`dscp|Match packets with given dscp value
+fragments|Check non-initial fragments
+log|Log matches against this entry
+log-input|Log matches against this entry, including input interface
+option|Match packets with given IP Options value
+precedence|Match packets with given precedence value
+time-range|Specify a time-range
+tos|Match packets with given TOS value
+ttl|Match packets with given TTL value
+<cr>|<cr>`),FL=rows(`ack|Match on the ACK bit
+established|Match established connections
+fin|Match on the FIN bit
+psh|Match on the PSH bit
+rst|Match on the RST bit
+syn|Match on the SYN bit
+urg|Match on the URG bit`),IC=rows(`<0-255>|ICMP message type
+administratively-prohibited|Administratively prohibited
+echo|Echo (ping)
+echo-reply|Echo reply
+host-unreachable|Host unreachable
+net-unreachable|Net unreachable
+packet-too-big|Fragmentation needed and DF set
+port-unreachable|Port unreachable
+redirect|All redirects
+time-exceeded|All time exceededs
+ttl-exceeded|TTL exceeded
+unreachable|All unreachables`);
+ const addr=(T,n,w,next)=>{const W=w[0].toUpperCase()+w.slice(1);T[n]=[['A.B.C.D',W+' address'],['any',`Any ${w} host`],['host',`A single ${w} host`],['object-group',W+' network object group'],...(T[n]||[])];
+   T[n+' A.B.C.D']=[['A.B.C.D',W+' wildcard bits']];T[n+' host']=[['Hostname or A.B.C.D',W+' address']];T[n+' object-group']=[['WORD',W+' network object-group name']];
+   ['A.B.C.D A.B.C.D','any','host Hostname or A.B.C.D','object-group WORD'].forEach(x=>T['>'+n+' '+x]=next)};
+ const ports=(T,n,k,next)=>{const L=[['<0-65535>',P[0]],...Object.entries(P[1][k])];OPS.forEach(([o])=>{T[n+' '+o]=L;L.forEach(([p])=>{if(o==='range'){T[`${n} range ${p}`]=L;L.forEach(([q])=>T[`>${n} range ${p} ${q}`]=next)}else T[`>${n} ${o} ${p}`]=next})})};
+ for(const [c,B] of [['ext-nacl',['permit','deny']],['config',['access-list <100-199> permit','access-list <100-199> deny']]]){const T=window.IOSHELP[c];
+   for(const k of ['tcp','udp','icmp','ip']){const pt=k==='tcp'||k==='udp',n='#'+k;
+     if(pt){T[n+'1']=OPS.slice();ports(T,n+'1',k,n+'2');addr(T,n+'2','destination',n+'3');T[n+'3']=[...OPS,...(k==='tcp'?FL:[]),...COM];ports(T,n+'3',k,n+'4');T[n+'4']=[...(k==='tcp'?FL:[]),...COM]}
+     else T[n+'3']=[...(k==='icmp'?IC:[]),...COM];
+     addr(T,n+'0','source',n+'1');addr(T,n+'1','destination',n+'3');
+     [n+'3',n+'4'].forEach(m=>{T[m+' log']=[['WORD','User defined cookie (max of 64 char)'],['<cr>','<cr>']];FL.forEach(([f])=>T[`>${m} ${f}`]=n+'4');if(k==='icmp')IC.forEach(([f])=>T[`>${m} ${f}`]='#ip3')})}
+   B.forEach(b=>rows(PROTO).forEach(([p])=>{if(p!=='object-group')T[`>${b} ${p}`]='#'+(/^(tcp|udp|icmp)$/.test(p)?p:'ip')+'0'}))}}
 })();

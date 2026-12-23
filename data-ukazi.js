@@ -238,6 +238,10 @@ window.UKAZI=[
 ['Prikaži NFS izvoze strežnika 192.168.50.11.','showmount -e 192.168.50.11','root@lab-client:~#'],
 ['Kot admin prikaži deljene mape strežnika //192.168.50.11.','smbclient -L //192.168.50.11 -U admin','root@lab-client:~#'],
 ['Izpiši cron opravila.','crontab -l']]},
+{t:'l-tftp',m:'sh',p:'root@lin-db01:~#',L:[
+['Nastavi, da TFTP strežnik teče kot uporabnik tftp.','TFTP_USERNAME="tftp"','/etc/default/tftpd-hpa ›','txt'],
+['Prikaži stanje storitve tftpd-hpa.','systemctl status tftpd-hpa'],
+['Podrobno izpiši vsebino mape /srv/tftp.','ls -l /srv/tftp']]},
 {t:'l-ad',m:'sh',p:'root@lin-db01:~#',L:[
 ['Namesti pakete realmd, sssd, sssd-tools, adcli, krb5-user, samba-common-bin in packagekit brez potrjevanja.','apt install -y realmd sssd sssd-tools adcli krb5-user samba-common-bin packagekit'],
 ['V sudoers dovoli vse ukaze domenski skupini lin_sudo_users@skills.local.','%lin_sudo_users@skills.local ALL=(ALL) ALL','/etc/sudoers.d/ad ›','txt'],

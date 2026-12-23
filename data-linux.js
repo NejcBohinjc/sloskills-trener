@@ -699,6 +699,40 @@ steps:[
 [F('crontab -e'),'Nastavi, da se vsak dan ob 2:00 /data/ zrcali v /backup/data/.','0 2 * * * rsync -a --delete /data/ /backup/data/',null,'txt']
 ]},
 
+{id:'l-tftp',title:'TFTP strežnik (tftpd-hpa)',dev:['lin-db01 .11 (strežnik)','lab-client .100','DSW-01'],
+theory:['TFTP je preprost prenos datotek brez prijave in šifriranja, UDP vrata 69. Uporablja se za konfiguracije in slike IOS mrežnih naprav ter zagon prek omrežja (PXE). Uporabljaj ga samo v upravljavskem omrežju.','--secure zaklene strežnik v mapo TFTP_DIRECTORY (pot v ukazu je ime datoteke, npr. /DSW-01.cfg). --create dovoli nalaganje novih datotek; brez njega mora datoteka na strežniku že obstajati (»File not found«).','Strežnik teče kot uporabnik tftp, zato mora ta imeti pravico pisanja v mapo – sicer »Permission denied«.','Odgovori pridejo z naključnih vrat, ne z 69: v požarnem zidu poleg vrat 69 potrebuješ še pravilo ct state established,related accept.'],
+ref:`apt install -y tftpd-hpa tftp-hpa
+# /etc/default/tftpd-hpa
+TFTP_USERNAME="tftp"
+TFTP_DIRECTORY="/srv/tftp"
+TFTP_ADDRESS=":69"
+TFTP_OPTIONS="--secure --create"
+mkdir -p /srv/tftp
+chown tftp:tftp /srv/tftp
+systemctl restart tftpd-hpa
+systemctl enable tftpd-hpa
+ss -tulpn
+nft add rule inet filter input ip saddr 192.168.50.0/24 udp dport 69 accept
+# odjemalec
+tftp 192.168.50.11 -c put test.txt
+tftp 192.168.50.11 -c get test.txt`,
+verify:['systemctl status tftpd-hpa','ss -tulpn','ls -l /srv/tftp'],
+steps:[
+[H('lin-db01'),'Namesti strežnik in odjemalec TFTP (paketa tftpd-hpa in tftp-hpa).',['apt install -y tftpd-hpa tftp-hpa','apt install tftpd-hpa tftp-hpa -y']],
+[F('/etc/default/tftpd-hpa'),'Nastavi mapo strežnika /srv/tftp.','TFTP_DIRECTORY="/srv/tftp"',null,'txt'],
+[F('/etc/default/tftpd-hpa'),'Poslušaj na vseh naslovih, vrata 69.','TFTP_ADDRESS=":69"',null,'txt'],
+[F('/etc/default/tftpd-hpa'),'Zakleni strežnik v mapo in dovoli nalaganje novih datotek.','TFTP_OPTIONS="--secure --create"','Dve možnosti: --secure in --create.','txt'],
+[H('lin-db01'),'Ustvari mapo /srv/tftp.','mkdir -p /srv/tftp'],
+[H('lin-db01'),'Lastnik mape /srv/tftp naj bosta uporabnik in skupina tftp.','chown tftp:tftp /srv/tftp'],
+[H('lin-db01'),'Ponovno zaženi storitev tftpd-hpa.','systemctl restart tftpd-hpa'],
+[H('lin-db01'),'Nastavi, da se storitev zažene ob zagonu.',['systemctl enable tftpd-hpa','systemctl enable --now tftpd-hpa']],
+[H('lin-db01'),'Preveri, ali strežnik posluša na UDP 69 (vsa vrata s procesi).',['ss -tulpn','ss -tulnp']],
+[H('lin-db01'),'V nftables (tabela inet filter, veriga input) dovoli UDP 69 iz 192.168.50.0/24.','nft add rule inet filter input ip saddr 192.168.50.0/24 udp dport 69 accept'],
+[H('lab-client'),'Naloži test.txt na strežnik 192.168.50.11.','tftp 192.168.50.11 -c put test.txt'],
+[H('lab-client'),'Prenesi test.txt s strežnika 192.168.50.11.','tftp 192.168.50.11 -c get test.txt'],
+['DSW-01#','Na stikalu DSW-01 shrani konfiguracijo na ta strežnik v datoteko DSW-01.cfg (en ukaz).','copy running-config tftp://192.168.50.11/DSW-01.cfg','Naslov datoteke: tftp://strežnik/ime.','ios']
+]},
+
 {id:'l-ad',title:'Linux v AD domeno (realmd/sssd)',dev:['Debian strežnik','DC01'],
 theory:['Paketi: realmd, sssd, sssd-tools, adcli, krb5-user, samba-common-bin, packagekit.','DNS na Linuxu mora kazati na DC (najde _ldap SRV zapise).','realm permit omeji prijavo na skupine. Domača mapa: pam-auth-update --enable mkhomedir.','Sudo za AD skupino: datoteka v /etc/sudoers.d/.'],
 ref:`apt install -y realmd sssd sssd-tools adcli krb5-user samba-common-bin packagekit
