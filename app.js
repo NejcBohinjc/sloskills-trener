@@ -4,6 +4,8 @@ const $=(s,r=document)=>r.querySelector(s);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const store={get(k,d){try{const v=localStorage.getItem('ssk-'+k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem('ssk-'+k,JSON.stringify(v))}catch(e){}store.onset&&store.onset(k)},del(k){try{localStorage.removeItem('ssk-'+k)}catch(e){}store.onset&&store.onset(k)}};
 const TR=window.TRACKS;
+const jeDod=id=>window.DODATNO.vaje.includes(id); // tema, ki je na poli 2024 ni bilo
+TR.forEach(t=>t.labs.sort((a,b)=>jeDod(a.id)-jeDod(b.id)));
 const LABS={};TR.forEach(t=>t.labs.forEach(l=>{l.track=t;l.mode=l.mode||t.mode;LABS[l.id]=l}));
 
 /* ---------- normalizacija Cisco ---------- */
@@ -473,7 +475,7 @@ const RUN_ORD=[/^(no )?service/,/^hostname/,/^logging buffered/,/^enable/,/^aaa/
 const IF_ORD=['loopback','port-channel','tunnel','gigabitethernet','vlan'];
 // show running-config naprave iz navodil 2027 (brez dodatnih tem 7. sklopa); mut = [[način, ukaz|null, novi ukaz|null]]
 function showRun(d,mut){
-  const {M}=nalogaDev(d),need=new Set(M.items.filter(it=>it.pid&&!/^7/.test(it.pid)&&it.ctx!=='#')),keep=new Set(needSteps(M,need));
+  const {M}=nalogaDev(d),need=new Set(M.items.filter(it=>it.pid&&!/^7[a-m]/.test(it.pid)&&it.ctx!=='#')),keep=new Set(needSteps(M,need));
   return runText(runTree(M.items.filter(it=>keep.has(it.s)),mut,d))}
 // ukazi → drevo [{a, L:[…]}]; mut glej zgoraj
 function runTree(items,mut,d){
@@ -992,7 +994,7 @@ function progOf(id){const x=store.get('prog',{})[id],n=LABS[id].steps.length;if(
   return{p:pc(ok),d:pc(d),r:pc(d)-pc(d-r)}}
 function viewLab(main,id){
   const l=LABS[id],t=l.track;store.set('last-'+t.id,id);if(t.id==='t26')store.set('t26-nacin','dev');
-  main.innerHTML=`<section class="band lab"><aside class="side">${t.id==='t26'?nacin('dev'):''}<h2>${esc(t.name)}</h2>${t.id==='t26'?`<details class="ref stema"${store.get('stema',true)?' open':''}><summary>Skoči na temo</summary><select aria-label="Tema"><option value="">izberi temo …</option>${[...temeT26()].map(([k,L])=>`<option value="${esc(k)}">${esc(k)} (${L.length})</option>`).join('')}</select><div class="stdev"></div></details>`:''}<nav class="labs"></nav></aside>
+  main.innerHTML=`<section class="band lab"><aside class="side">${t.id==='t26'?nacin('dev'):''}<h2>${esc(t.name)}</h2>${t.id==='t26'?`<details class="ref stema"${store.get('stema',true)?' open':''}><summary>Skoči na temo</summary><select aria-label="Tema"><option value="">izberi temo …</option>${[['Naloga 2024',k=>!window.DODATNO.sek.includes(k)],['Dodatno',k=>window.DODATNO.sek.includes(k)]].map(([h,f])=>`<optgroup label="${h}">${[...temeT26()].filter(([k])=>f(k)).map(([k,L])=>`<option value="${esc(k)}">${esc(k)} (${L.length})</option>`).join('')}</optgroup>`).join('')}</select><div class="stdev"></div></details>`:''}<nav class="labs"></nav></aside>
    <article class="lmain fit"><h1>${esc(l.title)}</h1><p class="chips">${l.dev.map(d=>`<span class="chip dev">${esc(d)}</span>`).join('')}</p>
     <div id="trn"></div>
     ${l.tbl?`<details class="ref tbl" open><summary>${esc(l.tblTitle||'Tabela naslovov')}</summary><div class="scroll">${tblHtml(l.tbl)}</div></details>`:''}
@@ -1000,7 +1002,7 @@ function viewLab(main,id){
     <details class="ref"><summary>Celotna konfiguracija (plonk listek)</summary><div class="cbar"><button type="button" class="ghost" id="cp">Kopiraj</button></div><pre><code>${esc(l.ref)}</code></pre></details>
     ${l.verify.length?`<div class="ver"><h3>Preveri z</h3><p>${l.verify.map(v=>`<code>${esc(v)}</code>`).join(' ')}</p></div>`:''}
    </article></section>`;
-  renderSide=()=>{const nav=$('.labs',main);if(!nav)return;nav.innerHTML=t.labs.map(x=>{const p=progOf(x.id);return`<a href="#${x.id}" class="${x.id===id?'on':''}"><span>${esc(x.title)}</span><i style="--p:${p.p}%;--y:${p.d-p.r}%;--d:${p.d}%" title="Opravljeno ${p.d} %: zeleno brez napak in pomoči ${p.p} %, rumeno s pomočjo ali po napaki ${p.d-p.r-p.p} %, rdeče ni šlo ${p.r} %"></i></a>`}).join('')};
+  renderSide=()=>{const nav=$('.labs',main);if(!nav)return;const DL=t.labs.findIndex(x=>jeDod(x.id));nav.innerHTML=t.labs.map((x,i)=>{const p=progOf(x.id);return`${DL>0&&!i?'<b class="nsk">Naloga 2024</b>':''}${i===DL?'<b class="nsk">Dodatno</b>':''}<a href="#${x.id}" class="${x.id===id?'on':''}"><span>${esc(x.title)}</span><i style="--p:${p.p}%;--y:${p.d-p.r}%;--d:${p.d}%" title="Opravljeno ${p.d} %: zeleno brez napak in pomoči ${p.p} %, rumeno s pomočjo ali po napaki ${p.d-p.r-p.p} %, rdeče ni šlo ${p.r} %"></i></a>`}).join('')};
   renderSide();
   const i=t.labs.indexOf(l),nx=t.labs[i+1];
   const tr=Trainer($('#trn'),{steps:l.steps.map(s=>({step:s,lab:l,mode:s[4]||l.mode})),key:l.id,next:nx?()=>{location.hash=nx.id}:null});
@@ -1035,10 +1037,10 @@ function gameLoad(){try{const o=JSON.parse(localStorage.getItem(GAMEK));if(!o)re
 function viewGame(main){
   const C=window.CARDS,TM=window.TEME;
   function start(){
-    const sel=store.get('igra-teme',TM.map(t=>t[0])),best=store.get('igra-best',null);
+    const sel=store.get('igra-teme',TM.map(t=>t[0]).filter(x=>x!=='dod')),best=store.get('igra-best',null);
     main.innerHTML=`<section class="band narrow"><h1>Igra s karticami</h1>
      <p class="lead">10 kartic, vsaka je ena zahteva iz naloge. Vtipkaj ukaze, kot bi jih na tekmovanju.</p>
-     <p class="chips">${TM.map(([id,n])=>`<label class="chk"><input type="checkbox" value="${id}" ${sel.includes(id)?'checked':''}> ${esc(n)} <em class="cn">${C.filter(c=>c.tema===id).length}</em></label>`).join('')}</p>
+     ${[['Naloga 2024',x=>x!=='dod'],['Dodatno – ni bilo na poli 2024',x=>x==='dod']].map(([h,f])=>`<p class="skup">${h}</p><p class="chips">${TM.filter(t=>f(t[0])).map(([id,n])=>`<label class="chk"><input type="checkbox" value="${id}" ${sel.includes(id)?'checked':''}> ${id==='dod'?'Dodatne teme':esc(n)} <em class="cn">${C.filter(c=>c.tema===id).length}</em></label>`).join('')}</p>`).join('')}
      <p class="lnav wrap"><button type="button" class="btn" id="go">Začni igro</button><button type="button" class="ghost" id="gomark" hidden></button>${best!==null?`<span class="note">Najboljše: ${esc(best)} / 10 brez napak</span>`:''}</p>
      <details class="ref"><summary>Vse kartice – z rdečo piko označi, česa ne znaš</summary><ul class="clist">${C.map(c=>`<li>${ndot('card:'+c.id)}<span>${esc(c.title)}</span><span class="note">${esc((TM.find(t=>t[0]===c.tema)||[])[1]||'')}</span></li>`).join('')}</ul></details>
      <details class="ref"><summary>Plan naslovov (velja za vse kartice)</summary>${planHtml()}</details></section>`;
@@ -1208,14 +1210,20 @@ const nacin=na=>`<div class="seg" role="group" aria-label="Način"><a href="#nav
 // stanje točke: opravljene / vse naprave (pri »enako« zadošča ena)
 function tockaSt(t,P=store.get('naloga',{})){const L=nalogaDevs(t.id),r=P[t.id]||{},dn=L.filter(d=>r[d]&&r[d].done).length,n=t.enako?1:L.length,k=Math.min(dn,n);return{L,r,k,n,ok:k>=n,cisto:k>=n&&L.filter(d=>r[d]&&r[d].ok).length>=n}}
 const tockaHtml=t=>`<p class="req">${esc(t.p)}</p>${t.z?`<ol class="zah">${t.z.map(x=>`<li>${esc(x)}</li>`).join('')}</ol>`:''}`;
+// NAT, DHCP in omejitev MAC so se iz točk 3h, 3g in 6c preselile med dodatne: napredek in rdeča pika gresta z njimi (enkrat)
+function nalogaSeli(){if(store.get('naloga-v',1)>=2)return;const P=store.get('naloga',{}),N=store.get('nevem',{});
+  [['3h','7n'],['3g','7o'],['6c','7p']].forEach(([a,b])=>{if(P[a]&&!P[b]){const q={};nalogaDevs(b).forEach(d=>{if(P[a][d])q[d]=P[a][d]});if(Object.keys(q).length)P[b]=q}});
+  delete P['3h'];if(N['nal:3h']>0&&!N['nal:7n'])N['nal:7n']=N['nal:3h'];
+  store.set('naloga',P);store.set('nevem',N);store.set('naloga-v',2)}
 function viewNaloga(main,pid){
+  nalogaSeli();
   const N=window.NALOGA,T=N.tocke;store.set('t26-nacin','nav');
   const mark=s=>s.cisto?'✓':s.ok?'✓?':(s.L.some(d=>s.r[d]&&s.r[d].x)?'✗ ':'')+(s.k?`${s.k}/${s.n}`:'');
   if(!pid){
     const P=store.get('naloga',{}),S=T.map(t=>tockaSt(t,P)),dn=S.filter(s=>s.ok).length,nx=T[S.findIndex(s=>!s.ok)]||T[0];
     main.innerHTML=`<section class="band narrow nal">${nacin('nav')}<h1>Navodila 2027 – modul A</h1>
      <p class="lead">Navodila v slogu naloge 2024 za topologijo 2027. Točka pove, kaj mora delovati – ukaze poiščeš sam in jih vtipkaš na pravi napravi.</p>
-     <p class="note">Vadbeno besedilo, ni uradna naloga. Vrednosti so iz vzorčnega plana tega trenerja, politika gesel in BFD sta dodana po nalogi 2024. Sklop 7 so dodatne teme (TFTP, IP SLA, filtriranje BGP …).</p>
+     <p class="note">Vadbeno besedilo, ni uradna naloga. Vrednosti so iz vzorčnega plana tega trenerja, politika gesel in BFD sta dodana po nalogi 2024. Sklopi 1–6 so teme s pole 2024, sklop 7 so dodatne teme (NAT, DHCP, TFTP, IP SLA …).</p>
      <p class="lnav wrap"><a class="btn" href="#n-${nx.id}">${dn?`Nadaljuj: ${nx.id} ${esc(nx.h)}`:'Začni s točko 1a'} →</a><span class="note">${dn} / ${T.length} točk opravljenih</span>${dn||Object.keys(P).length?'<button type="button" class="ghost" id="nreset">Začni znova</button>':''}</p>
      ${N.SKLOPI.map(s=>`<h2>${s.n}. ${esc(s.h)}</h2>${s.p?`<p class="note">${esc(s.p)}</p>`:''}<ol class="ntoc">${s.t.map(t=>{const x=S[T.findIndex(y=>y.id===t.id)];return`<li class="${x.ok?'ok':''}"><a href="#n-${t.id}"><b>${t.id.slice(1)}. ${esc(t.h)}</b><i>${mark(x)}</i></a>${ndot('nal:'+t.id,'ne gre mi')}${tockaHtml(t)}</li>`}).join('')}</ol>`).join('')}
      <h2>Tabele</h2>${Object.values(N.TAB).map(([h,r])=>`<h3>${esc(h)}</h3><div class="scroll">${tblHtml(r)}</div>`).join('')}</section>`;
@@ -1340,10 +1348,10 @@ function viewShowQ(main){
 function viewScen(main){
   const S=window.SCENS,mk=window.SCEN_P;
   function start(){
-    const sel=store.get('scen-tema',S[0].id),addr=store.get('scen-addr',true),hard=store.get('scen-hard',false),R=store.get('scen-res',{}),RH=store.get('scen-hard-res',{});
+    const DS=window.DODATNO.scen,sel=store.get('scen-tema','ospf'),addr=store.get('scen-addr',true),hard=store.get('scen-hard',false),R=store.get('scen-res',{}),RH=store.get('scen-hard-res',{});
     main.innerHTML=`<section class="band narrow"><h1>Scenariji</h1>
      <p class="lead">Izberi temo. Vsakič dobiš novo topologijo z drugimi imeni, vmesniki in naslovi. Naslove razberi s slike, ukaze vtipkaj sam.</p>
-     <div class="scats" role="radiogroup" aria-label="Tema">${S.map(x=>{const r=R[x.id];return`<label class="scat"><input type="radio" name="scat" value="${x.id}" ${x.id===sel?'checked':''}>${ndot('scen:'+x.id)}<b>${esc(x.name)}</b>${kratList(x.name).map(k=>`<span class="kfull">${esc(KR[k][0])}</span>`).join('')}<span>${esc(x.desc)}</span>${r?`<em>Zadnjič: ${esc(r.ok)} / ${esc(r.n)} brez napak</em>`:''}${RH[x.id]?`<em>Izpit: ${esc(RH[x.id].ok)} / ${esc(RH[x.id].n)} naprav brez napak</em>`:''}</label>`}).join('')}</div>
+     <div class="scats" role="radiogroup" aria-label="Tema">${[...S.filter(x=>!DS.includes(x.id)),...S.filter(x=>DS.includes(x.id))].map((x,i,A)=>{const r=R[x.id],d=DS.includes(x.id);return`${!i?'<p class="skup">Naloga 2024</p>':d&&!DS.includes(A[i-1].id)?'<p class="skup">Dodatno – ni bilo na poli 2024</p>':''}<label class="scat"><input type="radio" name="scat" value="${x.id}" ${x.id===sel?'checked':''}>${ndot('scen:'+x.id)}<b>${esc(x.name)}</b>${kratList(x.name).map(k=>`<span class="kfull">${esc(KR[k][0])}</span>`).join('')}<span>${esc(x.desc)}</span>${r?`<em>Zadnjič: ${esc(r.ok)} / ${esc(r.n)} brez napak</em>`:''}${RH[x.id]?`<em>Izpit: ${esc(RH[x.id].ok)} / ${esc(RH[x.id].n)} naprav brez napak</em>`:''}</label>`}).join('')}</div>
      <p class="lnav wrap"><label class="chk"><input type="checkbox" id="saddr" ${addr?'checked':''}> Vključi naslavljanje vmesnikov</label>
       <label class="chk" title="Samo cilj in topologija: vsako napravo nastaviš v celoti (ime, varnost, naslovi, protokol) v poljubnem vrstnem redu"><input type="checkbox" id="shard" ${hard?'checked':''}> <b>Izpit (težki način)</b> – samo cilj, celotna konfiguracija z varnostjo</label>
       <button type="button" class="btn" id="sgo">Nova topologija →</button></p></section>`;
@@ -1769,8 +1777,8 @@ function viewSearch(main){
 /* ---------- usmerjanje ---------- */
 /* ---------- Packet Tracer: naključna naloga za postavitev omrežja ---------- */
 // kategorije -> teme scenarijev; vsaka naloga ima 1–3 dele (vsak del svoja topologija), zahteve, kable, modele in rešitev
-const PT_CATS=[['Usmerjanje',['static','ospf','ospfarea','eigrp','redist','bgp']],['Stikala',['vlan','intervlan','etherchannel','stp','hsrp','vtpmst']],
-  ['Storitve',['dhcp','nat','mgmt']],['Varnost',['acl','l2sec']],['WAN in VPN',['gre','ipsec']],['IPv6',['ipv6']]];
+const PT_CATS=[['Usmerjanje',['ospf','ospfarea','eigrp','redist','bgp']],['Stikala',['vlan','intervlan','etherchannel','stp','hsrp','vtpmst']],
+  ['WAN in VPN',['gre','ipsec']],['Upravljanje',['mgmt']],['Dodatno – ni bilo na poli 2024',window.DODATNO.scen]];
 // česa Packet Tracer ne podpira (ali samo delno)
 const PT_NOTE={ipsec:'Packet Tracer ne podpira IKEv2 – v PT nastavi GRE tunel in poti, IPsec del preskoči (ali uporabi IKEv1: crypto isakmp).',
   vtpmst:'Packet Tracer ne podpira VTP v3 in MST – uporabi vtp version 2 in spanning-tree mode rapid-pvst z vlan … priority.',
@@ -1803,7 +1811,7 @@ function viewPT(main,nid){
     $('#ptl',main).innerHTML=`<h2>Moje naloge${L.length?` <span class="note">narejenih ${B.length} / ${L.length}</span>`:''}</h2>${L.length?'':'<p class="note">Vsaka nova naloga se shrani sem.</p>'}${A.length?`<ul class="ptl">${A.map(row).join('')}</ul>`:''}${B.length?`<details class="ref"${A.length?'':' open'}><summary>Narejene (${B.length})</summary><ul class="ptl">${B.map(row).join('')}</ul></details>`:''}`}
   const allIds=PT_CATS.flatMap(c=>c[1]).filter(id=>byId[id]);
   function start(){
-    const sel=store.get('pt-sel',allIds.filter(id=>!PT_OFF.has(id))),n=store.get('pt-n',1),osn=store.get('pt-osn',true);
+    const sel=store.get('pt-sel',allIds.filter(id=>!PT_OFF.has(id)&&!window.DODATNO.scen.includes(id))),n=store.get('pt-n',1),osn=store.get('pt-osn',true);
     main.innerHTML=`<section class="band narrow"><h1>Packet Tracer</h1>
      <p class="lead">Naključna naloga za vajo v Cisco Packet Tracerju: dobiš topologijo, kable, naslove in zahteve – omrežje postaviš in nastaviš sam. Rešitev je na koncu skrita.</p>
      <div id="ptl"></div><h2>Nova naloga</h2>

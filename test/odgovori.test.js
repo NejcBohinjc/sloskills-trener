@@ -263,6 +263,10 @@ ctx.window.TRACKS.find(t=>t.id==='t26').labs.forEach(l=>{checks++;const L=l.step
 // ponudnika (RTR-ISP) ne nastavljamo: nobena vaja, točka, izpis ali scenarij modula A nima korakov na njem
 {checks++;const x=[...ctx.window.TRACKS.flatMap(t=>t.labs.filter(l=>l.steps.some(s=>/^RTR-ISP/.test(s[0]))).map(l=>l.id)),...ctx.window.NALOGA.DEVS.filter(d=>/ISP/.test(d)),...Object.keys(ctx.window.SHOW.izpisi).filter(d=>/ISP/.test(d))];for(const sc of ctx.window.SCENS)for(let sd=1;sd<=6;sd++)if(ctx.window.SCEN_GEN(sc,ctx.window.SCEN_P(seeded(sd),true)).tasks.some(t=>t.dev==='ISP'))x.push('scenarij '+sc.id);
  if(x.length)fails.push('RTR-ISP se nastavlja v: '+x.join(', '))}
+// »Dodatno« (ni bilo na poli 2024): vsi id-ji obstajajo
+{const W=ctx.window,D=W.DODATNO,has=(n,A,B)=>A.forEach(x=>{checks++;if(!B.has(x))fails.push(`dodatno ${n}: ${x} ne obstaja`)}),l=W.TRACKS.flatMap(t=>t.labs);
+ has('kartice',D.kart,new Set(W.CARDS.map(c=>c.id)));has('scenariji',D.scen,new Set(W.SCENS.map(s=>s.id)));has('vaje',D.vaje,new Set(l.map(x=>x.id)));has('sekcije',D.sek,new Set(l.flatMap(x=>x.steps.map(s=>s.k))));
+ W.CARDS.forEach(c=>{checks++;if((c.tema==='dod')!==D.kart.includes(c.id)||!W.TEME.some(t=>t[0]===c.tema))fails.push('dodatno: kartica '+c.id+' ima napačno temo '+c.tema)})}
 // Packet Tracer: shranjena naloga (JSON) da iste zahteve in rešitev, ista številka isto nalogo; združevanje naprav: velja novejša sprememba, izbrisana se ne vrne
 {const W=ctx.window,J=JSON.stringify,g=(sc,sd)=>{const p=W.SCEN_P(seeded(sd),true);p.pt=true;return W.SCEN_GEN(sc,p)};
  for(const sc of W.SCENS)for(let sd=1;sd<=20;sd++){checks++;const o=g(sc,sd),j=J(o);if(J(g(sc,sd))!==j||J(W.SCEN_HARD(sc,JSON.parse(j)))!==J(W.SCEN_HARD(sc,o)))fails.push(`pt ${sc.id}#${sd}: shranjena naloga ni enaka`)}

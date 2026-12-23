@@ -653,4 +653,12 @@ window.CARDS=[
 ];
 // skupne vrednosti za sklop »Konfiguracija 2027« (data-t26.js)
 window.PLAN26={PW,KEY,LO,VL,L3,ISP,TU};
+// teme, ki jih na poli 2024 (SloSkills2024_Naloga_v_0_1) ni bilo: kartice, scenariji, vaje in sekcije konfiguracije 2027 – povsod v skupini »Dodatno«
+window.DODATNO={
+ kart:'exectime voice loopguard hsrptrack ospfcost ospfmd5 ospfstub ospfv3 bgpibgp eigrpstub variance nat pat natpool natstatic natvrata dhcp snooprate dai psec psticky vtyacl errbpdu aclseq syslog snmpv3 ntpauth tftpkop tftpsrv ipsla bgpfilter prijava storitve'.split(' '),
+ scen:'static nat acl dhcp ipv6 l2sec'.split(' '),
+ vaje:'static nat acl l2sec services w-dhcp w-share w-diag l-net l-apt l-ssh l-bind l-db l-docker l-proxy l-rsyslog l-fw l-web l-storage l-share l-tftp l-ad l-diag'.split(' '),
+ sek:['NAT']};
+window.TEME.push(['dod','Dodatno']);
+window.CARDS.forEach(c=>{if(window.DODATNO.kart.includes(c.id))c.tema='dod'});
 })();
