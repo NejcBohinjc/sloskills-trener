@@ -385,6 +385,15 @@ function recordStat(c,clean,wrong,help){
   if(!S.od)S.od=new Date().toISOString();store.set('stat',S);
 }
 
+// področja mrežnega grafa »močne in šibke točke«: [ime, teme statistike (niz = celo ime, regex = predpona), povezava za vajo]
+const PODR=[['Osnove',['Osnove in dostop','Naslovi vmesnikov','NTP in upravljanje'],'#osnove'],['VLAN in trunk',['VLAN, trunk in VTP'],'#vlan'],['STP, EtherChannel',['STP in MST','EtherChannel'],'#etherchannel'],
+ ['HSRP in SVI',['HSRP in VRRP','L3 stikalo in SVI','IPv6'],'#hsrp'],['OSPF',['OSPF'],'#ospf'],['EIGRP',['EIGRP'],'#eigrp'],['BGP in poti',['BGP','Statično usmerjanje','Redistribucija in route-map'],'#bgp'],
+ ['NAT in DHCP',['NAT','DHCP','Router-on-a-stick'],'#nat'],['VPN',['GRE in IPsec'],'#gre'],['Varnost, ACL',['Varnost L2','ACL'],'#l2sec'],['Show ukazi',['Preverjanje (show)'],'#show'],['Linux',[/^(Linux|Baza): /],'#lin'],['Windows',[/^Windows: /],'#win']];
+// moč področja: delež »v prvo, brez pomoči« med zadnjimi (največ 20) ukazi vsake teme; manj kot 5 ukazov = ni podatkov (v null)
+function moci(S){return PODR.map(([ime,T,href])=>{const x={ime,href,teme:[],n:0,ok:0,w:0,h:0,rn:0,rok:0,v:null};
+  Object.entries((S&&S.t)||{}).forEach(([t,y])=>{if(!T.some(z=>typeof z==='string'?z===t:z.test(t)))return;const r=y.r||'';x.teme.push(t);x.n+=y.n||0;x.ok+=y.ok||0;x.w+=y.w||0;x.h+=y.h||0;x.rn+=r.length;x.rok+=[...r].filter(c=>c==='1').length});
+  if(x.rn>=5)x.v=Math.round(100*x.rok/x.rn);return x})}
+
 /* ---------- izpit: celotna konfiguracija naprave v poljubnem vrstnem redu ---------- */
 // model: vsak zahtevan ukaz ima kontekst (veriga odprtih načinov, npr. »router bgp 1>address-family ipv4«);
 // ukazi, ki odprejo način (interface, router …), imajo pot za svoje podrejene ukaze. Enaki ukazi iz več nalog se združijo.
@@ -601,7 +610,7 @@ function Trainer(host,opts){
     <span class="tsep"></span>
     <button type="button" class="ghost tog" data-a="ex" aria-pressed="false" title="Razloži ukaz med tipkanjem">Razlaga</button>
     <button type="button" class="ghost" data-a="how" title="Animirana razlaga protokola trenutnega ukaza">Kako deluje?</button>
-    <button type="button" class="ghost" data-a="reset" title="Začni znova">↺</button></div>
+    ${SEK?'<button type="button" class="ghost" data-a="resek" title="Ponovi trenutno sekcijo od začetka">↺ Sekcija</button>':''}<button type="button" class="ghost" data-a="reset" title="Začni celo vajo znova">↺${SEK?' Vse':''}</button></div>
    <p class="task"></p><div class="tkrat"></div>
    <div class="term" tabindex="-1"><div class="hist"></div>
     <div class="line"><span class="pr"></span><div class="fld"><div class="ov" aria-hidden="true"></div>
@@ -622,12 +631,16 @@ function Trainer(host,opts){
   const exOn=()=>store.get('razlaga',false);
   function exSync(){exBtn.setAttribute('aria-pressed',exOn());exBtn.classList.toggle('on',exOn())}
   function cur(){return opts.steps[curIdx()]}
-  if(SEK)$('.seks',host).addEventListener('click',e=>{const b=e.target.closest('[data-sek]');if(!b||ended())return;const s=SEK.find(x=>x.a===+b.dataset.sek);
-    const g=G.findIndex(x=>x.some(i=>i>=s.a&&i<s.a+s.n&&!st.done.has(i)));if(g<0)return;st.g=g;load();foc()});
+  // skok na sekcijo a (prvi korak): na prvi neopravljen ukaz; opravljena sekcija (ali znova) se začne od začetka, ostale ostanejo
+  function skok(a,znova){const s=SEK&&SEK.find(x=>x.a===a);if(!s)return;const R=[...Array(s.n).keys()].map(i=>s.a+i);
+    if(znova||R.every(i=>st.done.has(i))){R.forEach(i=>{st.done.delete(i);st.res[i]=0});st.skipAll=0;judged=null;
+      const d=document.createElement('div');d.className='hl resume';d.innerHTML=`<em>↻ ${esc(s.k)} od začetka</em>`;hist.appendChild(d);hist.scrollTop=hist.scrollHeight}
+    st.g=G.findIndex(x=>x.some(i=>R.includes(i)&&!st.done.has(i)));load();save();foc()}
+  if(SEK)$('.seks',host).addEventListener('click',e=>{const b=e.target.closest('[data-sek]');if(b)skok(+b.dataset.sek)});
   function sekPaint(at){
     const n=SS.length,k=st.done.size;let now=null;
     host.querySelectorAll('.sek').forEach((e,j)=>{const s=SEK[j];let d=0;for(let i=s.a;i<s.a+s.n;i++)if(st.done.has(i))d++;
-      const on=at!==undefined&&at>=s.a&&at<s.a+s.n;if(on)now={s,d};e.classList.toggle('on',on);e.classList.toggle('ok',d===s.n);const b=$('button',e);b.disabled=d===s.n;b.title=d===s.n?`${s.k}: opravljeno`:`Skoči na ${s.k} (${d} / ${s.n})`;$('i',e).style.width=d/s.n*100+'%'});
+      const on=at!==undefined&&at>=s.a&&at<s.a+s.n;if(on)now={s,d};e.classList.toggle('on',on);e.classList.toggle('ok',d===s.n);const b=$('button',e);b.title=d===s.n?`${s.k}: opravljeno – klikni, da jo vadiš znova`:`Skoči na ${s.k} (${d} / ${s.n})`;$('i',e).style.width=d/s.n*100+'%'});
     if(now)$('.cnt',host).innerHTML=`<b>${esc(now.s.k)}</b> ${now.d+1} / ${now.s.n}<span>skupaj ${k} / ${n} · še ${n-k}</span>`}
   function load(){
     while(st.g<G.length&&G[st.g].every(i=>st.done.has(i)))st.g++;
@@ -750,12 +763,14 @@ function Trainer(host,opts){
     if(k==='ex'){store.set('razlaga',!exOn());exSync();paint()}
     if(k==='how'){if(opts.src){const o=orig(curIdx()??SS.length-1);openHow(howFor(o.SS,o.i,()=>({mode:o.m,lab:o.lab})));return}const s=i=>opts.steps[i];openHow(howFor(SS,curIdx(),s)||SS.map((_,i)=>howAt(SS,i,s)).find(Boolean));return}
     if(ended()&&/^(hint|show|skip|skipall)$/.test(k))return;
-    if(k==='hint')hint();if(k==='show')show();if(k==='skip')pass('skip');if(k==='skipall')skipAll();if(k==='reset'){st.g=0;st.done.clear();st.res=[];st.skipAll=0;G=G0.map(g=>g.slice());PR={};for(const i in CC)delete CC[i];hist.innerHTML='';save();load()}if(k==='next')opts.next();
+    if(k==='hint')hint();if(k==='show')show();if(k==='skip')pass('skip');if(k==='skipall')skipAll();if(k==='resek'){const i=curIdx(),x=SEK.find(y=>i>=y.a&&i<y.a+y.n);if(x)skok(x.a,true);return}
+    if(k==='reset'&&SEK&&st.done.size>5&&!ended()&&!confirm('Začnem celo vajo znova? Opravljeni ukazi te naprave se pobrišejo (statistika ostane).'))return;
+    if(k==='reset'){st.g=0;st.done.clear();st.res=[];st.skipAll=0;G=G0.map(g=>g.slice());PR={};for(const i in CC)delete CC[i];hist.innerHTML='';save();load()}if(k==='next')opts.next();
     if(k!=='next')foc()});
   term.addEventListener('click',()=>foc());
   term.addEventListener('animationend',e=>{if(e.animationName==='glow')term.classList.remove('err')});
   exSync();resume();load();
-  return{focus:()=>foc()};
+  return{focus:()=>foc(),skok:ime=>{const x=SEK&&SEK.find(y=>y.k===ime);if(x)skok(x.a)}};
 }
 let renderSide=null;
 
@@ -812,13 +827,15 @@ function devInfo(id){
 }
 const tblHtml=rows=>`<table class="mini"><thead><tr>${rows[0].map(c=>`<th>${esc(c)}</th>`).join('')}</tr></thead><tbody>${rows.slice(1).map(r=>`<tr>${r.map(c=>`<td>${esc(c)}</td>`).join('')}</tr>`).join('')}</tbody></table>`;
 function viewTopo(main){
-  main.innerHTML=`<section class="band topo-wrap">
+  main.innerHTML=`<section class="band mocband"><details class="ref" id="mocd"${store.get('moc-odprt',true)?' open':''}><summary>Moje močne in šibke točke</summary><div id="mgr"></div></details></section>
+   <section class="band topo-wrap">
    <div class="tcol">${topoSVG()}</div>
    <div class="tside"><div id="les" class="les"></div><div class="info" id="info" hidden></div></div></section>
    <section class="band"><details class="ref" id="modb"><summary>Modul B – strežniki (pride kasneje)</summary>
     <h3 class="sub">Windows · 10.1.40.0/24</h3>${srvRow(SRV.win)}
     <h3 class="sub">Linux · lab.local · 192.168.50.0/24</h3>${srvRow(SRV.lin)}
     <h3>Utrdi naslove</h3><div id="addr"></div></details></section>`;
+  mocGraf($('#mgr'));$('#mocd').addEventListener('toggle',e=>store.set('moc-odprt',e.target.open));
   const L=window.LESSON,les=$('#les'),info=$('#info'),svg=$('.topo',main);
   const st=store.get('lekcija',{i:0});if(!(st.i>=0&&st.i<=L.length))st.i=0;
   let mode='learn',quiz=null,answered=true;
@@ -881,13 +898,16 @@ function viewTopo(main){
   step();
 }
 
+// teme konfiguracije 2027 čez vse naprave: ime sekcije → vaje, ki jo imajo
+function temeT26(){const M=new Map();window.TRACKS.find(t=>t.id==='t26').labs.forEach(l=>(sekcije(l.steps)||[]).forEach(x=>{if(!M.has(x.k))M.set(x.k,[]);M.get(x.k).push({id:l.id,dev:l.id==='t26-osnove'?'Osnove':l.dev[0],n:x.n})}));return M}
+let SEKGO=null; // sekcija, na katero skoči naslednja odprta vaja
 /* ---------- vaja ---------- */
 // p = delež ukazov brez napak in pomoči, d = delež vseh opravljenih; šteje tudi napol rešena vaja (cur)
 function progOf(id){const x=store.get('prog',{})[id],n=LABS[id].steps.length;if(!x)return{p:0,d:0};const c=x.cur||{done:[],res:[]},pc=v=>Math.min(100,Math.round(100*v/n)),ok=Math.max(x.best||0,c.done.filter(i=>c.res[i]).length);
   return{p:pc(ok),d:pc(Math.max(ok,x.at||0,c.done.length))}}
 function viewLab(main,id){
   const l=LABS[id],t=l.track;store.set('last-'+t.id,id);if(t.id==='t26')store.set('t26-nacin','dev');
-  main.innerHTML=`<section class="band lab"><aside class="side">${t.id==='t26'?nacin('dev'):''}<h2>${esc(t.name)}</h2><nav class="labs"></nav></aside>
+  main.innerHTML=`<section class="band lab"><aside class="side">${t.id==='t26'?nacin('dev'):''}<h2>${esc(t.name)}</h2>${t.id==='t26'?`<details class="ref stema"${store.get('stema',true)?' open':''}><summary>Skoči na temo</summary><select aria-label="Tema"><option value="">izberi temo …</option>${[...temeT26()].map(([k,L])=>`<option value="${esc(k)}">${esc(k)} (${L.length})</option>`).join('')}</select><div class="stdev"></div></details>`:''}<nav class="labs"></nav></aside>
    <article class="lmain fit"><h1>${esc(l.title)}</h1><p class="chips">${l.dev.map(d=>`<span class="chip dev">${esc(d)}</span>`).join('')}</p>
     <div id="trn"></div>
     ${l.tbl?`<details class="ref tbl" open><summary>${esc(l.tblTitle||'Tabela naslovov')}</summary><div class="scroll">${tblHtml(l.tbl)}</div></details>`:''}
@@ -899,6 +919,13 @@ function viewLab(main,id){
   renderSide();
   const i=t.labs.indexOf(l),nx=t.labs[i+1];
   const tr=Trainer($('#trn'),{steps:l.steps.map(s=>({step:s,lab:l,mode:s[4]||l.mode})),key:l.id,next:nx?()=>{location.hash=nx.id}:null});
+  if(t.id==='t26'){const D=$('.stema',main),sel=$('select',D),box=$('.stdev',D),TT=temeT26();
+    const risi=()=>{const k=sel.value;box.innerHTML=k?TT.get(k).map(x=>`<button type="button" class="chip${x.id===id?' on':''}" data-lab="${x.id}">${esc(x.dev)} <span class="note">${x.n}</span></button>`).join(''):''};
+    sel.onchange=()=>{store.set('stema-k',sel.value);risi();if(sel.value&&TT.get(sel.value).some(x=>x.id===id))tr.skok(sel.value)};
+    box.onclick=e=>{const b=e.target.closest('[data-lab]');if(!b)return;if(b.dataset.lab===id)return tr.skok(sel.value);SEKGO=sel.value;location.hash=b.dataset.lab};
+    D.addEventListener('toggle',()=>store.set('stema',D.open));
+    sel.value=SEKGO||store.get('stema-k','');if(sel.selectedIndex<0)sel.value='';risi();
+    if(SEKGO){const k=SEKGO;SEKGO=null;tr.skok(k)}}
   $('#cp').onclick=async e=>{try{await navigator.clipboard.writeText(l.ref);e.target.textContent='Kopirano'}catch(err){e.target.textContent='Označi in kopiraj ročno'}};
   if(window.innerWidth>900)tr.focus();
 }
@@ -911,7 +938,7 @@ const ndot=(k,lbl)=>`<button type="button" class="ndot${nevem(k)?' on':''}" data
 document.addEventListener('click',e=>{const b=e.target.closest('[data-nevem]');if(!b)return;e.preventDefault();e.stopPropagation();
   const N=store.get('nevem',{}),k=b.dataset.nevem;const on=!(N[k]>0);N[k]=on?Date.now():-Date.now();store.set('nevem',N);
   document.querySelectorAll('[data-nevem]').forEach(x=>{if(x.dataset.nevem!==k)return;x.classList.toggle('on',on);x.setAttribute('aria-pressed',on);
-    x.title=N[k]?'Označeno: tega ne znam (klikni za odznačitev)':'Označi z rdečo piko: tega ne znam'});
+    x.title=on?'Označeno: to mi ne gre (klikni za odznačitev)':'Označi z rdečo piko: to mi ne gre ali ne razumem'});
   const tr=b.closest('.tr'),p=tr&&tr.querySelector('.inp');if(p)p.focus({preventScroll:true});document.dispatchEvent(new CustomEvent('nevem'))},true);
 
 // napol odigrana igra (preživi osvežitev strani); ne ssk-*: se ne izvozi in ne sinhronizira
@@ -1177,7 +1204,7 @@ function viewShow(main){
     const outs=Object.fromEntries(window.SHOW.izpisi[x.dev].flatMap(y=>y.c.map(c=>[c,y.o])));
     const next=()=>{k++;if(k>=deck.length)start();else draw()};
     const tm=ShowTerm($('#sterm'),x.dev,raw=>{const r=showExec(raw,outs,healthyRun(x.dev));
-      if(r.k==='out'&&!done){if(x.c.includes(r.key)){done=true;const ok=!help,Q=P();if(ok||Q[key(x)]!==1)Q[key(x)]=ok?1:0;store.set('show',Q);
+      if(r.k==='out'&&!done){if(x.c.includes(r.key)){done=true;const ok=!help,Q=P();if(ok||Q[key(x)]!==1)Q[key(x)]=ok?1:0;store.set('show',Q);recordStat(classify([[x.dev+'#','',x.c[0]]],0,'ios'),ok,help==='sol'?1:0,!!help);
           $('#sinfo').innerHTML=`<div class="swhy"><b>Na kaj gledaš:</b> ${esc(x.w)}</div>${x.c.length>1?`<p class="note">Enakovredno: ${x.c.map(c=>`<code>${esc(c)}</code>`).join(' ali ')}</p>`:''}<p class="lnav wrap"><button type="button" class="btn" data-a="next">Naslednji ukaz →</button><span class="note">Lahko še poskušaš druge show ukaze na ${esc(x.dev)}.</span></p>`;
           return{...r,cls:ok?'ok':'okh',note:ok?'✓':help==='sol'?'✗ prikazana rešitev':'✓ s pomočjo'}}
         return{...r,note:'pravi izpis, a za to vprašanje je primernejši drug ukaz'}}
@@ -1521,6 +1548,31 @@ function cardsFor(t){
   if(!CARD_TOPICS){CARD_TOPICS={};const pick=a=>a[0];CARDS.forEach(cd=>{const S=cd.gen({pick}).steps;new Set(S.map((_,i)=>(classify(S,i,'ios')||{}).t).filter(Boolean)).forEach(x=>(CARD_TOPICS[x]=CARD_TOPICS[x]||[]).push(cd.id))})}
   return CARD_TOPICS[t]||[];
 }
+/* ---------- mrežni graf: močne in šibke točke ---------- */
+function mocGraf(host){
+  const M=moci(store.get('stat',{t:{}})),K=M.filter(x=>x.v!==null),n=M.length,W=600,H=470,cx=W/2,cy=H/2,Rr=158;
+  const pt=(i,v)=>{const f=-Math.PI/2+2*Math.PI*i/n,r=Rr*v/100;return[cx+r*Math.cos(f),cy+r*Math.sin(f)]},P=(i,v)=>pt(i,v).map(z=>z.toFixed(1)).join(',');
+  const oznaka=v=>v>=85?'<span class="sb s3">✓ Gre ti</span>':v>=60?'<span class="sb s2">Solidno</span>':'<span class="sb s1">! Vadi</span>';
+  const by=K.slice().sort((p,q)=>q.v-p.v),moc=by.filter(x=>x.v>=60).slice(0,3),sib=by.slice().reverse().filter(x=>!moc.includes(x)&&x.v<85).slice(0,3),ni=M.filter(x=>x.v===null);
+  let g='';[25,50,75,100].forEach(r=>{g+=`<polygon class="mr${r===100?' z':''}" points="${M.map((_,i)=>P(i,r)).join(' ')}"/>`});
+  M.forEach((x,i)=>{const[a,b]=pt(i,100);g+=`<line class="mr" x1="${cx}" y1="${cy}" x2="${a.toFixed(1)}" y2="${b.toFixed(1)}"/>`});
+  if(K.length>2)g+=`<polygon class="mp" points="${M.map((x,i)=>x.v===null?null:P(i,x.v)).filter(Boolean).join(' ')}"/>`;
+  [50,100].forEach(r=>{const[,y]=pt(0,r);g+=`<text class="mt" x="${cx+5}" y="${(y+12).toFixed(1)}">${r}</text>`});
+  M.forEach((x,i)=>{const[a,b]=pt(i,113),c=Math.cos(-Math.PI/2+2*Math.PI*i/n),an=Math.abs(c)<.15?'middle':c>0?'start':'end',dy=b<cy-Rr*.9?-8:b>cy+Rr*.9?12:2,d=x.v===null?null:pt(i,x.v),f0=-Math.PI/2+2*Math.PI*(i-.5)/n,f1=-Math.PI/2+2*Math.PI*(i+.5)/n,r2=Rr*1.12;
+    g+=`<g class="mo${x.v===null?' ni':''}" data-i="${i}" tabindex="0" role="button" aria-label="${esc(x.ime)}: ${x.v===null?'premalo podatkov':x.v+' %'}"><path class="mh" d="M${cx} ${cy}L${(cx+r2*Math.cos(f0)).toFixed(1)} ${(cy+r2*Math.sin(f0)).toFixed(1)}A${r2} ${r2} 0 0 1 ${(cx+r2*Math.cos(f1)).toFixed(1)} ${(cy+r2*Math.sin(f1)).toFixed(1)}Z"/>${d?`<circle class="md" cx="${d[0].toFixed(1)}" cy="${d[1].toFixed(1)}" r="5"/>`:''}<text class="ml" x="${a.toFixed(1)}" y="${(b+dy).toFixed(1)}" text-anchor="${an}">${esc(x.ime)}<tspan class="mv" x="${a.toFixed(1)}" dy="16">${x.v===null?'–':x.v+' %'}</tspan></text></g>`});
+  const vrst=x=>`<li><button type="button" class="mimen" data-i="${M.indexOf(x)}">${esc(x.ime)}</button><span class="mbar"><i style="width:${x.v}%"></i></span><span class="mvv">${x.v} %</span></li>`;
+  const pregled=()=>K.length?`${moc.length?`<h3>Močne točke</h3><ul class="mlist">${moc.map(vrst).join('')}</ul>`:''}${sib.length?`<h3>Šibke točke</h3><ul class="mlist">${sib.map(vrst).join('')}</ul>`:''}${ni.length?`<p class="note">Premalo podatkov (manj kot 5 ukazov): ${ni.map(x=>esc(x.ime)).join(', ')}.</p>`:''}<p class="note">Odstotek = zadnji ukazi, rešeni v prvo in brez pomoči. Klikni področje za podrobnosti. <a href="#statistika">Vsa statistika</a></p>`
+    :`<p>Tukaj se bo narisalo, kaj ti gre in kaj ne. Reši vsaj 5 ukazov z nekega področja.</p><p class="lnav wrap"><a class="btn" href="#t26">Konfiguracija 2027 →</a><a class="btn sec" href="#igra">Igra s karticami</a></p>`;
+  host.innerHTML=`<div class="moc"><div class="mgraf"><svg viewBox="0 0 ${W} ${H}" role="group" aria-label="Mrežni graf močnih in šibkih točk po področjih">${g}</svg></div><div class="mdesno" aria-live="polite">${pregled()}</div><div class="mdril"></div></div>`;
+  const D=$('.mdesno',host);
+  const izberi=i=>{host.querySelectorAll('.mo').forEach(e=>e.classList.toggle('on',+e.dataset.i===i));if(i<0){D.innerHTML=pregled();return}
+    const x=M[i],kart=[...new Set(x.teme.concat(PODR[i][1].filter(t=>typeof t==='string')).flatMap(cardsFor))];
+    D.innerHTML=`<button type="button" class="ghost" data-nazaj>← Pregled</button><h3>${esc(x.ime)} ${x.v===null?'<span class="sb s0">premalo podatkov</span>':oznaka(x.v)}</h3>${x.n?`<p class="mvel">${x.v===null?'–':x.v+' %'}</p><p class="note">zadnjih ${x.rn} ukazov v prvo · skupaj ${x.n} ukazov, ${x.w} napak, ${x.h} s pomočjo</p>`:'<p class="note">Tega področja še nisi vadil.</p>'}${x.teme.length>1?`<p class="note">Vključuje: ${x.teme.map(esc).join(', ')}</p>`:''}
+     <p class="lnav wrap">${kart.length&&x.ime!=='Show ukazi'?`<button type="button" class="btn" data-vadi>Vadi (${Math.min(6,kart.length)} nalog)</button>`:''}<a class="btn sec" href="${x.href}">Odpri vajo</a></p>`;
+    const b=$('[data-vadi]',D);if(b)b.onclick=()=>{const h=$('.mdril',host);runDrill(h,shuffle(kart.slice()).slice(0,6))}};
+  host.onclick=e=>{const o=e.target.closest('[data-i]');if(o)return izberi(+o.dataset.i);if(e.target.closest('[data-nazaj]'))izberi(-1)};
+  host.onkeydown=e=>{const o=e.target.closest('.mo');if(o&&(e.key==='Enter'||e.key===' ')){e.preventDefault();izberi(+o.dataset.i)}};
+}
 function viewStat(main){
   const S=store.get('stat',{t:{},c:{}}),T=Object.entries(S.t||{}),pct=x=>Math.round(100*x.ok/Math.max(1,x.n));
   const tot=T.reduce((a,[,x])=>({n:a.n+x.n,ok:a.ok+x.ok,w:a.w+x.w}),{n:0,ok:0,w:0});
@@ -1529,7 +1581,7 @@ function viewStat(main){
   const badge=x=>x.n<MIN?'<span class="sb s0">premalo podatkov</span>':pct(x)>=85?'<span class="sb s3">Gre ti</span>':pct(x)>=60?'<span class="sb s2">Solidno</span>':'<span class="sb s1">Vadi</span>';
   const recent=x=>x.r&&x.r.length>=5?`zadnjih ${x.r.length}: ${Math.round(100*[...x.r].filter(c=>c==='1').length/x.r.length)} %`:'';
   const C=Object.entries(S.c||{}).filter(([,x])=>x.n>x.ok).sort((a,b)=>(b[1].n-b[1].ok)-(a[1].n-a[1].ok)||pct(a[1])-pct(b[1])).slice(0,12);
-  main.innerHTML=`<section class="band narrow"><h1>Kaj ti gre in kaj ne</h1>
+  main.innerHTML=`<section class="band narrow"><h1>Kaj ti gre in kaj ne</h1><div id="mgr"></div>
    ${tot.n?`<p class="lead">${tot.n} rešenih ukazov, ${pct(tot)} % v prvo brez pomoči, ${tot.w} napačnih poskusov${S.od?` (od ${new Date(S.od).toLocaleDateString('sl-SI')})`:''}. Teme so razvrščene od najšibkejše.</p>`
     :`<p class="lead">Še ni podatkov. Reši nekaj vaj, kartic, scenarijev ali drilov – vsak ukaz se zabeleži: v prvo, po napaki ali s pomočjo.</p>`}
    <div class="stopics">${rows.map(([t,x])=>{const cid=ch(t),cards=cardsFor(t);return`<div class="strow">
@@ -1540,7 +1592,8 @@ function viewStat(main){
    <div id="sdril"></div>
    ${C.length?`<h2>Ukazi, pri katerih se najpogosteje zmotiš</h2><div class="scroll"><table class="mini sfail"><thead><tr><th>Ukaz</th><th>Tema</th><th>V prvo</th><th>Napake</th></tr></thead><tbody>${C.map(([k,x])=>`<tr><td><code>${esc(k.replace(/\*/g,'…'))}</code></td><td>${esc(x.t||'')}</td><td>${x.ok} / ${x.n}</td><td>${x.w}${x.h?` · ${x.h}× pomoč`:''}</td></tr>`).join('')}</tbody></table></div>`:''}
    ${tot.n?`<p class="lnav wrap" style="margin-top:28px"><button type="button" class="ghost" id="sreset">Ponastavi statistiko</button></p>`:''}</section>`;
-  main.querySelectorAll('[data-vadi]').forEach(b=>b.onclick=()=>{const ids=shuffle(cardsFor(b.dataset.vadi).slice()).slice(0,6);runDrill($('#sdril'),ids)});
+  mocGraf($('#mgr'));
+  main.querySelectorAll('.stopics [data-vadi]').forEach(b=>b.onclick=()=>{const ids=shuffle(cardsFor(b.dataset.vadi).slice()).slice(0,6);runDrill($('#sdril'),ids)});
   const rs=$('#sreset');if(rs)rs.onclick=()=>{if(confirm('Izbrišem vso statistiko ukazov? Ostali napredek ostane.')){store.set('stat',{t:{},c:{}});viewStat(main)}};
 }
 

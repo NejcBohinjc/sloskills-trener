@@ -17,8 +17,8 @@ const cut=(a,b)=>{const i=app.indexOf(a),j=app.indexOf(b,i);if(i<0||j<0)throw ne
 const logic=cut('/* ---------- normalizacija Cisco','/* ---------- trener');
 const addr=cut('const ADDR=','\nfunction icon(');
 const dev=cut('const DEV=','\nconst LINKS=');
-vm.runInContext(logic+'\n'+addr+'\n'+dev+'\nthis.API={markedSek,sekcije,cmdKey,showRun,showPipe,showExec,badWord,nalogaDev,nalogaNeed,nalogaDevs,needSteps,routerHint,cmdCat,exWords,kratList,TOPICS,examModel,examInput,classify,mergeData,compile,evaluate,stepGroups,ordKey,ifRun,moveRun,explain,explainTyped,tabComplete,options,optTok,tokIos,tokQ,aliasOf,ph,seeded,SCEN_SEEDS,ADDR,DEV};',ctx,{filename:'app.js (izsek)'});
-const {markedSek,sekcije,cmdKey,showRun,showPipe,showExec,badWord,nalogaDev,nalogaNeed,nalogaDevs,needSteps,routerHint,cmdCat,exWords,kratList,TOPICS,examModel,examInput,classify,mergeData,compile,evaluate,stepGroups,ordKey,ifRun,moveRun,explain,explainTyped,tabComplete,options,optTok,tokIos,tokQ,aliasOf,ph,seeded,SCEN_SEEDS,ADDR,DEV}=ctx.API;
+vm.runInContext(logic+'\n'+addr+'\n'+dev+'\nthis.API={moci,PODR,markedSek,sekcije,cmdKey,showRun,showPipe,showExec,badWord,nalogaDev,nalogaNeed,nalogaDevs,needSteps,routerHint,cmdCat,exWords,kratList,TOPICS,examModel,examInput,classify,mergeData,compile,evaluate,stepGroups,ordKey,ifRun,moveRun,explain,explainTyped,tabComplete,options,optTok,tokIos,tokQ,aliasOf,ph,seeded,SCEN_SEEDS,ADDR,DEV};',ctx,{filename:'app.js (izsek)'});
+const {moci,PODR,markedSek,sekcije,cmdKey,showRun,showPipe,showExec,badWord,nalogaDev,nalogaNeed,nalogaDevs,needSteps,routerHint,cmdCat,exWords,kratList,TOPICS,examModel,examInput,classify,mergeData,compile,evaluate,stepGroups,ordKey,ifRun,moveRun,explain,explainTyped,tabComplete,options,optTok,tokIos,tokQ,aliasOf,ph,seeded,SCEN_SEEDS,ADDR,DEV}=ctx.API;
 
 const labs=[];
 ctx.window.TRACKS.forEach(t=>t.labs.forEach(l=>labs.push({l,mode:l.mode||t.mode})));
@@ -241,6 +241,12 @@ eq('Razlaga systemctl',(explainTyped('sudo systemctl enable --now chrony','admin
       for(const b of order)for(const it of b.L){if(it.ctx==='#'){if(st.lvl==='config')run('end')}else if(st.lvl==='exec')run('configure terminal');run(ansOf0(it.s))}
       if(st.done.size!==M.items.length)fails.push(`izpit ${sc.id}#${sd} ${d.dev}: opravljenih ${st.done.size} / ${M.items.length}`)}}}}
 
+// 10d) mrežni graf: vsaka tema statistike spada v natanko eno področje, premalo podatkov ni 0 %, povezave vodijo na vaje
+{const teme=new Set(TOPICS.map(x=>x[0]));ctx.window.TRACKS.forEach(t=>t.labs.forEach(l=>l.steps.forEach((s,i)=>{const c=classify(l.steps,i,s[4]||l.mode||t.mode,l);if(c)teme.add(c.t)})));
+ teme.forEach(t=>{checks++;const n=PODR.filter(([,T])=>T.some(z=>typeof z==='string'?z===t:z.test(t))).length;if(n!==1)fails.push(`graf: tema »${t}« je v ${n} področjih`)});
+ const L=new Set(ctx.window.TRACKS.flatMap(t=>[t.id,...t.labs.map(l=>l.id)]).concat('show'));PODR.forEach(p=>{checks++;if(!L.has(p[2].slice(1)))fails.push(`graf: povezava ${p[2]} ne obstaja`)});
+ const M=moci({t:{OSPF:{n:30,ok:20,w:4,h:2,r:'11110111101111011110'},NAT:{n:3,ok:0,w:3,h:0,r:'000'},DHCP:{n:4,ok:4,w:0,h:0,r:'1111'},BGP:{n:2,ok:0,r:'00'}}}),v=i=>M.find(x=>x.ime===i).v;
+ [['OSPF',80],['NAT in DHCP',57],['BGP in poti',null],['VPN',null]].forEach(([i,e])=>{checks++;if(v(i)!==e)fails.push(`graf: ${i} = ${v(i)}, pričakoval ${e}`)})}
 // 10a) konfiguracija 2027: vsak korak ima sekcijo za vrstico napredka, sekcije se ne ponovijo
 ctx.window.TRACKS.find(t=>t.id==='t26').labs.forEach(l=>{checks++;const L=l.steps.map(s=>s.k).filter((k,i,a)=>k!==a[i-1]);if(L.some(k=>!k)||new Set(L).size!==L.length||L.length<2)fails.push(`${l.id}: sekcije napredka: ${L.join(', ')}`);if(process.env.NAL)console.log(l.id+': '+L.map(k=>k+' '+l.steps.filter(s=>s.k===k).length).join(' | '))})
 // 10b) naloga 2027 (po navodilih): vsak ukaz spada k eni točki, vsaka točka je rešljiva na vsaki napravi, vrednosti so v navodilih ali tabelah
