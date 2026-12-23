@@ -17,8 +17,8 @@ const cut=(a,b)=>{const i=app.indexOf(a),j=app.indexOf(b,i);if(i<0||j<0)throw ne
 const logic=cut('/* ---------- normalizacija Cisco','/* ---------- trener');
 const addr=cut('const ADDR=','\nfunction icon(');
 const dev=cut('const DEV=','\nconst LINKS=');
-vm.runInContext(logic+'\n'+addr+'\n'+dev+'\nthis.API={stanjeModel,stanjeShow,moci,PODR,markedSek,sekcije,cmdKey,showRun,showPipe,showExec,badWord,nalogaDev,nalogaNeed,nalogaDevs,needSteps,routerHint,cmdCat,exWords,kratList,TOPICS,examModel,examInput,classify,mergeData,compile,evaluate,stepGroups,ordKey,ifRun,moveRun,explain,explainTyped,tabComplete,options,optTok,tokIos,tokQ,aliasOf,ph,seeded,SCEN_SEEDS,ADDR,DEV};',ctx,{filename:'app.js (izsek)'});
-const {stanjeModel,stanjeShow,moci,PODR,markedSek,sekcije,cmdKey,showRun,showPipe,showExec,badWord,nalogaDev,nalogaNeed,nalogaDevs,needSteps,routerHint,cmdCat,exWords,kratList,TOPICS,examModel,examInput,classify,mergeData,compile,evaluate,stepGroups,ordKey,ifRun,moveRun,explain,explainTyped,tabComplete,options,optTok,tokIos,tokQ,aliasOf,ph,seeded,SCEN_SEEDS,ADDR,DEV}=ctx.API;
+vm.runInContext(logic+'\n'+addr+'\n'+dev+'\nthis.API={stanjeModel,stanjeShow,moci,PODR,markedSek,sekcije,cmdKey,showRun,showPipe,showExec,badWord,nalogaDev,nalogaNeed,nalogaDevs,needSteps,routerHint,cmdCat,exWords,kratList,TOPICS,examModel,examInput,classify,mergeData,compile,evaluate,stepGroups,ordKey,ifRun,moveRun,explain,explainTyped,tabComplete,options,optTok,tokIos,tokQ,aliasOf,ph,seeded,SCEN_SEEDS,ADDR,DEV,ptHosts};',ctx,{filename:'app.js (izsek)'});
+const {stanjeModel,stanjeShow,moci,PODR,markedSek,sekcije,cmdKey,showRun,showPipe,showExec,badWord,nalogaDev,nalogaNeed,nalogaDevs,needSteps,routerHint,cmdCat,exWords,kratList,TOPICS,examModel,examInput,classify,mergeData,compile,evaluate,stepGroups,ordKey,ifRun,moveRun,explain,explainTyped,tabComplete,options,optTok,tokIos,tokQ,aliasOf,ph,seeded,SCEN_SEEDS,ADDR,DEV,ptHosts}=ctx.API;
 
 const labs=[];
 ctx.window.TRACKS.forEach(t=>t.labs.forEach(l=>labs.push({l,mode:l.mode||t.mode})));
@@ -272,6 +272,12 @@ ctx.window.TRACKS.find(t=>t.id==='t26').labs.forEach(l=>{checks++;const L=l.step
  for(const sc of W.SCENS)for(let sd=1;sd<=20;sd++){checks++;const o=g(sc,sd),j=J(o);if(J(g(sc,sd))!==j||J(W.SCEN_HARD(sc,JSON.parse(j)))!==J(W.SCEN_HARD(sc,o)))fails.push(`pt ${sc.id}#${sd}: shranjena naloga ni enaka`)}
  const x=mergeData({'ssk-pt':J({a:{m:5,done:5},b:{m:9,x:1},c:{m:1}})},{'ssk-pt':J({a:{m:3,done:0},b:{m:2},d:{m:1}}),'ssk-ptn-b':'[]','ssk-ptn-d':'[1]'}),p=JSON.parse(x['ssk-pt']);checks++;
  if(!p.a.done||!p.b.x||!p.c||!p.d||'ssk-ptn-b' in x||x['ssk-ptn-d']!=='[1]')fails.push('pt merge: '+J(x))}
+// Packet Tracer: namigi (besedilo vsakega koraka) in naslovi računalnikov (maska, prehod v istem omrežju, prehod ni naslov računalnika)
+{const W=ctx.window,q=s=>s.split('.').reduce((a,b)=>a*256+ +b,0);
+ for(const sc of W.SCENS)for(let sd=1;sd<=60;sd++){const p=W.SCEN_P(seeded(sd),true);p.pt=true;const o=W.SCEN_GEN(sc,p),nm=`pt ${sc.id}#${sd}`,H=ptHosts(o),ips=H.map(h=>h[1].replace('npr. ','')).filter(x=>/^\d/.test(x));checks++;
+  if(o.tasks.some(t=>t.steps.some(s=>!s[1])))fails.push(nm+': korak brez besedila');if(new Set(ips).size!==ips.length)fails.push(nm+': podvojen naslov '+ips);
+  o.topo.nodes.filter(d=>/pc|srv/.test(d.t)&&d.sub).forEach(d=>{if(!H.some(h=>h[0]===d.id))fails.push(nm+': ni naslova za '+d.id)});
+  H.forEach(([d,i,m,g])=>{if(/^samodejno|^ni /.test(g))return;const a=i.replace('npr. ',''),z=2**32-q(m);if(!/^255/.test(m)||Math.floor(q(a)/z)!==Math.floor(q(g)/z)||a===g||q(a)%z===0||q(a)%z===z-1)fails.push(`${nm}: ${d} ${i} ${m} prehod ${g}`)})}}
 // 10b) naloga 2027 (po navodilih): vsak ukaz spada k eni točki, vsaka točka je rešljiva na vsaki napravi, vrednosti so v navodilih ali tabelah
 {const NA=ctx.window.NALOGA,IDS=new Set(NA.tocke.map(t=>t.id)),free=new Set();
  for(const d of NA.DEVS){const {M,steps}=nalogaDev(d),K=new Set(M.items.map(it=>ansOf0(it.s)));

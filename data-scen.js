@@ -369,7 +369,7 @@ window.SCENS=[
 
 /* ---------- ACL ---------- */
 {id:'acl',name:'ACL',desc:'Standardni in razširjeni ACL: kaj blokirati, kje ga postaviti.',gen:p=>{
-  const P=plan(p),[Rn]=names(p,1,'R'),pr=rports(p),V=vlans(p,2),l1=P.lan(),l2=P.lan(),ls=P.lan(p.pick([24,26,27,28])),srv=ls.host(p.pick([10,20,5]));
+  const P=plan(p),[Rn]=names(p,1,'R'),pr=rports(p),V=vlans(p,2),l1=P.lan(),l2=P.lan(),ls=P.lan(p.pick([24,26,27,28])),srv=ls.host(Math.min(p.pick([10,20,5]),ls.size-3));
   const g1=gwOf(P,l1),g2=gwOf(P,l2),gs=gwOf(P,ls),num=p.int(1,99),ext=p.pick(['BLOK-SRV','SRV-ZASCITA','FILTER-'+V[1].name.toUpperCase()]);
   const svc=p.pick([['SSH',22,['22']],['HTTP',80,['80','www']],['Telnet',23,['23','telnet']]]),src=p.int(0,1),[sn,sNet,sIf]=src?[V[1].name,l2,pr[1]]:[V[0].name,l1,pr[0]],[bn,bNet]=src?[V[0].name,l1]:[V[1].name,l2];
   const topo={w:680,h:420,nodes:[{id:Rn,t:'r',x:340,y:150},{id:'PC1',t:'pc',x:80,y:150,sub:[V[0].name,pcOf(P,l1)]},{id:'PC2',t:'pc',x:340,y:350,sub:[V[1].name,pcOf(P,l2)]},{id:'SRV',t:'srv',x:600,y:150,sub:[srv]}],
@@ -486,7 +486,7 @@ window.SCENS=[
   const ip={a:ab.host(1),b1:ab.host(2),b2:bc.host(1),c:bc.host(2),a1:l1.host(1),a2:l2.host(1),cL:gwOf(P,lc)};
   const topo={w:820,h:420,zones:[{x:20,y:30,w:410,h:370,label:`area ${ar}${stub?' (stub)':''}`},{x:430,y:30,w:370,h:370,label:'area 0'}],nodes:[
     {id:A,t:'r',x:200,y:150},{id:B,t:'r',x:430,y:150,sub:['ABR'],subPos:'t'},{id:C,t:'r',x:690,y:150},
-    {id:'PC1',t:'pc',x:90,y:330,sub:[pcOf(P,l1)]},{id:'PC2',t:'pc',x:310,y:330,sub:[pcOf(P,l2)]},{id:'PC3',t:'pc',x:690,y:330,sub:[pcOf(P,lc)]}],
+    {id:'PC1',t:'pc',x:90,y:330,sub:[l1.host(10)]},{id:'PC2',t:'pc',x:310,y:330,sub:[l2.host(10)]},{id:'PC3',t:'pc',x:690,y:330,sub:[pcOf(P,lc)]}],
    links:[{a:A,b:B,la:lbl(pa[0],ip.a),lb:lbl(pb[0],ip.b1),mid:ab.cidr},{a:B,b:C,la:lbl(pb[1],ip.b2),lb:lbl(pc[0],ip.c),mid:bc.cidr},
      {a:A,b:'PC1',la:lbl(pa[1],ip.a1),mid:l1.cidr,ms:-1},{a:A,b:'PC2',la:lbl(pa[2],ip.a2),mid:l2.cidr,side:-1,ms:1},{a:C,b:'PC3',la:lbl(pc[1],ip.cL),mid:lc.cidr,side:-1}]};
   const nw=(n,i,a)=>[`network ${n.addr} ${n.wild} area ${a}`,`network ${i} 0.0.0.0 area ${a}`],T=[];
