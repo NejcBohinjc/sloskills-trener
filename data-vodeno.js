@@ -386,6 +386,6 @@ function kje(c,dev,tab,topo){
 // animacija »Kako deluje« za temo scenarija (kjer se ime razlikuje)
 const ANI={ospfarea:'ospf',ipsec:'gre',mgmt:'ntp',vtpmst:'vtp'};
 window.VODENO={UVOD,KORAKI,UKAZI,kje,anim:id=>ANI[id]||id,
- korak:t=>{const k=`${t.title} | ${t.steps.map(s=>[].concat(s[2])[0]).join(' | ')}`,r=KORAKI.find(x=>x[0].test(k));return r?{z:r[1].z.replace(/\{dev\}/g,t.dev),c:r[1].c,g:r[1].g.replace(/\{dev\}/g,t.dev)}:null},
+ korak:t=>{if(t.vod)return t.vod;const k=`${t.title} | ${t.steps.map(s=>[].concat(s[2])[0]).join(' | ')}`,r=KORAKI.find(x=>x[0].test(k));return r?{z:r[1].z.replace(/\{dev\}/g,t.dev),c:r[1].c,g:r[1].g.replace(/\{dev\}/g,t.dev)}:null},
  ukaz:(c,dev)=>{for(const[r,t]of UKAZI){const m=r.exec(c);if(m)return t.replace(/\$(\d)/g,(_,n)=>m[+n]||'').replace(/\{dev\}/g,dev)}return''}};
 })();

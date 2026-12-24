@@ -238,7 +238,7 @@ function splet(ids,p){
   if(VT)topo.legend=VT;if(PT){if(VT)topo.legends=[PT];else topo.legend=PT}
   if(Object.keys(tab).length)topo.tab=Object.entries(tab).map(([dev,rows])=>({dev,rows}));
   const note=[p.addr?'':'Naslovi vmesnikov so že nastavljeni.',bgp?'Ponudnik je že nastavljen in po BGP pošilja privzeto pot.':'',v6?'Naslove IPv6 piši v skrajšani obliki z malimi črkami.':''].filter(Boolean).join(' ');
-  return{topo,tasks:T,hard:H.join('\n'),...(note?{note}:{}),...(bgp?{bgpNets:['0.0.0.0/0']}:{}),...(PRE.length?{pre:PRE}:{})}}
+  return{topo,tasks:T,hard:H.join('\n'),...(note?{note}:{}),...(bgp?{bgpNets:['0.0.0.0/0']}:{}),...(PRE.length?{pre:PRE}:{}),...(eig&&HL.length>1&&!range?{pov:{d:E1,n:sum}}:{})}} // pov: povzetek centrale, ki ga E1 pošilja sosedom EIGRP (data-dopol.js)
 
 window.SCEN_MIX=L=>{const S=window.SCENS,ids=S.filter(s=>L.includes(s.id)).map(s=>s.id);if(ids.length<2)return S.find(s=>s.id===ids[0]);
   return{id:ids.join('+'),ids,name:ids.map(i=>IME[i]).join(' + '),desc:'Ena topologija, v kateri se izbrane teme povežejo.',gen:p=>splet(ids,p)}};

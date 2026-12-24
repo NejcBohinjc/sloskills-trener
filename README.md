@@ -59,7 +59,7 @@ Nato odpri http://127.0.0.1:8080
 
 ## Testi
 
-- Z Node.js: `npm test` (vsi testi hkrati; posamezno `node test/odgovori.test.js`, `node test/mreza.test.js`, `node test/splet.test.js` in `node test/vodeno.test.js`).
+- Z Node.js: `npm test` (vsi testi hkrati; posamezno `node test/odgovori.test.js`, `node test/mreza.test.js`, `node test/splet.test.js`, `node test/vodeno.test.js` in `node test/dopol.test.js`).
 - Brez Node.js, v brskalniku: zaženi strežnik (zgoraj) in odpri http://127.0.0.1:8080/test/brskalnik.html –
   rezultat je na strani in v `window.TEST_RESULT`.
 - Diagrami scenarijev (prekrivanje oznak, oznaka čez ikono ali črto, oznaka izven slike) – v odprti aplikaciji v konzoli:
@@ -77,7 +77,7 @@ poljuben vrstni red ukazov ter scenarije z več semeni.
 - `app.js` – ujemanje ukazov, trener, topologija, igra, scenariji (risanje `scenSVG`), iskanje.
 - `mreza.js` – izračun stanja omrežja iz vpisanih ukazov in izpisi `show`, `ping`, `traceroute`.
 - `data-cisco.js`, `data-win.js`, `data-linux.js` – vaje; `data-t26.js` – Konfiguracija 2027;
-  `data-igra.js` – kartice in plan naslovov; `data-scen.js` – scenariji, `data-mix.js` – več tem v eni topologiji, `data-2027.js` – scenariji na topologiji SloSkills 2027, `data-vodeno.js` – razlage vodenega načina; `data-preveri.js` – naloga »Preveri« na koncu vaj; `data-topo.js` – lekcija topologije;
+  `data-igra.js` – kartice in plan naslovov; `data-scen.js` – scenariji, `data-mix.js` – več tem v eni topologiji, `data-2027.js` – scenariji na topologiji SloSkills 2027, `data-dopol.js` – dodatni ukazi tem v scenarijih, `data-vodeno.js` – razlage vodenega načina; `data-preveri.js` – naloga »Preveri« na koncu vaj; `data-topo.js` – lekcija topologije;
   `data-razlage.js` – razlage ukazov; `data-prip.js` – poglavja Priprave 2027; `data-anim.js` – animacije »Kako deluje«;
   `data-ukazi.js` – dodatni ukazi zbirke, ki jih ni v vajah; `data-kratice.js` – kratice.
 

@@ -1192,6 +1192,20 @@ unreachables|Enable sending ICMP Unreachable messages
 verify|Enable per packet validation
 virtual-reassembly|Virtual Reassembly
 vrf|VPN Routing/Forwarding parameters on the interface
+@ip summary-address
+eigrp|Enhanced Interior Gateway Routing Protocol (EIGRP)
+rip|Routing Information Protocol (RIP)
+@ip summary-address eigrp
+<1-65535>|Autonomous system number
+@ip summary-address eigrp <1-65535>
+A.B.C.D|IP address
+A.B.C.D/nn|IP prefix <network>/<length>, e.g., 35.0.0.0/8
+@ip summary-address eigrp <1-65535> A.B.C.D
+A.B.C.D|IP network mask
+@ip summary-address eigrp <1-65535> A.B.C.D A.B.C.D
+<1-255>|Administrative distance
+leak-map|Allow dynamic prefixes based on the leak-map
+<cr>|<cr>
 @ip address
 A.B.C.D|IP address
 dhcp|IP Address negotiated via DHCP
@@ -2638,6 +2652,17 @@ ${PIPE}
 @show vlans
 <1-4094>|Vlan ID
 ${PIPE}
+@show lldp
+entry|Information for specific neighbor entry
+errors|LLDP computational errors and overflows
+interface|LLDP interface status and configuration
+neighbors|LLDP neighbor entries
+traffic|LLDP statistics
+${PIPE}
+@show lldp neighbors
+${IF}
+detail|Show detailed information
+${PIPE}
 @show template
 brief|Show brief information
 interface|Show information on interface templates
@@ -3893,6 +3918,25 @@ spanning-tree|Spanning Tree Subsystem
 storm-control|storm configuration
 subscriber|Subscriber inactivity timeout value.
 switchport|Set switching mode characteristics
+@spanning-tree
+bpdufilter|Don't send or receive BPDUs on this interface
+bpduguard|Don't accept BPDUs on this interface
+cost|Change an interface's spanning tree port path cost
+guard|Change an interface's spanning tree guard mode
+link-type|Specify a link type for spanning tree protocol use
+port-priority|Change an interface's spanning tree port priority
+portfast|Enable an interface to move directly to forwarding on link up
+@spanning-tree portfast
+disable|Disable portfast for this interface
+edge|Enable portfast edge on the interface
+network|Enable portfast network on the interface
+trunk|Enable portfast on the interface even in trunk mode
+<cr>|<cr>
+@spanning-tree bpduguard
+disable|Disable BPDU guard for this interface
+enable|Enable BPDU guard for this interface
+@spanning-tree bpduguard enable
+<cr>|<cr>
 `
 };
 // dodatne teme igre (UDLD, zasebni VLAN, IPv6, BFD, DMVPN, VRF, route-map, QoS, požarni zid, RADIUS, 802.1X, NetFlow …)

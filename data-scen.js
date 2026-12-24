@@ -166,7 +166,7 @@ window.SCENS=[
     {n:3,e:[[0,1],[1,2]],xy:[[140,150,'t'],[400,150,'t'],[660,150,'t']],w:800,zh:225,pc:[[140,390],[660,390]]},
     {n:4,e:[[0,1],[1,2],[2,3],[3,0]],xy:[[170,110,'l'],[490,110,'r'],[490,280,'r'],[170,280,'l']],w:680,zh:290,pc:[[170,450],[490,450]],lan:[3,2]}];
   const P=plan(p),sh=p.pick(SH3),rs=names(p,sh.n,'R'),pp=rs.map(()=>rports(p)),used=rs.map(()=>0),port=i=>pp[i][used[i]++];
-  const as=p.pick([10,100,1,50,77,200]),named=p.int(0,2)===0,nm=p.pick(['WAN','PODJETJE','SKILLS','CORE']);
+  const as=p.pick([10,100,1,50,77,200]),named=(p.int(0,2)===0)===!!p.pt,nm=p.pick(['WAN','PODJETJE','SKILLS','CORE']);
   const lo=Object.fromEntries(rs.map((d,i)=>[d,P.lo(i+1)])),[iA,iC]=sh.lan||[0,sh.n-1],A=rs[iA],C=rs[iC],B=rs[1];
   const E=sh.e.map(([i,j,side,ms])=>{const n=P.link();return{i,j,n,pi:port(i),pj:port(j),ii:n.host(1),ij:n.host(2),side,ms}});
   const la=P.lan(),lc=P.lan(),aL=gwOf(P,la),cL=gwOf(P,lc),lan={[A]:port(iA),[C]:port(iC)};
@@ -210,7 +210,7 @@ window.SCENS=[
   const isp=(id,x,y,as,pos)=>({id,t:ti,x,y,sub:p.pt?['AS '+as,...ls('ISP')]:['AS '+as],subPos:pos}),wan=(d,k,e,o)=>({a:d,b:e[5],la:lbl(e[0],e[1]),lb:p.pt?lbl(pi[k],e[2]):oct(e[2]),mid:e[3].cidr,w:1,...o}),[e1,e2]=dva?E[0][3]:[E[0][3][0],E[1][3][0]];
   const topo=par?{w:780,h:490,zones:[{x:20,y:160,w:740,h:315,label:'AS '+asA}],nodes:[isp('ISP',390,60,asI,'r'),{id:A,t:'r',x:200,y:230,sub:ls(A),subPos:'l'},{id:B,t:'r',x:580,y:230,sub:ls(B),subPos:'r'},{id:'SW',t:'sw',x:390,y:340},{id:'PC',t:'pc',x:390,y:430,sub:[pcA],subPos:'r'}],
      links:[wan(A,0,e1),wan(B,1,e2),{a:A,b:'SW',la:lbl(pa[1],gA),mid:la.cidr},{a:B,b:'SW',la:lbl(pb[1],gB)},{a:'SW',b:'PC'}]}
-   :dva?{w:720,h:440,zones:[{x:40,y:170,w:640,h:255,label:'AS '+asA}],nodes:[isp(I1,170,60,asI,'l'),isp(I2,550,60,asJ,'r'),{id:A,t:'r',x:360,y:235,sub:ls(A),subPos:'r'},{id:'PC',t:'pc',x:360,y:375,sub:[pcA],subPos:'r'}],
+   :dva?{w:720,h:460,zones:[{x:40,y:170,w:640,h:275,label:'AS '+asA}],nodes:[isp(I1,170,60,asI,'l'),isp(I2,550,60,asJ,'r'),{id:A,t:'r',x:360,y:235,sub:ls(A),subPos:'r'},{id:'PC',t:'pc',x:360,y:398,sub:[pcA],subPos:'r'}],
      links:[wan(A,0,e1),wan(A,0,e2),{a:A,b:'PC',la:lbl(pa[1],gA),mid:la.cidr}]}
    :{w:820,h:400,zones:[{x:20,y:40,w:230,h:340,label:'AS '+asA},{x:570,y:40,w:230,h:340,label:'AS '+asB}],nodes:[{id:A,t:'r',x:135,y:150,sub:ls(A),subPos:'t'},isp('ISP',410,150,asI,'t'),{id:B,t:'r',x:685,y:150,sub:ls(B),subPos:'t'},{id:'PC-A',t:'pc',x:135,y:320,sub:[pcA]},{id:'PC-B',t:'pc',x:685,y:320,sub:[pcOf(P,lb)]}],
      links:[wan(A,0,e1),{a:'ISP',b:B,la:p.pt?lbl(pi[1],e2[2]):oct(e2[2]),lb:lbl(e2[0],e2[1]),mid:w2.cidr,w:1},{a:A,b:'PC-A',la:lbl(pa[1],gA),mid:la.cidr},{a:B,b:'PC-B',la:lbl(pb[1],gB),mid:lb.cidr}]};
@@ -638,7 +638,8 @@ function mirrorTopo(T){const N=Object.fromEntries(T.nodes.map(n=>[n.id,n]));
   (T.zones||[]).forEach(z=>{z.x=T.w-z.x-z.w});T.mirror=true;return T}
 // SCEN_GEN(sc, p): scenarij z vsakič drugačno postavitvijo (oblika v gen, tu še zrcaljenje)
 // p.t27: izsek prave topologije SloSkills 2027 (data-2027.js), brez zrcaljenja
-window.SCEN_GEN=(sc,p)=>{if(p.t27)return window.SCEN_27(sc.id.split('+'),p);const o=sc.gen(p);if(p.rnd()<0.5)mirrorTopo(o.topo);return o};
+// nato ga data-dopol.js dopolni z ukazi, ki jih generator sam ne zahteva (v Packet Tracerju ne)
+window.SCEN_GEN=(sc,p)=>{const ids=sc.id.split('+');let o;if(p.t27)o=window.SCEN_27(ids,p);else{o=sc.gen(p);if(p.rnd()<0.5)mirrorTopo(o.topo)}return p.pt||!window.SCEN_DOP?o:window.SCEN_DOP(o,ids,p)};
 /* ---------- naslovi v tabeli namesto na sliki (kot na tekmovanju) ---------- */
 // TOPO_TAB(topo) -> {topo: slika brez naslovov IP, tab: [{dev, rows:[[vmesnik, naslov, povezano z]]}]}
 // oznaka vmesnika »G0/1 .5« + omrežje povezave → 10.0.0.5/30; Loopback0, RID in naslovi računalnikov so v node.sub

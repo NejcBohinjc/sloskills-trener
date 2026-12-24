@@ -3,7 +3,7 @@
 // Zagon: node test/splet.test.js [del/delov], npr. 0/4 – deli so neodvisni in lahko tečejo hkrati. Brez argumenta teče vse.
 const fs=require('fs'),path=require('path'),vm=require('vm');
 const root=path.join(__dirname,'..'),read=f=>fs.readFileSync(path.join(root,f),'utf8'),ctx={window:{}};vm.createContext(ctx);
-for(const f of ['data-cisco.js','data-win.js','data-linux.js','data-igra.js','data-t26.js','data-preveri.js','data-scen.js','data-mix.js','data-2027.js','data-razlage.js','data-ios.js','data-kratice.js','data-ukazi.js','data-naloga.js','data-show.js'])vm.runInContext(read(f),ctx,{filename:f});
+for(const f of ['data-cisco.js','data-win.js','data-linux.js','data-igra.js','data-t26.js','data-preveri.js','data-scen.js','data-mix.js','data-2027.js','data-dopol.js','data-razlage.js','data-ios.js','data-kratice.js','data-ukazi.js','data-naloga.js','data-show.js'])vm.runInContext(read(f),ctx,{filename:f});
 const app=read('app.js'),cut=(a,b)=>{const i=app.indexOf(a),j=app.indexOf(b,i);if(i<0||j<0)throw new Error('V app.js ne najdem: '+a);return app.slice(i,j)};
 vm.runInContext(cut('/* ---------- normalizacija Cisco','/* ---------- trener')+'\n'+cut('const ADDR=','\nfunction icon(')+'\n'+read('mreza.js')+'\nthis.API={seeded,compile,evaluate,prostModel,prostVnos,prostPred,prostPot,explain,options,optTok,aliasOf,tokIos,routerHint,cmdCat,cmdKey,examModel,examInput,simNova,simVnos,simOceni,mrScen,mrScenVaja,mrKd,mrIzM,mrRazsiri,mrUkaz};',ctx,{filename:'app.js (izsek)'});
 const W=ctx.window,{seeded,compile,evaluate,prostModel,prostVnos,prostPred,prostPot,explain,options,optTok,aliasOf,tokIos,routerHint,cmdCat,cmdKey,examModel,examInput,simNova,simVnos,simOceni,mrScen,mrScenVaja,mrKd,mrIzM,mrRazsiri,mrUkaz}=ctx.API;
@@ -31,12 +31,14 @@ function ukaz(id,SS,i){const st=SS[i],h=routerHint(SS,i),k=cmdKey(SS,i,'ios'),kl
   for(const a of [].concat(st[2])){const C=comp(st);ok(`${id}: ni sprejet »${a}«`,evaluate(a,C,true).state==='done');for(let n=1;n<=a.length;n++)if(evaluate(a.slice(0,n),C,false).state==='bad'){ok(`${id}: rdeče med tipkanjem »${a.slice(0,n)}«`,false);break}
     ok(`${id}: ni razlage: ${a}`,explain(a,'ios'));
     const T=tokIos(a),O=optTok(a,'ios');for(let q=0;q<=T.length;q++){const o=options(q<T.length?a.slice(0,T[q].a):a+' ',st[0],'ios',h);if(q===T.length){ok(`${id}: ? ne ponudi <cr> za »${a}«`,o.cr);break}const Z=[...o.list,...(o.more||[])];if(o.cr&&!Z.length&&q)break;ok(`${id}: ? pri »${a.slice(0,T[q].a)}« nima seznama`,!o.leaf&&Z.length);
-      ok(`${id}: ? pri »${a.slice(0,T[q].a)}« ne ponudi »${O[q].s}«`,Z.some(y=>covers(y.w,O[q].s,O[q].kw)||/^(WORD|LINE)$/.test(y.w)||O[q].kw&&y.w.startsWith(O[q].s)))}}}
+      ok(`${id}: ? pri »${a.slice(0,T[q].a)}« ne ponudi »${O[q].s}«`,Z.some(y=>covers(y.w,O[q].s,O[q].kw)||/^(WORD|LINE|DAY|MONTH)$/.test(y.w)||O[q].kw&&y.w.startsWith(O[q].s)))}}}
 
+// odpiralec načina, nato vsi ukazi v njem (naloge lahko isti način odprejo večkrat)
+const drevo=L=>{const O=[],d=it=>{if(O.includes(it))return;O.push(it);if(it.path)L.filter(x=>x.ctx===it.path).forEach(d)};L.filter(x=>!L.some(y=>y!==x&&y.path&&y.path===x.ctx)).forEach(d);return O};
 // BGP teče samo med robnim usmerjevalnikom in ponudnikom: sosed je naslov ponudnika, oglaša se samo javni blok
 const zas=a=>/^(10|127)\.|^192\.168\.|^172\.(1[6-9]|2\d|3[01])\./.test(a);
 function bgpRob(id,out){const isp=new Set();W.TOPO_TAB(out.topo).tab.filter(d=>/^(RTR-)?ISP/.test(d.dev)).forEach(d=>d.rows.forEach(r=>isp.add(r[1].split('/')[0])));
-  out.tasks.forEach(t=>{const A=t.steps.map(a0);if(!A.some(c=>/^router bgp/.test(c)))return;const N=A.map(c=>/^neighbor (\S+) remote-as/.exec(c)).filter(Boolean),O=A.map(c=>/^network (\S+) mask/.exec(c)).filter(Boolean);
+  [...new Set(out.tasks.map(t=>t.dev))].map(dev=>({dev,steps:out.tasks.filter(t=>t.dev===dev).flatMap(t=>t.steps)})).forEach(t=>{const A=t.steps.map(a0);if(!A.some(c=>/^router bgp/.test(c)))return;const N=A.map(c=>/^neighbor (\S+) remote-as/.exec(c)).filter(Boolean),O=A.map(c=>/^network (\S+) mask/.exec(c)).filter(Boolean);
     ok(`${id}: ${t.dev} nima seje s ponudnikom`,N.length);N.forEach(m=>ok(`${id}: ${t.dev} ima sejo BGP z ${m[1]}, ki ni ponudnik`,isp.has(m[1])));ok(`${id}: ${t.dev} ne oglašuje bloka`,O.length);O.forEach(m=>ok(`${id}: ${t.dev} v BGP oglašuje zasebno omrežje ${m[1]}`,!zas(m[1])))})}
 if(DEL===0)for(let sd=1;sd<=40;sd++){const sc=W.SCEN_ID('bgp');bgpRob('bgp#'+sd,W.SCEN_GEN(sc,W.SCEN_P(seeded(sd),true)))}
 
@@ -53,8 +55,8 @@ L.forEach((ids,k)=>{if(k%DELOV!==DEL)return;const sc=W.SCEN_MIX(ids),sd=k*7+3,id
   [H.goal,out.note,...out.tasks.map(t=>t.req)].forEach(t=>{const y=W.TAB_TXT(t);ok(`${id}: »${y}« kaže na sliko`,!/naslov[^.;:]{0,60} s slike|omrežja s slike|router-id s slike/.test(y)||/območj/.test(y.split('s slike')[0].slice(-30)))});ok(`${id}: cilj »${H.goal}«`,H.goal&&!/undefined|NaN|\d+\.\d+\.\d+\.\d+/.test(H.goal));
   // izpit v dveh vrstnih redih blokov, ekstremno 100 % brez odvečnih
   for(const d of H.devs){const M=examModel(d.steps),B=[];d.steps.forEach((_,i)=>ukaz(id,d.steps,i));M.items.forEach(it=>{const top=it.ctx?it.ctx.split('>')[0]:it.path?it.path.split('>')[0]:null,b=top&&B.find(y=>y.top===top);if(b)b.L.push(it);else B.push({top,L:[it]})});
-    for(const red of [B,[...B].reverse()]){const st={lvl:'exec',path:'',done:new Set()},v=t=>{const y=examInput(M,st,t);ok(`${id} izpit ${d.dev}: »${t}« zavrnjen (${st.path})`,y.k!=='bad')};v('configure terminal');for(const b of red)for(const it of b.L){if(it.ctx==='#'){if(st.lvl==='config')v('end')}else if(st.lvl==='exec')v('configure terminal');v(a0(it.s))}ok(`${id} izpit ${d.dev}: ${st.done.size} / ${M.items.length}`,st.done.size===M.items.length)}
-    const s=simNova(d.t);simVnos(s,'conf t');d.steps.forEach(st=>{const a=a0(st);if(/^(end|show|ping|write)/.test(a))return;if(!/\(/.test(st[0])){simVnos(s,'end');simVnos(s,a);simVnos(s,'conf t')}else simVnos(s,a)});const y=simOceni(M,s.log);ok(`${id} ekstrem ${d.dev}: ${y.ok}/${y.n} ${y.rows.filter(z=>!z.ok).map(z=>a0(z.it.s)).slice(0,3)}`,y.ok===y.n);ok(`${id} ekstrem ${d.dev}: odveč ${y.extra.map(z=>z.e.c).slice(0,3)}`,!y.extra.length)}
+    for(const red of [B,[...B].reverse()]){const st={lvl:'exec',path:'',done:new Set()},v=t=>{const y=examInput(M,st,t);ok(`${id} izpit ${d.dev}: »${t}« zavrnjen (${st.path})`,y.k!=='bad')};v('configure terminal');for(const b of red)for(const it of drevo(b.L)){if(it.ctx==='#'){if(st.lvl==='config')v('end')}else if(st.lvl==='exec')v('configure terminal');v(a0(it.s))}ok(`${id} izpit ${d.dev}: ${st.done.size} / ${M.items.length}`,st.done.size===M.items.length)}
+    const s=simNova(d.t);simVnos(s,'conf t');d.steps.forEach(st=>{const a=a0(st);if(/^(end$|show |ping |write( |$))/.test(a))return;if(!/\(/.test(st[0])){simVnos(s,'end');simVnos(s,a);simVnos(s,'conf t')}else simVnos(s,a)});const y=simOceni(M,s.log);ok(`${id} ekstrem ${d.dev}: ${y.ok}/${y.n} ${y.rows.filter(z=>!z.ok).map(z=>a0(z.it.s)).slice(0,3)}`,y.ok===y.n);ok(`${id} ekstrem ${d.dev}: odveč ${y.extra.map(z=>z.e.c).slice(0,3)}`,!y.extra.length)}
   bgpRob(id,out);
   // omrežje deluje: stanje vseh izbranih tem, vsak računalnik ima naslov in je dosegljiv iz omrežij uporabnikov, rob doseže internet
   ids.concat(ids.includes('redist')?['ospf','eigrp']:[]).forEach(t=>ok(`${id}: ${Q[t][0]} nikjer nima ${Q[t][1]}`,H.devs.some(d=>Q[t][1].test(go(d.dev,Q[t][0])))));

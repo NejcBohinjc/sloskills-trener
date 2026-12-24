@@ -209,6 +209,7 @@ ios:{
 'no shutdown':'Prižgi vmesnik (privzeto so na usmerjevalnikih ugasnjeni).',
 'ip address * *':'IPv4 naslov in maska vmesnika.',
 'ipv6 address *':'IPv6 naslov s predpono (/64).',
+'ipv6 enable':'Vklopi IPv6 na vmesniku brez globalnega naslova: vmesnik dobi samo link-local (fe80::).',
 'ip routing':'Vklopi IPv4 usmerjanje na L3 stikalu.',
 'ipv6 nd ra suppress':'Vmesnik ne pošilja Router Advertisement – odjemalci ga ne vzamejo za prehod.',
 'ipv6 nd ra suppress all':'Ne pošiljaj RA, tudi ne kot odgovor na Router Solicitation.',

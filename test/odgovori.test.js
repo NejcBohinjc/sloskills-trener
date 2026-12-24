@@ -10,7 +10,7 @@ const read=f=>fs.readFileSync(path.join(ROOT,f),'utf8');
 
 // podatki vaj (nastavijo window.TRACKS)
 const ctx={window:{}};vm.createContext(ctx);
-for(const f of ['data-cisco.js','data-win.js','data-linux.js','data-igra.js','data-t26.js','data-preveri.js','data-scen.js','data-mix.js','data-2027.js','data-topo.js','data-razlage.js','data-prip.js','data-anim.js','data-ios.js','data-kratice.js','data-ukazi.js','data-naloga.js','data-show.js'])vm.runInContext(read(f),ctx,{filename:f});
+for(const f of ['data-cisco.js','data-win.js','data-linux.js','data-igra.js','data-t26.js','data-preveri.js','data-scen.js','data-mix.js','data-2027.js','data-dopol.js','data-topo.js','data-razlage.js','data-prip.js','data-anim.js','data-ios.js','data-kratice.js','data-ukazi.js','data-naloga.js','data-show.js'])vm.runInContext(read(f),ctx,{filename:f});
 
 // iz app.js vzamemo samo logiko ujemanja (brez DOM-a) in vaje naslovov
 const app=read('app.js');
@@ -231,7 +231,8 @@ eq('Razlaga systemctl',(explainTyped('sudo systemctl enable --now chrony','admin
   a.cmds.forEach(c=>{checks++;if(!c.c||!c.e)fails.push(nm+': ukaz brez c/e');if(c.s!=null&&!(c.s>=0&&c.s<a.scenes.length))fails.push(`${nm}: ${c.c} kaže na neobstoječo sceno ${c.s}`)})}}
 
 // 10) izpit (težki način): celotna konfiguracija vsake naprave v izvirnem in premešanem vrstnem redu blokov, brez napak
-if(PRVI){for(const sc of ctx.window.SCENS)for(let sd=1;sd<=6;sd++){const out=ctx.window.SCEN_GEN(sc,ctx.window.SCEN_P(seeded(sd),true)),H=ctx.window.SCEN_HARD(sc,out);
+if(PRVI){const drevo=L=>{const O=[],d=it=>{if(O.includes(it))return;O.push(it);if(it.path)L.filter(x=>x.ctx===it.path).forEach(d)};L.filter(x=>!L.some(y=>y!==x&&y.path&&y.path===x.ctx)).forEach(d);return O};
+for(const sc of ctx.window.SCENS)for(let sd=1;sd<=6;sd++){const out=ctx.window.SCEN_GEN(sc,ctx.window.SCEN_P(seeded(sd),true)),H=ctx.window.SCEN_HARD(sc,out);
   if(!H.goal||/undefined|NaN/.test(H.goal))fails.push(`izpit ${sc.id}#${sd}: cilj »${H.goal}«`);
   for(const d of H.devs){const M=examModel(d.steps);
     d.steps.forEach(st=>{if(!explain(ansOf0(st),'ios'))noEx.push(ansOf0(st))});
@@ -240,7 +241,7 @@ if(PRVI){for(const sc of ctx.window.SCENS)for(let sd=1;sd<=6;sd++){const out=ctx
     for(const order of [B,[...B].reverse()]){const st={lvl:'exec',path:'',done:new Set()};checks++;
       const run=t=>{const r=examInput(M,st,t);if(r.k==='bad')fails.push(`izpit ${sc.id}#${sd} ${d.dev}: »${t}« zavrnjen (pot ${st.path})`);return r};
       run('configure terminal');
-      for(const b of order)for(const it of b.L){if(it.ctx==='#'){if(st.lvl==='config')run('end')}else if(st.lvl==='exec')run('configure terminal');run(ansOf0(it.s))}
+      for(const b of order)for(const it of drevo(b.L)){if(it.ctx==='#'){if(st.lvl==='config')run('end')}else if(st.lvl==='exec')run('configure terminal');run(ansOf0(it.s))}
       if(st.done.size!==M.items.length)fails.push(`izpit ${sc.id}#${sd} ${d.dev}: opravljenih ${st.done.size} / ${M.items.length}`)}}}}
 
 // 10e) show med vajo: izpis iz že nastavljenega; na začetku nič ne izda, na koncu je vse tam, vsak izpis se sestavi po vsakem koraku
@@ -307,13 +308,13 @@ ctx.window.TRACKS.find(t=>t.id==='t26').labs.forEach(l=>{checks++;const L=l.step
 if(PRVI){const W=ctx.window,vnesi=(L,t='r')=>{const s=simNova(t);L.forEach(x=>simVnos(s,x));return s};
  for(const sc of W.SCENS)for(let sd=1;sd<=6;sd++){const out=W.SCEN_GEN(sc,W.SCEN_P(seeded(sd),true)),H=W.SCEN_HARD(sc,out),S={};
   for(const d of H.devs){const M=examModel(d.steps),id=`ekstrem ${sc.id}#${sd} ${d.dev}`,s=simNova(d.t);checks++;simVnos(s,'conf t');
-   d.steps.forEach(st=>{const a=ansOf0(st),ex=!/\(/.test(st[0]);if(/^(end|show|ping|write)/.test(a))return;if(ex){simVnos(s,'end');simVnos(s,a);simVnos(s,'conf t');return}simVnos(s,a)});
+   d.steps.forEach(st=>{const a=ansOf0(st),ex=!/\(/.test(st[0]);if(/^(end$|show |ping |write( |$))/.test(a))return;if(ex){simVnos(s,'end');simVnos(s,a);simVnos(s,'conf t');return}simVnos(s,a)});
    const r=simOceni(M,s.log);if(r.ok!==r.n)fails.push(`${id}: ${r.ok}/${r.n}: ${r.rows.filter(x=>!x.ok).map(x=>ansOf0(x.it.s)+(x.zakaj?` (${x.zakaj})`:'')).slice(0,4).join(' | ')}`);
    if(r.extra.length)fails.push(`${id}: odveč ${r.extra.map(x=>x.e.x.join('>')+' » '+x.e.c).slice(0,4).join(' | ')}`);
    if(simOceni(M,[]).ok!==0)fails.push(id+': prazen vnos ni 0');
    S[d.dev]=s.log}
   const N=mrScen(out,d=>S[d],d=>S[d]);H.devs.forEach(d=>{const r=mrUkaz(N,d.dev,'show run',{});if(r.k!=='out'||!r.t.includes('hostname '+d.dev))fails.push(`ekstrem ${sc.id}#${sd} ${d.dev}: show run brez imena`)})}
- for(const sc of W.SCENS){const H=W.SCEN_HARD(sc,W.SCEN_GEN(sc,W.SCEN_P(seeded(3),true)));for(const d of H.devs){const s=simNova(d.t);simVnos(s,'conf t');d.steps.forEach((st,i)=>{const a=ansOf0(st),nx=d.steps[i+1];if(/^(end|show|ping|write)/.test(a)||!/\(/.test(st[0]))return;simVnos(s,a);checks++;
+ for(const sc of W.SCENS){const H=W.SCEN_HARD(sc,W.SCEN_GEN(sc,W.SCEN_P(seeded(3),true)));for(const d of H.devs){const s=simNova(d.t);simVnos(s,'conf t');d.steps.forEach((st,i)=>{const a=ansOf0(st),nx=d.steps[i+1];if(/^(end$|show |ping |write( |$))/.test(a)||!/\(/.test(st[0]))return;simVnos(s,a);checks++;
    if(nx&&/\((config-|dhcp|cfg|ipsec)/.test(nx[0])&&!/^(interface|router|line|vlan|ip |key chain|crypto|spanning-tree|ipv6|vtp|ntp|username|service|enable|access-list|aaa|logging|errdisable|monitor|banner|snmp)/.test(ansOf0(nx))){const m=t=>(t.match(/\(([^)]+)\)/)||[])[1];if(m(simPoziv(s))!==m(nx[0]))fails.push(`ekstrem poziv ${sc.id}: po »${a}« ${simPoziv(s)}, korak ima ${nx[0]}`)}})}}
  // enakovredne rešitve, napake, okrajšave in »no«
  const K=[['R1(config)#','','interface GigabitEthernet0/0'],['R1(config-if)#','','ip address 10.0.0.1 255.255.255.252'],['R1(config-if)#','','no shutdown'],['R1(config-if)#','','interface GigabitEthernet0/1'],['R1(config-if)#','','ip address 192.168.5.1 255.255.255.0'],['R1(config-if)#','','no shutdown'],
