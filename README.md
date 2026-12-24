@@ -19,7 +19,7 @@ sta spet taka kot pred njim.
 - **Konfiguracija 2027** – celotna vzorčna konfiguracija vseh 11 naprav topologije: osnove za vse naprave,
   nato vaja za vsako napravo s tabelo vmesnikov in plonk listkom (celotna konfiguracija).
 - **Igra** – 10 kartic iz 162 v 18 temah (7 s pole 2024, med njimi BFD, in 11 dodatnih: IPv6, DMVPN in VRF, QoS, požarni zid, odpravljanje napak …),
-  vsaka ena zahteva v slogu naloge 2024; koraki so skriti, ukazi v istem načinu v poljubnem vrstnem redu.
+  vsaka ena zahteva v slogu naloge 2024; koraki so skriti, ukazi v poljubnem vrstnem redu, vsak v svojem načinu.
 - **Packet Tracer** – naključna naloga za postavitev omrežja v Packet Tracerju po kategorijah (usmerjanje, stikala, storitve, varnost, WAN, IPv6): slika, modeli, kabli, zahteve, preverjanje in rešitev; možnost tiskanja.
 - **Scenariji** – 20 tem (statične poti, OSPF, OSPF z več območji, EIGRP, redistribucija OSPF ↔ EIGRP, BGP, VLAN, med-VLAN, EtherChannel, STP, VTP v3 in MST, HSRP, NAT, ACL, DHCP, GRE, IPsec čez GRE, varnost L2, upravljanje (NTP, syslog, AAA), IPv6).
   Vsaka druga »Nova topologija« je za vsako temo in kombinacijo izsek prave topologije SloSkills 2027 (oznaka »SloSkills 2027«; izbira »Samo topologija SloSkills 2027« velja za vse).
@@ -68,7 +68,7 @@ Nato odpri http://127.0.0.1:8080
   `(await import('./test/diagrami.js')).pokazi('gre',[1,2,3])` nariše topologije za ogled.
 
 Testi preverijo, da je vsak odgovor sprejet, da začetek pravilnega ukaza ni napačen, razlage, `?`, Tab,
-poljuben vrstni red ukazov in blokov vmesnikov ter scenarije z več semeni.
+poljuben vrstni red ukazov ter scenarije z več semeni.
 
 ## Datoteke
 

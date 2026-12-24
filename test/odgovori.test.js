@@ -19,47 +19,39 @@ const cut=(a,b)=>{const i=app.indexOf(a),j=app.indexOf(b,i);if(i<0||j<0)throw ne
 const logic=cut('/* ---------- normalizacija Cisco','/* ---------- trener');
 const addr=cut('const ADDR=','\nfunction icon(');
 const dev=cut('const DEV=','\nconst LINKS=');
-vm.runInContext(logic+'\n'+addr+'\n'+dev+'\n'+read('mreza.js')+'\nthis.API={tabZakaj,ciljUkaz,danPlus,danRaz,dnevDan,dnevMerge,dnevTema,dnevNiz,simNova,simVnos,simOceni,simOstane,simPoziv,simClani,mrScen,mr27,mrIzM,mrKd,mrMut,mrOsnova,mrScenVaja,mrUkaz,mrKfg,mrRazsiri,mrOdziv,mrVpisi,mrIzpis,stanjeModel,stanjeShow,moci,PODR,markedSek,sekcije,cmdKey,showRun,showPipe,showExec,badWord,nalogaDev,nalogaNeed,nalogaDevs,needSteps,routerHint,cmdCat,exWords,kratList,TOPICS,examModel,examInput,classify,mergeData,compile,evaluate,stepGroups,ordKey,ifRun,moveRun,explain,explainTyped,tabComplete,options,optTok,tokIos,tokQ,aliasOf,ph,seeded,SCEN_SEEDS,ADDR,DEV,ptHosts};',ctx,{filename:'app.js (izsek)'});
-const {tabZakaj,ciljUkaz,danPlus,danRaz,dnevDan,dnevMerge,dnevTema,dnevNiz,simNova,simVnos,simOceni,simOstane,simPoziv,simClani,mrScen,mr27,mrIzM,mrKd,mrMut,mrOsnova,mrScenVaja,mrUkaz,mrKfg,mrRazsiri,mrOdziv,mrVpisi,mrIzpis,stanjeModel,stanjeShow,moci,PODR,markedSek,sekcije,cmdKey,showRun,showPipe,showExec,badWord,nalogaDev,nalogaNeed,nalogaDevs,needSteps,routerHint,cmdCat,exWords,kratList,TOPICS,examModel,examInput,classify,mergeData,compile,evaluate,stepGroups,ordKey,ifRun,moveRun,explain,explainTyped,tabComplete,options,optTok,tokIos,tokQ,aliasOf,ph,seeded,SCEN_SEEDS,ADDR,DEV,ptHosts}=ctx.API;
+vm.runInContext(logic+'\n'+addr+'\n'+dev+'\n'+read('mreza.js')+'\nthis.API={tabZakaj,ciljUkaz,danPlus,danRaz,dnevDan,dnevMerge,dnevTema,dnevNiz,simNova,simVnos,simOceni,simOstane,simPoziv,simClani,mrScen,mr27,mrIzM,mrKd,mrMut,mrOsnova,mrScenVaja,mrUkaz,mrKfg,mrRazsiri,mrOdziv,mrVpisi,mrIzpis,stanjeModel,stanjeShow,moci,PODR,markedSek,sekcije,cmdKey,showRun,showPipe,showExec,badWord,nalogaDev,nalogaNeed,nalogaDevs,needSteps,routerHint,cmdCat,exWords,kratList,TOPICS,examModel,examInput,classify,mergeData,compile,evaluate,prostModel,prostVnos,prostPred,prostPot,explain,explainTyped,tabComplete,options,optTok,tokIos,tokQ,aliasOf,ph,seeded,SCEN_SEEDS,ADDR,DEV,ptHosts};',ctx,{filename:'app.js (izsek)'});
+const {tabZakaj,ciljUkaz,danPlus,danRaz,dnevDan,dnevMerge,dnevTema,dnevNiz,simNova,simVnos,simOceni,simOstane,simPoziv,simClani,mrScen,mr27,mrIzM,mrKd,mrMut,mrOsnova,mrScenVaja,mrUkaz,mrKfg,mrRazsiri,mrOdziv,mrVpisi,mrIzpis,stanjeModel,stanjeShow,moci,PODR,markedSek,sekcije,cmdKey,showRun,showPipe,showExec,badWord,nalogaDev,nalogaNeed,nalogaDevs,needSteps,routerHint,cmdCat,exWords,kratList,TOPICS,examModel,examInput,classify,mergeData,compile,evaluate,prostModel,prostVnos,prostPred,prostPot,explain,explainTyped,tabComplete,options,optTok,tokIos,tokQ,aliasOf,ph,seeded,SCEN_SEEDS,ADDR,DEV,ptHosts}=ctx.API;
 
 const labs=[];
 ctx.window.TRACKS.forEach(t=>t.labs.forEach(l=>labs.push({l,mode:l.mode||t.mode})));
 labs.push({l:ADDR,mode:ADDR.mode});
 
-// skupine (poljuben vrstni red): ukaz enega koraka ne sme biti sprejet kot drug korak iste skupine,
-// naloga mora biti rešljiva tudi z obratnim vrstnim redom znotraj skupin (vrstice istega ACL ostanejo po vrsti)
+// prosti način (kartice, naloge scenarijev): ukaze naloge mora biti mogoče vpisati v poljubnem vrstnem redu, vsakega v svojem načinu
 const fails0=[];let checks0=0;
 function groupCheck(name,steps){
-  const K=steps.map(x=>compile(x,'ios',x[0])),A=i=>[].concat(steps[i][2])[0];
-  for(const g of stepGroups(steps)){
-    if(g.some(i=>steps[i][0]!==steps[g[0]][0]))fails0.push(`${name}: skupina z različnimi pozivi`);
-    for(const a of g)for(const b of g)if(a!==b&&evaluate(A(a),K[b],true).state==='done')fails0.push(`${name}: »${A(a)}« se ujema tudi s korakom ${b+1}`);
-    const rv=[...g].reverse(),byKey={};g.forEach(i=>{const k=ordKey(steps[i]);if(k)(byKey[k]=byKey[k]||[]).push(i)});
-    const order=rv.map(i=>{const k=ordKey(steps[i]);return k?byKey[k].shift():i});
-    const left=new Set(g);order.forEach(i=>{const m=[...left].find(j=>{const k=ordKey(steps[j]);return(!k||![...left].some(x=>x<j&&ordKey(steps[x])===k))&&evaluate(A(i),K[j],true).state==='done'});
-      if(m===undefined)fails0.push(`${name}: obratni vrstni red ne gre pri »${A(i)}«`);else left.delete(m)})}
-  // bloki vmesnikov: zaporedni, vsak se začne z interface; obratni vrstni red blokov mora biti rešljiv (moveRun)
-  {const G=stepGroups(steps);for(let g=0;g<G.length;g++){const B=ifRun(G,steps,g);if(B.length<2)continue;
-    B.forEach(([a,b],k)=>{if(k&&a!==B[k-1][1])fails0.push(`${name}: bloki vmesnikov niso zaporedni`);if(!/^interface\s/i.test(A(G[a][0])))fails0.push(`${name}: blok se ne začne z interface`)});
-    const G2=G.map(x=>x.slice());let at=g;[...B].reverse().forEach(()=>{const R2=ifRun(G2,steps,at);const[s,e]=R2[R2.length-1];
-      const PR=moveRun(G2,steps,at,s,e,i=>steps[i][0]);Object.keys(PR).forEach(i=>{if(evaluate(A(+i),compile(steps[+i],'ios',PR[i]),true).state!=='done')fails0.push(`${name}: »${A(+i)}« po premiku bloka ni sprejet`)});at+=e-s});
-    g=B[B.length-1][1]-1}}
-  // bloki vmesnikov: prvi ukaz vsakega bloka (interface …) mora biti enoličen v nizu
-  const G=stepGroups(steps);for(let g=0;g<G.length;g++){const B=ifRun(G,steps,g);if(B.length>1){const seen=new Set();B.forEach(([s])=>{const a=A(G[s][0]).toLowerCase();if(seen.has(a))fails0.push(`${name}: vmesnik ${a} dvakrat v istem nizu`);seen.add(a)});g=B[B.length-1][1]-1}}
+  const P=prostModel(steps),n=P.items.length,A=it=>[].concat(it.s[2])[0].trim(),md=p=>{const m=p.match(/\(([^)]+)\)#\s*$/);return m?m[1]:'exec'},bad=t=>fails0.push(`${name}: ${t}`);
+  // vsak ukaz je v načinu, v katerem je tudi v rešitvi (sicer model ne pozna ukaza, ki ta način odpre)
+  P.items.forEach(it=>{if(it.ctx==='#')return;const m=md(it.s[0]),z=it.ctx?md(P.child[it.ctx]||''):P.baza?md(P.baza):'config';
+    if(m!==z&&!it.path&&it.ctx)bad(`»${A(it)}« je v načinu ${m}, model ga ima pod »${it.ctx}«`);
+    if(!it.ctx&&m!=='config'&&m!==z&&!/^(interface|router|vlan|line|ip|ipv6|crypto|class-map|policy-map|spanning-tree|aaa|username|route-map|ntp|logging|snmp-server|track|key chain|access-list|no ip|monitor|radius|template|vrf definition|flow|zone|zone-pair|time-range|lldp|errdisable|service|banner|enable) ?/i.test(A(it)))bad(`»${A(it)}« (${m}) nima načina`)});
+  // po vrsti, obratno in dvakrat naključno; zaprt način se odpre znova, kot na napravi
+  for(let v=0;v<4;v++){const rnd=seeded(v*31+n),N={lvl:P.lvl,path:''},D=new Set(),ima=it=>D.has(it);let x=0;
+    while(D.size<n&&x++<=n){const L=P.items.filter(it=>!D.has(it)&&!prostPred(P,it,ima)&&(!it.ctx||it.ctx==='#'||it.ctx.split('>').every((_,k,S)=>{const o=P.items.find(y=>y.path===S.slice(0,k+1).join('>'));return!o||D.has(o)})));
+      if(!L.length){bad('ni več ukaza, ki bi ga lahko vpisal');break}
+      const it=v===0?L[0]:v===1?L[L.length-1]:L[Math.floor(rnd()*L.length)];
+      for(const o of prostPot(P,N,it)){const q=prostVnos(P,N,o.c,ima);if(!/^(nav|again)$/.test(q.k)){bad(`»${o.c}« ne odpre načina (${q.k})`);break}}
+      if(/^zone security /.test(A(it)))while(N.path)prostVnos(P,N,'exit',ima); // v načinu vmesnika bi IOS »zone« razumel kot zone-member
+      const q=prostVnos(P,N,A(it),ima);checks0++;if(q.k!=='ok'||q.it!==it){bad(`»${A(it)}« ni sprejet v vrstnem redu ${v}: ${q.k}${q.it?' '+A(q.it):''}`);break}D.add(it)}}
 }
-// 6) bloki vmesnikov (ifRun/moveRun): prost vrstni red blokov »interface …«, pozivi po premiku
-{const P='R1(config)#',PI='R1(config-if)#',st=[[P,'','interface GigabitEthernet0/0'],[PI,'','ip address 10.0.0.1 255.255.255.0'],[PI,'','no shutdown'],
-  [PI,'','interface GigabitEthernet0/1'],[PI,'','ip address 10.0.1.1 255.255.255.0'],[PI,'','no shutdown'],[PI,'','exit'],[P,'','ip route 0.0.0.0 0.0.0.0 10.0.0.2']];
- const t=(name,got,exp)=>{checks0++;if(JSON.stringify(got)!==JSON.stringify(exp))fails0.push(`${name}: dobil ${JSON.stringify(got)}, pričakoval ${JSON.stringify(exp)}`)};
- let G=stepGroups(st);t('ifRun bloki',ifRun(G,st,0),[[0,2],[2,5]]);t('ifRun brez bloka',ifRun(G,st,5),[]);
- // drugi blok rešen prvi: odpre se iz config, prvi blok potem iz config-if (drugi blok se ne konča z exit)
- const st2=st.slice(0,6);G=stepGroups(st2);let PR=moveRun(G,st2,0,...ifRun(G,st2,0)[1],i=>st2[i][0]);
- t('moveRun vrstni red',G.flat(),[3,4,5,0,1,2]);t('moveRun pozivi',PR,{3:P,0:PI});
- // z exit na koncu premaknjenega bloka se naslednji blok odpre spet iz config
- G=stepGroups(st);const B=ifRun(G,st,0);PR=moveRun(G,st,0,...B[1],i=>st[i][0]);
- t('moveRun z exit',PR,{3:P,0:P});
- // ukaz s premaknjenim pozivom je še vedno sprejet
- Object.keys(PR).forEach(i=>{checks0++;if(evaluate(st[i][2],compile(st[i],'ios',PR[i]),true).state!=='done')fails0.push('moveRun: ukaz po premiku ni sprejet')});
+// 6) prosti način: primer uporabnika (BGP pred potjo v Null0), zaprt način, vrstni red ACL, shutdown
+{const t=(name,got,exp)=>{checks0++;if(JSON.stringify(got)!==JSON.stringify(exp))fails0.push(`${name}: dobil ${JSON.stringify(got)}, pričakoval ${JSON.stringify(exp)}`)};
+ const igraj=(st,L)=>{const P=prostModel(st),N={lvl:P.lvl,path:''},D=new Set(),K=L.map(c=>{const q=prostVnos(P,N,c,it=>D.has(it));if(q.k==='ok')D.add(q.it);return q.k+(q.why?' '+q.why:'')});return[K,D.size,P.items.length]};
+ const C='R1(config)#',B='R1(config-router)#',I='R1(config-if)#',bgp=[[C,'','ip route 198.51.100.0 255.255.255.248 Null0'],[C,'','router bgp 65001'],[B,'','bgp router-id 10.255.0.12'],[B,'','neighbor 203.0.113.5 remote-as 64496'],[B,'','network 198.51.100.0 mask 255.255.255.248'],[B,'','end'],['R1#','','show ip bgp summary']];
+ t('BGP pred Null0',igraj(bgp,['router bgp 65001','network 198.51.100.0 mask 255.255.255.248','neighbor 203.0.113.5 remote-as 64496','ip route 198.51.100.0 255.255.255.248 Null0','bgp router-id 10.255.0.12','router bgp 65001','bgp router-id 10.255.0.12','do sh ip bgp summary']),[['ok','ok','ok','ok','bad ctx','again','ok','ok'],6,6]);
+ t('exit, end in conf t',igraj(bgp,['router bgp 65001','exit','end','ip route 198.51.100.0 255.255.255.248 Null0','conf t','ip route 198.51.100.0 255.255.255.248 Null0']),[['ok','nav','nav','bad exec','nav','ok'],2,6]);
+ t('dva vmesnika',igraj([[C,'','interface GigabitEthernet0/0'],[I,'','ip address 10.0.0.1 255.255.255.0'],[I,'','interface GigabitEthernet0/1'],[I,'','ip address 10.0.1.1 255.255.255.0']],['int g0/1','ip address 10.0.0.1 255.255.255.0','int g0/0','no shut','ip address 10.0.0.1 255.255.255.0','int g0/1','ip address 10.0.1.1 255.255.255.0']),[['ok','bad ctx','ok','neutral','ok','again','ok'],4,4]);
+ const E='R1(config-ext-nacl)#';t('ACL po vrsti',igraj([[C,'','ip access-list extended A'],[E,'','deny ip any host 10.0.0.1'],[E,'','permit ip any any']],['ip access-list extended A','permit ip any any','deny ip any host 10.0.0.1','permit ip any any']),[['ok','red','ok','ok'],3,3]);
+ t('no shutdown za shutdown',igraj([[C,'','interface GigabitEthernet0/0'],[I,'','shutdown'],[I,'','channel-group 1 mode active'],[I,'','no shutdown']],['int g0/0','no shutdown','channel-group 1 mode active','shutdown','no shutdown']),[['ok','red','ok','ok','ok'],4,4]);
 }
 // kartice igre: vsak generator poženemo z več semeni, da pokrijemo naključne različice
 const rng=seeded;
