@@ -17,8 +17,8 @@ const cut=(a,b)=>{const i=app.indexOf(a),j=app.indexOf(b,i);if(i<0||j<0)throw ne
 const logic=cut('/* ---------- normalizacija Cisco','/* ---------- trener');
 const addr=cut('const ADDR=','\nfunction icon(');
 const dev=cut('const DEV=','\nconst LINKS=');
-vm.runInContext(logic+'\n'+addr+'\n'+dev+'\nthis.API={simNova,simVnos,simOceni,simOstane,simPoziv,simShow,simClani,stanjeModel,stanjeShow,moci,PODR,markedSek,sekcije,cmdKey,showRun,showPipe,showExec,badWord,nalogaDev,nalogaNeed,nalogaDevs,needSteps,routerHint,cmdCat,exWords,kratList,TOPICS,examModel,examInput,classify,mergeData,compile,evaluate,stepGroups,ordKey,ifRun,moveRun,explain,explainTyped,tabComplete,options,optTok,tokIos,tokQ,aliasOf,ph,seeded,SCEN_SEEDS,ADDR,DEV,ptHosts};',ctx,{filename:'app.js (izsek)'});
-const {simNova,simVnos,simOceni,simOstane,simPoziv,simShow,simClani,stanjeModel,stanjeShow,moci,PODR,markedSek,sekcije,cmdKey,showRun,showPipe,showExec,badWord,nalogaDev,nalogaNeed,nalogaDevs,needSteps,routerHint,cmdCat,exWords,kratList,TOPICS,examModel,examInput,classify,mergeData,compile,evaluate,stepGroups,ordKey,ifRun,moveRun,explain,explainTyped,tabComplete,options,optTok,tokIos,tokQ,aliasOf,ph,seeded,SCEN_SEEDS,ADDR,DEV,ptHosts}=ctx.API;
+vm.runInContext(logic+'\n'+addr+'\n'+dev+'\nthis.API={danPlus,danRaz,dnevDan,dnevMerge,dnevTema,dnevNiz,simNova,simVnos,simOceni,simOstane,simPoziv,simShow,simClani,stanjeModel,stanjeShow,moci,PODR,markedSek,sekcije,cmdKey,showRun,showPipe,showExec,badWord,nalogaDev,nalogaNeed,nalogaDevs,needSteps,routerHint,cmdCat,exWords,kratList,TOPICS,examModel,examInput,classify,mergeData,compile,evaluate,stepGroups,ordKey,ifRun,moveRun,explain,explainTyped,tabComplete,options,optTok,tokIos,tokQ,aliasOf,ph,seeded,SCEN_SEEDS,ADDR,DEV,ptHosts};',ctx,{filename:'app.js (izsek)'});
+const {danPlus,danRaz,dnevDan,dnevMerge,dnevTema,dnevNiz,simNova,simVnos,simOceni,simOstane,simPoziv,simShow,simClani,stanjeModel,stanjeShow,moci,PODR,markedSek,sekcije,cmdKey,showRun,showPipe,showExec,badWord,nalogaDev,nalogaNeed,nalogaDevs,needSteps,routerHint,cmdCat,exWords,kratList,TOPICS,examModel,examInput,classify,mergeData,compile,evaluate,stepGroups,ordKey,ifRun,moveRun,explain,explainTyped,tabComplete,options,optTok,tokIos,tokQ,aliasOf,ph,seeded,SCEN_SEEDS,ADDR,DEV,ptHosts}=ctx.API;
 
 const labs=[];
 ctx.window.TRACKS.forEach(t=>t.labs.forEach(l=>labs.push({l,mode:l.mode||t.mode})));
@@ -304,6 +304,14 @@ ctx.window.TRACKS.find(t=>t.id==='t26').labs.forEach(l=>{checks++;const L=l.step
  {const r=oc('napačna vrednost',[...nas,'router ospf 1','network 10.0.0.0 0.0.0.255 area 1'],4,1);if(!r.rows.some(x=>x.e&&/area 1$/.test(x.e.c)))fails.push('ekstrem: napačen network ni pripisan')}
  oc('napačen način',['ip address 10.0.0.1 255.255.255.252'],0,1);
  checks++;if(simClani('interface range g1/0/1 - 2, g1/0/5').join()!=='interface gigabitethernet1/0/1,interface gigabitethernet1/0/2,interface gigabitethernet1/0/5')fails.push('ekstrem obseg: '+simClani('interface range g1/0/1 - 2, g1/0/5').join())}
+// dnevnik: roki ponovitve, niz dni, združevanje naprav (iste številke se ne podvojijo), koledar čez mesec in uro
+{const u=(t,n,ok)=>({t:{[t]:[n,ok]},a:{}}),N={d:{'2026-12-20':{a:u('OSPF',10,9)},'2026-12-22':{a:u('OSPF',10,10),b:{t:{BGP:[4,1]},a:{'Izpit: OSPF':1}}},'2026-12-23':{a:u('NAT',6,2)}}},dn='2026-12-24',t=(x,S)=>dnevTema(N,S||{},x,dn);
+ eq('dan',JSON.stringify([danPlus('2026-12-31',1),danPlus('2027-03-01',-1),danPlus('2026-03-28',2),danRaz('2026-10-24','2026-10-27')]),JSON.stringify(['2027-01-01','2027-02-28','2026-03-30',3]));
+ eq('ospf sveze',t('OSPF').s+t('OSPF').cez,'sveze5');eq('bgp zamuja',t('BGP').s+t('BGP').cez,'zdaj-1');eq('nat danes',t('NAT').s+t('NAT').cez,'zdaj0');eq('nic',t('ACL').s,'nic');
+ eq('statistika odloča',dnevTema(N,{t:{OSPF:{n:20,ok:4,r:'00000000010001000100'}}},'OSPF',dn).s,'zdaj');eq('pred dnevnikom',dnevTema(N,{t:{ACL:{n:9,ok:9,r:'111111111'}}},'ACL',dn).s,'zdaj');
+ eq('niz',dnevNiz(N,dn),2);eq('niz prekinjen',dnevNiz(N,'2026-12-26'),0);
+ const A={d:{x:{a:u('OSPF',5,3)}}},B={d:{x:{a:u('OSPF',9,6),b:u('OSPF',2,2)},y:{b:u('NAT',1,1)}}},M=dnevMerge(A,B);eq('merge dnevnik',JSON.stringify([dnevDan(M,'x').t.OSPF,dnevDan(dnevMerge(M,M),'x').t.OSPF,Object.keys(M.d).length]),JSON.stringify([[11,8],[11,8],2]));
+ eq('mergeData dnevnik',JSON.stringify(dnevDan(JSON.parse(mergeData({'ssk-dnevnik':JSON.stringify(A)},{'ssk-dnevnik':JSON.stringify(B)})['ssk-dnevnik']),'x').t.OSPF),'[11,8]')}
 // Packet Tracer: shranjena naloga (JSON) da iste zahteve in rešitev, ista številka isto nalogo; združevanje naprav: velja novejša sprememba, izbrisana se ne vrne
 {const W=ctx.window,J=JSON.stringify,g=(sc,sd)=>{const p=W.SCEN_P(seeded(sd),true);p.pt=true;return W.SCEN_GEN(sc,p)};
  for(const sc of W.SCENS)for(let sd=1;sd<=20;sd++){checks++;const o=g(sc,sd),j=J(o);if(J(g(sc,sd))!==j||J(W.SCEN_HARD(sc,JSON.parse(j)))!==J(W.SCEN_HARD(sc,o)))fails.push(`pt ${sc.id}#${sd}: shranjena naloga ni enaka`)}

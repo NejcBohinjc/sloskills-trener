@@ -379,6 +379,7 @@ function mergeData(L,R){
   if(both('ssk-stat')){const n=x=>Object.values((J(x)||{}).t||{}).reduce((s,y)=>s+(y.n||0),0);out['ssk-stat']=n(R['ssk-stat'])>n(L['ssk-stat'])?R['ssk-stat']:L['ssk-stat']}
   per('ssk-prog',(a,b)=>({...a,n:a.n||b.n,best:Math.max(a.best||0,b.best||0),at:Math.max(a.at||0,b.at||0)}));
   per('ssk-prip',(a,b)=>({kviz:better(a.kviz,b.kviz),kx:a.kx||b.kx,nap:better(a.nap,b.nap),dril:better(a.dril,b.dril)}));
+  if(both('ssk-dnevnik'))out['ssk-dnevnik']=JSON.stringify(dnevMerge(J(L['ssk-dnevnik'])||{},J(R['ssk-dnevnik'])||{}));
   if(both('ssk-ukazi'))out['ssk-ukazi']=JSON.stringify({...(J(R['ssk-ukazi'])||{}),...(J(L['ssk-ukazi'])||{})});
   per('ssk-show',(a,b)=>Math.max(a,b));per('ssk-show-kviz',(a,b)=>Math.max(a,b));
   per('ssk-nevem',(a,b)=>Math.abs(a)>=Math.abs(b)?a:b);
@@ -391,12 +392,37 @@ function mergeData(L,R){
 }
 const exHtml=x=>x?(x.k?`<code>${esc(x.k.replace(/\*/g,'…'))}</code> `:'')+esc(x.t)+kratBox(x.t,x.k,9):'';
 
+/* ---------- dnevnik: kaj sem delal kateri dan ---------- */
+// store 'dnevnik' = {d:{'2026-12-24':{naprava:{t:{tema:[ukazov, v prvo]}, a:{dejavnost:kolikokrat}}}}}
+// vsaka naprava šteje svoje (mergeData vzame večjo vrednost iste naprave), prikaz jih sešteje
+const danK=(d=new Date())=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+const danD=k=>{const[y,m,d]=k.split('-').map(Number);return new Date(y,m-1,d,12)},danPlus=(k,n)=>{const d=danD(k);d.setDate(d.getDate()+n);return danK(d)},danRaz=(a,b)=>Math.round((danD(b)-danD(a))/864e5);
+function dnevNaprava(){try{let k=localStorage.getItem('sloskills-naprava');if(!k){k=Math.random().toString(36).slice(2,7);localStorage.setItem('sloskills-naprava',k)}return k}catch(e){return'x'}}
+function dnevVpis(f){const N=store.get('dnevnik',{d:{}});N.d=N.d||{};const k=danK(),D=N.d[k]=N.d[k]||{},n=dnevNaprava(),x=D[n]=D[n]||{t:{},a:{}};f(x);
+  const K=Object.keys(N.d);if(K.length>400)K.sort().slice(0,K.length-400).forEach(y=>delete N.d[y]);store.set('dnevnik',N)}
+const dnevUkaz=(t,ok)=>dnevVpis(x=>{const y=x.t[t]=x.t[t]||[0,0];y[0]++;if(ok)y[1]++});
+const dnevDejavnost=ime=>dnevVpis(x=>{x.a[ime]=(x.a[ime]||0)+1});
+// en dan, sešteto po napravah: {t:{tema:[n, ok]}, a:{ime:k}, n, ok}
+function dnevDan(N,k){const R={t:{},a:{},n:0,ok:0};Object.values(((N||{}).d||{})[k]||{}).forEach(x=>{Object.entries(x.t||{}).forEach(([t,[n,ok]])=>{const y=R.t[t]=R.t[t]||[0,0];y[0]+=n;y[1]+=ok;R.n+=n;R.ok+=ok});Object.entries(x.a||{}).forEach(([a,c])=>{R.a[a]=(R.a[a]||0)+c})});return R}
+function dnevMerge(a,b){const R={d:{...b.d}};Object.entries(a.d||{}).forEach(([k,D])=>{const Q=R.d[k]={...(R.d[k]||{})};Object.entries(D).forEach(([n,x])=>{const y=Q[n];if(!y){Q[n]=x;return}
+  const t={...y.t},c={...y.a};Object.entries(x.t||{}).forEach(([i,v])=>{const w=t[i];t[i]=!w||v[0]>=w[0]?v:w});Object.entries(x.a||{}).forEach(([i,v])=>{c[i]=Math.max(c[i]||0,v)});Q[n]={t,a:c}})});return R}
+// razmik do ponovitve: slabše gre, prej jo ponovi; po več dneh vaje se razmik podaljša. r = delež v prvo, dni = v koliko dneh vadeno
+const dnevRazmik=(r,dni)=>r<.6?1:r<.85?3:dni>=5?21:dni>=3?14:7;
+// stanje teme: {tema, zad (zadnji dan), dni, r, rok (dan ponovitve), cez (dni do roka, negativno = zamuja), s:'nic'|'zdaj'|'kmalu'|'sveze'}
+function dnevTema(N,S,tema,danes){
+  const K=Object.keys((N||{}).d||{}).filter(k=>k<=danes&&dnevDan(N,k).t[tema]).sort(),x=((S||{}).t||{})[tema],zadnji=x&&x.r?[...x.r]:[];
+  let n=0,ok=0;if(zadnji.length>=3){n=zadnji.length;ok=zadnji.filter(c=>c==='1').length}else K.slice(-3).forEach(k=>{const y=dnevDan(N,k).t[tema];n+=y[0];ok+=y[1]});
+  const r=n?ok/n:null;if(!K.length)return{tema,zad:null,dni:0,r,s:x&&x.n?'zdaj':'nic',cez:x&&x.n?0:null};
+  const zad=K[K.length-1],rok=danPlus(zad,dnevRazmik(r,K.length)),cez=danRaz(danes,rok);return{tema,zad,dni:K.length,r,rok,cez,s:cez<=0?'zdaj':cez<=2?'kmalu':'sveze'}}
+// zaporedni dnevi vaje do danes (če danes še ni nič, šteje do včeraj)
+function dnevNiz(N,danes){let k=danes,n=0;const ima=q=>{const d=dnevDan(N,q);return d.n||Object.keys(d.a).length};if(!ima(k))k=danPlus(k,-1);while(ima(k)){n++;k=danPlus(k,-1)}return n}
+
 /* ---------- statistika ---------- */
 function recordStat(c,clean,wrong,help){
   if(!c)return;const S=store.get('stat',{t:{},c:{}});S.t=S.t||{};S.c=S.c||{};
   const T=S.t[c.t]=S.t[c.t]||{n:0,ok:0,w:0,h:0,r:''};T.n++;if(clean)T.ok++;T.w+=wrong;if(help)T.h++;T.r=(T.r+(clean?'1':'0')).slice(-20);if(c.lab)T.lab=c.lab;
   const K=S.c[c.k]=S.c[c.k]||{n:0,ok:0,w:0,h:0};K.n++;if(clean)K.ok++;K.w+=wrong;if(help)K.h++;K.t=c.t;
-  if(!S.od)S.od=new Date().toISOString();store.set('stat',S);
+  if(!S.od)S.od=new Date().toISOString();store.set('stat',S);dnevUkaz(c.t,clean);
 }
 
 // področja mrežnega grafa »močne in šibke točke«: [ime, teme statistike (niz = celo ime, regex = predpona), povezava za vajo]
@@ -956,6 +982,7 @@ function Trainer(host,opts){
   }
   // napredek: best/at za seznam vaj; cur = napol rešena vaja (opravljeni koraki), da se ob vrnitvi nadaljuje, kjer si ostal
   function save(done){if(opts.onSave)opts.onSave({done:[...st.done],res:st.res.map(x=>x?1:0),bad:[...st.bad],skip:st.skipAll||0,G,PR});if(!opts.key)return;const P=store.get('prog',{});const ok=st.res.filter(Boolean).length;const o=P[opts.key]||{best:0,n:opts.steps.length};o.n=opts.steps.length;o.at=Math.max(o.at||0,st.done.size);if(done){if(ok>=(o.best||0))o.bad=st.bad.size;o.best=Math.max(o.best||0,ok)}
+    if(done&&LABS[opts.key])dnevDejavnost('Vaja: '+LABS[opts.key].title);
     if(done)delete o.cur;else o.cur={done:[...st.done],res:st.res.map(x=>x?1:0),bad:[...st.bad]};P[opts.key]=o;store.set('prog',P);renderSide&&renderSide()}
   const note=n=>{const d=document.createElement('div');d.className='hl resume';d.innerHTML=`<em>↻ Nadaljuješ, kjer si ostal (${n} / ${opts.steps.length} ukazov že opravljenih). Za začetek od začetka klikni ↺.</em>`;hist.appendChild(d)};
   function resume(){const c=opts.cur;
@@ -1092,7 +1119,7 @@ function viewTopo(main){
   }
   function qstep(){
     info.hidden=true;light([],null);
-    if(quiz.i>=quiz.list.length){mode='free';const b=store.get('kviz-best',0);if(quiz.ok>b)store.set('kviz-best',quiz.ok);
+    if(quiz.i>=quiz.list.length){mode='free';const b=store.get('kviz-best',0);if(quiz.ok>b)store.set('kviz-best',quiz.ok);dnevDejavnost('Kviz topologije');
       les.innerHTML=`<h2>Kviz: ${quiz.ok} / ${quiz.list.length}</h2><p class="lx">${quiz.ok===quiz.list.length?'Odlično – topologijo poznaš.':'Še enkrat preleti lekcijo ali ponovi kviz.'}</p>
        <div class="lnav wrap"><button type="button" class="btn" data-l="quiz">Nov kviz</button><a class="btn sec" href="#igra">Igra s karticami →</a><button type="button" class="ghost" data-l="restart">Lekcija od začetka</button></div>`;return}
     answered=false;
@@ -1209,6 +1236,7 @@ function viewGame(main){
     function summary(){
       gameSave(null);
       const ok=deck.filter(d=>d.res).length;
+      if(deck.every(d=>d.res!==null))dnevDejavnost('Igra s karticami');
       if(deck.every(d=>d.res!==null)&&!again){const b=store.get('igra-best',0);if(ok>b)store.set('igra-best',ok)}
       const miss=deck.filter(d=>d.res!==true);
       main.innerHTML=`<section class="band narrow"><h1>${ok} / ${deck.length} brez napak</h1>
@@ -1395,7 +1423,7 @@ function viewNaloga(main,pid){
     main.querySelectorAll('.ntopo .dev').forEach(g=>{g.classList.toggle('hi',g.dataset.dev===d);g.classList.toggle('dim',!L.includes(g.dataset.dev))});
     const o={dev:d,t:DEV[d].t,steps:X.steps,M:X.M,need:nalogaNeed(d,pid),named:pid!=='1a',ima:it=>{const P=store.get('naloga',{}),r=P[it.pid];if(!r)return false;const y=T.find(z=>z.id===it.pid);return y&&y.enako?Object.values(r).some(z=>z.done):!!(r[d]&&r[d].done)},pid:it=>it.pid,nextLabel:'Naprej',
       onDone:r=>{const P=store.get('naloga',{}),q=P[pid]=P[pid]||{},old=q[d];if(!old||!old.ok){const dn=(r.done===r.n&&!r.sol)||!!(old&&old.done);q[d]={done:dn,ok:r.ok,...(dn?{}:{x:1})}} // x = nerešeno (prikazana rešitev ali predaja)
-        store.set('naloga',P);nav();
+        store.set('naloga',P);if(q[d]&&q[d].done)dnevDejavnost(`Navodila 2027: točka ${pid} (${d})`);nav();
         const n=left();o.nextLabel=n?'Naslednja naprava: '+n:T[i+1]?`Naslednja točka: ${T[i+1].id}`:'Pregled'},
       again:()=>open(d,true),
       next:()=>{const n=left();if(n)open(n,true);else location.hash=T[i+1]?'n-'+T[i+1].id:'navodila'}};
@@ -1489,6 +1517,7 @@ function viewShowQ(main){
     window.scrollTo(0,0);if(window.innerWidth>900)tm.focus();
   }
   function end(){const ok=res.filter(r=>r[1]).length;
+    if(res.length)dnevDejavnost('Kviz »Najdi napako«');
     main.innerHTML=`<section class="band narrow showw">${showSeg('k')}<h1>${ok} / ${res.length} napak najdenih</h1><ul class="sum">${res.map(([x,o])=>`<li class="${o===null?'':o?'ok':'help'}"><span class="st">${o===null?'–':o?'✓':'✗'}</span><b>${esc(x.v[0])}</b><span class="note">${esc(x.dev)} · ${esc(x.pid)}</span></li>`).join('')}</ul><p class="lnav wrap"><button type="button" class="btn" id="snew">Še enkrat</button><a class="btn sec" href="#navodila">Navodila 2027</a></p></section>`;
     main.onclick=null;$('#snew').onclick=start}
   start();
@@ -1579,7 +1608,7 @@ function viewScen(main){
     function summary(){
       polna();
       const ok=tasks.filter(t=>t.res).length;
-      if(tasks.every(t=>t.res!==null)){const R=store.get('scen-res',{});R[id]={ok,n:tasks.length};store.set('scen-res',R)}
+      if(tasks.every(t=>t.res!==null)){const R=store.get('scen-res',{});R[id]={ok,n:tasks.length};store.set('scen-res',R);dnevDejavnost('Scenarij: '+sc.name)}
       const devs=[...new Set(tasks.map(t=>t.dev))];
       $('#kar').innerHTML=`<h2>${ok} / ${tasks.length} nalog brez napak</h2>
        <ul class="sum">${tasks.map(t=>`<li class="${t.res===null?'':t.res?'ok':'help'}"><span class="st">${t.res===null?'–':t.res?'✓':'?'}</span><b>${esc(t.title)}</b><span class="note">${esc(t.dev)}</span></li>`).join('')}</ul>
@@ -1609,7 +1638,7 @@ function viewScen(main){
     $('#oddaj').onclick=()=>{const P=D.filter(d=>!st[d.dev].log.length).map(d=>d.dev);if(!P.length||confirm(`Brez ukazov: ${P.join(', ')}. Vseeno oddam?`))oddaj()};
     function oddaj(){
       const R=D.map(d=>({d,r:simOceni(model(d.dev),st[d.dev].log)})),ok=R.reduce((n,x)=>n+x.r.ok,0),n=R.reduce((q,x)=>q+x.r.n,0),odv=R.reduce((q,x)=>q+x.r.extra.filter(y=>!y.k).length,0);
-      if(!odd){odd=true;R.forEach(({d,r})=>r.rows.forEach(x=>recordStat(classify(d.steps,x.it.i,'ios'),x.ok,x.ok?0:1,false)));const Q=store.get('scen-ekst-res',{});Q[id]={ok,n};store.set('scen-ekst-res',Q)}
+      if(!odd){odd=true;R.forEach(({d,r})=>r.rows.forEach(x=>recordStat(classify(d.steps,x.it.i,'ios'),x.ok,x.ok?0:1,false)));const Q=store.get('scen-ekst-res',{});Q[id]={ok,n};store.set('scen-ekst-res',Q);dnevDejavnost(`Ekstremno: ${sc.name} (${Math.round(100*ok/n)} %)`)}
       shrani();W.classList.add('oddano');$('#oddaj').hidden=true;main.querySelector('.sscroll').innerHTML=scenSVG(out.topo);
       $('#kar').innerHTML=`<h2>${Math.round(100*ok/n)} % – ${ok} od ${n} zahtev</h2><p class="note">${ok===n&&!odv?'Vse je pravilno. Bravo!':`Zelena ✓ je izpolnjena zahteva, rdeči ✗ manjka ali je napačen.${odv?` Odvečnih ali napačnih ukazov: ${odv}.`:''} Klikni rdečo piko pri ukazih, ki jih moraš ponoviti.`}</p>
        <p class="lnav wrap"><button type="button" class="btn" id="xpop">${ok===n&&!odv?'Nazaj v terminal':'Popravi in oddaj znova'}</button><button type="button" class="ghost" id="xnova">Nova topologija</button><button type="button" class="ghost" id="xist">Ista topologija od začetka</button></p>${R.map(x=>simPregled(x.d,model(x.d.dev),x.r)).join('')}`;
@@ -1637,7 +1666,7 @@ function viewScen(main){
     function summary(){
       polna();$('#xdev').textContent='';
       const ok=devs.filter(d=>d.res&&d.res.ok).length;
-      if(devs.every(d=>d.res)){const R=store.get('scen-hard-res',{});R[id]={ok,n:devs.length};store.set('scen-hard-res',R)}
+      if(devs.every(d=>d.res)){const R=store.get('scen-hard-res',{});R[id]={ok,n:devs.length};store.set('scen-hard-res',R);dnevDejavnost('Izpit: '+sc.name)}
       $('#kar').innerHTML=`<h2>${ok} / ${devs.length} naprav brez napak in pomoči</h2>
        <ul class="sum">${devs.map(d=>`<li class="${!d.res?'':d.res.ok?'ok':'help'}"><span class="st">${!d.res?'–':d.res.ok?'✓':'?'}</span><b>${esc(d.dev)}</b><span class="note">${d.res?`${d.res.done} / ${d.res.n} ukazov · napak ${d.res.err} · pomoči ${d.res.help}`:'ni rešeno'}</span></li>`).join('')}</ul>
        <details class="ref"><summary>Rešitev – konfiguracija po napravah</summary>${devs.map(d=>`<h3>${esc(d.dev)}</h3><pre><code>${esc(cfgText(d.steps))}</code></pre>`).join('')}</details>
@@ -1696,9 +1725,9 @@ function viewPrep(main,id){
     return;
   }
   const k=C.findIndex(c=>c.id===id),c=C[k];if(!c){location.replace('#priprava');return}
-  const save=(f,v)=>{const Q=store.get('prip',{});Q[c.id]={...(Q[c.id]||{}),[f]:v};store.set('prip',Q);prog()};
+  const save=(f,v)=>{const Q=store.get('prip',{});Q[c.id]={...(Q[c.id]||{}),[f]:v};store.set('prip',Q);if(f==='kviz'||f==='nap')dnevDejavnost((f==='kviz'?'Kviz: ':'Odpravljanje napak: ')+c.title);prog()};
   const getD=()=>(store.get('prip-del',{})[c.id]||{});
-  const setD=(i,f,v)=>{const A=store.get('prip-del',{}),d=A[c.id]=A[c.id]||{},x=d[i]=d[i]||{};if(v)x[f]=v;else delete x[f];if(!Object.keys(x).length)delete d[i];store.set('prip-del',A);prog()};
+  const setD=(i,f,v)=>{const A=store.get('prip-del',{}),d=A[c.id]=A[c.id]||{},x=d[i]=d[i]||{};if(v)x[f]=v;else delete x[f];if(!Object.keys(x).length)delete d[i];store.set('prip-del',A);if(f==='d'&&v)dnevDejavnost('Priprava: '+c.title);prog()};
   const dd=getD();
   const marks=i=>{const x=dd[i]||{};return`<div class="pmark"><button type="button" class="mk mkd ${x.d?'on':''}" data-m="d" data-i="${i}" aria-pressed="${!!x.d}">${x.d?'✓ Predelano':'Označi kot predelano'}</button>
     <button type="button" class="mk mkf ${x.f?'on':''}" data-m="f" data-i="${i}" aria-pressed="${!!x.f}">⚑ Ne gre mi</button>
@@ -1882,7 +1911,7 @@ function mocGraf(host){
   M.forEach((x,i)=>{const[a,b]=pt(i,113),c=Math.cos(-Math.PI/2+2*Math.PI*i/n),an=Math.abs(c)<.15?'middle':c>0?'start':'end',dy=b<cy-Rr*.9?-8:b>cy+Rr*.9?12:2,d=x.v===null?null:pt(i,x.v),f0=-Math.PI/2+2*Math.PI*(i-.5)/n,f1=-Math.PI/2+2*Math.PI*(i+.5)/n,r2=Rr*1.12;
     g+=`<g class="mo${x.v===null?' ni':''}" data-i="${i}" tabindex="0" role="button" aria-label="${esc(x.ime)}: ${x.v===null?'premalo podatkov':x.v+' %'}"><path class="mh" d="M${cx} ${cy}L${(cx+r2*Math.cos(f0)).toFixed(1)} ${(cy+r2*Math.sin(f0)).toFixed(1)}A${r2} ${r2} 0 0 1 ${(cx+r2*Math.cos(f1)).toFixed(1)} ${(cy+r2*Math.sin(f1)).toFixed(1)}Z"/>${d?`<circle class="md" cx="${d[0].toFixed(1)}" cy="${d[1].toFixed(1)}" r="5"/>`:''}<text class="ml" x="${a.toFixed(1)}" y="${(b+dy).toFixed(1)}" text-anchor="${an}">${esc(x.ime)}<tspan class="mv" x="${a.toFixed(1)}" dy="16">${x.v===null?'–':x.v+' %'}</tspan></text></g>`});
   const vrst=x=>`<li><button type="button" class="mimen" data-i="${M.indexOf(x)}">${esc(x.ime)}</button><span class="mbar"><i style="width:${x.v}%"></i></span><span class="mvv">${x.v} %</span></li>`;
-  const pregled=()=>K.length?`${moc.length?`<h3>Močne točke</h3><ul class="mlist">${moc.map(vrst).join('')}</ul>`:''}${sib.length?`<h3>Šibke točke</h3><ul class="mlist">${sib.map(vrst).join('')}</ul>`:''}${ni.length?`<p class="note">Premalo podatkov (manj kot 5 ukazov): ${ni.map(x=>esc(x.ime)).join(', ')}.</p>`:''}<p class="note">Odstotek = zadnji ukazi, rešeni v prvo in brez pomoči. Klikni področje za podrobnosti. <a href="#statistika">Vsa statistika</a></p>`
+  const pregled=()=>K.length?`${moc.length?`<h3>Močne točke</h3><ul class="mlist">${moc.map(vrst).join('')}</ul>`:''}${sib.length?`<h3>Šibke točke</h3><ul class="mlist">${sib.map(vrst).join('')}</ul>`:''}${ni.length?`<p class="note">Premalo podatkov (manj kot 5 ukazov): ${ni.map(x=>esc(x.ime)).join(', ')}.</p>`:''}<p class="note">Odstotek = zadnji ukazi, rešeni v prvo in brez pomoči. Klikni področje za podrobnosti. <a href="#statistika">Vsa statistika</a> · <a href="#dnevnik">Dnevnik in ponavljanje</a></p>`
     :`<p>Tukaj se bo narisalo, kaj ti gre in kaj ne. Reši vsaj 5 ukazov z nekega področja.</p><p class="lnav wrap"><a class="btn" href="#t26">Konfiguracija 2027 →</a><a class="btn sec" href="#igra">Igra s karticami</a></p>`;
   host.innerHTML=`<div class="moc"><div class="mgraf"><svg viewBox="0 0 ${W} ${H}" role="group" aria-label="Mrežni graf močnih in šibkih točk po področjih">${g}</svg></div><div class="mdesno" aria-live="polite">${pregled()}</div><div class="mdril"></div></div>`;
   const D=$('.mdesno',host);
@@ -1916,6 +1945,54 @@ function viewStat(main){
   mocGraf($('#mgr'));
   main.querySelectorAll('.stopics [data-vadi]').forEach(b=>b.onclick=()=>{const ids=shuffle(cardsFor(b.dataset.vadi).slice()).slice(0,6);runDrill($('#sdril'),ids)});
   const rs=$('#sreset');if(rs)rs.onclick=()=>{if(confirm('Izbrišem vso statistiko ukazov? Ostali napredek ostane.')){store.set('stat',{t:{},c:{}});viewStat(main)}};
+}
+
+/* ---------- dnevnik: koledar, dan in ponavljanje ---------- */
+const DNI=['pon','tor','sre','čet','pet','sob','ned'],MES=['januar','februar','marec','april','maj','junij','julij','avgust','september','oktober','november','december'];
+const danIme=(k,danes)=>k===danes?'danes':k===danPlus(danes,-1)?'včeraj':danD(k).toLocaleDateString('sl-SI',{weekday:'long',day:'numeric',month:'long'});
+const pred=n=>n===0?'danes':n===1?'včeraj':n===2?'pred 2 dnevoma':`pred ${n} dnevi`;
+function viewDnevnik(main){
+  const danes=danK(),N=store.get('dnevnik',{d:{}}),S=store.get('stat',{t:{},c:{}}),dan=k=>dnevDan(N,k),dl=(a,b)=>Math.round(100*a/Math.max(1,b));
+  const barva=(n,ok)=>{const p=dl(ok,n);return p>=85?'g3':p>=60?'g2':'g1'};
+  // teme: vse Cisco teme in teme Linux/Windows, ki so se že pojavile
+  const teme=[...new Set([...TOPICS.map(t=>t[0]),...Object.keys(S.t||{}),...Object.values(N.d||{}).flatMap(D=>Object.values(D).flatMap(x=>Object.keys(x.t||{})))])];
+  const RED={zdaj:0,kmalu:1,sveze:2,nic:3},T=teme.map(t=>dnevTema(N,S,t,danes)).sort((a,b)=>RED[a.s]-RED[b.s]||(a.cez??0)-(b.cez??0)||(a.r??1)-(b.r??1)||a.tema.localeCompare(b.tema));
+  const zdaj=T.filter(x=>x.s==='zdaj'),D0=dan(danes),dni14=[...Array(14)].map((_,i)=>danPlus(danes,i-13));
+  let mes=danes.slice(0,7),izb=danes,vse=false;
+  const nTed=[...Array(7)].filter((_,i)=>{const d=dan(danPlus(danes,-i));return d.n||Object.keys(d.a).length}).length;
+  main.innerHTML=`<section class="band dnev"><h1>Dnevnik</h1>
+   <p class="lead">Kaj si delal kateri dan in kaj je na vrsti za ponovitev. Beleži se samodejno: vaje, igra, scenariji, konfiguracija, show in kvizi.</p>
+   <div class="dstev"><span><b>${D0.n}</b> ukazov danes</span><span><b>${dnevNiz(N,danes)}</b> dni zapored</span><span><b>${nTed}</b> od zadnjih 7 dni</span><span><b>${zdaj.length}</b> tem za ponovitev</span></div>
+   <div class="dkol"><div><div class="dglava"><button type="button" class="ghost" data-m="-1" aria-label="Prejšnji mesec">←</button><h2 id="dmes" aria-live="polite"></h2><button type="button" class="ghost" data-m="1" aria-label="Naslednji mesec">→</button></div>
+     <div class="kol" id="kol"></div></div><aside class="ddan" id="ddan" aria-live="polite"></aside></div>
+   <h2>Kaj moram ponoviti</h2><p class="note">Rok je odvisen od tega, kako ti gre: pod 60 % v prvo naslednji dan, do 85 % čez 3 dni, sicer čez teden dni; po več dneh vaje se razmik podaljša.</p>
+   <p class="note dleg"><span>Ukazi v prvo brez pomoči:</span><span><i class="g3"></i>vsaj 85 %</span><span><i class="g2"></i>60–84 %</span><span><i class="g1"></i>pod 60 %</span></p>
+   ${zdaj.some(x=>cardsFor(x.tema).length)?'<p class="lnav wrap"><button type="button" class="btn" id="dvadi">Ponovi, kar je na vrsti</button></p>':''}<div id="ddril"></div>
+   <div class="scroll"><table class="dtab"><thead><tr><th>Tema</th><th>Stanje</th><th>Nazadnje</th><th>V prvo</th><th class="d14" aria-label="Zadnjih 14 dni">${dni14.map(k=>`<i>${+k.slice(8)}</i>`).join('')}</th><th></th></tr></thead><tbody id="dvr"></tbody></table></div>
+   <p class="lnav wrap"><button type="button" class="ghost" id="dvse"></button></p></section>`;
+  const vrste=()=>{const L=T.filter(x=>vse||x.s!=='nic');
+    $('#dvr').innerHTML=L.length?L.map(x=>`<tr><th scope="row">${esc(x.tema)}</th><td><span class="sb ${{zdaj:'s1',kmalu:'s2',sveze:'s3',nic:'s0'}[x.s]}">${{zdaj:x.cez<0?`Ponovi (zamuja ${-x.cez} d)`:'Ponovi',kmalu:x.cez===1?'Jutri':'Čez 2 dni',sveze:`Čez ${x.cez} dni`,nic:'Še nič'}[x.s]}</span></td>
+      <td>${x.zad?esc(pred(danRaz(x.zad,danes))):x.s==='nic'?'–':'pred dnevnikom'}</td><td>${x.r===null?'–':Math.round(100*x.r)+' %'}</td>
+      <td class="d14">${dni14.map(k=>{const y=dan(k).t[x.tema];return`<i class="${y?barva(y[0],y[1]):''}" title="${esc(danIme(k,danes))}: ${y?`${y[0]} ukazov, ${dl(y[1],y[0])} % v prvo`:'nič'}"></i>`}).join('')}</td>
+      <td class="dgum">${cardsFor(x.tema).length?`<button type="button" class="ghost" data-vadi="${esc(x.tema)}">Vadi</button>`:''}${TOPIC_ANIM[x.tema]?`<a class="ghost" href="#k-${TOPIC_ANIM[x.tema]}">Kako deluje</a>`:''}</td></tr>`).join('')
+      :'<tr><td colspan="6">Tu se bodo zbirale teme, ko rešiš prve ukaze.</td></tr>';
+    const n=T.filter(x=>x.s==='nic').length;$('#dvse').hidden=!n;$('#dvse').textContent=vse?'Skrij teme, ki jih še nisi delal':`Pokaži tudi teme, ki jih še nisi delal (${n})`};
+  const dril=ids=>{runDrill($('#ddril'),ids,()=>{const b=document.createElement('p');b.className='lnav wrap';b.innerHTML='<button type="button" class="ghost">Osveži dnevnik</button>';b.firstChild.onclick=()=>viewDnevnik(main);$('#ddril').after(b)})};
+  function koledar(){
+    const[y,m]=mes.split('-').map(Number),prvi=new Date(y,m-1,1,12),zam=(prvi.getDay()+6)%7,st=new Date(y,m,0).getDate();$('#dmes').textContent=`${MES[m-1]} ${y}`;main.querySelector('[data-m="1"]').disabled=mes>=danes.slice(0,7);
+    $('#kol').innerHTML=DNI.map(d=>`<span class="kd">${d}</span>`).join('')+'<span></span>'.repeat(zam)+[...Array(st)].map((_,i)=>{const k=`${mes}-${String(i+1).padStart(2,'0')}`,d=dan(k),L=Object.entries(d.t).sort((a,b)=>b[1][0]-a[1][0]),A=Object.keys(d.a),r=d.n>=80?4:d.n>=40?3:d.n>=15?2:d.n||A.length?1:0;
+      return`<button type="button" class="kc r${r}${k===danes?' danes':''}${k===izb?' izb':''}" data-k="${k}" ${k>danes?'disabled':''} aria-label="${esc(danIme(k,danes))}: ${d.n} ukazov"><b>${i+1}</b>${L.slice(0,3).map(([t,[n,ok]])=>`<span class="kt ${barva(n,ok)}">${esc(t)}</span>`).join('')}${L.length>3?`<span class="kv">+${L.length-3}</span>`:!L.length&&A.length?`<span class="kt">${esc(A[0])}</span>`:''}</button>`}).join('')}
+  function podrobno(){const d=dan(izb),L=Object.entries(d.t).sort((a,b)=>b[1][0]-a[1][0]),A=Object.entries(d.a),ime=danIme(izb,danes);
+    $('#ddan').innerHTML=`<h2>${esc(ime[0].toUpperCase()+ime.slice(1))}</h2>${L.length||A.length?`<p class="note">${d.n?`${d.n} ukazov, ${dl(d.ok,d.n)} % v prvo brez pomoči`:'Brez vpisanih ukazov'}</p>
+      ${L.length?`<ul class="dteme">${L.map(([t,[n,ok]])=>`<li><span>${esc(t)}</span><span class="mbar"><i class="${barva(n,ok)}" style="width:${dl(ok,n)}%"></i></span><span class="note">${n} · ${dl(ok,n)} %</span></li>`).join('')}</ul>`:''}
+      ${A.length?`<h3>Opravljeno</h3><ul class="dakt">${A.map(([a,c])=>`<li>${esc(a)}${c>1?` <span class="note">${c}×</span>`:''}</li>`).join('')}</ul>`:''}`:`<p class="note">${izb===danes?'Danes še nič. Izberi temo spodaj ali začni z igro.':'Ta dan ni zapisov.'}</p>`}`}
+  main.querySelector('.dkol').addEventListener('click',e=>{const b=e.target.closest('[data-k]'),m=e.target.closest('[data-m]');if(b){izb=b.dataset.k;koledar();podrobno();const f=main.querySelector(`[data-k="${izb}"]`);if(f)f.focus({preventScroll:true})}
+    if(m){const[y,q]=mes.split('-').map(Number);mes=danK(new Date(y,q-1+ +m.dataset.m,1,12)).slice(0,7);koledar()}});
+  $('#dvr').onclick=e=>{const b=e.target.closest('[data-vadi]');if(b)dril(shuffle(cardsFor(b.dataset.vadi).slice()).slice(0,6))};
+  $('#dvse').onclick=()=>{vse=!vse;vrste()};
+  // po dve kartici vsake teme, ki je na vrsti, največ 10
+  const dv=$('#dvadi');if(dv)dv.onclick=()=>{const I=[];zdaj.forEach(x=>shuffle(cardsFor(x.tema).slice()).filter(c=>!I.includes(c)).slice(0,2).forEach(c=>I.push(c)));dril(I.slice(0,10))};
+  koledar();podrobno();vrste();
 }
 
 /* ---------- ukazi: zbirka in vaja vrstico po vrstico ---------- */
@@ -2049,7 +2126,7 @@ function viewPT(main,nid){
      <details class="ref"><summary>Odpri nalogo po številki</summary><p class="note">Številka je na vrhu lista z nalogo (»št. …«). Ista številka in tema dasta isto nalogo. Velja za naloge z enim delom.</p>
       <p class="lnav wrap"><label class="chk">Št. <input id="ptnum" type="text" inputmode="numeric" maxlength="6" size="7" autocomplete="off"></label><label class="chk">Tema <select id="ptnt">${allIds.map(id=>`<option value="${id}" ${id==='ospf'?'selected':''}>${esc(byId[id].name)}</option>`).join('')}</select></label><button type="button" class="btn sec" id="ptngo">Odpri</button></p><p class="note" id="ptnmsg"></p></details></section>`;
     seznam();
-    $('#ptl',main).onchange=e=>{const c=e.target.closest('[data-ptd]');if(c){ptSet(c.dataset.ptd,{done:c.checked?Date.now():0});seznam()}};
+    $('#ptl',main).onchange=e=>{const c=e.target.closest('[data-ptd]');if(c){ptSet(c.dataset.ptd,{done:c.checked?Date.now():0});if(c.checked)dnevDejavnost('Packet Tracer naloga');seznam()}};
     $('#ptl',main).onclick=e=>{const b=e.target.closest('[data-ptx]');if(!b)return;const id=b.dataset.ptx,x=ptAll()[id];if(!confirm(`Odstranim nalogo »${ime(x)}« (št. ${x.seed}) s seznama?`))return;ptSet(id,{x:1});store.del('ptn-'+id);seznam()};
     $('#ptnum').onkeydown=e=>{if(e.key==='Enter')$('#ptngo').click()};
     $('#ptngo').onclick=()=>{const v=$('#ptnum').value.trim(),k=+v;if(!/^\d+$/.test(v)||k<1||k>999999){$('#ptnmsg').textContent='Vpiši številko od 1 do 999999.';return}go([$('#ptnt').value],k,$('#ptosn').checked)};
@@ -2093,7 +2170,7 @@ function viewPT(main,nid){
     $('.ptsheet',main).onclick=e=>{const b=e.target.closest('[data-pth]');if(!b)return;const k=b.dataset.pth;
       if(k==='u'){b.nextElementSibling.hidden=false;b.remove();return}
       const p=b.closest('li').querySelector(`[data-p="${k}"]`);p.hidden=!p.hidden;b.setAttribute('aria-expanded',!p.hidden)};
-    $('#ptdone').onchange=e=>ptSet(id,{done:e.target.checked?Date.now():0});
+    $('#ptdone').onchange=e=>{ptSet(id,{done:e.target.checked?Date.now():0});if(e.target.checked)dnevDejavnost('Packet Tracer naloga')};
     $('#ptnew').onclick=()=>{const sel=store.get('pt-sel',x.ids).filter(k=>byId[k]);nova(sel.length?sel:x.ids,store.get('pt-n',1),store.get('pt-osn',true))};$('#ptback').onclick=()=>{location.hash='pt'};$('#ptprint').onclick=()=>window.print();
   }
   if(nid&&live().some(([k])=>k===nid))show(nid);else start();
@@ -2111,6 +2188,7 @@ function route(){
   else if(h==='scenariji')viewScen(main);
   else if(h==='pt'||h.startsWith('pt-')){tab='pt';viewPT(main,h.slice(3))}
   else if(h==='statistika')viewStat(main);
+  else if(h==='dnevnik')viewDnevnik(main);
   else if(h==='kako'||h.startsWith('k-')){tab='kako';viewHow(main,h==='kako'?null:h.slice(2))}
   else if(h==='priprava'||h.startsWith('p-')){tab='priprava';viewPrep(main,h==='priprava'?null:h.slice(2))}
   else if(h==='ukazi')viewUkazi(main);

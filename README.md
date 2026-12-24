@@ -34,6 +34,8 @@ Tab dopolni enolično besedo, `?` izpiše možnosti kot pravi IOS (`data-ios.js`
   tabele naprav in stanja povezav, vsak ukaz je razložen in pokaže svojo sceno. Gumb »Kako deluje?« v vaji odpre
   animacijo teme trenutnega ukaza; povezave so tudi v Pripravi in Statistiki.
 - **Kratice** – polna imena in pomen kratic (BFD, OSPF, HSRP …); izpišejo se tudi ob nalogah, razlagah in animacijah.
+- **Dnevnik** – koledar: katere teme si delal kateri dan in kako ti je šlo, podrobnosti dneva, zaporedni dnevi ter tabela »Kaj moram ponoviti«
+  z roki (slabše gre, prej je na vrsti), zadnjimi 14 dnevi in gumbom za vajo. Beleži se samodejno od 24. 12. 2026.
 - **Statistika** – kaj ti gre in kaj ne: teme od najšibkejše (delež v prvo, napake, pomoč, zadnjih 20 poskusov),
   ukazi z največ napakami, gumb »Vadi« za dril s karticami teme in povezava na razlago v Pripravi.
 - **Cisco vaje, Windows, Linux** – vaje po korakih z navodilom za vsak ukaz.
