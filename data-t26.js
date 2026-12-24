@@ -77,7 +77,7 @@ const keychain=b=>b.o('keychain','Ustvari key chain OSPF.','key chain OSPF').o('
 const lo0=(b,d)=>b.k('Loopback').o('if','Ustvari Loopback0.','interface Loopback0').s(`Nastavi naslov ${LO[d]}/32.`,`ip address ${LO[d]} 255.255.255.255`);
 function ospfLink(b,i,ip,to){return b.o('if',`Odpri ${SH(i)} (proti ${to}).`,`interface ${i}`).s(`Opiši vrata: ${to}.`,`description ${to}`)
   .s(`Nastavi naslov ${ip}/30.`,`ip address ${ip} 255.255.255.252`).s('Vključi ga v OSPF 1, area 0.','ip ospf 1 area 0').s('Nastavi tip točka-točka.','ip ospf network point-to-point')
-  .s('Zaščiti sosedstvo s key chain OSPF.','ip ospf authentication key-chain OSPF').s('Prižgi.','no shutdown')}
+  .s('Zaščiti sosedstvo s key chain OSPF.','ip ospf authentication key-chain OSPF').s('Nastavi BFD: interval 300 ms, min_rx 300 ms, večkratnik 3.','bfd interval 300 min_rx 300 multiplier 3').s('Uporabi BFD za OSPF.','ip ospf bfd').s('Prižgi.','no shutdown')}
 function ospfProc(b,d,ifs,extra){b.k('OSPF').o('router','Zaženi OSPF proces 1.','router ospf 1').s(`Nastavi router-id ${LO[d]}.`,`router-id ${LO[d]}`).s('Vse vmesnike nastavi kot privzeto pasivne.','passive-interface default');
   ifs.forEach(i=>b.s(`Dovoli sosedstvo na ${SH(i)}.`,`no passive-interface ${i}`));(extra||[]).forEach(([t,a])=>b.s(t,a));return b}
 function ike(b){
@@ -119,7 +119,7 @@ function dev(id,d,sw,title,theory,rows,build,verify){
 
 
 function routedLink(b,i,ip,to){return b.o('if',`Odpri ${SH(i)} (proti ${to}).`,`interface ${i}`).s(`Opiši vrata: ${to}.`,`description ${to}`).s('Spremeni v L3 (routed) vrata.','no switchport')
-  .s(`Nastavi naslov ${ip}/30.`,`ip address ${ip} 255.255.255.252`).s('Vključi ga v OSPF 1, area 0.','ip ospf 1 area 0').s('Nastavi tip točka-točka.','ip ospf network point-to-point').s('Zaščiti sosedstvo s key chain OSPF.','ip ospf authentication key-chain OSPF').s('Prižgi.','no shutdown')}
+  .s(`Nastavi naslov ${ip}/30.`,`ip address ${ip} 255.255.255.252`).s('Vključi ga v OSPF 1, area 0.','ip ospf 1 area 0').s('Nastavi tip točka-točka.','ip ospf network point-to-point').s('Zaščiti sosedstvo s key chain OSPF.','ip ospf authentication key-chain OSPF').s('Nastavi BFD: interval 300 ms, min_rx 300 ms, večkratnik 3.','bfd interval 300 min_rx 300 multiplier 3').s('Uporabi BFD za OSPF.','ip ospf bfd').s('Prižgi.','no shutdown')}
 function svis(b,d){const h=d==='DSW-01'?2:3,h6=d==='DSW-01'?1:2;
   VLANS.forEach(([v])=>{const n=(v-100),act=(v<=120)===(d==='DSW-01');
     b.o('if',`Odpri SVI za VLAN ${v}.`,`interface Vlan${v}`).s(`Nastavi naslov 10.1.${n}.${h}/24.`,`ip address 10.1.${n}.${h} 255.255.255.0`).s(`Nastavi IPv6 naslov 2001:db8:1:${v}::${h6}/64.`,`ipv6 address 2001:db8:1:${v}::${h6}/64`);
@@ -132,7 +132,7 @@ function dsw(d){const one=d==='DSW-01',a=one?1:2,o=3-a,[l1,l2]=L3.filter(x=>x[0]
   dev(one?'t26-dsw01':'t26-dsw02',d,true,one?'DSW-01 – distribucija (VTP primary)':'DSW-02 – distribucija',[
     one?'VTP primary za VLAN-e in MST: šele ko je primary, lahko ustvari VLAN-e in MST regijo – zato najprej vtp primary (v privilegiranem načinu), nato VLAN-i.':'VTP odjemalec: VLAN-e in MST regijo dobi z DSW-01, zato jih tu ne ustvarjaš.',
     `MST vrh za instanco ${a} (prioriteta 4096), rezerva za instanco ${o} (8192). HSRP aktiven za VLAN ${one?'110 in 120':'130 in 140'} (prioriteta 110).`,
-    'Routed povezavi do RTR-HQ-01 in RTR-HQ-02 (/30) z OSPF točka-točka in key chain. SVI-ji in Loopback0 so v OSPF area 0, pasivni.',
+    'Routed povezavi do RTR-HQ-01 in RTR-HQ-02 (/30) z OSPF točka-točka, key chain in BFD. SVI-ji in Loopback0 so v OSPF area 0, pasivni.',
     'DHCP za VLAN 110 in 120 posreduje na strežnika 10.1.250.10 in 10.1.250.20 (kot 2024).'],
    [[SH(l1[1]),l1[6]+'/30',l1[2]+' '+SH(l1[3])+' (routed)'],[SH(l2[1]),l2[6]+'/30',l2[2]+' '+SH(l2[3])+' (routed)'],['Gi1/0/3','trunk',(one?'ASW-02':'ASW-03')+' Gi1/0/1'],['Gi1/0/21–24','Po10 trunk',(one?'DSW-02':'DSW-01')+' (LACP)'],
     ['Vlan110–140',`10.1.x0.${one?2:3}/24`,`HSRP .1 · IPv6 2001:db8:1:<VLAN>::${one?1:2}/64`],['Loopback0',LO[d]+'/32','router-id, OSPF']],
@@ -149,7 +149,7 @@ function dsw(d){const one=d==='DSW-01',a=one?1:2,o=3-a,[l1,l2]=L3.filter(x=>x[0]
     b.k('Povezave do HQ');keychain(b);routedLink(b,l1[1],l1[6],l1[2]);routedLink(b,l2[1],l2[6],l2[2]);
     lo0(b,d).s('Vključi Loopback0 v OSPF 1, area 0.','ip ospf 1 area 0');b.k('SVI in HSRP');svis(b,d);
     ospfProc(b,d,[l1[1],l2[1]]);ntpCli(b)},
-   ['show vtp status','show spanning-tree mst','show etherchannel summary','show standby brief','show ip ospf neighbor','show ip route ospf']);
+   ['show vtp status','show spanning-tree mst','show etherchannel summary','show standby brief','show ip ospf neighbor','show bfd neighbors','show ip route ospf']);
 }
 dsw('DSW-01');dsw('DSW-02');
 
@@ -171,7 +171,7 @@ asw('ASW-02');asw('ASW-03');asw('ASW-01');
 
 function hq(d){const one=d==='RTR-HQ-01',links=L3.filter(x=>x[2]===d),[wan,isp]=ISP[d],tus=TU.filter(x=>x[0]===d),o=one?'RTR-HQ-02':'RTR-HQ-01';
   dev(one?'t26-hq01':'t26-hq02',d,false,`${d} – robni usmerjevalnik`,[
-    'Proti DSW: OSPF 1 area 0 (točka-točka, key chain), privzeta pot proti ponudniku in default-information originate.',
+    'Proti DSW: OSPF 1 area 0 (točka-točka, key chain, BFD), privzeta pot proti ponudniku in default-information originate.',
     'Proti podružnicama: GRE tunela z IPsec (IKEv2, PSK), EIGRP WAN (AS 100) samo na tunelih, povzetek 10.1.0.0/18.',
     'Redistribucija v obe smeri: EIGRP → OSPF (subnets), OSPF → EIGRP (metrika 100000 10 255 1 1500).',
     'PAT za 10.0.0.0/8 na naslov Gi0/1/0. BGP AS 65001 proti ponudniku (AS 64496) oglašuje javni bazen 198.51.100.0/29 (pot na Null0, da je v tabeli).',
@@ -191,7 +191,7 @@ function hq(d){const one=d==='RTR-HQ-01',links=L3.filter(x=>x[2]===d),[wan,isp]=
     ike(b);b.k('Tuneli');tus.forEach(t=>tunnel(b,t[1],t[5],ISP[t[2]][0],t[2]));
     eigrp(b,tus.map(t=>[t[4],'0.0.0.3']),tus.map(t=>t[1]),true);
     b.k('NTP').g('NTP strežnik stratum 1.','ntp master 1').g('NTP pakete pošiljaj z Loopback0.','ntp source Loopback0').g(`${o} (${LO[o]}) je NTP par.`,`ntp peer ${LO[o]}`)},
-   ['show ip ospf neighbor','show ip eigrp neighbors','show ip bgp summary','show crypto ikev2 sa','show ip nat translations','show ip route']);
+   ['show ip ospf neighbor','show bfd neighbors','show ip eigrp neighbors','show ip bgp summary','show crypto ikev2 sa','show ip nat translations','show ip route']);
 }
 hq('RTR-HQ-01');hq('RTR-HQ-02');
 

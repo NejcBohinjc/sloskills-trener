@@ -12,7 +12,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;600&family=Source+Serif+4:opsz,wght@8..60,600&display=swap" rel="stylesheet">
 <!-- v glavi in brez defer: tema se nastavi pred prvim izrisom, da stran ne utripne -->
-<script src="tema.js?v=54"></script>
+<script src="tema.js?v=57"></script>
 <style>
 :root{color-scheme:light dark;
 --bg:light-dark(#fff,#10191e);--ink:light-dark(#121212,#e8eef1);--mut:light-dark(#4a5560,#9fb0ba);
@@ -204,6 +204,18 @@ button.chip{cursor:pointer;font:inherit;font-size:13px}.hlink{display:inline-blo
 .shead{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.shead h1{margin:0 auto 0 0;font-size:clamp(24px,3vw,34px)}
 svg.scen{max-height:calc(100vh - 170px);border:1px solid var(--line);border-radius:10px;margin:10px 0}
 @media(max-width:980px){svg.scen{max-height:none}}
+/* delovni prostor scenarija in izpita: topologija + navodila levo, terminal desno, oboje natanko v višini zaslona */
+.ntab{display:grid;grid-template-columns:repeat(auto-fill,minmax(195px,1fr));gap:8px 14px;align-items:start;margin:8px 0}.ntab table{width:100%;margin:0!important;font-size:13.5px;border-collapse:collapse}.ntab caption{text-align:left;font:600 14px Inter,sans-serif;padding:0 0 3px}.ntab th{font-weight:500;color:var(--mut);font-size:12.5px;text-align:left}.ntab td,.ntab th{padding:2px 8px 2px 0!important;white-space:nowrap}.ntab code{background:none;padding:0;font-size:13px;color:var(--ink)}
+
+@media(min-width:981px){
+.xwork{--xh:max(520px,calc(100vh - var(--hh,0px)));height:var(--xh);max-width:1840px;padding:10px max(2vw,16px) 12px;grid-template-columns:minmax(0,1.08fr) minmax(0,1fr);grid-template-rows:minmax(0,1fr);gap:clamp(16px,2vw,28px);align-items:stretch}
+.xwork .scol,.xwork .sright,.xwork .kar,.xwork #ktr,.xwork .tr{display:flex;flex-direction:column;min-height:0}
+.xwork .scol{position:static}.xwork .shead,.xwork .gtop{flex:none;min-height:40px;margin:0}.xwork .shead h1{font-size:clamp(20px,1.9vw,28px)}
+.xwork .sscroll{flex:1 1 0;min-height:170px;margin:8px 0 0;overflow:hidden}.xwork svg.scen{width:100%;height:100%;max-width:none;max-height:none;margin:0;display:block}
+.xwork .xgoal{flex:0 0 auto;max-height:38%;overflow-y:auto;margin:8px 0 0;padding:8px 14px}.xwork .xgoal p{font-size:15px;line-height:1.45}.xwork .xgoal .xdata{font-size:14px}
+.xwork .xleg{flex:0 1 auto;max-height:46%;overflow-y:auto;margin-top:8px}.xwork .xleg{display:flex;flex-wrap:wrap;gap:4px 28px;align-content:flex-start}.xwork .xleg>.ntab{flex:3 1 440px;margin:0}.xwork .xleg>.lgd{flex:1 1 260px}.xwork .xleg>.note{flex:1 0 100%;margin:0}.xwork .gtop .kdev:empty{display:none}.xwork .gtop .kdev{margin-right:auto}.xwork .xleg table,.xwork .xgoal table{margin:.3em 0;font-size:14px}.xwork .xleg td,.xwork .xleg th,.xwork .xgoal td,.xwork .xgoal th{padding:4px 8px}
+.xwork .kar{flex:1 1 0;margin:8px 0 0;padding:12px 16px;overflow-y:auto}.xwork .kar>*{flex:none}.xwork .kar h2{font-size:21px;margin:.35em 0 .15em}.xwork .req{font-size:16px;line-height:1.45;margin-bottom:.4em}.xwork .kar .krat{margin-bottom:8px}
+.xwork .kar>#ktr{flex:1 1 0;min-height:250px}.xwork .tr{flex:1 1 0}.xwork .tr>*{flex:none}.xwork .tr>.term{flex:1 1 0;min-height:150px;height:auto}.xwork .tr>details{max-height:55%;overflow-y:auto}.xwork .keys{margin-top:.35em}}
 /* ozek zaslon: diagram ohrani vsaj 80 % velikosti (berljive oznake) in se pomika vodoravno */
 .sscroll{overflow-x:auto}@media(max-width:700px){.sscroll svg.scen{min-width:calc(var(--sw)*.8)}}
 .el,.ml{font:600 12.5px "JetBrains Mono",monospace;paint-order:stroke;stroke:var(--bg);stroke-width:4px;stroke-linejoin:round}
@@ -362,21 +374,21 @@ footer{color:var(--mut);font-size:13px;padding:24px max(4vw,16px);border-top:1px
  <p id="pmsg" class="pmsg" aria-live="polite"></p>
  <p class="lnav"><span></span><button type="button" class="ghost" id="pclose">Zapri</button></p></dialog>
 <!-- ?v= ob vsaki spremembi poveča, da brskalnik ne uporabi stare različice iz predpomnilnika -->
-<script src="data-cisco.js?v=54"></script>
-<script src="data-win.js?v=54"></script>
-<script src="data-linux.js?v=54"></script>
-<script src="data-topo.js?v=54"></script>
-<script src="data-igra.js?v=54"></script>
-<script src="data-t26.js?v=54"></script>
-<script src="data-scen.js?v=54"></script>
-<script src="data-prip.js?v=54"></script>
-<script src="data-ios.js?v=54"></script>
-<script src="data-anim.js?v=54"></script>
-<script src="data-razlage.js?v=54"></script>
-<script src="data-kratice.js?v=54"></script>
-<script src="data-ukazi.js?v=54"></script>
-<script src="data-naloga.js?v=54"></script>
-<script src="data-show.js?v=54"></script>
-<script src="app.js?v=54"></script>
+<script src="data-cisco.js?v=57"></script>
+<script src="data-win.js?v=57"></script>
+<script src="data-linux.js?v=57"></script>
+<script src="data-topo.js?v=57"></script>
+<script src="data-igra.js?v=57"></script>
+<script src="data-t26.js?v=57"></script>
+<script src="data-scen.js?v=57"></script>
+<script src="data-prip.js?v=57"></script>
+<script src="data-ios.js?v=57"></script>
+<script src="data-anim.js?v=57"></script>
+<script src="data-razlage.js?v=57"></script>
+<script src="data-kratice.js?v=57"></script>
+<script src="data-ukazi.js?v=57"></script>
+<script src="data-naloga.js?v=57"></script>
+<script src="data-show.js?v=57"></script>
+<script src="app.js?v=57"></script>
 </body>
 </html>

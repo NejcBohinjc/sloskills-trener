@@ -14,6 +14,9 @@ function ifAlias(t){for(const[n,m]of IFN)if(t.length>=m&&n.startsWith(t))return 
 const KWMIN={terminal:1};
 const VAL_AFTER=new Set(['hostname','name','domain','password','secret','key-string','description','domain-name','community','chain','policy','template','pool','proposal','keyring','profile','transform-set','extended','standard','access-group','list','access-class','peer','route-map','eigrp','group','user','pre-shared-key']);
 
+// izjeme: ključna beseda za besedo, ki ji sicer sledi vrednost
+const KW_PO={policy:'route-map','access-group':'name',group:'radius'};
+
 function tokIos(raw){
   let T=[];const re=/\S+/g;let m;
   while(m=re.exec(raw))T.push({s:m[0].toLowerCase(),a:m.index,b:m.index+m[0].length});
@@ -29,7 +32,7 @@ function tokIos(raw){
 function specIos(ans){
   const raw=ans.split(/\s+/).filter(Boolean);const T=tokIos(ans);
   // tip žetona: kw (okrajšave) ali val (natančno)
-  let prev='';return T.map((t,i)=>{const o=ans.slice(t.a,t.b);const kw=/^[a-z][a-z-]*$/.test(o)&&!VAL_AFTER.has(prev);prev=t.s;return{s:t.s,kw}});
+  let prev='';return T.map((t,i)=>{const o=ans.slice(t.a,t.b);const kw=/^[a-z][a-z-]*$/.test(o)&&(!VAL_AFTER.has(prev)||KW_PO[prev]===t.s);prev=t.s;return{s:t.s,kw}});
 }
 
 /* ---------- tokenizacija PS / sh / txt / sql ---------- */
@@ -148,7 +151,7 @@ function grp(T,S,partial){
 // besede pravilnega odgovora (po žetonih), vrednosti so '*'
 function exWords(ans,mode){
   if(mode==='ios'){let prev='';return tokIos(ans).map((t,i)=>{const o=t.s,p=prev;prev=o;const m=o.match(/^([a-z-]+)(\d.*)$/),al=m&&ifAlias(m[1]);
-    if(al)return i===0?[al,'*']:['*'];if(VAL_AFTER.has(p))return['*'];return[/^[a-z][a-z0-9-]*$/.test(o)?o:'*']})}
+    if(al)return i===0?[al,'*']:['*'];if(VAL_AFTER.has(p)&&KW_PO[p]!==o)return['*'];return[/^[a-z][a-z0-9-]*$/.test(o)?o:'*']})}
   return tokQ(ans,true).map(t=>[!t.q&&/^-{0,2}[a-z][a-z0-9._-]*$/.test(t.s)?t.s:'*']);
 }
 function exLookup(words,mode){
@@ -189,7 +192,7 @@ function optTok(a,mode){
   return tokQ(a,mode!=='sh').map(t=>({s:t.s,kw:!t.q&&/^-{0,2}[a-z][a-z0-9._-]*$/i.test(t.s)}));
 }
 // prava pomoč IOS (data-ios.js): pot iz vtipkanih besed (okrajšave, vrednosti → nadomestki), seznam za to pot
-const IOS_PH=/^(<|WORD|LINE|A\.B\.C\.D|Hostname or|X:X|H\.H\.H|\/nn|\||DAY$|MONTH$|hh:mm)/;
+const IOS_PH=/^(<|WORD|LINE|A\.B\.C\.D|Hostname or|X:X|H\.H\.H|\/nn|ASN:nn|\||DAY$|MONTH$|hh:mm)/;
 function iosTrees(ctx,hint){const H=window.IOSHELP||{};
   if(/^router(-af)?$/.test(ctx)){if(hint&&H[ctx+':'+hint])return[H[ctx+':'+hint]];return Object.keys(H).filter(k=>k.startsWith(ctx+':')).map(k=>H[k])}
   return H[ctx]?[H[ctx]]:[]}
@@ -202,9 +205,10 @@ function iosSeg(L,t){const lt=t.toLowerCase(),kw=L.filter(([w])=>!IOS_PH.test(w)
   if(/^\d+(\.\d+){3}\/\d+$/.test(t)){const x=L.find(([w])=>/^A\.B\.C\.D\/nn/.test(w));if(x)return x[0]}
   if(/^\/\d+$/.test(t)){const x=L.find(([w])=>/^\/nn/.test(w));if(x)return x[0]}
   if(/^\d+\.\d+\.\d+\.\d+$/.test(t)){const x=L.find(([w])=>/A\.B\.C\.D/.test(w));if(x)return x[0]}
+  if(/^[\da-f]{4}(\.[\da-f]{4}){2}$/i.test(t)){const x=L.find(([w])=>/^H\.H\.H/.test(w));if(x)return x[0]}
   if(/:/.test(t)){const x=L.find(([w])=>w===(t.includes('/')?'X:X:X:X::X/<0-128>':'X:X:X:X::X'));if(x)return x[0]}
   const pre=kw.filter(([w])=>w.toLowerCase().startsWith(lt));if(pre.length===1)return pre[0][0];if(pre.length)return null;
-  const x=L.find(([w])=>/^(WORD|LINE|Hostname or|DAY$|MONTH$)/.test(w)||(w==='hh:mm'&&/^\d+:\d+$/.test(t)));return x?x[0]:null}
+  const x=L.find(([w])=>/^(WORD|LINE|ASN:nn|Hostname or|DAY$|MONTH$)/.test(w)||(w==='hh:mm'&&/^\d+:\d+$/.test(t)));return x?x[0]:null}
 // vrne {list}, {leaf:true} (ukaz je znan, nadaljevanja niso popisana) ali null (neznan ukaz)
 function iosWalk(T,toks){let path='',num=null,neg=false;const go=p=>{path=T['>'+p]||p};
   toks=toks.flatMap(t=>t.split(/\s+/)).flatMap(t=>{const m=t.match(/^([a-z-]+?)(\d.*)$/i);return m&&(ifAlias(m[1].toLowerCase())||/^null0$/i.test(t))?[m[1],m[2]]:[t]});
@@ -290,7 +294,7 @@ function tabComplete(raw,prompt,mode,hint){
   return raw.slice(0,last.a)+w+' ';
 }
 // skupine korakov: v istem načinu poljuben vrstni red; ukazi, ki odprejo ali zapustijo način, so samostojni
-const BARRIER=/^(interface|vlan \d|router |ipv6 router |line |key chain|key \d|ip dhcp pool|ip access-list|crypto |peer |spanning-tree mst configuration|template |address-family|af-interface|topology|exit|end$|do |write|copy |configure)/i;
+const BARRIER=/^(interface|vlan \d|router |ipv6 router |line |key chain|key \d|ip dhcp pool|ip access-list|crypto |peer |spanning-tree mst configuration|template |address-family|af-interface|topology|class-map |policy-map |class |police |zone security |zone-pair |route-map |vrf definition |radius server |time-range |flow (exporter|monitor) |ipv6 (dhcp pool|access-list|nd raguard policy) |archive$|exit|end$|do |write|copy |configure)/i;
 const ansOf=s=>[].concat(s[2])[0].trim();
 function stepGroups(steps){
   // shutdown / no shutdown sta na mestu samo, če kartica vrata najprej ugasne (npr. pred channel-group)
@@ -323,25 +327,29 @@ function moveRun(G,SS,g,s,e,promptOf){
 const TOPICS=[
  ['Preverjanje (show)',/^(do )?(show|ping|traceroute|debug|undebug|no debug|u all)\b/,'preverjanje'],
  ['HSRP in VRRP',/^(standby|vrrp|fhrp|track)\b/,'l3'],
- ['OSPF',/^(router ospf|ip ospf|ipv6 router ospf|ipv6 ospf|default-information|area \S+ (range|stub|nssa)|redistribute eigrp|key chain|key \d|key-string|cryptographic-algorithm|bfd|auto-cost)/,'ospf'],
- ['EIGRP',/^(router eigrp|address-family|af-interface|topology base|eigrp |(no )?summary-address|no auto-summary|redistribute ospf|default-metric|bandwidth|variance|maximum-paths)/,'eigrp'],
+ ['Požarni zid',/^(zone|(class-map|policy-map|class|service-policy) type inspect|match protocol|inspect$|drop( log)?$)/,'varnost'],
+ ['QoS',/^(class-map|policy-map|class |match (ip )?dscp|match access-group|priority percent|bandwidth percent|fair-queue|shape |police |service-policy)/,'wan'],
+ ['Redistribucija in route-map',/^(route-map|set (local-preference|as-path|ip next-hop)|match ip address|ip policy)/,'rob'],
+ ['OSPF',/^(router ospf|max-metric|ip ospf|ipv6 router ospf|ipv6 ospf|default-information|area \S+ (range|stub|nssa)|redistribute eigrp|key chain|key \d|key-string|cryptographic-algorithm|bfd|auto-cost)/,'ospf'],
+ ['EIGRP',/^(router eigrp|address-family|af-interface|topology base|eigrp |(no )?summary-address|no auto-summary|redistribute ospf|default-metric|bandwidth|variance|maximum-paths|authentication mode|hello-interval|hold-time)/,'eigrp'],
  ['BGP',/^(router bgp|neighbor|bgp |ip prefix-list)/,'rob'],
  ['NAT',/^ip nat\b/,'rob'],
- ['ACL',/^(ip access-list|access-list|(no )?permit|no \d+$|deny|remark|\d+ (permit|deny|remark)|ip access-group|access-class)/,'varnost'],
- ['GRE in IPsec',/^(tunnel |interface tunnel|crypto ikev2|crypto ipsec|encryption|integrity|group \d|proposal|peer|pre-shared-key|address \d|match identity|authentication (remote|local)|keyring|set (transform-set|ikev2-profile)|mode tunnel)/,'wan'],
+ ['ACL',/^(ip access-list|access-list|(no )?permit|no \d+$|deny|remark|\d+ (permit|deny|remark)|ip access-group|access-class|time-range|periodic|ip verify unicast|no ip (redirects|proxy-arp))/,'varnost'],
+ ['VRF',/^(vrf |rd )/,'wan'],
+ ['GRE in IPsec',/^(tunnel |ip nhrp|ip mtu|ip tcp adjust-mss|interface tunnel|crypto ikev2|crypto ipsec|encryption|integrity|group \d|proposal|peer|pre-shared-key|address \d|match identity|authentication (remote|local)|keyring|set (transform-set|ikev2-profile)|mode tunnel)/,'wan'],
  ['EtherChannel',/^((no )?channel-group|lacp|port-channel|interface port-channel)/,'etherchannel'],
- ['Varnost L2',/^(switchport port-security|ip dhcp snooping|no ip dhcp snooping|ip arp inspection|storm-control|errdisable|spanning-tree (portfast|bpduguard|guard)|template|source template|load-interval)/,'varnost'],
- ['STP in MST',/^(spanning-tree|instance|revision)/,'stp'],
- ['VLAN, trunk in VTP',/^(vlan \d|vtp|switchport)/,'vlan'],
- ['DHCP',/^(ip dhcp|default-router|dns-server|lease|domain-name|ip helper-address)/,'pe'],
+ ['Varnost L2',/^(switchport port-security|ip dhcp snooping|no ip dhcp snooping|ip arp inspection|storm-control|errdisable|spanning-tree (portfast|bpduguard|guard)|template|source template|load-interval|switchport (protected|block)|ip verify source|ip source binding|(ipv6 nd|device-tracking) raguard|device-role|dot1x|authentication port-control|aaa authentication dot1x)/,'varnost'],
+ ['STP in MST',/^(spanning-tree|udld|instance|revision)/,'stp'],
+ ['VLAN, trunk in VTP',/^(vlan \d|vtp|switchport|private-vlan)/,'vlan'],
+ ['DHCP',/^(ip dhcp|default-router|dns-server|lease|domain-name|ip helper-address|host \d|client-identifier|option \d)/,'pe'],
  ['Router-on-a-stick',/^encapsulation dot1q/,'pe'],
- ['IPv6',/^ipv6/,'l3'],
+ ['IPv6',/^(ipv6|address prefix)/,'l3'],
  ['Statično usmerjanje',/^((no )?ip route|ip sla|icmp-echo|frequency)/,'rob'],
  ['L3 stikalo in SVI',/^(ip routing|no switchport|interface vlan)/,'l3'],
- ['NTP in upravljanje',/^(ntp|snmp-server|logging host|logging trap|logging \d|monitor session|ip default-gateway|archive|path |write-memory|time-period|ip tftp|tftp-server|copy running-config tftp|lldp|(no )?cdp|no ip http)/,'varnost'],
- ['Osnove in dostop',/^(hostname|enable|no enable|service|username|ip domain|no ip domain|crypto key|ip ssh|line|login|transport|banner|clock|logging|aaa|min-length|special-case|upper-case|lower-case|lifetime|exec-timeout|write|copy)/,'osnove'],
+ ['NTP in upravljanje',/^(ntp|snmp-server|logging host|logging trap|logging \d|monitor session|ip default-gateway|archive|path |write-memory|time-period|ip tftp|tftp-server|copy running-config tftp|lldp|(no )?cdp|no ip http|flow |destination |source loopback|transport udp|record netflow|exporter |ip flow)/,'varnost'],
+ ['Osnove in dostop',/^(hostname|enable|no enable|service|username|ip domain|no ip domain|crypto key|ip ssh|line|login|transport|banner|clock|logging|aaa|min-length|special-case|upper-case|lower-case|lifetime|exec-timeout|write|copy|privilege|radius server|address ipv4|key \S)/,'osnove'],
  ['Naslovi vmesnikov',/^(interface|ip address|no shutdown|shutdown|description)/,'topologija']];
-const T_OPEN=/^(interface|router |ipv6 router|vlan \d|line |crypto |ip dhcp pool|ip access-list|key chain|spanning-tree mst configuration|template |address-family|af-interface|topology)/;
+const T_OPEN=/^(interface|router |ipv6 router|vlan \d|line |crypto |ip dhcp pool|ip access-list|key chain|spanning-tree mst configuration|template |address-family|af-interface|topology|class-map |policy-map |zone security |zone-pair |route-map |vrf definition |radius server |time-range |flow (exporter|monitor) |ipv6 (dhcp pool|access-list|nd raguard policy) )/;
 const T_GEN=/^(ip address|no shutdown|shutdown|description|network|passive-interface|no passive-interface|router-id|name )/;
 // tema in ključ ukaza na mestu i (upošteva način: network pod router ospf je OSPF, ip address na tunelu je GRE …)
 function classify(SS,i,mode,lab){
@@ -357,7 +365,7 @@ function classify(SS,i,mode,lab){
   else if(T_GEN.test(a)){let j=i-1;while(j>=0&&!T_OPEN.test(cmd(j)))j--;const o=j>=0?cmd(j):'';
     if(/^interface\s/.test(o))t=ifName(o)||(/shutdown$/.test(a)&&block(j)==='EtherChannel'?'EtherChannel':'Naslovi vmesnikov');
     else t=o&&!/^line /.test(o)?top(o):top(a)}
-  else t=top(a);
+  else t=/^address-family/.test(a)&&/\(config-vrf\)/.test(SS[i][0])?'VRF':top(a);
   const x=explain(ansOf(SS[i]),'ios');
   return t?{t,k:x&&x.k?x.k:a.split(/\s+/).slice(0,2).join(' ')}:null;
 }
@@ -394,7 +402,7 @@ function recordStat(c,clean,wrong,help){
 // področja mrežnega grafa »močne in šibke točke«: [ime, teme statistike (niz = celo ime, regex = predpona), povezava za vajo]
 const PODR=[['Osnove',['Osnove in dostop','Naslovi vmesnikov','NTP in upravljanje'],'#osnove'],['VLAN in trunk',['VLAN, trunk in VTP'],'#vlan'],['STP, EtherChannel',['STP in MST','EtherChannel'],'#etherchannel'],
  ['HSRP in SVI',['HSRP in VRRP','L3 stikalo in SVI','IPv6'],'#hsrp'],['OSPF',['OSPF'],'#ospf'],['EIGRP',['EIGRP'],'#eigrp'],['BGP in poti',['BGP','Statično usmerjanje','Redistribucija in route-map'],'#bgp'],
- ['NAT in DHCP',['NAT','DHCP','Router-on-a-stick'],'#nat'],['VPN',['GRE in IPsec'],'#gre'],['Varnost, ACL',['Varnost L2','ACL'],'#l2sec'],['Show ukazi',['Preverjanje (show)'],'#show'],['Linux',[/^(Linux|Baza): /],'#lin'],['Windows',[/^Windows: /],'#win']];
+ ['NAT in DHCP',['NAT','DHCP','Router-on-a-stick'],'#nat'],['VPN in QoS',['GRE in IPsec','VRF','QoS'],'#gre'],['Varnost, ACL',['Varnost L2','ACL','Požarni zid'],'#l2sec'],['Show ukazi',['Preverjanje (show)'],'#show'],['Linux',[/^(Linux|Baza): /],'#lin'],['Windows',[/^Windows: /],'#win']];
 // moč področja: delež »v prvo, brez pomoči« med zadnjimi (največ 20) ukazi vsake teme; manj kot 5 ukazov = ni podatkov (v null)
 function moci(S){return PODR.map(([ime,T,href])=>{const x={ime,href,teme:[],n:0,ok:0,w:0,h:0,rn:0,rok:0,v:null};
   Object.entries((S&&S.t)||{}).forEach(([t,y])=>{if(!T.some(z=>typeof z==='string'?z===t:z.test(t)))return;const r=y.r||'';x.teme.push(t);x.n+=y.n||0;x.ok+=y.ok||0;x.w+=y.w||0;x.h+=y.h||0;x.rn+=r.length;x.rok+=[...r].filter(c=>c==='1').length});
@@ -619,7 +627,7 @@ function cmdCat(){
   if(window.NALOGA)window.NALOGA.DEVS.forEach(d=>{const S=window.NALOGA.dod(d);S.forEach((_,i)=>add(S,i,'ios'))});
   if(window.SHOW){Object.entries(window.SHOW.izpisi).forEach(([d,L])=>L.forEach(x=>x.c.forEach(c=>add([[d+'#',x.q,c]],0,'ios'))));window.SHOW.napake.forEach(x=>x.fix.forEach((_,i)=>add(x.fix,i,'ios')))}
   (window.UKAZI||[]).forEach(b=>b.L.forEach(([task,cmd,p,m])=>{const lab=LB[b.t]&&LB[b.t].l;add([[p||b.p,task,cmd,null,m||b.m]],0,m||b.m,lab,lab?lab.title:b.t)}));
-  const T=[...TOPICS.map(x=>x[0]).slice(1),'Redistribucija in route-map',TOPICS[0][0],...Object.values(LB).map(x=>x.l.title)],G=['Cisco','Windows','Linux'];
+  const T=[...TOPICS.map(x=>x[0]).slice(1),TOPICS[0][0],...Object.values(LB).map(x=>x.l.title)],G=['Cisco','Windows','Linux'];
   return CCAT=[...M.values()].map((x,n)=>({x,n})).sort((p,q)=>G.indexOf(p.x.g)-G.indexOf(q.x.g)||T.indexOf(p.x.t)-T.indexOf(q.x.t)||p.n-q.n).map(o=>o.x);
 }
 
@@ -656,9 +664,12 @@ function histKey(e,inp,h,paint){
   paint();const n=inp.value.length;inp.setSelectionRange(n,n);return true;
 }
 // ko namig ali napaka zavzame prostor, ostane konec zgodovine viden; fokus ne premakne strani po svoje, terminal pa pride cel v pogled
+// delovni prostor scenarija: topologija, navodila in terminal so hkrati na enem zaslonu (višina v CSS .xwork)
+function xwSee(x){const b=x.getBoundingClientRect(),hh=parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--hh'))||0;
+  if(b.top<hh-2||b.bottom>window.innerHeight+2)window.scrollTo({top:b.top+window.scrollY-hh,behavior:'instant'})}
 function termFit(host,inp,hist){
   if(window.ResizeObserver)new ResizeObserver(()=>{hist.scrollTop=hist.scrollHeight}).observe(hist);
-  const tr=$('.tr',host),see=()=>{if(!host.closest('.fit')||window.innerWidth<861)return;const b=tr.getBoundingClientRect(),hh=parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--hh'))||0;
+  const tr=$('.tr',host),see=()=>{const xw=window.innerWidth>=981&&host.closest('.xwork');if(xw)return xwSee(xw);if(!host.closest('.fit')||window.innerWidth<861)return;const b=tr.getBoundingClientRect(),hh=parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--hh'))||0;
     if(b.top<hh-2||b.bottom>window.innerHeight+2)window.scrollTo({top:b.top+window.scrollY-hh-8,behavior:'instant'})};
   inp.addEventListener('input',see);tr.addEventListener('click',e=>{if(e.target.closest('[data-a]')&&!e.target.closest('[data-a="how"]'))see()});
   return()=>inp.focus({preventScroll:true})}
@@ -1046,17 +1057,22 @@ const gameSave=o=>{try{o?localStorage.setItem(GAMEK,JSON.stringify(o)):localStor
 function gameLoad(){try{const o=JSON.parse(localStorage.getItem(GAMEK));if(!o)return null;
   const deck=o.deck.map(d=>({...d,c:CARDS.find(c=>c.id===d.id)}));
   return deck.length&&deck.every(d=>d.c&&d.steps.length)&&deck[o.k]?{...o,deck}:null}catch(e){return null}}
+// teme igre: dodatne imajo id »d-…«; stara izbira »dod« (ena sama dodatna tema) pomeni vse dodatne
+const jeDodT=id=>id.startsWith('d-');
+// ime teme, ki je ob shranjevanju izbire še ni bilo (igra-znane), je pri temah pole 2024 izbrano
+function igraTeme(){const T=window.TEME.map(t=>t[0]),s=store.get('igra-teme',null),Z=store.get('igra-znane',['osnove','l2','l3','usm','wan','varn']);
+  return T.filter(x=>jeDodT(x)?!!s&&(s.includes('dod')||s.includes(x)):!s||s.includes(x)||!Z.includes(x))}
 function viewGame(main){
   const C=window.CARDS,TM=window.TEME;
   function start(){
-    const sel=store.get('igra-teme',TM.map(t=>t[0]).filter(x=>x!=='dod')),best=store.get('igra-best',null);
+    const sel=igraTeme(),best=store.get('igra-best',null);
     main.innerHTML=`<section class="band narrow"><h1>Igra s karticami</h1>
      <p class="lead">10 kartic, vsaka je ena zahteva iz naloge. Vtipkaj ukaze, kot bi jih na tekmovanju.</p>
-     ${[['Naloga 2024',x=>x!=='dod'],['Dodatno – ni bilo na poli 2024',x=>x==='dod']].map(([h,f])=>`<p class="skup">${h}</p><p class="chips">${TM.filter(t=>f(t[0])).map(([id,n])=>`<label class="chk"><input type="checkbox" value="${id}" ${sel.includes(id)?'checked':''}> ${id==='dod'?'Dodatne teme':esc(n)} <em class="cn">${C.filter(c=>c.tema===id).length}</em></label>`).join('')}</p>`).join('')}
+     ${[['Naloga 2024',x=>!jeDodT(x)],['Dodatno – ni bilo na poli 2024',jeDodT]].map(([h,f])=>`<p class="skup">${h}</p><p class="chips">${TM.filter(t=>f(t[0])).map(([id,n])=>`<label class="chk"><input type="checkbox" value="${id}" ${sel.includes(id)?'checked':''}> ${esc(n)} <em class="cn">${C.filter(c=>c.tema===id).length}</em></label>`).join('')}</p>`).join('')}
      <p class="lnav wrap"><button type="button" class="btn" id="go">Začni igro</button><button type="button" class="ghost" id="gomark" hidden></button>${best!==null?`<span class="note">Najboljše: ${esc(best)} / 10 brez napak</span>`:''}</p>
      <details class="ref"><summary>Vse kartice – z rdečo piko označi, česa ne znaš</summary><ul class="clist">${C.map(c=>`<li>${ndot('card:'+c.id)}<span>${esc(c.title)}</span><span class="note">${esc((TM.find(t=>t[0]===c.tema)||[])[1]||'')}</span></li>`).join('')}</ul></details>
      <details class="ref"><summary>Plan naslovov (velja za vse kartice)</summary>${planHtml()}</details></section>`;
-    $('#go').onclick=()=>{const s=[...main.querySelectorAll('.chk input:checked')].map(x=>x.value);if(!s.length)return;store.set('igra-teme',s);play(s)};
+    $('#go').onclick=()=>{const s=[...main.querySelectorAll('.chk input:checked')].map(x=>x.value);if(!s.length)return;store.set('igra-teme',s);store.set('igra-znane',TM.map(t=>t[0]));play(s)};
     const gm=$('#gomark'),upd=()=>{const n=C.filter(c=>nevem('card:'+c.id)).length;gm.hidden=!n;gm.innerHTML=`<span class="ndot on" aria-hidden="true"><span></span></span> Vadi označene (${n})`};
     upd();document.addEventListener('nevem',upd);gm.onclick=()=>{document.removeEventListener('nevem',upd);play(TM.map(t=>t[0]),null,C.filter(c=>nevem('card:'+c.id)))};
     $('#go').addEventListener('click',()=>document.removeEventListener('nevem',upd));
@@ -1094,7 +1110,7 @@ function viewGame(main){
     }
     card();
   }
-  const sv=gameLoad();if(sv)play(sv.s,null,null,sv);else start();
+  const sv=gameLoad();if(sv)play((sv.s||[]).flatMap(x=>x==='dod'?TM.map(t=>t[0]).filter(jeDodT):[x]),null,null,sv);else start();
 }
 
 /* ---------- scenariji: naključna topologija za eno temo ---------- */
@@ -1227,6 +1243,17 @@ function nalogaSeli(){if(store.get('naloga-v',1)>=2)return;const P=store.get('na
   [['3h','7n'],['3g','7o'],['6c','7p']].forEach(([a,b])=>{if(P[a]&&!P[b]){const q={};nalogaDevs(b).forEach(d=>{if(P[a][d])q[d]=P[a][d]});if(Object.keys(q).length)P[b]=q}});
   delete P['3h'];if(N['nal:3h']>0&&!N['nal:7n'])N['nal:7n']=N['nal:3h'];
   store.set('naloga',P);store.set('nevem',N);store.set('naloga-v',2)}
+// BFD je bil v vajo OSPF in v Konfiguracijo 2027 vrinjen naknadno: zapis s starim številom korakov prestavi na nove indekse.
+// Opravljeno ostane opravljeno, manjkajo samo novi ukazi BFD; vaja, rešena v celoti v prvo, se nadaljuje na njih.
+const BFD_NOVI=/^(bfd interval|ip ospf bfd|show bfd)/,BFD_VAJE=['ospf','t26-dsw01','t26-dsw02','t26-hq01','t26-hq02'];
+function vajaSeli(o,steps){
+  const old=[];steps.forEach((s,i)=>{if(!BFD_NOVI.test(ansOf(s)))old.push(i)});const n=steps.length,k=old.length;if(!o||o.n!==k||k===n)return o;
+  const N={...o,n},mp=L=>(L||[]).filter(i=>i>=0&&i<k).map(i=>old[i]);
+  if(o.cur){const res=[];(o.cur.res||[]).forEach((x,i)=>{if(i<k)res[old[i]]=x});N.cur={...o.cur,done:mp(o.cur.done),res:steps.map((_,i)=>res[i]?1:0),bad:mp(o.cur.bad)}}
+  else if((o.best||0)>=k)N.cur={done:old.slice(),res:steps.map((_,i)=>old.includes(i)?1:0),bad:[]};
+  else if((o.at||0)>=k)N.at=n;
+  return N}
+function vajeSeli(){const P=store.get('prog',{});let c=false;BFD_VAJE.forEach(id=>{const l=LABS[id];if(!l||!P[id])return;const o=vajaSeli(P[id],l.steps);if(o!==P[id]){P[id]=o;c=true}});if(c)store.set('prog',P)}
 function viewNaloga(main,pid){
   nalogaSeli();
   const N=window.NALOGA,T=N.tocke;store.set('t26-nacin','nav');
@@ -1235,7 +1262,7 @@ function viewNaloga(main,pid){
     const P=store.get('naloga',{}),S=T.map(t=>tockaSt(t,P)),dn=S.filter(s=>s.ok).length,nx=T[S.findIndex(s=>!s.ok)]||T[0];
     main.innerHTML=`<section class="band narrow nal">${nacin('nav')}<h1>Navodila 2027 – modul A</h1>
      <p class="lead">Navodila v slogu naloge 2024 za topologijo 2027. Točka pove, kaj mora delovati – ukaze poiščeš sam in jih vtipkaš na pravi napravi.</p>
-     <p class="note">Vadbeno besedilo, ni uradna naloga. Vrednosti so iz vzorčnega plana tega trenerja, politika gesel in BFD sta dodana po nalogi 2024. Sklopi 1–6 so teme s pole 2024, sklop 7 so dodatne teme (NAT, DHCP, TFTP, IP SLA …).</p>
+     <p class="note">Vadbeno besedilo, ni uradna naloga. Vrednosti so iz vzorčnega plana tega trenerja, politika gesel je dodana po nalogi 2024. Sklopi 1–6 so teme s pole 2024, sklop 7 so dodatne teme (NAT, DHCP, TFTP, IP SLA …).</p>
      <p class="lnav wrap"><a class="btn" href="#n-${nx.id}">${dn?`Nadaljuj: ${nx.id} ${esc(nx.h)}`:'Začni s točko 1a'} →</a><span class="note">${dn} / ${T.length} točk opravljenih</span>${dn||Object.keys(P).length?'<button type="button" class="ghost" id="nreset">Začni znova</button>':''}</p>
      ${N.SKLOPI.map(s=>`<h2>${s.n}. ${esc(s.h)}</h2>${s.p?`<p class="note">${esc(s.p)}</p>`:''}<ol class="ntoc">${s.t.map(t=>{const x=S[T.findIndex(y=>y.id===t.id)];return`<li class="${x.ok?'ok':''}"><a href="#n-${t.id}"><b>${t.id.slice(1)}. ${esc(t.h)}</b><i>${mark(x)}</i></a>${ndot('nal:'+t.id,'ne gre mi')}${tockaHtml(t)}</li>`}).join('')}</ol>`).join('')}
      <h2>Tabele</h2>${Object.values(N.TAB).map(([h,r])=>`<h3>${esc(h)}</h3><div class="scroll">${tblHtml(r)}</div>`).join('')}</section>`;
@@ -1357,26 +1384,34 @@ function viewShowQ(main){
   start();
 }
 
+// tabela naslovov po napravah (kot na tekmovanju); slika je takrat brez naslovov
+// naprave z enim naslovom brez imena vmesnika (računalniki, ponudnik) so skupaj v zadnji tabeli
+function naslTab(tab){if(!tab.length)return'';const enost=d=>d.rows.every(r=>r[0]==='–'),A=tab.filter(d=>!enost(d)),B=tab.filter(enost);
+  const T=(cap,h,R)=>`<table><caption>${esc(cap)}</caption><thead><tr>${h.map(x=>`<th>${x}</th>`).join('')}</tr></thead><tbody>${R.map(r=>`<tr><td>${esc(r[0])}</td><td><code>${esc(r[1])}</code></td></tr>`).join('')}</tbody></table>`;
+  return`<div class="ntab">${A.map(d=>T(d.dev,['Vmesnik','Naslov'],d.rows)).join('')}${B.length?T('Ostale naprave',['Naprava','Naslov'],B.flatMap(d=>d.rows.map(r=>[d.dev+(d.rows.length>1?` (proti ${r[2].split(' ')[0]})`:''),r[1]]))):''}</div>`}
+const legHtml=(tt,out,tx)=>tt.tab.length||out.topo.legend||out.note?`<div class="xleg">${naslTab(tt.tab)}${out.topo.legend?`<div class="scroll lgd">${tblHtml(out.topo.legend)}</div>`:''}${out.note?`<p class="note">${esc(tx(out.note))}</p>`:''}</div>`:'';
 function viewScen(main){
   const S=window.SCENS,mk=window.SCEN_P;
   function start(){
     const DS=window.DODATNO.scen,sel=store.get('scen-tema','ospf'),addr=store.get('scen-addr',true),hard=store.get('scen-hard',false),R=store.get('scen-res',{}),RH=store.get('scen-hard-res',{});
     main.innerHTML=`<section class="band narrow"><h1>Scenariji</h1>
-     <p class="lead">Izberi temo. Vsakič dobiš novo topologijo z drugimi imeni, vmesniki in naslovi. Naslove razberi s slike, ukaze vtipkaj sam.</p>
+     <p class="lead">Izberi temo. Vsakič dobiš novo topologijo z drugimi imeni, vmesniki in naslovi. Naslove razberi iz tabele ali s slike, ukaze vtipkaj sam.</p>
      <div class="scats" role="radiogroup" aria-label="Tema">${[...S.filter(x=>!DS.includes(x.id)),...S.filter(x=>DS.includes(x.id))].map((x,i,A)=>{const r=R[x.id],d=DS.includes(x.id);return`${!i?'<p class="skup">Naloga 2024</p>':d&&!DS.includes(A[i-1].id)?'<p class="skup">Dodatno – ni bilo na poli 2024</p>':''}<label class="scat"><input type="radio" name="scat" value="${x.id}" ${x.id===sel?'checked':''}>${ndot('scen:'+x.id)}<b>${esc(x.name)}</b>${kratList(x.name).map(k=>`<span class="kfull">${esc(KR[k][0])}</span>`).join('')}<span>${esc(x.desc)}</span>${r?`<em>Zadnjič: ${esc(r.ok)} / ${esc(r.n)} brez napak</em>`:''}${RH[x.id]?`<em>Izpit: ${esc(RH[x.id].ok)} / ${esc(RH[x.id].n)} naprav brez napak</em>`:''}</label>`}).join('')}</div>
      <p class="lnav wrap"><label class="chk"><input type="checkbox" id="saddr" ${addr?'checked':''}> Vključi naslavljanje vmesnikov</label>
       <label class="chk" title="Samo cilj in topologija: vsako napravo nastaviš v celoti (ime, varnost, naslovi, protokol) v poljubnem vrstnem redu"><input type="checkbox" id="shard" ${hard?'checked':''}> <b>Izpit (težki način)</b> – samo cilj, celotna konfiguracija z varnostjo</label>
+      <label class="chk" title="Na sliki so samo naprave, vrata in povezave; naslovi IP so v tabeli med navodili, sliko si dopolniš sam"><input type="checkbox" id="stab" ${store.get('scen-tab',true)?'checked':''}> Naslovi v tabeli, ne na sliki (kot na tekmovanju)</label>
       <button type="button" class="btn" id="sgo">Nova topologija →</button></p></section>`;
     const sync=()=>{$('#saddr').disabled=$('#shard').checked};$('#shard').onchange=sync;sync();
-    $('#sgo').onclick=()=>{const id=main.querySelector('[name=scat]:checked').value,a=$('#saddr').checked,h=$('#shard').checked;store.set('scen-tema',id);store.set('scen-addr',a);store.set('scen-hard',h);h?playHard(id):play(id,a)};
+    $('#sgo').onclick=()=>{const id=main.querySelector('[name=scat]:checked').value,a=$('#saddr').checked,h=$('#shard').checked;store.set('scen-tema',id);store.set('scen-addr',a);store.set('scen-hard',h);store.set('scen-tab',$('#stab').checked);h?playHard(id):play(id,a)};
     $('#sgo').focus();
   }
   function play(id,addr,again){
     const sc=S.find(x=>x.id===id),out=again||window.SCEN_GEN(sc,mk(Math.random,addr));
-    const tasks=out.tasks.map(t=>({...t,res:null}));let k=0;
-    main.innerHTML=`<section class="band scen-wrap"><div class="scol"><div class="shead"><h1>${esc(sc.name)}</h1>${ndot('scen:'+id,'ne znam')}<button type="button" class="ghost" id="snew">Nova topologija</button><button type="button" class="ghost" id="sback">Teme</button></div>
-      <div class="sscroll">${scenSVG(out.topo)}</div>${out.topo.legend?`<div class="scroll">${tblHtml(out.topo.legend)}</div>`:''}${out.note?`<p class="note">${esc(out.note)}</p>`:''}</div>
-      <div class="sright"><div class="gtop"><div class="dots" aria-hidden="true">${tasks.map(()=>'<i></i>').join('')}</div><button type="button" class="ghost" id="quit">Končaj</button></div><article class="kar" id="kar"></article></div></section>`;
+    const tt=store.get('scen-tab',true)?window.TOPO_TAB(out.topo):{topo:out.topo,tab:[]},tx=t=>tt.tab.length?window.TAB_TXT(t):t||'',polna=()=>{if(tt.tab.length)main.querySelector('.sscroll').innerHTML=scenSVG(out.topo)};
+    const tasks=out.tasks.map(t=>({...t,req:tx(t.req),res:null}));let k=0;
+    main.innerHTML=`<section class="band scen-wrap xwork"><div class="scol"><div class="shead"><h1>${esc(sc.name)}</h1>${ndot('scen:'+id,'ne znam')}<button type="button" class="ghost" id="snew">Nova topologija</button><button type="button" class="ghost" id="sback">Teme</button></div>
+      <div class="sscroll">${scenSVG(tt.topo)}</div>${legHtml(tt,out,tx)}</div>
+      <div class="sright"><div class="gtop"><div class="dots" aria-hidden="true">${tasks.map(()=>'<i></i>').join('')}</div><button type="button" class="ghost" id="quit">Končaj</button></div><article class="kar" id="kar"></article></div></section>`;xwSee(main.querySelector('.xwork'));
     $('#snew').onclick=()=>play(id,addr);$('#sback').onclick=start;$('#quit').onclick=summary;
     const dots=()=>main.querySelectorAll('.dots i').forEach((d,i)=>{d.className=i===k?'cur':tasks[i].res===null?'':tasks[i].res?'ok':'help'});
     function card(){
@@ -1390,6 +1425,7 @@ function viewScen(main){
       if(window.innerWidth>900)tr.focus();
     }
     function summary(){
+      polna();
       const ok=tasks.filter(t=>t.res).length;
       if(tasks.every(t=>t.res!==null)){const R=store.get('scen-res',{});R[id]={ok,n:tasks.length};store.set('scen-res',R)}
       const devs=[...new Set(tasks.map(t=>t.dev))];
@@ -1405,23 +1441,24 @@ function viewScen(main){
   // izpit: cilj scenarija, vsaka naprava v celoti (ime, varnost, naslovi, vse naloge) brez korakov
   function playHard(id,again){
     const sc=S.find(x=>x.id===id),out=again||window.SCEN_GEN(sc,mk(Math.random,true)),H=window.SCEN_HARD(sc,out);
+    const tt=store.get('scen-tab',true)?window.TOPO_TAB(out.topo):{topo:out.topo,tab:[]},tx=t=>tt.tab.length?window.TAB_TXT(t):t||'',polna=()=>{if(tt.tab.length)main.querySelector('.sscroll').innerHTML=scenSVG(out.topo)};
     const devs=H.devs.map(d=>({...d,res:null}));let k=0;
-    main.innerHTML=`<section class="band scen-wrap"><div class="scol"><div class="shead"><h1>Izpit: ${esc(sc.name)}</h1>${ndot('scen:'+id,'ne znam')}<button type="button" class="ghost" id="snew">Nova topologija</button><button type="button" class="ghost" id="sback">Teme</button></div>
-      <div class="sscroll">${scenSVG(out.topo)}</div>${out.topo.legend?`<div class="scroll">${tblHtml(out.topo.legend)}</div>`:''}${out.note?`<p class="note">${esc(out.note)}</p>`:''}</div>
-      <div class="sright"><div class="gtop"><div class="dots" aria-hidden="true">${devs.map(()=>'<i></i>').join('')}</div><button type="button" class="ghost" id="quit">Končaj</button></div>
-       <div class="xgoal"><h2>Naloga</h2><p>${esc(H.goal)}</p><p>${esc(H.sec)}</p><p class="xdata">${H.data.map(([a,b])=>`<span>${esc(a)}: <code>${esc(b)}</code></span>`).join('')}</p></div>
-       <article class="kar" id="kar"></article></div></section>`;
+    main.innerHTML=`<section class="band scen-wrap xwork izpit"><div class="scol"><div class="shead"><h1>Izpit: ${esc(sc.name)}</h1>${ndot('scen:'+id,'ne znam')}<button type="button" class="ghost" id="snew">Nova topologija</button><button type="button" class="ghost" id="sback">Teme</button></div>
+      <div class="sscroll">${scenSVG(tt.topo)}</div>${legHtml(tt,out,tx)}</div>
+      <div class="sright"><div class="gtop"><div class="dots" aria-hidden="true">${devs.map(()=>'<i></i>').join('')}</div><span class="kdev" id="xdev"></span><button type="button" class="ghost" id="quit">Končaj</button></div>
+       <div class="xgoal" tabindex="0" role="region" aria-label="Navodila naloge"><p>${esc(tx(H.goal))}</p><p>${esc(H.sec)}</p><p class="xdata">${H.data.map(([a,b])=>`<span>${esc(a)}: <code>${esc(b)}</code></span>`).join('')}</p></div>
+       <article class="kar" id="kar"></article></div></section>`;xwSee(main.querySelector('.xwork'));
     $('#snew').onclick=()=>playHard(id);$('#sback').onclick=start;$('#quit').onclick=summary;
     const dots=()=>main.querySelectorAll('.dots i').forEach((d,i)=>{d.className=i===k?'cur':devs[i].res===null?'':devs[i].res.ok?'ok':'help'});
     function card(){
       if(k>=devs.length)return summary();
       dots();const d=devs[k];
-      $('#kar').innerHTML=`<div class="khead"><span class="kdev">${esc(d.dev)}</span><span class="ktema">Izpit · ${esc(sc.name)}</span><span class="knum">${k+1} / ${devs.length}</span></div>
-       <h2>Konfiguriraj ${esc(d.dev)}</h2><p class="req">Nastavi vse, kar naloga zahteva za to napravo. Začneš v privilegiranem načinu s privzetim imenom.</p><div id="ktr"></div>`;
+      $('#xdev').textContent=`${d.dev} · ${k+1} / ${devs.length}`;$('#kar').innerHTML=`<div id="ktr"></div>`;
       const ex=Exam($('#ktr'),{dev:d.dev,t:d.t,steps:d.steps,nextLabel:k+1<devs.length?'Naslednja naprava':'Rezultat',onDone:r=>{d.res=r;dots()},next:()=>{k++;card()}});
       if(window.innerWidth>900)ex.focus();
     }
     function summary(){
+      polna();$('#xdev').textContent='';
       const ok=devs.filter(d=>d.res&&d.res.ok).length;
       if(devs.every(d=>d.res)){const R=store.get('scen-hard-res',{});R[id]={ok,n:devs.length};store.set('scen-hard-res',R)}
       $('#kar').innerHTML=`<h2>${ok} / ${devs.length} naprav brez napak in pomoči</h2>
@@ -1885,6 +1922,7 @@ function viewPT(main,nid){
   if(nid&&live().some(([k])=>k===nid))show(nid);else start();
 }
 function route(){
+  vajeSeli();
   const old=$('#main'),main=old.cloneNode(false);old.replaceWith(main);
   let h=location.hash.slice(1)||'topologija';renderSide=null;
   let tab=h;

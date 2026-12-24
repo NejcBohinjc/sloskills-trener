@@ -3,6 +3,12 @@
    Iskanje v besedilu: kratList/kratBox v app.js; v ukazih se prepoznajo tudi z malimi črkami (npr. ip ospf bfd). */
 window.KRATICE=[
 ['Usmerjanje',{
+VRF:['Virtual Routing and Forwarding','ločena usmerjevalna tabela na isti napravi'],
+RD:['Route Distinguisher','oznaka, ki loči enake naslove v različnih VRF'],
+PBR:['Policy-Based Routing','usmerjanje po pravilih, npr. po izvornem naslovu, namesto po tabeli'],
+uRPF:['Unicast Reverse Path Forwarding','preverjanje, ali pot nazaj do izvora res vodi tja, od koder je paket prišel'],
+QoS:['Quality of Service','prednost in omejevanje posameznih vrst prometa'],
+DSCP:['Differentiated Services Code Point','oznaka v paketu IP, po kateri QoS razvršča promet'],
 OSPF:['Open Shortest Path First','usmerjevalni protokol, ki pozna celotno karto omrežja'],
 EIGRP:['Enhanced Interior Gateway Routing Protocol','Ciscov usmerjevalni protokol znotraj podjetja'],
 BGP:['Border Gateway Protocol','usmerjanje med podjetji in ponudniki interneta'],
@@ -92,6 +98,7 @@ CEST:['Central European Summer Time','srednjeevropski poletni čas'],
 UTC:['Coordinated Universal Time','svetovni čas'],
 }],
 ['Varnost in upravljanje',{
+RADIUS:['Remote Authentication Dial-In User Service','strežnik, ki centralno preverja prijave'],
 ACL:['Access Control List','seznam pravil, kaj je dovoljeno in kaj ne'],
 ACE:['Access Control Entry','ena vrstica v ACL'],
 DAI:['Dynamic ARP Inspection','zavrže lažna ARP sporočila'],
@@ -109,6 +116,9 @@ HMAC:['Hash-based Message Authentication Code','podpis sporočila s skupno skriv
 AES:['Advanced Encryption Standard','algoritem za šifriranje'],
 }],
 ['VPN in tuneli',{
+DMVPN:['Dynamic Multipoint Virtual Private Network','en tunel, prek katerega se podružnice same povežejo s središčem in med seboj'],
+NHRP:['Next Hop Resolution Protocol','v DMVPN poveže naslov v tunelu z javnim naslovom'],
+DPD:['Dead Peer Detection','preverjanje, ali je druga stran VPN še dosegljiva'],
 VPN:['Virtual Private Network','zasebna povezava čez javno omrežje'],
 GRE:['Generic Routing Encapsulation','tunel, ki paket zapakira v nov paket'],
 IPsec:['Internet Protocol Security','šifriranje IP prometa'],

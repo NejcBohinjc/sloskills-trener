@@ -107,7 +107,7 @@ function covers(w,v,kw){const lw=w.toLowerCase(),lv=v.toLowerCase();if(lw===lv||
   const m=w.match(/^<(-?[\d.]+) ?- ?(-?[\d.]+)>$/);if(m)return /^-?[\d.]+$/.test(v)&&+v>=+m[1]&&+v<=+m[2];
   if(/:$/.test(w))return lv.startsWith(lw);if(/^A\.B\.C\.D\/nn/.test(w))return /^\d+(\.\d+){3}\/\d+$/.test(v);
   if(/A\.B\.C\.D/.test(w))return /^\d+\.\d+\.\d+\.\d+$/.test(v)||/^Hostname/.test(w);
-  if(/^X:X/.test(w))return v.includes(':');if(w==='hh:mm')return /^\d+:\d+$/.test(v);if(/^\/nn/.test(w))return /^\/\d+$/.test(v);
+  if(/^X:X/.test(w))return v.includes(':');if(/^H\.H\.H/.test(w))return /^[\da-f]{4}(\.[\da-f]{4}){2}$/i.test(v);if(/^ASN:nn/.test(w))return /^\d+:\d+$/.test(v);if(w==='hh:mm')return /^\d+:\d+$/.test(v);if(/^\/nn/.test(w))return /^\/\d+$/.test(v);
   return /^(WORD|LINE)/.test(w)}
 let steps=0,checks=checks0;const fails=fails0,noEx=[],vals=new Set(); // vals: vrednosti, ki jih pokrije WORD/LINE
 for(const {l,mode:labMode} of labs){
@@ -257,7 +257,7 @@ eq('Razlaga systemctl',(explainTyped('sudo systemctl enable --now chrony','admin
  teme.forEach(t=>{checks++;const n=PODR.filter(([,T])=>T.some(z=>typeof z==='string'?z===t:z.test(t))).length;if(n!==1)fails.push(`graf: tema »${t}« je v ${n} področjih`)});
  const L=new Set(ctx.window.TRACKS.flatMap(t=>[t.id,...t.labs.map(l=>l.id)]).concat('show'));PODR.forEach(p=>{checks++;if(!L.has(p[2].slice(1)))fails.push(`graf: povezava ${p[2]} ne obstaja`)});
  const M=moci({t:{OSPF:{n:30,ok:20,w:4,h:2,r:'11110111101111011110'},NAT:{n:3,ok:0,w:3,h:0,r:'000'},DHCP:{n:4,ok:4,w:0,h:0,r:'1111'},BGP:{n:2,ok:0,r:'00'}}}),v=i=>M.find(x=>x.ime===i).v;
- [['OSPF',80],['NAT in DHCP',57],['BGP in poti',null],['VPN',null]].forEach(([i,e])=>{checks++;if(v(i)!==e)fails.push(`graf: ${i} = ${v(i)}, pričakoval ${e}`)})}
+ [['OSPF',80],['NAT in DHCP',57],['BGP in poti',null],['VPN in QoS',null]].forEach(([i,e])=>{checks++;if(v(i)!==e)fails.push(`graf: ${i} = ${v(i)}, pričakoval ${e}`)})}
 // 10a) konfiguracija 2027: vsak korak ima sekcijo za vrstico napredka, sekcije se ne ponovijo
 ctx.window.TRACKS.find(t=>t.id==='t26').labs.forEach(l=>{checks++;const L=l.steps.map(s=>s.k).filter((k,i,a)=>k!==a[i-1]);if(L.some(k=>!k)||new Set(L).size!==L.length||L.length<2)fails.push(`${l.id}: sekcije napredka: ${L.join(', ')}`);if(process.env.NAL)console.log(l.id+': '+L.map(k=>k+' '+l.steps.filter(s=>s.k===k).length).join(' | '))})
 // ponudnika (RTR-ISP) ne nastavljamo: nobena vaja, točka, izpis ali scenarij modula A nima korakov na njem
@@ -266,7 +266,21 @@ ctx.window.TRACKS.find(t=>t.id==='t26').labs.forEach(l=>{checks++;const L=l.step
 // »Dodatno« (ni bilo na poli 2024): vsi id-ji obstajajo
 {const W=ctx.window,D=W.DODATNO,has=(n,A,B)=>A.forEach(x=>{checks++;if(!B.has(x))fails.push(`dodatno ${n}: ${x} ne obstaja`)}),l=W.TRACKS.flatMap(t=>t.labs);
  has('kartice',D.kart,new Set(W.CARDS.map(c=>c.id)));has('scenariji',D.scen,new Set(W.SCENS.map(s=>s.id)));has('vaje',D.vaje,new Set(l.map(x=>x.id)));has('sekcije',D.sek,new Set(l.flatMap(x=>x.steps.map(s=>s.k))));
- W.CARDS.forEach(c=>{checks++;if((c.tema==='dod')!==D.kart.includes(c.id)||!W.TEME.some(t=>t[0]===c.tema))fails.push('dodatno: kartica '+c.id+' ima napačno temo '+c.tema)})}
+ W.CARDS.forEach(c=>{checks++;if(c.tema.startsWith('d-')!==D.kart.includes(c.id)||!W.TEME.some(t=>t[0]===c.tema))fails.push('dodatno: kartica '+c.id+' ima napačno temo '+c.tema)})}
+// naslovi v tabeli namesto na sliki: slika nima nobenega naslova IP, vsak naslov vmesnika iz rešitve je v tabeli naslovov ali v tabeli scenarija
+{const W=ctx.window;for(const sc of W.SCENS)for(let sd=1;sd<=20;sd++){checks++;const o=W.SCEN_GEN(sc,W.SCEN_P(seeded(sd),true)),x=W.TOPO_TAB(o.topo),id=`tabela ${sc.id}#${sd}`;
+  const oz=[...x.topo.nodes.flatMap(n=>n.sub||[]),...x.topo.links.flatMap(l=>[l.la,l.lb,l.mid].filter(Boolean))].filter(t=>/\d+\.\d+\.\d+\.\d+|(^| )\.\d+$|::/.test(t));if(oz.length)fails.push(`${id}: na sliki je ostalo »${oz.join('«, »')}«`);
+  const R=x.tab.flatMap(d=>d.rows.map(r=>[d.dev,...r]));R.forEach(r=>{if(!/^((\d+\.){3}\d+(\/\d+)?|[0-9a-f:]+\/\d+)$/.test(r[2])||(r[2][0]!=='.'&&/undefined|null/.test(r.join())))fails.push(`${id}: vrstica ${r.join(' | ')}`)});
+  const vse=R.map(r=>r[0]+' '+r[2].split('/')[0]),leg=JSON.stringify(o.topo.legend||[]);
+  o.tasks.forEach(t=>t.steps.forEach(st=>{const m=/^ip(?:v6)? address (\S+)/.exec(ansOf0(st));if(!m)return;const ip=m[1].split('/')[0];if(!vse.includes(t.dev+' '+ip)&&!leg.includes(ip)&&!(leg.includes(ip.replace(/\d+$/,''))&&leg.includes('"'+ip.match(/\.\d+$/)[0]+'"')))fails.push(`${id}: naslov ${t.dev} ${ip} ni v tabeli`)}));
+  const H=W.SCEN_HARD(sc,o);[H.goal,...o.tasks.map(t=>t.req),o.note].forEach(t=>{const y=W.TAB_TXT(t);if(/naslov[^.;:]{0,60} s slike|omrežja s slike|router-id s slike/.test(y)&&!/območj/.test(y.split('s slike')[0].slice(-30)))fails.push(`${id}: »${y.slice(0,140)}« kaže na sliko`)})}}
+// prenos napredka po vrinjenih ukazih BFD: opravljeni koraki ostanejo isti ukazi, manjkajo samo novi
+{const i=app.indexOf('const BFD_NOVI='),j=app.indexOf('function vajeSeli(',i),seli=new Function('ansOf',app.slice(i,j)+';return{vajaSeli,BFD_VAJE,BFD_NOVI}')(ansOf0),L=ctx.window.TRACKS.flatMap(t=>t.labs);
+ for(const id of seli.BFD_VAJE){checks++;const S=L.find(l=>l.id===id).steps,A=S.map(ansOf0),stari=A.filter(a=>!seli.BFD_NOVI.test(a)),k=stari.length;if(k===A.length){fails.push(`${id}: ni korakov BFD`);continue}
+  const o=seli.vajaSeli({best:0,n:k,at:9,cur:{done:[0,k-1],res:[1],bad:[k-1]}},S);
+  if(o.n!==A.length||A[o.cur.done[1]]!==stari[k-1]||o.cur.res[0]!==1||o.cur.bad[0]!==o.cur.done[1])fails.push(`${id}: prenos napol rešene vaje`);
+  const c=seli.vajaSeli({best:k,n:k,at:k},S);if(c.cur.done.length!==k||A.some((a,i)=>seli.BFD_NOVI.test(a)===c.cur.done.includes(i)))fails.push(`${id}: prenos rešene vaje`);
+  if(seli.vajaSeli(o,S)!==o)fails.push(`${id}: prenos ni enkraten`)}}
 // Packet Tracer: shranjena naloga (JSON) da iste zahteve in rešitev, ista številka isto nalogo; združevanje naprav: velja novejša sprememba, izbrisana se ne vrne
 {const W=ctx.window,J=JSON.stringify,g=(sc,sd)=>{const p=W.SCEN_P(seeded(sd),true);p.pt=true;return W.SCEN_GEN(sc,p)};
  for(const sc of W.SCENS)for(let sd=1;sd<=20;sd++){checks++;const o=g(sc,sd),j=J(o);if(J(g(sc,sd))!==j||J(W.SCEN_HARD(sc,JSON.parse(j)))!==J(W.SCEN_HARD(sc,o)))fails.push(`pt ${sc.id}#${sd}: shranjena naloga ni enaka`)}

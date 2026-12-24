@@ -77,13 +77,11 @@ const SKLOPI=[
  {id:'7o',h:'Strežnik DHCP na PE-01',p:'RTR-BR-01 naj deli naslove v omrežju VLAN 100 (10.10.100.0/24).',z:['Uporabite bazen »PE-100« s privzetim prehodom 10.10.100.1.','Naslovi od 10.10.100.1 do 10.10.100.10 se ne delijo.'],tab:[1]},
  {id:'7p',h:'Omejitev po naslovih MAC',p:'Na uporabniških vratih Gi1/0/10–13 stikal ASW-01, ASW-02 in ASW-03 omejite dostop po naslovih MAC.',z:['Ob kršitvi naj se vrata ugasnejo.','Vrata, ki jih ugasne zaščita po MAC naslovih ali zaščita STP, naj se samodejno prižgejo po 30 sekundah.']}]}
 ];
-// ukazi, ki jih vzorčna konfiguracija (data-t26.js) nima: politika gesel in BFD
-const IF=(d,i)=>[[R(d,'c'),`Odpri ${G(i)}.`,'interface '+i],[R(d,'if'),'Nastavi BFD: 300 ms, 300 ms, večkratnik 3.','bfd interval 300 min_rx 300 multiplier 3'],[R(d,'if'),'Vklopi BFD za OSPF.','ip ospf bfd']];
+// ukazi, ki jih vzorčna konfiguracija (data-t26.js) nima: politika gesel in dodatne teme
 const dod=d=>[
  [R(d,'c'),'Vklopi AAA.','aaa new-model'],[R(d,'c'),'Prijava naj uporablja lokalne uporabnike.','aaa authentication login default local'],[R(d,'c'),'Avtorizacija EXEC naj uporablja lokalne uporabnike.','aaa authorization exec default local'],
  [R(d,'c'),'Ustvari politiko gesel CB-URGENT.','aaa common-criteria policy CB-URGENT'],[R(d,'cc-policy'),'Najmanj 10 znakov.','min-length 10'],[R(d,'cc-policy'),'Vsaj 1 poseben znak.','special-case 1'],[R(d,'cc-policy'),'Vsaj 1 velika črka.','upper-case 1'],[R(d,'cc-policy'),'Vsaj 1 mala črka.','lower-case 1'],[R(d,'cc-policy'),'Življenjska doba 6 mesecev.','lifetime month 6'],
- [R(d,'c'),'Ustvari uporabnika urgent s politiko CB-URGENT.','username urgent privilege 15 common-criteria-policy CB-URGENT password Urgent!Skills27'],
- ...L3.flatMap(l=>l[0]===d?IF(d,l[1]):l[2]===d?IF(d,l[3]):[]),...dod7(d)];
+ [R(d,'c'),'Ustvari uporabnika urgent s politiko CB-URGENT.','username urgent privilege 15 common-criteria-policy CB-URGENT password Urgent!Skills27'], ...dod7(d)];
 // sklop 7
 function dod7(d){const S=[],c=(t,a)=>S.push([R(d,'c'),t,a]),s=(m,t,a)=>S.push([R(d,m),t,a]),SRV='10.1.30.50';
  const hq=/^RTR-HQ/.test(d),br=/^RTR-BR/.test(d),dsw=/^DSW/.test(d),asw=/^ASW-0/.test(d);

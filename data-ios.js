@@ -3855,7 +3855,1280 @@ subscriber|Subscriber inactivity timeout value.
 switchport|Set switching mode characteristics
 `
 };
+// dodatne teme igre (UDLD, zasebni VLAN, IPv6, BFD, DMVPN, VRF, route-map, QoS, požarni zid, RADIUS, 802.1X, NetFlow …)
+const EXNO=(kaj)=>`default|Set a command to its defaults
+exit|Exit from ${kaj}
+no|Negate a command or set its defaults`;
+const DSCP=`<0-63>|Differentiated services codepoint value
+af11|Match packets with AF11 dscp (001010)
+af12|Match packets with AF12 dscp (001100)
+af13|Match packets with AF13 dscp (001110)
+af21|Match packets with AF21 dscp (010010)
+af22|Match packets with AF22 dscp (010100)
+af23|Match packets with AF23 dscp (010110)
+af31|Match packets with AF31 dscp (011010)
+af32|Match packets with AF32 dscp (011100)
+af33|Match packets with AF33 dscp (011110)
+af41|Match packets with AF41 dscp (100010)
+af42|Match packets with AF42 dscp (100100)
+af43|Match packets with AF43 dscp (100110)
+cs1|Match packets with CS1(precedence 1) dscp (001000)
+cs2|Match packets with CS2(precedence 2) dscp (010000)
+cs3|Match packets with CS3(precedence 3) dscp (011000)
+cs4|Match packets with CS4(precedence 4) dscp (100000)
+cs5|Match packets with CS5(precedence 5) dscp (101000)
+cs6|Match packets with CS6(precedence 6) dscp (110000)
+cs7|Match packets with CS7(precedence 7) dscp (111000)
+default|Match packets with default dscp (000000)
+ef|Match packets with EF dscp (101110)`;
+const V6SRC=`X:X:X:X::X/<0-128>|IPv6 source prefix x:x::y/<z>
+any|Any source prefix
+host|A single source host`,V6DST=`X:X:X:X::X/<0-128>|IPv6 destination prefix x:x::y/<z>
+any|Any destination prefix
+host|A single destination host`,V6END=`dscp|Match packets with given dscp value
+fragments|Check non-initial fragments
+log|Log matches against this entry
+log-input|Log matches against this entry, including input
+sequence|Sequence number for this entry
+time-range|Specify a time-range
+${CR}`;
+const v6ace=a=>['ipv6'].map(k=>`@${a}
+X:X:X:X::X/<0-128>|IPv6 source prefix x:x::y/<z>
+any|Any source prefix
+host|A single source host
+icmp|Internet Control Message Protocol
+ipv6|Any IPv6
+tcp|Transmission Control Protocol
+udp|User Datagram Protocol
+@${a} ipv6
+${V6SRC}
+`+['any','X:X:X:X::X/<0-128>'].map(s=>`@${a} ipv6 ${s}
+${V6DST}
+`+['any','X:X:X:X::X/<0-128>'].map(t=>`@${a} ipv6 ${s} ${t}
+${V6END}
+`).join('')).join('')).join('');
+const NOVO={
+exec:`@show bfd neighbors
+client|Show neighbors of a particular client
+details|Details of neighbors
+interface|Show neighbors on this interface
+ipv4|Show IPv4 neighbors
+ipv6|Show IPv6 neighbors
+|
+${CR}
+@show bfd neighbors details
+|
+${CR}`,
+config:`@
+class-map|Configure CPL Class Map
+flow|Global Flow configuration subcommands
+policy-map|Configure QoS Policy Map
+privilege|Command privilege parameters
+radius|RADIUS server configuration command
+route-map|Create route-map or enter route-map command mode
+time-range|Define time range entries
+udld|Configure global UDLD setting
+vrf|VRF commands
+zone|FW with zoning
+zone-pair|Zone pair command
+@udld
+aggressive|Enable UDLD protocol in aggressive mode on fiber ports except when locally configured
+enable|Enable UDLD protocol on fiber ports except when locally configured
+message|Set UDLD message parameters
+recovery|Time to wait before error disabled ports recover
+@udld aggressive
+${CR}
+@udld enable
+${CR}
+@udld message
+time|Set UDLD message time period
+@udld message time
+<1-90>|Time in seconds between sending of messages in steady state
+@udld message time <1-90>
+${CR}
+@lacp
+system-priority|LACP priority for the system
+@lacp system-priority
+<0-65535>|Priority value
+@lacp system-priority <0-65535>
+${CR}
+@ipv6 route X:X:X:X::X/<0-128>
+X:X:X:X::X|IPv6 address of next-hop
+${IF}
+@ipv6 dhcp
+database|Configure IPv6 DHCP database agents
+ping|Specify ping parameters used by IPv6 DHCP
+pool|Configure IPv6 DHCP pool
+relay|DHCPv6 relay agent parameters
+@ipv6 dhcp pool
+WORD|DHCP pool name
+@ipv6 dhcp pool WORD
+${CR}
+@ipv6 access-list
+WORD|User selected string identifying this access list
+log-update|Control access list log updates
+@ipv6 access-list WORD
+${CR}
+@ipv6 nd
+cache|Cache entry
+dad|Duplicate Address Detection
+raguard|RA guard configuration
+reachable-time|Set advertised reachability time
+@ipv6 nd raguard
+policy|Configure a policy for feature RA Guard
+@ipv6 nd raguard policy
+WORD|Specify a policy name
+@ipv6 nd raguard policy WORD
+${CR}
+@ip nat translation
+arp-ping-timeout|Specify timeout for WLAN-NAT ARP-Ping
+dns-timeout|Specify timeout for NAT DNS flows
+finrst-timeout|Specify timeout for NAT TCP flows after a FIN or RST
+icmp-timeout|Specify timeout for NAT ICMP flows
+max-entries|Specify maximum number of NAT entries
+port-timeout|Specify timeout for NAT TCP/UDP port specific flows
+syn-timeout|Specify timeout for NAT TCP flows after a SYN and no further data
+tcp-timeout|Specify timeout for NAT TCP flows
+timeout|Specify timeout for dynamic NAT translations
+udp-timeout|Specify timeout for NAT UDP flows
+@ip nat translation max-entries
+<1-2147483647>|Number of entries
+all-host|Specify maximum number of NAT entries for each host
+all-vrf|Specify maximum number of NAT entries for each VRF
+host|Specify per-host NAT entry limit
+list|Specify access-list based NAT entry limit
+vrf|Specify per-VRF NAT entry limit
+@ip nat translation max-entries <1-2147483647>
+${CR}
+@ip nat translation tcp-timeout
+<0-536870>|Timeout in seconds
+never|Never timeout
+@ip nat translation tcp-timeout <0-536870>
+${CR}
+@crypto ikev2 dpd
+<10-3600>|DPD R-U-THERE interval
+@crypto ikev2 dpd <10-3600>
+<2-60>|DPD Retry Interval
+@crypto ikev2 dpd <10-3600> <2-60>
+on-demand|Send DPD queries only as needed
+periodic|Send DPD queries at regular intervals
+@crypto ikev2 dpd <10-3600> <2-60> on-demand
+${CR}
+@crypto ikev2 dpd <10-3600> <2-60> periodic
+${CR}
+@ip route static
+adjust-time|Configure ip static route adjustment time
+bfd|BFD configuration commands
+install-routes-recurse-via-nexthop|Allow recursive static route installation if NH is also a static route
+@ip route static bfd
+A.B.C.D|IPv4 address of destination
+${IF}
+vrf|Configure static route for a VPN Routing/Forwarding instance
+@ip route static bfd <if>
+A.B.C.D|IPv4 address of nexthop
+@ip route static bfd <if> A.B.C.D
+group|Assign BFD group
+log|log bfd events
+passive|Specify this interface/nexthop as passive
+unassociate|Do not associate static routes with BFD session
+${CR}
+@vrf
+definition|VRF definition commands
+forwarding|VRF forwarding commands
+@vrf definition
+WORD|VRF name
+@vrf definition WORD
+${CR}
+@route-map
+WORD|Route map tag
+@route-map WORD
+<0-65535>|Sequence to insert to/delete from existing route-map entry
+deny|Route map denies set operations
+permit|Route map permits set operations
+ordering-seq|Named ordering sequence
+${CR}
+@route-map WORD permit
+<0-65535>|Sequence to insert to/delete from existing route-map entry
+${CR}
+@route-map WORD permit <0-65535>
+${CR}
+@route-map WORD deny
+<0-65535>|Sequence to insert to/delete from existing route-map entry
+${CR}
+@route-map WORD deny <0-65535>
+${CR}
+@class-map
+WORD|class-map name
+match-all|Logical-AND all matching statements under this classmap
+match-any|Logical-OR all matching statements under this classmap
+type|Configure CPL Class Map
+@class-map WORD
+${CR}
+@class-map match-all
+WORD|class-map name
+@class-map match-all WORD
+${CR}
+@class-map match-any
+WORD|class-map name
+@class-map match-any WORD
+${CR}
+@class-map type
+control|Configure a control policy class-map
+inspect|Configure CPL inspect class-map
+site-manager|site manager class-map
+@class-map type inspect
+WORD|class-map name
+match-all|Logical-AND all matching statements under this classmap
+match-any|Logical-OR all matching statements under this classmap
+@class-map type inspect match-any
+WORD|class-map name
+@class-map type inspect match-any WORD
+${CR}
+@class-map type inspect match-all
+WORD|class-map name
+@class-map type inspect match-all WORD
+${CR}
+@policy-map
+WORD|policy-map name
+type|type of the policy-map
+@policy-map WORD
+${CR}
+@policy-map type
+control|Configure a control policy policy-map
+inspect|Configure a Firewall Policy Map
+@policy-map type inspect
+WORD|policy-map name
+@policy-map type inspect WORD
+${CR}
+@zone
+security|Security zone
+@zone security
+WORD|Name of security zone
+@zone security WORD
+${CR}
+@zone-pair
+security|Zone-pair name
+@zone-pair security
+WORD|Name of zone-pair
+@zone-pair security WORD
+source|Source zone
+@zone-pair security WORD source
+WORD|Name of source zone
+default|System-defined zone
+self|System-defined zone
+@zone-pair security WORD source WORD
+destination|Destination zone
+@zone-pair security WORD source WORD destination
+WORD|Name of destination zone
+default|System-defined zone
+self|System-defined zone
+@zone-pair security WORD source WORD destination WORD
+${CR}
+@time-range
+WORD|Time range name
+@time-range WORD
+${CR}
+@ip source
+binding|IP source binding
+@ip source binding
+H.H.H|binding MAC address
+@ip source binding H.H.H
+vlan|binding VLAN
+@ip source binding H.H.H vlan
+<1-4094>|binding VLAN number
+@ip source binding H.H.H vlan <1-4094>
+A.B.C.D|binding IP address
+@ip source binding H.H.H vlan <1-4094> A.B.C.D
+interface|binding interface
+@ip source binding H.H.H vlan <1-4094> A.B.C.D interface
+${IF}
+@ip source binding H.H.H vlan <1-4094> A.B.C.D interface <if>
+${CR}
+@ip
+source|IP source guard configuration
+@radius
+filter|Packet filter configuration
+server|Server configuration
+@radius server
+WORD|Name for the radius server configuration
+@radius server WORD
+${CR}
+@aaa authentication login default group
+WORD|Server-group name
+ldap|Use list of all LDAP hosts.
+radius|Use list of all Radius hosts.
+tacacs+|Use list of all Tacacs+ hosts.
+@aaa authentication login default group radius
+cache|Use Cached-group
+enable|Use enable password for authentication.
+group|Use Server-group
+line|Use line password for authentication.
+local|Use local username authentication.
+local-case|Use case-sensitive local username authentication.
+none|NO authentication.
+${CR}
+@aaa authentication login default group radius local
+enable|Use enable password for authentication.
+group|Use Server-group
+line|Use line password for authentication.
+none|NO authentication.
+${CR}
+@aaa authentication
+dot1x|Set authentication lists for IEEE 802.1x.
+@aaa authentication dot1x
+WORD|Named authentication list (max 31 characters, longer will be rejected).
+default|The default authentication list.
+@aaa authentication dot1x default
+cache|Use Cached-group
+group|Use Server-group
+local|Use local username authentication.
+@aaa authentication dot1x default group
+WORD|Server-group name
+ldap|Use list of all LDAP hosts.
+radius|Use list of all Radius hosts.
+@aaa authentication dot1x default group radius
+cache|Use Cached-group
+group|Use Server-group
+local|Use local username authentication.
+${CR}
+@dot1x
+credentials|Configure 802.1X credentials profiles
+guest-vlan|Configure Guest Vlan and 802.1x Supplicant behavior
+supplicant|Configure 802.1X supplicant parameters
+system-auth-control|Enable or Disable SysAuthControl
+test|Configure dot1x test related parameters
+@dot1x system-auth-control
+${CR}
+@privilege
+configure|Global configuration mode
+exec|Exec mode
+interface|Interface configuration mode
+line|Line configuration mode
+router|Router configuration mode
+@privilege exec
+all|All suboption will be set to the samelevel
+level|Set privilege level of command
+reset|Reset privilege level of command
+@privilege exec level
+<0-15>|Privilege level
+@privilege exec level <0-15>
+LINE|Initial keywords of the command to modify
+@flow
+exporter|Define a Flow Exporter
+file|Flow file export configuration
+hardware|Configure hardware flow
+monitor|Define a Flow Monitor
+record|Define a Flow Record
+@flow exporter
+WORD|Flow Exporter name
+@flow exporter WORD
+${CR}
+@flow monitor
+WORD|Flow Monitor name
+@flow monitor WORD
+${CR}`,
+if:`@
+access-session|Access Session specific Interface Configuration Commands
+authentication|Auth Manager Interface Configuration Commands
+device-tracking|Configure device-tracking on the interface
+port-channel|Etherchannel/port bundling configuration
+service-policy|Configure CPL Service Policy
+udld|Configure UDLD enabled or disabled and ignore global UDLD setting
+vrf|VPN Routing/Forwarding parameters on the interface
+zone-member|Apply zone name
+@ip
+flow|NetFlow related commands
+mtu|Set IP Maximum Transmission Unit
+nhrp|NHRP interface subcommands
+policy|Enable policy routing
+proxy-arp|Enable proxy ARP
+redirects|Enable sending ICMP Redirect messages
+tcp|TCP interface commands
+verify|Enable per packet validation
+@ip mtu
+<68-9000>|MTU (bytes)
+@ip mtu <68-9000>
+${CR}
+@ip proxy-arp
+${CR}
+@ip redirects
+${CR}
+@ip tcp
+adjust-mss|Adjust the mss of transit packets
+compression-connections|Maximum number of compressed connections
+header-compression|Enable TCP header compression
+@ip tcp adjust-mss
+<500-1460>|Maximum segment size in bytes
+@ip tcp adjust-mss <500-1460>
+${CR}
+@ip policy
+route-map|Policy route map
+@ip policy route-map
+WORD|Route map name
+@ip policy route-map WORD
+${CR}
+@ip flow
+egress|Enable outbound NetFlow
+ingress|Enable inbound NetFlow
+monitor|Apply a Flow Monitor
+@ip flow monitor
+WORD|Flow Monitor name
+@ip flow monitor WORD
+input|Apply Flow Monitor on input traffic
+output|Apply Flow Monitor on output traffic
+sampler|Optional sampler to apply to this Flow Monitor
+@ip flow monitor WORD input
+${CR}
+@ip flow monitor WORD output
+${CR}
+@ip verify
+source|verify source
+unicast|Enable per packet validation for unicast
+@ip verify source
+mac-check|Verify source MAC address
+tracking|Verify source with tracking
+${CR}
+@ip verify unicast
+notification|Drop-rate notification configuration
+source|Validation of source address
+@ip verify unicast source
+reachable-via|Specify reachability check to apply to the source address
+@ip verify unicast source reachable-via
+any|Source is reachable via any interface
+rx|Source is reachable via interface on which packet was received
+@ip verify unicast source reachable-via rx
+<1-199>|A standard IP access list number
+<1300-2699>|A standard IP expanded access list number
+allow-default|Allow default route to match when checking source address
+allow-self-ping|Allow router to ping itself (opens vulnerability in verification)
+l2-src|Check packets arrive with correct L2 source address
+${CR}
+@ip verify unicast source reachable-via rx allow-default
+<1-199>|A standard IP access list number
+<1300-2699>|A standard IP expanded access list number
+allow-self-ping|Allow router to ping itself (opens vulnerability in verification)
+${CR}
+@ip nhrp
+attribute|NHRP attribute
+authentication|Authentication string
+event-publisher|Enable NHRP smart spoke feature
+group|NHRP group name
+holdtime|Advertised holdtime
+interest|Specify an access list
+map|Map dest IP addresses to NBMA addresses
+max-send|Rate limit NHRP traffic
+network-id|NBMA network identifier
+nhs|Specify a next hop server
+redirect|Enable NHRP redirect traffic indication
+registration|Settings for registration packets.
+responder|Responder interface
+server-only|Disable NHRP requests
+shortcut|Enable shortcut switching
+trigger-svc|Create NHRP cut-through based on traffic load
+@ip nhrp network-id
+<1-4294967295>|Network identifier
+@ip nhrp network-id <1-4294967295>
+${CR}
+@ip nhrp map
+A.B.C.D|IP address of destination
+group|NHRP group mapping
+multicast|Use this NBMA mapping for broadcasts/multicasts
+@ip nhrp map multicast
+A.B.C.D|IP NBMA address
+X:X:X:X::X|IPv6 NBMA address
+dynamic|Dynamically learn destinations from client registrations on hub
+@ip nhrp map multicast dynamic
+${CR}
+@ip nhrp redirect
+timeout|Interval to send redirects to same source/destination
+${CR}
+@ip nhrp shortcut
+${CR}
+@ip nhrp nhs
+A.B.C.D|IP address of NHS
+cluster|Cluster to which NHS belongs
+dynamic|Dynamically learn NHS protocol address
+fallback|Fallback time
+@ip nhrp nhs A.B.C.D
+cluster|Cluster to which NHS belongs
+nbma|NBMA address or FQDN
+priority|Priority of NHS
+${CR}
+@ip nhrp nhs A.B.C.D nbma
+A.B.C.D|IPv4 NBMA address
+WORD|NBMA FQDN string
+X:X:X:X::X|IPv6 NBMA address
+@ip nhrp nhs A.B.C.D nbma A.B.C.D
+cluster|Cluster to which NHS belongs
+multicast|Use this NBMA mapping for broadcasts/multicasts
+priority|Priority of NHS
+${CR}
+@ip nhrp nhs A.B.C.D nbma A.B.C.D multicast
+cluster|Cluster to which NHS belongs
+priority|Priority of NHS
+${CR}
+@udld
+port|Enable UDLD protocol on this interface
+@udld port
+aggressive|Enable UDLD protocol in aggressive mode on this interface
+disable|Disable UDLD protocol on this interface
+${CR}
+@udld port aggressive
+${CR}
+@port-channel
+load-defer|Enable port-channel load deferral
+min-links|Minimum number of bundled ports needed before this port channel can come up
+port|Port Channel port mode
+standalone-disable|Standalone Disable
+@port-channel min-links
+<2-8>|Minimum number of bundled ports needed before this port channel can come up.
+@port-channel min-links <2-8>
+${CR}
+@switchport nonegotiate
+${CR}
+@switchport protected
+${CR}
+@switchport
+private-vlan|Set the private VLAN configuration
+@switchport block
+multicast|Block unknown multicast addresses
+unicast|Block unknown unicast addresses
+@switchport block multicast
+${CR}
+@switchport block unicast
+${CR}
+@switchport mode private-vlan
+host|Set the mode to private-vlan host
+promiscuous|Set the mode to private-vlan promiscuous
+trunk|Set the mode to private-vlan trunk
+@switchport mode private-vlan host
+${CR}
+@switchport private-vlan
+association|Set the private VLAN association
+host-association|Set the private VLAN host association
+mapping|Set the private VLAN promiscuous mapping
+@switchport private-vlan host-association
+<2-4094>|Primary normal range VLAN ID of the private VLAN port association
+@switchport private-vlan host-association <2-4094>
+<2-4094>|Secondary normal range VLAN ID of the private VLAN host port association
+@switchport private-vlan host-association <2-4094> <2-4094>
+${CR}
+@standby <0-255> preempt delay minimum
+<0-3600>|Number of seconds for minimum delay
+@standby <0-255> preempt delay minimum <0-3600>
+reload|Delay after reload
+sync|Wait for IP redundancy clients
+${CR}
+@standby <0-255> ipv6
+X:X:X:X::X|IPv6 link-local address
+X:X:X:X::X/<0-128>|IPv6 prefix
+autoconfig|Obtain address using autoconfiguration
+@standby <0-255> ipv6 autoconfig
+${CR}
+@ipv6
+dhcp|IPv6 DHCP interface subcommands
+traffic-filter|Access control list for packets
+@ipv6 dhcp
+client|Act as an IPv6 DHCP client
+relay|Act as an IPv6 DHCP relay agent
+server|Act as an IPv6 DHCP server
+@ipv6 dhcp server
+WORD|Name of IPv6 DHCP pool
+automatic|Automatically select IPv6 DHCP pool based on relay address
+@ipv6 dhcp server WORD
+allow-hint|Allow hint from client
+preference|Configure IPv6 DHCP Server preference
+rapid-commit|Enable Rapid-Commit
+${CR}
+@ipv6 nd
+raguard|RA guard configuration
+@ipv6 nd managed-config-flag
+${CR}
+@ipv6 nd raguard
+attach-policy|Apply a policy for feature RA Guard
+@ipv6 nd raguard attach-policy
+WORD|Specify a policy name for feature RA Guard
+vlan|Apply to VLAN(s)
+@ipv6 nd raguard attach-policy WORD
+vlan|Apply to VLAN(s)
+${CR}
+@ipv6 traffic-filter
+WORD|Access-list name
+@ipv6 traffic-filter WORD
+in|inbound packets
+out|outbound packets
+@ipv6 traffic-filter WORD in
+${CR}
+@ipv6 traffic-filter WORD out
+${CR}
+@ipv6 ospf bfd
+disable|Disable BFD on this interface
+${CR}
+@vrf
+forwarding|Configure forwarding table
+@vrf forwarding
+WORD|VRF name
+@vrf forwarding WORD
+downstream|Set the downstream VRF
+${CR}
+@zone-member
+security|Security zone
+@zone-member security
+WORD|Name of security zone
+@zone-member security WORD
+${CR}
+@service-policy
+input|Assign policy-map to the input of an interface
+output|Assign policy-map to the output of an interface
+type|Configure CPL Service Policy
+@service-policy input
+WORD|policy-map name
+@service-policy input WORD
+${CR}
+@service-policy output
+WORD|policy-map name
+@service-policy output WORD
+${CR}
+@authentication
+control-direction|Set the control-direction on the interface
+event|Set action for authentication events
+fallback|Enable the Webauth fallback mechanism
+host-mode|Set the Host mode for authentication on this interface
+open|Enable or Disable open access on this port
+order|Add an authentication method to the order list
+periodic|Enable or Disable Reauthentication for this port
+port-control|Set the port-control value
+priority|Add an authentication method to the priority list
+timer|Set authentication timer values
+violation|Configure action to take on security violations
+@authentication port-control
+auto|PortState will be set to AUTO
+force-authorized|PortState set to Authorized
+force-unauthorized|PortState set to UnAuthorized
+@authentication port-control auto
+${CR}
+@access-session
+closed|Enable or Disable closed access on this port
+control-direction|Set the control-direction on the interface
+host-mode|Set the Host mode for authentication on this interface
+port-control|Set the port-control value
+@access-session port-control
+auto|PortState will be set to AUTO
+force-authorized|PortState set to Authorized
+force-unauthorized|PortState set to UnAuthorized
+@access-session port-control auto
+${CR}
+@dot1x
+authenticator|Configure authenticator parameters
+credentials|Credentials profile configuration
+max-reauth-req|Max No. of Reauthentication Attempts
+max-req|Max No. of Retries
+max-start|Max No. of EAPOL-Start requests
+pae|Set 802.1x interface pae type
+supplicant|Configure supplicant parameters
+timeout|Various Timeouts
+@dot1x pae
+authenticator|Set pae type as Authenticator
+both|Set pae type as both Supplicant and Authenticator
+supplicant|Set pae type as Supplicant
+@dot1x pae authenticator
+${CR}`,
+vlan:`@private-vlan
+association|Configure association between private VLANs
+community|Configure the VLAN as a community private VLAN
+isolated|Configure the VLAN as an isolated private VLAN
+primary|Configure the VLAN as a primary private VLAN
+twoway-community|Configure the VLAN as a two way community private VLAN
+@private-vlan isolated
+${CR}
+@private-vlan primary
+${CR}
+@private-vlan community
+${CR}
+@private-vlan association
+WORD|VLAN IDs of the private VLANs to be configured
+add|Add a VLAN to private VLAN list
+remove|Remove a VLAN from private VLAN list
+@private-vlan association WORD
+${CR}`,
+'router:ospf':`@max-metric
+router-lsa|Maximum metric in self-originated router-LSAs
+@max-metric router-lsa
+external-lsa|Override external-lsa metric with max-metric value
+include-stub|Set maximum metric for stub links in router-LSAs
+on-startup|Set maximum metric temporarily after reboot
+summary-lsa|Override summary-lsa metric with max-metric value
+${CR}
+@max-metric router-lsa on-startup
+<5-86400>|Time, in seconds, router-LSAs are originated with max-metric
+wait-for-bgp|Let BGP decide when to originate router-LSA with normal metric
+@max-metric router-lsa on-startup <5-86400>
+external-lsa|Override external-lsa metric with max-metric value
+include-stub|Set maximum metric for stub links in router-LSAs
+summary-lsa|Override summary-lsa metric with max-metric value
+${CR}
+@default-information originate metric <0-16777214>
+always|Always advertise default route
+metric-type|OSPF metric type for default routes
+route-map|Route-map reference
+${CR}
+@default-information originate metric <0-16777214> metric-type
+<1-2>|OSPF Link State type
+@default-information originate metric <0-16777214> metric-type <1-2>
+always|Always advertise default route
+route-map|Route-map reference
+${CR}
+@default-information originate metric-type <1-2>
+always|Always advertise default route
+metric|OSPF default metric
+route-map|Route-map reference
+${CR}
+@default-information originate metric-type <1-2> metric
+<0-16777214>|OSPF default metric
+@default-information originate metric-type <1-2> metric <0-16777214>
+always|Always advertise default route
+route-map|Route-map reference
+${CR}`,
+'router-af-interface':`@authentication mode hmac-sha-256 <0-7>
+LINE|password
+@hello-interval
+<1-65535>|Seconds between hello transmissions
+@hello-interval <1-65535>
+${CR}
+@hold-time
+<1-65535>|Seconds before neighbor is considered down
+@hold-time <1-65535>
+${CR}`,
+'router:bgp':`@neighbor A.B.C.D
+fall-over|session fall on peer route lost
+password|Set a password
+route-map|Apply route map to neighbor
+ttl-security|BGP ttl security check
+@neighbor A.B.C.D password
+<0-7>|Encryption type (0 to disable encryption, 7 for proprietary)
+LINE|The password
+@neighbor A.B.C.D ttl-security
+hops|IP hops
+@neighbor A.B.C.D ttl-security hops
+<1-254>|maximum number of hops allowed
+@neighbor A.B.C.D ttl-security hops <1-254>
+${CR}
+@neighbor A.B.C.D route-map
+WORD|Name of route map
+@neighbor A.B.C.D route-map WORD
+in|Apply map to incoming routes
+out|Apply map to outbound routes
+@neighbor A.B.C.D route-map WORD in
+${CR}
+@neighbor A.B.C.D route-map WORD out
+${CR}
+@neighbor A.B.C.D fall-over
+bfd|Use BFD to detect failure
+route-map|Route map for peer route
+${CR}
+@neighbor A.B.C.D fall-over bfd
+check-control-plane-failure|Check control plane failure
+multi-hop|Force BFD multi-hop to detect failure
+single-hop|Force BFD single-hop to detect failure
+strict-mode|Enable BFD strict-mode
+${CR}`,
+'dhcp-config':`@host
+A.B.C.D|Network number in dotted-decimal notation
+@host A.B.C.D
+/nn or A.B.C.D|Network mask or prefix length
+${CR}
+@host A.B.C.D /nn or A.B.C.D
+${CR}
+@client-identifier
+WORD|Dotted-hex string (XX.XXXX.XXXX ...)
+@client-identifier WORD
+${CR}
+@option
+<0-254>|DHCP option code
+@option <0-254>
+ascii|Data is an NVT ASCII string
+hex|Data is a hexadecimal string
+instance|Option instance
+ip|Data is one or more IP addresses
+@option <0-254> ip
+Hostname or A.B.C.D|Server's name or IP address
+@option <0-254> ip Hostname or A.B.C.D
+Hostname or A.B.C.D|Server's name or IP address
+${CR}`,
+dhcpv6:`@
+accounting|Configure accounting
+address|IPv6 address allocation
+bootfile-url|Boot file URL (option 59)
+dns-server|DNS servers
+domain-name|Domain name to complete unqualified host names
+import|Import options
+information|Information refresh option
+link-address|Link-address to match
+nis|NIS server options
+nisp|NISP server options
+prefix-delegation|IPv6 prefix delegation
+sip|SIP Servers options
+sntp|SNTP server options
+vendor-specific|Configure Vendor-specific option
+${EXNO('DHCPv6 configuration mode')}
+@address
+prefix|IPv6 address prefix
+@address prefix
+WORD|General prefix name
+X:X:X:X::X/<0-128>|IPv6 x:x::y/<z>
+@address prefix X:X:X:X::X/<0-128>
+lifetime|IPv6 address lifetimes
+${CR}
+@dns-server
+X:X:X:X::X|Server's IPv6 address
+@dns-server X:X:X:X::X
+${CR}
+@domain-name
+WORD|Domain name
+@domain-name WORD
+${CR}`,
+'nd-raguard':`@
+device-role|Sets the role of the device attached to the port
+hop-limit|Enables verification of the advertised hop count limit
+managed-config-flag|Enables verification of the advertised M flag
+match|Enables verification of RA contents
+other-config-flag|Enables verification of the advertised O flag
+router-preference|Enables verification of the advertised router preference
+trusted-port|Setup trusted port
+${EXNO('RA guard policy configuration mode')}
+@device-role
+host|Attached device is a host
+monitor|Attached device is a monitor/sniffer
+router|Attached device is a router
+switch|Attached device is a switch
+@device-role host
+${CR}
+@device-role router
+${CR}`,
+'ipv6-acl':`@
+deny|Specify packets to reject
+evaluate|Evaluate an access list
+permit|Specify packets to forward
+remark|Access list entry comment
+sequence|Sequence number for this entry
+${EXNO('access-list configuration mode')}
+${v6ace('deny')}
+${v6ace('permit')}`,
+'time-range':`@
+absolute|absolute time and date
+periodic|periodic time and date
+${EXNO('time-range configuration mode')}
+@periodic
+Friday|Friday
+Monday|Monday
+Saturday|Saturday
+Sunday|Sunday
+Thursday|Thursday
+Tuesday|Tuesday
+Wednesday|Wednesday
+daily|Every day of the week
+weekdays|Monday thru Friday
+weekend|Saturday and Sunday
+`+['daily','weekdays','weekend'].map(x=>`@periodic ${x}
+hh:mm|Starting time
+@periodic ${x} hh:mm
+to|ending day and time
+@periodic ${x} hh:mm to
+hh:mm|Ending time - stays valid until beginning of next minute
+@periodic ${x} hh:mm to hh:mm
+${CR}
+`).join(''),
+'radius-server':`@
+address|Specify the radius server address
+automate-tester|Configure server automated testing.
+backoff|Retry backoff pattern (Default is retransmits with constant delay)
+dtls|Configure DTLS parameters
+key|Per-server encryption key
+non-standard|Attributes to be parsed that violate RADIUS standard
+pac|Protected Access Credential key
+retransmit|Number of retries to active server (overrides default)
+timeout|Time to wait (in seconds) for this radius server to reply (overrides default)
+${EXNO('RADIUS server configuration mode')}
+@address
+ipv4|IPv4 Address
+ipv6|IPv6 Address
+@address ipv4
+Hostname or A.B.C.D|IPv4 Address of radius server
+@address ipv4 Hostname or A.B.C.D
+acct-port|UDP port for RADIUS acccounting server (default is 1646)
+alias|1-8 aliases for this server (max. 8)
+auth-port|UDP port for RADIUS authentication server (default is 1645)
+${CR}
+@address ipv4 Hostname or A.B.C.D auth-port
+<0-65535>|Port number
+@address ipv4 Hostname or A.B.C.D auth-port <0-65535>
+acct-port|UDP port for RADIUS acccounting server (default is 1646)
+${CR}
+@address ipv4 Hostname or A.B.C.D auth-port <0-65535> acct-port
+<0-65535>|Port number
+@address ipv4 Hostname or A.B.C.D auth-port <0-65535> acct-port <0-65535>
+${CR}
+@key
+0|Specifies an UNENCRYPTED key will follow
+6|Specifies ENCRYPTED key will follow
+7|Specifies HIDDEN key will follow
+LINE|The UNENCRYPTED (cleartext) shared key`,
+vrf:`@
+address-family|Enter Address Family command mode
+description|VRF specific description
+rd|Specify Route Distinguisher
+route-target|Specify Target VPN Extended Communities
+vnet|Virtual NETworking configuration
+vpn|Configure VPN ID as specified in rfc2685
+${EXNO('VRF configuration mode')}
+@rd
+ASN:nn or IP-address:nn|VPN Route Distinguisher
+@rd ASN:nn or IP-address:nn
+${CR}
+@address-family
+ipv4|Address family
+ipv6|Address family
+@address-family ipv4
+multicast|Address Family modifier
+unicast|Address Family modifier
+${CR}`,
+'vrf-af':`@
+exit-address-family|Exit from VRF address-family configuration mode
+export|VRF export
+import|VRF import
+inter-as-hybrid|Inter AS hybrid mode
+maximum|Set a limit
+mdt|Backbone Multicast Distribution Tree
+route-target|Specify Target VPN Extended Communities
+${EXNO('VRF address-family configuration mode')}`,
+'route-map':`@
+continue|Continue on a different entry within the route-map
+description|Route-map comment
+help|Description of the interactive help system
+match|Match values from routing table
+set|Set values in destination routing protocol
+${EXNO('route-map configuration mode')}
+@match
+additional-paths|BGP Add-Path match policies
+as-path|Match BGP AS path list
+community|Match BGP community list
+interface|Match first hop interface of route
+ip|IP specific information
+ipv6|IPv6 specific information
+length|Packet length
+local-preference|Local preference for route
+metric|Match metric of route
+route-type|Match route-type of route
+source-protocol|Match source-protocol of route
+tag|Match tag of route
+@match ip
+address|Match address of route or match packet
+next-hop|Match next-hop address of route
+route-source|Match advertising source address of route
+@match ip address
+<1-199>|IP access-list number
+<1300-2699>|IP access-list number (expanded range)
+WORD|IP access-list name
+prefix-list|Match entries of prefix-lists
+${CR}
+@match ip address WORD
+WORD|IP access-list name
+${CR}
+@set
+as-path|Prepend string for a BGP AS-path attribute
+community|BGP community attribute
+default|Set default information
+extcommunity|BGP extended community attribute
+global|Set to global routing table
+interface|Output interface
+ip|IP specific information
+ipv6|IPv6 specific information
+level|Where to import route
+local-preference|BGP local preference path attribute
+metric|Metric value for destination routing protocol
+metric-type|Type of metric for destination routing protocol
+origin|BGP origin code
+tag|Tag value for destination routing protocol
+vrf|Define VRF name
+weight|BGP weight for routing table
+@set local-preference
+<0-4294967295>|Preference value
+@set local-preference <0-4294967295>
+${CR}
+@set as-path
+prepend|Prepend to the as-path
+replace|Replace as-path
+tag|Set the tag as an AS-path attribute
+@set as-path prepend
+<1-4294967295>|AS number
+<1.0-XX.YY>|AS number
+last-as|Prepend last AS to the as-path
+`+[1,2,3,4].map(n=>`@set as-path prepend${' <1-4294967295>'.repeat(n)}
+<1-4294967295>|AS number
+<1.0-XX.YY>|AS number
+${CR}
+`).join('')+`@set ip
+address|Specify IP address
+default|Set default information
+df|Set DF bit
+global|global routing table
+next-hop|Next hop address
+precedence|Set precedence field
+tos|Set type of service field
+vrf|VRF name
+@set ip next-hop
+A.B.C.D|IP address of next hop
+dynamic|application dynamically sets next hop
+encapsulate|Encapsulation profile for VPN nexthop
+peer-address|Use peer address (for BGP only)
+recursive|Recursive next-hop
+self|Use self address (for BGP only)
+verify-availability|Verify if nexthop is reachable
+@set ip next-hop A.B.C.D
+A.B.C.D|IP address of next hop
+${CR}`,
+cmap:`@
+description|Class-Map description
+match|classification criteria
+${EXNO('class-map configuration mode')}
+@match
+access-group|Access group
+any|Any packets
+class-map|Class map
+cos|IEEE 802.1Q/ISL class of service/user priority values
+destination-address|Destination address
+dscp|Match DSCP in IPv4 and IPv6 packets
+input-interface|Select an input interface to match
+ip|IP specific values
+not|Negate this match result
+packet|Layer 3 Packet length
+precedence|Match Precedence in IPv4 and IPv6 packets
+protocol|Protocol
+qos-group|Qos-group
+source-address|Source address
+vlan|VLANs to match
+@match dscp
+${DSCP}
+@match ip
+dscp|Match IP DSCP (DiffServ CodePoints)
+precedence|Match IP precedence
+rtp|Match RTP port nos
+@match ip dscp
+${DSCP}
+`+['ef','cs3','af31'].flatMap(x=>['match dscp ','match ip dscp '].map(y=>`@${y}${x}
+${DSCP}
+${CR}
+`)).join('')+`@match access-group
+<1-2799>|Access list index
+name|Named Access List
+@match access-group name
+WORD|Access List name
+@match access-group name WORD
+${CR}
+@match protocol
+dns|Domain Name Server lookup
+ftp|File Transfer Protocol
+h323|H323 Protocol
+http|World Wide Web traffic
+https|Secured HTTP
+icmp|Internet Control Message
+imap|Internet Message Access Protocol
+ntp|Network Time Protocol
+sip|Session Initiation Protocol
+smtp|Simple Mail Transfer Protocol
+ssh|Secured Shell
+tcp|Transmission Control
+telnet|Telnet
+tftp|Trivial File Transfer Protocol
+udp|User Datagram
+@match protocol https
+${CR}
+@match protocol dns
+${CR}
+@match protocol http
+${CR}`,
+pmap:`@
+class|policy criteria
+description|Policy-Map description
+${EXNO('policy-map configuration mode')}
+@class
+WORD|class-map name
+class-default|System default class matching otherwise unclassified packets
+type|type of the class-map
+@class WORD
+${CR}
+@class class-default
+${CR}
+@class type
+inspect|Configure CPL inspect class-map
+@class type inspect
+WORD|class-map name
+@class type inspect WORD
+${CR}`,
+'pmap-c':`@
+bandwidth|Bandwidth
+class|policy criteria
+drop|Drop all packets
+fair-queue|Enable Flow-based Fair Queuing in this Class
+inspect|Context-based Access Control Engine
+netflow-sampler|NetFlow action
+pass|Pass the packet
+police|Police
+priority|Strict Scheduling Priority for this Class
+queue-limit|Queue Max Threshold for Tail Drop
+random-detect|Enable Random Early Detection as drop policy
+service-policy|Configure QoS Service Policy
+set|Set QoS values
+shape|Traffic Shaping
+${EXNO('class action configuration mode')}
+@class
+WORD|class-map name
+class-default|System default class matching otherwise unclassified packets
+type|type of the class-map
+@class WORD
+${CR}
+@class class-default
+${CR}
+@priority
+<1-10000000>|Kilo Bits per second
+level|Multi-Level Priority Queue
+percent|% of total bandwidth
+${CR}
+@priority percent
+<1-100>|Percentage
+@priority percent <1-100>
+<32-2000000>|Burst in bytes
+${CR}
+@bandwidth
+<1-10000000>|Kilo Bits per second
+percent|% of total Bandwidth
+remaining|percent/ratio of the remaining bandwidth
+@bandwidth percent
+<1-100>|Percentage
+@bandwidth percent <1-100>
+${CR}
+@fair-queue
+<16-4096>|Number Dynamic Conversation Queues
+${CR}
+@shape
+adaptive|Enable Traffic Shaping adaptation to BECN
+average|configure token bucket: CIR (bps) [Bc (bits) [Be (bits)]], send out Bc only per interval
+peak|configure token bucket: CIR (bps) [Bc (bits) [Be (bits)]], send out Bc+Be per interval
+@shape average
+<8000-100000000000>|Target Bit Rate (bits per second), the value needs to be multiple of 8000
+percent|% of interface bandwidth for Committed information rate
+@shape average <8000-100000000000>
+<256-154400000>|bits per interval, sustained.
+account|Overhead Accounting
+${CR}
+@service-policy
+WORD|policy-map name
+@service-policy WORD
+${CR}
+@police
+<8000-100000000000>|Target Bit Rate (bits per second)
+cir|Committed information rate
+rate|Specify police rate
+@police <8000-100000000000>
+<1000-2000000000>|Burst bytes
+bc|Conform burst
+conform-action|action when rate is less than conform burst
+pir|Peak Information Rate
+${CR}
+@police cir
+<8000-100000000000>|Target Bit Rate (bits per second)
+percent|% of interface bandwidth for Committed information rate
+@police cir <8000-100000000000>
+bc|Conform burst
+conform-action|action when rate is less than conform burst
+pir|Peak Information Rate
+${CR}
+@inspect
+WORD|Parameter-map (inspect) specifying inspect parameters
+${CR}
+@drop
+log|Log the dropped packet
+${CR}
+@drop log
+${CR}`,
+'pmap-c-police':`@
+conform-action|action when rate is less than conform burst
+exceed-action|action when rate is within conform and conform + exceed burst
+violate-action|action when rate is greater than conform + exceed burst
+${EXNO('police action configuration mode')}`,
+'sec-zone':`@
+description|Zone description
+${EXNO('zone configuration mode')}`,
+'sec-zone-pair':`@
+description|Zone description
+service-policy|Configure CPL Service Policy
+${EXNO('zone-pair configuration mode')}
+@service-policy
+type|Configure CPL Service Policy
+@service-policy type
+inspect|Configure CBAC Service Policy
+@service-policy type inspect
+WORD|policy-map name
+@service-policy type inspect WORD
+${CR}`,
+'flow-exporter':`@
+description|Provide a description for this Flow Exporter
+destination|Export destination configuration
+dscp|Optional DSCP
+export-protocol|Export protocol version
+option|Select an option for exporting
+output-features|Send export packets via the Cisco IOS output feature path
+source|Originating interface
+template|Flow Exporter template configuration
+transport|Transport protocol
+ttl|Optional TTL or hop limit
+${EXNO('Flow Exporter configuration mode')}
+@destination
+Hostname or A.B.C.D|Destination IPv4 address or hostname
+X:X:X:X::X|Destination IPv6 address
+@destination Hostname or A.B.C.D
+vrf|Optional VRF label
+${CR}
+@source
+${IF}
+@source <if>
+${CR}
+@transport
+udp|UDP transport protocol
+@transport udp
+<1-65535>|Port value
+@transport udp <1-65535>
+${CR}`,
+'flow-monitor':`@
+cache|Configure Flow Cache parameters
+description|Provide a description for this Flow Monitor
+exporter|Add an Exporter to use to export records
+record|Specify Flow Record to use to define Cache
+statistics|Collect statistics
+${EXNO('Flow Monitor configuration mode')}
+@exporter
+WORD|Flow Exporter name
+@exporter WORD
+${CR}
+@record
+WORD|Flow Record name
+netflow|Traditional NetFlow collection schemes
+netflow-original|Traditional IPv4 input NetFlow with origin ASs
+@record netflow
+ipv4|Traditional IPv4 NetFlow collection schemes
+ipv6|Traditional IPv6 NetFlow collection schemes
+@record netflow ipv4
+as|AS aggregation schemes
+original-input|Traditional IPv4 input NetFlow with ASs
+original-output|Traditional IPv4 output NetFlow with ASs
+prefix|Source and Destination Prefixes aggregation schemes
+protocol-port|Protocol and Ports aggregation scheme
+@record netflow ipv4 original-input
+peer|Traditional IPv4 input NetFlow with peer ASs
+${CR}`
+};
 for(const k in MORE)window.IOSHELP[k]=(window.IOSHELP[k]||'')+'\n'+MORE[k];
+for(const k in NOVO)window.IOSHELP[k]=(window.IOSHELP[k]||'')+'\n'+NOVO[k];
 // številke vmesnikov (»interface vlan ?«)
 window.IOSIF={'Auto-Template':'<1-999>|Auto-Template interface number',FastEthernet:'<0-9>|FastEthernet interface number',GigabitEthernet:'<0-9>|GigabitEthernet interface number',TenGigabitEthernet:'<0-9>|TenGigabitEthernet interface number',
   Loopback:'<0-2147483647>|Loopback interface number',Null:'<0-0>|Null interface number','Port-channel':'<1-128>|Port-channel interface number',Tunnel:'<0-2147483647>|Tunnel interface number',Vlan:'<1-4094>|Vlan interface number'};
@@ -3910,6 +5183,6 @@ unreachable|All unreachables`);
      if(pt){T[n+'1']=OPS.slice();ports(T,n+'1',k,n+'2');addr(T,n+'2','destination',n+'3');T[n+'3']=[...OPS,...(k==='tcp'?FL:[]),...COM];ports(T,n+'3',k,n+'4');T[n+'4']=[...(k==='tcp'?FL:[]),...COM]}
      else T[n+'3']=[...(k==='icmp'?IC:[]),...COM];
      addr(T,n+'0','source',n+'1');addr(T,n+'1','destination',n+'3');
-     [n+'3',n+'4'].forEach(m=>{T[m+' log']=[['WORD','User defined cookie (max of 64 char)'],['<cr>','<cr>']];FL.forEach(([f])=>T[`>${m} ${f}`]=n+'4');if(k==='icmp')IC.forEach(([f])=>T[`>${m} ${f}`]='#ip3')})}
+     [n+'3',n+'4'].forEach(m=>{T[m+' time-range']=[['WORD','Time-range entry name']];T[m+' time-range WORD']=[['log','Log matches against this entry'],['<cr>','<cr>']];T[m+' log']=[['WORD','User defined cookie (max of 64 char)'],['<cr>','<cr>']];FL.forEach(([f])=>T[`>${m} ${f}`]=n+'4');if(k==='icmp')IC.forEach(([f])=>T[`>${m} ${f}`]='#ip3')})}
    B.forEach(b=>rows(PROTO).forEach(([p])=>{if(p!=='object-group')T[`>${b} ${p}`]='#'+(/^(tcp|udp|icmp)$/.test(p)?p:'ip')+'0'}))}}
 })();

@@ -353,11 +353,13 @@ key chain OSPF
 interface GigabitEthernet1/0/1
  ip ospf authentication key-chain OSPF
  bfd interval 300 min_rx 300 multiplier 3
+ ip ospf bfd
 router ospf 1
+! ali namesto ip ospf bfd na vsakem vmesniku:
  bfd all-interfaces
  area 1 range 10.1.0.0 255.255.0.0
  default-information originate`,
-verify:['show ip ospf neighbor','show ip ospf interface brief','show ip route ospf','show ip protocols'],
+verify:['show ip ospf neighbor','show ip ospf interface brief','show bfd neighbors','show ip route ospf','show ip protocols'],
 steps:[
 [R('DSW-01','c'),'Zaženi OSPF proces 1.','router ospf 1'],
 [R('DSW-01','router'),'Nastavi router-ID 10.255.0.1.','router-id 10.255.0.1'],
@@ -376,8 +378,11 @@ steps:[
 [R('DSW-01','keychain-key'),'Nastavi algoritem hmac-sha-512.','cryptographic-algorithm hmac-sha-512'],
 [R('DSW-01','keychain-key'),'Odpri Gi1/0/1.','interface GigabitEthernet1/0/1','int g1/0/1'],
 [R('DSW-01','if'),'Uporabi key chain OSPF za avtentikacijo.','ip ospf authentication key-chain OSPF'],
+[R('DSW-01','if'),'Nastavi BFD: interval 300 ms, min_rx 300 ms, večkratnik 3.','bfd interval 300 min_rx 300 multiplier 3'],
+[R('DSW-01','if'),'Uporabi BFD za OSPF na tem vmesniku.','ip ospf bfd'],
 [R('RTR-HQ-01','router'),'Na robnem usmerjevalniku pošlji privzeto pot v OSPF.','default-information originate'],
-[R('DSW-01'),'Preveri sosede (stanje FULL).','show ip ospf neighbor']
+[R('DSW-01'),'Preveri sosede (stanje FULL).','show ip ospf neighbor'],
+[R('DSW-01'),'Preveri, ali je BFD seja s sosedom Up.','show bfd neighbors']
 ]},
 
 {id:'eigrp',title:'EIGRP (named in klasični)',dev:['RTR-HQ-01','RTR-HQ-02','RTR-BR-01','RTR-BR-02'],
