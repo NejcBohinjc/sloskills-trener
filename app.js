@@ -1298,12 +1298,17 @@ function icon2(t){
   if(t==='cloud')return`<path d="M-24 10a10 10 0 0 1 2-19a13 13 0 0 1 24-5a11 11 0 0 1 20 9a8 8 0 0 1-2 15z" class="dv cl"/>`;
   return icon(t);
 }
+// številka AS (BGP) je izrazita značka, da se na sliki takoj vidi
+const asZn=(cx,y,t)=>{const w=t.length*8.7+14;return`<rect x="${(cx-w/2).toFixed(1)}" y="${y}" width="${w.toFixed(1)}" height="21" rx="6" class="asp"/><text x="${cx.toFixed(1)}" y="${y+15.5}" class="ast" text-anchor="middle">${esc(t)}</text>`},jeAS=t=>/^AS \d+$/.test(t);
+// dodatne vrstice naprave (Lo0, vloga, AS …): mesto vsake vrstice glede na napravo; y = vrh vrstice, h = višina
+function subVrste(d){const y0=d.t==='r'?38:d.t==='pc'?26:d.t==='cloud'?28:36,S=(d.sub||[]).map(t=>({t,as:jeAS(t),h:jeAS(t)?24:14})),H=S.reduce((a,x)=>a+x.h,0),p=d.subPos||'b',st=p==='r'?1:p==='l'?-1:0;
+  let y=p==='t'?-27-H:st?-H/2:y0+4;S.forEach(x=>{x.y=y;y+=x.h;x.w=x.as?x.t.length*8.7+14:x.t.length*7.3+4;x.cx=st*((x.as?35:30)+x.w/2);x.st=st});return S}
 // izseki topologije 2027 (T.t27): veliko oblik, zato vsaka oznaka povezave sama poišče prosto mesto ob svoji črti – čim bližje svoji napravi (vmesnik)
 // ali sredini (omrežje), brez prekrivanja z ikonami, črtami in drugimi oznakami. Širine besedil so ocenjene navzgor.
 function razpOznake(T){
   const N=Object.fromEntries(T.nodes.map(n=>[n.id,n])),box=(cx,cy,w,h)=>({x:cx-w/2,y:cy-h/2,w,h}),I=[],C=[],O=[];
-  T.nodes.forEach(d=>{const y0=d.t==='r'?38:d.t==='pc'?26:d.t==='cloud'?28:36,S=d.sub||[],k=S.length,p=d.subPos||'b';I.push(box(d.x,d.y,d.t==='cloud'?56:d.t==='r'?48:44,d.t==='cloud'?42:d.t==='r'?48:44),box(d.x,d.y+y0-4.5,d.id.length*8.9+4,17));
-    S.forEach((x,i)=>{const w=x.length*7.3+4;I.push(p==='t'?box(d.x,d.y-34-(k-1-i)*14,w,16):p==='r'||p==='l'?box(d.x+(p==='r'?1:-1)*(30+w/2),d.y+(i-(k-1)/2)*14,w,16):box(d.x,d.y+y0+11+i*14,w,16))})});
+  T.nodes.forEach(d=>{const y0=d.t==='r'?38:d.t==='pc'?26:d.t==='cloud'?28:36;I.push(box(d.x,d.y,d.t==='cloud'?56:d.t==='r'?48:44,d.t==='cloud'?42:d.t==='r'?48:44),box(d.x,d.y+y0-4.5,d.id.length*8.9+4,17));
+    subVrste(d).forEach(x=>I.push(box(d.x+x.cx,d.y+x.y+x.h/2,x.w,x.h+2)))});
   T.links.forEach((L,q)=>{const A=N[L.a],B=N[L.b],n=L.n||1,v=Math.abs(B.x-A.x)<Math.abs(B.y-A.y);for(let i=0;i<n;i++){const o=(i-(n-1)/2)*6;C.push([A.x+(v?o:0),A.y+(v?0:o),B.x+(v?o:0),B.y+(v?0:o),q])}});
   const pre=(a,b,m)=>Math.max(0,Math.min(a.x+a.w,b.x+b.w)-Math.max(a.x,b.x)+m)*Math.max(0,Math.min(a.y+a.h,b.y+b.h)-Math.max(a.y,b.y)+m);
   const seka=(c,b)=>{let s=0,e=1;const dx=c[2]-c[0],dy=c[3]-c[1];for(const[p,q]of[[-dx,c[0]-b.x+1],[dx,b.x+b.w+1-c[0]],[-dy,c[1]-b.y+1],[dy,b.y+b.h+1-c[1]]]){if(!p){if(q<0)return false}else if(p<0)s=Math.max(s,q/p);else e=Math.min(e,q/p);if(s>e)return false}return true};
@@ -1317,7 +1322,7 @@ function razpOznake(T){
 function scenSVG(T){
   const N=Object.fromEntries(T.nodes.map(n=>[n.id,n]));
   let s=`<svg viewBox="0 0 ${T.w} ${T.h}" class="topo scen" style="--sw:${T.w}px" role="img" aria-label="Topologija scenarija">`;
-  (T.zones||[]).forEach(z=>{s+=`<rect x="${z.x}" y="${z.y}" width="${z.w}" height="${z.h}" rx="10" class="loc"/><text x="${z.x+10}" y="${z.y+18}" class="zl">${esc(z.label)}</text>`});
+  (T.zones||[]).forEach(z=>{s+=`<rect x="${z.x}" y="${z.y}" width="${z.w}" height="${z.h}" rx="10" class="loc"/>${jeAS(z.label)?asZn(z.x+16+z.label.length*4.35,z.y+7,z.label):`<text x="${z.x+10}" y="${z.y+18}" class="zl">${esc(z.label)}</text>`}`});
   // oznaka ob črti: odmik pravokotno na povezavo, poravnava glede na smer odmika
   const lbl=(x,y,px,py,t,c)=>{if(!t)return'';let a='middle';
     if(Math.abs(px)>=0.3){a=px>0?'start':'end';x+=px*7;y+=4+py*7}else y+=py>0?13:-5;
@@ -1338,10 +1343,8 @@ function scenSVG(T){
     const ms=L.ms||side;L2+=lbl((A.x+B.x)/2+px*mo*ms,(A.y+B.y)/2+py*mo*ms,px*ms,py*ms,L.mid,'ml');
     if(n>1)L2+=`<text x="${(A.x+B.x)/2}" y="${(A.y+B.y)/2-(vert?0:mo+4)}" class="pol" ${vert?`dx="${-mo-6}" text-anchor="end"`:''}>${n}×</text>`});
   // dodatne vrstice (Lo0, vloga …): pod imenom (b), nad ikono (t), desno (r) ali levo (l) – tja, kjer ni povezav
-  T.nodes.forEach(d=>{const y0=d.t==='r'?38:d.t==='pc'?26:d.t==='cloud'?28:36,S=d.sub||[],k=S.length,pos=d.subPos||'b';
-    const sub=S.map((x,i)=>{let tx=0,ty=y0+15+i*14,a='middle';
-      if(pos==='t')ty=-30-(k-1-i)*14;else if(pos==='r'||pos==='l'){tx=pos==='r'?30:-30;ty=4+(i-(k-1)/2)*14;a=pos==='r'?'start':'end'}
-      return`<text x="${tx}" y="${ty}" class="ds" text-anchor="${a}">${esc(x)}</text>`}).join('');
+  T.nodes.forEach(d=>{const y0=d.t==='r'?38:d.t==='pc'?26:d.t==='cloud'?28:36;
+    const sub=subVrste(d).map(x=>x.as?asZn(x.cx,x.y+1.5,x.t):`<text x="${30*x.st}" y="${x.y+11}" class="ds" text-anchor="${x.st>0?'start':x.st<0?'end':'middle'}">${esc(x.t)}</text>`).join('');
     s+=`<g class="sdev" data-sim="${esc(d.id)}" transform="translate(${d.x},${d.y})">${icon2(d.t)}<text y="${y0}" class="dl">${esc(d.id)}</text>${sub}</g>`});
   return s+(T.t27?razpOznake(T):L2)+'</svg>';
 }
@@ -2418,55 +2421,102 @@ progDialog();
 const SB={url:'https://clycdmgdymivcjmvnqtb.supabase.co',key:'sb_publishable_DBCgyt7skRs7jGzGzNnA2w_22iwSRs-'};
 const AUTHK='sloskills-auth'; // ne ssk-*: seja se ne izvozi in ne sinhronizira
 const sess={get(){try{return JSON.parse(localStorage.getItem(AUTHK))}catch(e){return null}},set(v){try{v?localStorage.setItem(AUTHK,JSON.stringify(v)):localStorage.removeItem(AUTHK)}catch(e){}}};
-const saveSession=j=>{const o=sess.get()||{},v={access_token:j.access_token,refresh_token:j.refresh_token||o.refresh_token,expires_at:Math.floor(Date.now()/1000)+(+j.expires_in||3600),email:(j.user&&j.user.email)||o.email,id:(j.user&&j.user.id)||o.id};sess.set(v);return v};
+// nova = prijava (brez podatkov prejšnje seje), sicer osvežitev žetona
+const saveSession=(j,nova)=>{const o=(!nova&&sess.get())||{},v={access_token:j.access_token,refresh_token:j.refresh_token||o.refresh_token,expires_at:Math.floor(Date.now()/1000)+(+j.expires_in||3600),email:(j.user&&j.user.email)||o.email,id:(j.user&&j.user.id)||o.id};sess.set(v);return v};
 async function sbFetch(path,opt={},auth=true){
   const h={apikey:SB.key,'Content-Type':'application/json',...(opt.headers||{})};
   if(auth){const t=await sbToken();if(!t)throw new Error('Nisi prijavljen.');h.Authorization='Bearer '+t}
   const r=await fetch(SB.url+path,{...opt,headers:h});
-  if(!r.ok){let m='napaka '+r.status;try{const j=await r.json();m=j.msg||j.message||j.error_description||j.error||m}catch(e){}throw new Error(m)}
+  if(!r.ok){let m='napaka '+r.status,c='';try{const j=await r.json();m=j.msg||j.message||j.error_description||j.error||m;c=j.error_code||''}catch(e){}throw Object.assign(new Error(m),{code:c})}
   const t=await r.text();return t?JSON.parse(t):null;
 }
 async function sbToken(){let v=sess.get();if(!v)return null;
-  if(Date.now()/1000>v.expires_at-60){try{v=saveSession(await sbFetch('/auth/v1/token?grant_type=refresh_token',{method:'POST',body:JSON.stringify({refresh_token:v.refresh_token})},false))}catch(e){sess.set(null);return null}}
+  if(Date.now()/1000>v.expires_at-60){try{v=saveSession(await sbFetch('/auth/v1/token?grant_type=refresh_token',{method:'POST',body:JSON.stringify({refresh_token:v.refresh_token})},false))}catch(e){if(e instanceof TypeError)throw e;sess.set(null);return null}} // brez omrežja (TypeError) seja ostane
   return v.access_token}
 // povezava iz e-pošte vrne sejo v #access_token=… (ali napako) – preberi jo pred usmerjanjem
-let authMsg='';
+let authMsg='',authTip='';
 {const h=location.hash.slice(1);if(/(^|&)(access_token|error_description)=/.test(h)){const q=new URLSearchParams(h);
-  if(q.get('access_token'))saveSession({access_token:q.get('access_token'),refresh_token:q.get('refresh_token'),expires_in:q.get('expires_in')});
-  else authMsg='Prijava ni uspela: '+(q.get('error_description')||'neznana napaka')+'. Pošlji novo povezavo.';
+  if(q.get('access_token')){saveSession({access_token:q.get('access_token'),refresh_token:q.get('refresh_token'),expires_in:q.get('expires_in')},true);authTip=q.get('type')||'magiclink'}
+  else authMsg='Prijava ni uspela: '+authSl({code:q.get('error_code'),message:q.get('error_description')})+' Pošlji novo povezavo.';
   history.replaceState(null,'',location.pathname+location.search+'#topologija')}}
 const localData=()=>{const d={};try{for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k.startsWith('ssk-'))d[k]=localStorage.getItem(k)}}catch(e){}return d};
+// napredek v brskalniku pripada zadnjemu prijavljenemu računu: na skupnem računalniku se napredka dveh ljudi ne smeta združiti
+const RACK='sloskills-racun';
+function racunMoj(v){let z=null;try{z=JSON.parse(localStorage.getItem(RACK))}catch(e){}
+  if(z&&z.id!==v.id&&Object.keys(localData()).length){
+    if(!confirm(`V tem brskalniku je napredek računa ${z.email||'nekoga drugega'}. Če nadaljuješ kot ${v.email}, ga tukaj zamenja napredek tvojega računa. Kar je že sinhronizirano, ostane shranjeno v računu ${z.email||'lastnika'}. Nadaljujem?`)){sess.set(null);const d=$('#racun');if(d.open)racun('in');return false}
+    Object.keys(localData()).forEach(k=>localStorage.removeItem(k));localStorage.removeItem(RACK);z.menjava=1}
+  try{localStorage.setItem(RACK,JSON.stringify({id:v.id,email:v.email}))}catch(e){}return z&&z.menjava?'menjava':true}
 let syncT=null,lastSync=null,syncErr='',syncBusy=false;
 async function syncNow(first){
   if(!sess.get()||syncBusy)return;syncBusy=true;
   try{
     let v=sess.get();if(!v.id){const u=await sbFetch('/auth/v1/user');v={...sess.get(),id:u.id,email:u.email};sess.set(v)}
+    const moj=racunMoj(v);if(!moj)return;if(moj==='menjava')first=true;
     const rows=await sbFetch(`/rest/v1/napredek?select=data&user_id=eq.${encodeURIComponent(v.id)}`),R=rows&&rows[0]?rows[0].data:null;
     const L=localData(),M=R?mergeData(L,R):L,ch=JSON.stringify(M)!==JSON.stringify(L);
     if(ch)Object.entries(M).forEach(([k,x])=>{try{localStorage.setItem(k,x)}catch(e){}});
     Object.keys(L).forEach(k=>{if(k.startsWith('ssk-ptn-')&&!(k in M))localStorage.removeItem(k)}); // vsebina naloge PT, izbrisane na drugi napravi
     if(!R||JSON.stringify(M)!==JSON.stringify(R))await sbFetch('/rest/v1/napredek?on_conflict=user_id',{method:'POST',headers:{Prefer:'resolution=merge-duplicates,return=minimal'},body:JSON.stringify({user_id:v.id,data:M,updated_at:new Date().toISOString()})});
     lastSync=new Date();syncErr='';
-    if(ch&&first)route(); // samo ob prvi sinhronizaciji (sicer bi prekinili delo v trenerju)
+    if((ch||moj==='menjava')&&first)route(); // samo ob prvi sinhronizaciji (sicer bi prekinili delo v trenerju)
   }catch(e){syncErr=e.message}finally{syncBusy=false;syncUI()}
 }
 store.onset=()=>{if(!sess.get())return;clearTimeout(syncT);syncT=setTimeout(syncNow,2500)};
 function syncUI(){
-  const v=sess.get(),b=$('#sbody');$('#popen').textContent=v?'Napredek ☁':'Napredek';if(!b)return;
-  b.innerHTML=v?`<p>Prijavljen kot <b>${esc(v.email||'…')}</b>. Napredek se samodejno shranjuje v oblak in naloži na vsakem računalniku, kjer se prijaviš.</p>
-    <p class="note">${syncErr?`<span class="r">Sinhronizacija ni uspela: ${esc(syncErr)}</span>`:lastSync?'Zadnja sinhronizacija: '+lastSync.toLocaleTimeString('sl-SI'):'Sinhroniziram …'}</p>
-    <p class="lnav wrap"><button type="button" class="btn" id="ssync">Sinhroniziraj zdaj</button><button type="button" class="ghost" id="sout">Odjava</button></p>`
-   :`<p>Prijavi se, da se napredek shranjuje v oblak. Na e-pošto dobiš povezavo – odpri jo v tem brskalniku.</p>
-    <p class="lnav wrap"><input type="email" id="semail" class="search" placeholder="tvoj e-naslov" autocomplete="email" style="margin:0;max-width:280px"><button type="button" class="btn" id="slink">Pošlji povezavo</button></p>
-    ${authMsg?`<p class="pmsg r">${esc(authMsg)}</p>`:''}`;
-  const g=id=>b.querySelector('#'+id),msg=(t,ok)=>{const p=document.createElement('p');p.className='pmsg '+(ok?'g':'r');p.textContent=t;b.appendChild(p)};
-  if(v){g('ssync').onclick=()=>syncNow();g('sout').onclick=async()=>{try{await sbFetch('/auth/v1/logout',{method:'POST'})}catch(e){}sess.set(null);lastSync=null;syncUI()}}
-  else g('slink').onclick=async()=>{const e=g('semail').value.trim();if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(e))return msg('Vpiši veljaven e-naslov.');
-    try{await sbFetch('/auth/v1/otp?redirect_to='+encodeURIComponent(location.origin+location.pathname),{method:'POST',body:JSON.stringify({email:e,create_user:true})},false);authMsg='';msg('Povezava je poslana na '+e+'. Odpri jo v tem brskalniku.',true)}catch(err){msg('Pošiljanje ni uspelo: '+err.message)}};
+  const v=sess.get(),b=$('#sbody'),r=$('#ropen');$('#popen').textContent=v?'Napredek ☁':'Napredek';
+  if(r){r.textContent=v?'Račun':'Prijava';r.className=v?'ghost':'btn';r.title=v?'Prijavljen kot '+(v.email||'…'):'Prijava ali nov račun'}
+  if(b){b.innerHTML=v?`<p>Prijavljen kot <b>${esc(v.email||'…')}</b>. ${syncStanje()}</p><p class="lnav wrap"><button type="button" class="ghost" data-racun>Račun</button></p>`
+    :'<p>Z računom se napredek samodejno shranjuje v oblak in naloži na vsakem računalniku.</p><p class="lnav wrap"><button type="button" class="btn" data-racun>Prijava ali nov račun</button></p>';
+    b.querySelector('[data-racun]').onclick=()=>{$('#prog').close();racun()}}
+  const st=$('#rstanje');if(st)st.innerHTML=syncStanje();
 }
+const syncStanje=()=>syncErr?`<span class="r">Sinhronizacija ni uspela: ${esc(authSl({message:syncErr}))}</span>`:lastSync?'Zadnja sinhronizacija: '+lastSync.toLocaleTimeString('sl-SI')+'.':'Sinhroniziram …';
+// napake Supabase (koda, sicer besedilo) v slovenščini
+function authSl(e){const k=(e.code||'')+' '+(e.message||'');
+  return[[/invalid_credentials|invalid login/i,'Napačen e-naslov ali geslo.'],[/email_not_confirmed|not confirmed/i,'E-naslov še ni potrjen. Odpri povezavo iz e-pošte.'],[/user_already_exists|already registered/i,'Račun s tem e-naslovom že obstaja.'],
+    [/not_authorized|not authorized/i,'Strežnik na ta e-naslov še ne sme pošiljati pošte. Povej skrbniku strani.'],[/rate_limit|rate limit|only request this after/i,'Preveč poskusov ali poslanih sporočil. Počakaj nekaj minut in poskusi znova.'],[/weak_password|password should/i,'Geslo je prešibko. Izberi daljše, ki ga ni lahko uganiti.'],[/same_password|different from the old/i,'Novo geslo mora biti drugačno od starega.'],
+    [/signup_disabled|not allowed/i,'Ustvarjanje računov je trenutno izklopljeno.'],[/email_address_invalid|validate email/i,'Vpiši veljaven e-naslov.'],[/otp_expired|expired/i,'Povezava je potekla ali je že bila uporabljena.'],[/failed to fetch|networkerror|load failed/i,'Ni povezave s strežnikom.']].map(([r,t])=>r.test(k)&&t).find(Boolean)||e.message||'Neznana napaka.'}
+// okno »Prijava«: prijava, nov račun, pozabljeno geslo, povezava brez gesla; po prijavi stanje računa. nacin = in|nov|geslo (novo geslo iz povezave)
+function racun(nacin,poz){
+  const dlg=$('#racun'),b=$('#rbody'),tit=$('#rtit'),v=sess.get(),nazaj='redirect_to='+encodeURIComponent(location.origin+location.pathname),post=(p,d)=>sbFetch(p,{method:'POST',body:JSON.stringify(d)},false);
+  if(!dlg.open)dlg.showModal();$('#rclose').onclick=()=>dlg.close();
+  const g=id=>b.querySelector('#'+id),msg=(t,ok)=>{const p=g('rmsg');p.textContent=t;p.className='pmsg '+(ok?'g':'r')},polje='<p id="rmsg" class="pmsg" role="status"></p>';
+  const noter=t=>{syncUI();syncNow(true);racun('',t)};
+  // obrazec: med pošiljanjem je gumb izklopljen
+  const oddaj=(f,delo)=>{f.onsubmit=async e=>{e.preventDefault();const k=f.querySelector('[type=submit]');if(k.disabled)return;k.disabled=true;msg('');try{await delo()}catch(x){msg(authSl(x))}finally{k.disabled=false}}};
+  const eposta=()=>{const e=g('rmail').value.trim();if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(e)){g('rmail').focus();throw new Error('Vpiši veljaven e-naslov.')}return e},dovolj=p=>{if(p.length<8){g('rpass').focus();throw new Error('Geslo naj ima vsaj 8 znakov.')}return p};
+  if(v&&nacin==='geslo'){
+    tit.textContent='Novo geslo';b.innerHTML=`<form novalidate><p>Račun <b>${esc(v.email||'')}</b></p><input type="email" value="${esc(v.email||'')}" autocomplete="username" hidden><label class="pol">Novo geslo (vsaj 8 znakov)<input type="password" id="rpass" class="search" autocomplete="new-password"></label><button type="submit" class="btn rgo">Shrani geslo</button></form>${polje}`;
+    oddaj(b.querySelector('form'),async()=>{await sbFetch('/auth/v1/user',{method:'PUT',body:JSON.stringify({password:dovolj(g('rpass').value)})});racun('','Geslo je shranjeno.')});g('rpass').focus();return}
+  if(v){
+    tit.textContent='Račun';b.innerHTML=`<p>Prijavljen kot <b>${esc(v.email||'…')}</b>. Napredek se samodejno shranjuje v oblak in naloži na vsakem računalniku, kjer se prijaviš.</p><p class="note" id="rstanje">${syncStanje()}</p>
+      <p class="lnav wrap"><button type="button" class="btn" id="ssync">Sinhroniziraj zdaj</button><button type="button" class="ghost" id="rgeslo">Spremeni geslo</button><button type="button" class="ghost" id="sout">Odjava</button></p>${polje}`;
+    if(poz)msg(poz,true);g('ssync').onclick=()=>syncNow();g('rgeslo').onclick=()=>racun('geslo');
+    g('sout').onclick=async()=>{await syncNow();try{await sbFetch('/auth/v1/logout?scope=local',{method:'POST'})}catch(e){}sess.set(null);lastSync=null;syncErr='';syncUI();racun('in')};return}
+  const nov=nacin==='nov',prej=g('rmail')?g('rmail').value:'';tit.textContent=nov?'Ustvari račun':'Prijava';
+  b.innerHTML=`<div class="seg" role="group" aria-label="Račun">${[['in','Prijava'],['nov','Ustvari račun']].map(([k,h])=>`<button type="button" class="chip${(k==='nov')===nov?' on':''}" data-r="${k}" aria-pressed="${(k==='nov')===nov}">${h}</button>`).join('')}</div>
+    <form novalidate><label class="pol">E-pošta<input type="email" id="rmail" class="search" autocomplete="${nov?'email':'username'}" value="${esc(prej)}"></label><label class="pol">Geslo${nov?' (vsaj 8 znakov)':''}<input type="password" id="rpass" class="search" autocomplete="${nov?'new-password':'current-password'}"></label>
+    <button type="submit" class="btn rgo">${nov?'Ustvari račun':'Prijavi se'}</button></form>${polje}
+    ${nov?'<p class="note">Napredek, ki ga že imaš v tem brskalniku, se prenese v račun.</p>':'<p class="rlnk"><button type="button" id="rpoz">Pozabljeno geslo</button><button type="button" id="rlink">Prijava brez gesla (povezava po e-pošti)</button></p>'}`;
+  if(poz)msg(poz,!authMsg);
+  b.querySelectorAll('[data-r]').forEach(x=>{x.onclick=()=>racun(x.dataset.r)});
+  const poslji=(pot,telo,t)=>async()=>{msg('');try{const e=eposta();await post(pot,telo(e));authMsg='';msg(t(e),true)}catch(x){msg(authSl(x))}};
+  if(!nov){g('rpoz').onclick=poslji('/auth/v1/recover?'+nazaj,e=>({email:e}),e=>`Povezava za novo geslo je poslana na ${e}. Odpri jo v tem brskalniku.`);
+    g('rlink').onclick=poslji('/auth/v1/otp?'+nazaj,e=>({email:e,create_user:true}),e=>`Povezava je poslana na ${e}. Odpri jo v tem brskalniku.`)}
+  oddaj(b.querySelector('form'),async()=>{const e=eposta(),p=g('rpass').value;
+    if(!nov){if(!p){g('rpass').focus();throw new Error('Vpiši geslo.')}saveSession(await post('/auth/v1/token?grant_type=password',{email:e,password:p}),true);authMsg='';return noter('Prijavljen si.')}
+    const j=await post('/auth/v1/signup?'+nazaj,{email:e,password:dovolj(p)});
+    if(j&&j.access_token){saveSession(j,true);return noter('Račun je ustvarjen, prijavljen si.')}
+    // Supabase za že obstoječ račun vrne uporabnika brez identitet
+    const u=j&&(j.user||j);if(u&&Array.isArray(u.identities)&&!u.identities.length)throw new Error('Račun s tem e-naslovom že obstaja. Prijavi se; če gesla še nimaš, uporabi »Pozabljeno geslo«.');
+    msg(`Skoraj končano: na ${e} smo poslali povezavo. Odpri jo v tem brskalniku in račun bo potrjen.`,true)});
+  g(prej?'rpass':'rmail').focus();
+}
+$('#ropen').onclick=()=>racun();
 syncUI();
 if(sess.get())syncNow(true);
-if(authMsg)$('#popen').click();
+if(authMsg)racun('in',authMsg);else if(authTip)racun(authTip==='recovery'?'geslo':'',authTip==='signup'?'Račun je potrjen, prijavljen si.':'Prijavljen si.');
 
 document.addEventListener('click',e=>{document.querySelectorAll('details.more[open]').forEach(d=>{if(!d.contains(e.target))d.open=false})});
 window.addEventListener('hashchange',route);route();

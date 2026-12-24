@@ -411,7 +411,8 @@ window.SCENS=[
 /* ---------- DHCP ---------- */
 {id:'dhcp',name:'DHCP',desc:'DHCP strežnik na usmerjevalniku za dva LAN-a in posredovanje (relay).',gen:p=>{
   const P=plan(p),[A,B]=names(p,2,'R'),pa=rports(p),pb=rports(p),ab=P.link(),l1=P.lan(),l2=P.lan(),dns=p.pick(['8.8.8.8','1.1.1.1',l1.host(p.int(2,9))]);
-  const ex=p.pick([5,10,20]),dom=p.pick(['skills.local','podjetje.si','lab.local']),pool1=p.pick(['LAN1','PISARNA','UPORABNIKI']),pool2=p.pick(['LAN2','PODRUZNICA','GOSTI']);
+  // pri /28 bi 20 izključenih naslovov zajelo cel bazen, zato jih je tam 5
+  const ex0=p.pick([5,10,20]),ex=ex0>14&&Math.min(l1.size,l2.size)<32?5:ex0,dom=p.pick(['skills.local','podjetje.si','lab.local']),pool1=p.pick(['LAN1','PISARNA','UPORABNIKI']),pool2=p.pick(['LAN2','PODRUZNICA','GOSTI']);
   const g1=gwOf(P,l1),g2=gwOf(P,l2),ipA=ab.host(1),ipB=ab.host(2);
   const exr=n=>[n.host(1),n.host(ex)];
   const topo={w:640,h:420,nodes:[{id:A,t:'r',x:200,y:120,sub:['DHCP strežnik'],subPos:'t'},{id:B,t:'r',x:440,y:120,sub:['relay'],subPos:'t'},{id:'PC1',t:'pc',x:200,y:330,sub:['DHCP']},{id:'PC2',t:'pc',x:440,y:330,sub:['DHCP']}],

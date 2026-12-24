@@ -45,8 +45,8 @@ sta spet taka kot pred njim.
 - **Cisco vaje, Windows, Linux** – vaje po korakih z navodilom za vsak ukaz.
 - **Iskanje** – po ukazih in nalogah.
 - **Temni način** – gumb luna/sonce ob iskanju v meniju; brez izbire stran sledi nastavitvi sistema, izbira se shrani v brskalniku.
-- **Napredek** – prijava s povezavo po e-pošti: napredek se samodejno shrani v oblak (Supabase) in naloži na vsakem računalniku.
-  Brez prijave je napredek samo v brskalniku (ročni izvoz/uvoz).
+- **Prijava / račun** (gumb zgoraj desno) – ustvariš račun z e-pošto in geslom (ali se prijaviš s povezavo po e-pošti): napredek se samodejno shrani v oblak (Supabase) in naloži na vsakem računalniku.
+  Brez prijave je napredek samo v brskalniku (gumb Napredek: ročni izvoz/uvoz).
 
 ## Zagon na 127.0.0.1
 

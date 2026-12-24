@@ -20,8 +20,8 @@ export function preveri(n=30,ids,t27=false){
     const sr=svg.getBoundingClientRect(),k=T.w/sr.width;
     const box=e=>{const r=e.getBoundingClientRect();return{x:(r.left-sr.left)*k,y:(r.top-sr.top)*k,w:r.width*k,h:r.height*k}};
     // g = naprava, ki ji vrstica pripada (vrstice iste naprave so po zasnovi tesno ena pod drugo)
-    const texts=[...svg.querySelectorAll('text')].map(e=>({...box(e),t:e.textContent,c:e.getAttribute('class'),g:e.closest('.sdev')})).filter(b=>b.w>0);
-    const icons=[...svg.querySelectorAll('.sdev')].map(g=>{const bs=[...g.children].filter(c=>c.tagName!=='text').map(box);
+    const texts=[...svg.querySelectorAll('text')].map(e=>({...box(e.matches('.ast')?e.previousElementSibling:e),t:e.textContent,c:e.getAttribute('class'),g:e.closest('.sdev')})).filter(b=>b.w>0);
+    const icons=[...svg.querySelectorAll('.sdev')].map(g=>{const bs=[...g.children].filter(c=>c.tagName!=='text'&&!c.matches('.asp')).map(box);
       const x=Math.min(...bs.map(b=>b.x)),y=Math.min(...bs.map(b=>b.y));return{x,y,w:Math.max(...bs.map(b=>b.x+b.w))-x,h:Math.max(...bs.map(b=>b.y+b.h))-y}});
     const lines=[...svg.querySelectorAll('line')].map(l=>({x1:+l.getAttribute('x1'),y1:+l.getAttribute('y1'),x2:+l.getAttribute('x2'),y2:+l.getAttribute('y2')}));
     const pre=`${sc.id}${t27?'@2027':''} #${seed}`;
