@@ -12,7 +12,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;600&family=Source+Serif+4:opsz,wght@8..60,600&display=swap" rel="stylesheet">
 <!-- v glavi in brez defer: tema se nastavi pred prvim izrisom, da stran ne utripne -->
-<script src="tema.js?v=65"></script>
+<script src="tema.js?v=66"></script>
 <style>
 :root{color-scheme:light dark;
 --bg:light-dark(#fff,#10191e);--ink:light-dark(#121212,#e8eef1);--mut:light-dark(#4a5560,#9fb0ba);
@@ -197,6 +197,8 @@ button.chip{cursor:pointer;font:inherit;font-size:13px}.hlink{display:inline-blo
 .scat input{position:absolute;opacity:0;pointer-events:none}
 .scat:has(input:checked){border-color:var(--red);background:var(--pan)}
 .scat:focus-within{outline:3px solid var(--slate);outline-offset:2px}
+.scat .kljuk{position:absolute;right:10px;bottom:10px;width:18px;height:18px;border:2px solid var(--line);border-radius:5px;background:var(--bg)}.scat input:checked+.kljuk{background:var(--red);border-color:var(--red)}.scat input:checked+.kljuk::after{content:"";position:absolute;left:4px;top:0;width:4px;height:9px;border:solid #fff;border-width:0 2px 2px 0;transform:rotate(45deg)}.scat:has(.kljuk){padding-bottom:14px}.scat:has(.kljuk)>em,.scat:has(.kljuk)>span:last-child{padding-right:24px}
+.sizb{position:sticky;bottom:0;z-index:3;display:flex;align-items:center;gap:10px;background:var(--bg);border-top:1px solid var(--line);padding:10px 0;margin-top:14px}.sizt{display:flex;flex-wrap:wrap;gap:6px;align-items:center;flex:1;min-width:0;max-height:92px;overflow-y:auto}.sizt .chip span{opacity:.75;margin-left:2px}.sizb .btn{flex:none}.btn:disabled,.ghost:disabled{opacity:.4;cursor:default}
 .scat b{font-size:16px;padding-right:22px}.scat span{font-size:14px;color:var(--mut)}.scat em{font-style:normal;font-size:13px;color:var(--ok)}
 .scen-wrap{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:clamp(20px,3vw,40px);align-items:start;max-width:1440px}
 @media(max-width:980px){.scen-wrap{grid-template-columns:minmax(0,1fr)}}
@@ -205,7 +207,7 @@ button.chip{cursor:pointer;font:inherit;font-size:13px}.hlink{display:inline-blo
 svg.scen{max-height:calc(100vh - 170px);border:1px solid var(--line);border-radius:10px;margin:10px 0}
 @media(max-width:980px){svg.scen{max-height:none}}
 /* delovni prostor scenarija in izpita: topologija + navodila levo, terminal desno, oboje natanko v višini zaslona */
-.ntab{display:grid;grid-template-columns:repeat(auto-fill,minmax(188px,1fr));gap:8px 12px;align-items:start;margin:8px 0}.ntab table{width:100%;margin:0!important;font-size:13.5px;border-collapse:collapse}.ntab caption{text-align:left;font:600 14px Inter,sans-serif;padding:0 0 3px}.ntab th{font-weight:500;color:var(--mut);font-size:12.5px;text-align:left}.ntab td,.ntab th{padding:2px 8px 2px 0!important;white-space:nowrap}.ntab code{background:none;padding:0;font-size:13px;color:var(--ink)}
+.ntab{display:flex;flex-wrap:wrap;gap:8px 18px;align-items:flex-start;margin:8px 0}.ntab table{width:auto;flex:1 1 180px;margin:0!important;font-size:13.5px;border-collapse:collapse}.ntab caption{text-align:left;font:600 14px Inter,sans-serif;padding:0 0 3px}.ntab th{font-weight:500;color:var(--mut);font-size:12.5px;text-align:left}.ntab td,.ntab th{padding:2px 8px 2px 0!important;white-space:nowrap}.ntab code{background:none;padding:0;font-size:13px;color:var(--ink)}
 
 @media(min-width:981px){
 .xwork{--xh:max(520px,calc(100vh - var(--hh,0px)));height:var(--xh);max-width:1840px;padding:10px max(2vw,16px) 12px;grid-template-columns:minmax(0,1.08fr) minmax(0,1fr);grid-template-rows:minmax(0,1fr);gap:clamp(16px,2vw,28px);align-items:stretch}
@@ -399,22 +401,23 @@ footer{color:var(--mut);font-size:13px;padding:24px max(4vw,16px);border-top:1px
  <p id="pmsg" class="pmsg" aria-live="polite"></p>
  <p class="lnav"><span></span><button type="button" class="ghost" id="pclose">Zapri</button></p></dialog>
 <!-- ?v= ob vsaki spremembi poveča, da brskalnik ne uporabi stare različice iz predpomnilnika -->
-<script src="data-cisco.js?v=65"></script>
-<script src="data-win.js?v=65"></script>
-<script src="data-linux.js?v=65"></script>
-<script src="data-topo.js?v=65"></script>
-<script src="data-igra.js?v=65"></script>
-<script src="data-t26.js?v=65"></script>
-<script src="data-scen.js?v=65"></script>
-<script src="data-prip.js?v=65"></script>
-<script src="data-ios.js?v=65"></script>
-<script src="data-anim.js?v=65"></script>
-<script src="data-razlage.js?v=65"></script>
-<script src="data-kratice.js?v=65"></script>
-<script src="data-ukazi.js?v=65"></script>
-<script src="data-naloga.js?v=65"></script>
-<script src="data-show.js?v=65"></script>
-<script src="mreza.js?v=65"></script>
-<script src="app.js?v=65"></script>
+<script src="data-cisco.js?v=66"></script>
+<script src="data-win.js?v=66"></script>
+<script src="data-linux.js?v=66"></script>
+<script src="data-topo.js?v=66"></script>
+<script src="data-igra.js?v=66"></script>
+<script src="data-t26.js?v=66"></script>
+<script src="data-scen.js?v=66"></script>
+<script src="data-mix.js?v=66"></script>
+<script src="data-prip.js?v=66"></script>
+<script src="data-ios.js?v=66"></script>
+<script src="data-anim.js?v=66"></script>
+<script src="data-razlage.js?v=66"></script>
+<script src="data-kratice.js?v=66"></script>
+<script src="data-ukazi.js?v=66"></script>
+<script src="data-naloga.js?v=66"></script>
+<script src="data-show.js?v=66"></script>
+<script src="mreza.js?v=66"></script>
+<script src="app.js?v=66"></script>
 </body>
 </html>

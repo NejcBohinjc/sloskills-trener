@@ -12,7 +12,7 @@ const hit=(a,b,m=0)=>Math.min(a.x+a.w,b.x+b.w)-Math.max(a.x,b.x)>m&&Math.min(a.y
 export function preveri(n=30,ids){
   const host=document.createElement('div');host.style.cssText='position:absolute;left:0;top:0;width:900px;visibility:hidden';document.body.appendChild(host);
   const out=[];
-  for(const sc of window.SCENS.filter(s=>!ids||ids.includes(s.id)))for(let seed=1;seed<=n;seed++){
+  for(const sc of ids?ids.map(window.SCEN_ID):window.SCENS)for(let seed=1;seed<=n;seed++){
     const T=window.SCEN_GEN(sc,window.SCEN_P(rng(seed),true)).topo;
     host.innerHTML=window.scenSVG(T);const svg=host.querySelector('svg');svg.style.maxHeight='none';svg.style.width='900px';
     const sr=svg.getBoundingClientRect(),k=T.w/sr.width;
@@ -33,11 +33,16 @@ export function preveri(n=30,ids){
   }
   host.remove();return out;
 }
+// spleti več tem (data-mix.js): vsi pari, naključni večji izbori in vse teme; del i od k, da dolga zanka ne zamrzne strani
+export function spleti(n=2,i=0,k=1){
+  const S=window.SCENS.map(s=>s.id),L=[],r=rng(7);r();S.forEach((a,x)=>S.slice(x+1).forEach(b=>L.push(a+'+'+b)));
+  for(let x=0;x<120;x++){const m=3+Math.floor(r()*(x<70?2:10)),I=S.slice();while(I.length>m)I.splice(Math.floor(r()*I.length),1);L.push(I.join('+'))}
+  window.SCEN_PODR.forEach(p=>L.push(p[3].join('+')));L.push(S.join('+'));return preveri(n,L.filter((_,x)=>x%k===i))}
 // pokaži diagrame čez celo stran (za ogled): pokazi('gre',[1,2,3]); zapri s pokazi()
 export function pokazi(id,seeds=[1]){
   let g=document.getElementById('gal');if(!id){g&&g.remove();return}
   if(!g){g=document.createElement('div');g.id='gal';g.style.cssText='position:fixed;inset:0;z-index:99;background:var(--bg);overflow:auto;display:grid;gap:6px;padding:6px';document.body.appendChild(g)}
   g.style.gridTemplateColumns=`repeat(${seeds.length},1fr)`;
-  const sc=window.SCENS.find(s=>s.id===id);g.innerHTML=seeds.map(s=>`<div>${window.scenSVG(window.SCEN_GEN(sc,window.SCEN_P(rng(s),true)).topo)}</div>`).join('');
+  const sc=window.SCEN_ID(id);g.innerHTML=seeds.map(s=>`<div>${window.scenSVG(window.SCEN_GEN(sc,window.SCEN_P(rng(s),true)).topo)}</div>`).join('');
   g.querySelectorAll('svg').forEach(s=>{s.style.maxHeight='calc(100vh - 20px)';s.style.margin='0'});
 }

@@ -6,7 +6,8 @@ Javno: https://nejcbohinjc.github.io/sloskills-trener/
 Trener se obnaša kot prava naprava: med tipkanjem ni barv, šele Enter pokaže napačen ukaz (rdeče, tresenje).
 Tab dopolni enolično besedo, `?` izpiše možnosti kot pravi IOS (`data-ios.js`, šteje kot pomoč), puščica gor/dol
 (ali Ctrl+P/Ctrl+N) prikliče prejšnje ukaze, »Razlaga« razloži vtipkani ukaz. Kartice in scenarije lahko označiš z rdečo piko
-(»tega ne znam«) in v igri vadiš samo označene.
+(»tega ne znam«) in v igri vadiš samo označene. »↶ Nazaj« v vsakem terminalu vrne en ukaz nazaj: navodilo in stanje
+sta spet taka kot pred njim.
 
 ## Zavihki
 
@@ -22,6 +23,7 @@ Tab dopolni enolično besedo, `?` izpiše možnosti kot pravi IOS (`data-ios.js`
 - **Packet Tracer** – naključna naloga za postavitev omrežja v Packet Tracerju po kategorijah (usmerjanje, stikala, storitve, varnost, WAN, IPv6): slika, modeli, kabli, zahteve, preverjanje in rešitev; možnost tiskanja.
 - **Scenariji** – 20 tem (statične poti, OSPF, OSPF z več območji, EIGRP, redistribucija OSPF ↔ EIGRP, BGP, VLAN, med-VLAN, EtherChannel, STP, VTP v3 in MST, HSRP, NAT, ACL, DHCP, GRE, IPsec čez GRE, varnost L2, upravljanje (NTP, syslog, AAA), IPv6).
   Vsakič nova topologija z drugimi imeni, vmesniki in naslovi; na koncu je rešitev po napravah.
+  Izbereš lahko več tem hkrati (npr. BGP + GRE): dobiš eno omrežje, v katerem so teme povezane med seboj.
   Naslovi so v tabeli, na sliki so samo naprave, vrata in povezave (kot na tekmovanju; lahko izklopiš). Topologija, navodila in terminal so hkrati na zaslonu.
   **Izpit (težki način)**: samo kratek cilj in topologija; vsako napravo nastaviš v celoti (ime, varnost – SSH, uporabnik,
   gesla –, naslovi, protokol) v poljubnem vrstnem redu, kot na pravi napravi (načini, exit/end, globalni ukazi iz podnačina).
@@ -55,11 +57,12 @@ Nato odpri http://127.0.0.1:8080
 
 ## Testi
 
-- Z Node.js: `npm test` (vsi testi hkrati; posamezno `node test/odgovori.test.js` in `node test/mreza.test.js`).
+- Z Node.js: `npm test` (vsi testi hkrati; posamezno `node test/odgovori.test.js`, `node test/mreza.test.js` in `node test/splet.test.js`).
 - Brez Node.js, v brskalniku: zaženi strežnik (zgoraj) in odpri http://127.0.0.1:8080/test/brskalnik.html –
   rezultat je na strani in v `window.TEST_RESULT`.
 - Diagrami scenarijev (prekrivanje oznak, oznaka čez ikono ali črto, oznaka izven slike) – v odprti aplikaciji v konzoli:
   `(await import('./test/diagrami.js')).preveri(30)` vrne seznam težav (prazen = v redu);
+  `(await import('./test/diagrami.js')).spleti(6)` pregleda še pare tem;
   `(await import('./test/diagrami.js')).pokazi('gre',[1,2,3])` nariše topologije za ogled.
 
 Testi preverijo, da je vsak odgovor sprejet, da začetek pravilnega ukaza ni napačen, razlage, `?`, Tab,
@@ -72,7 +75,7 @@ poljuben vrstni red ukazov in blokov vmesnikov ter scenarije z več semeni.
 - `app.js` – ujemanje ukazov, trener, topologija, igra, scenariji (risanje `scenSVG`), iskanje.
 - `mreza.js` – izračun stanja omrežja iz vpisanih ukazov in izpisi `show`, `ping`, `traceroute`.
 - `data-cisco.js`, `data-win.js`, `data-linux.js` – vaje; `data-t26.js` – Konfiguracija 2027;
-  `data-igra.js` – kartice in plan naslovov; `data-scen.js` – scenariji; `data-topo.js` – lekcija topologije;
+  `data-igra.js` – kartice in plan naslovov; `data-scen.js` – scenariji, `data-mix.js` – več tem v eni topologiji; `data-topo.js` – lekcija topologije;
   `data-razlage.js` – razlage ukazov; `data-prip.js` – poglavja Priprave 2027; `data-anim.js` – animacije »Kako deluje«;
   `data-ukazi.js` – dodatni ukazi zbirke, ki jih ni v vajah; `data-kratice.js` – kratice.
 

@@ -86,7 +86,10 @@ window.UKAZI=[
 ['Sosedu 203.0.113.1 dodaj opis RTR-ISP.','neighbor 203.0.113.1 description RTR-ISP']]},
 {t:'ACL',m:'ios',p:'Router(config)#',L:[
 ['V standardni ACL 10 dovoli omrežje 10.1.30.0 z nadomestno masko 0.0.0.255.','access-list 10 permit 10.1.30.0 0.0.0.255'],
-['V standardnem ACL zavrni vse ostalo in zavrnitve beleži.','deny any log','Router(config-std-nacl)#']]},
+['V standardnem ACL zavrni vse ostalo in zavrnitve beleži.','deny any log','Router(config-std-nacl)#'],
+['V razširjenem ACL omrežju 10.1.20.0/24 prepreči HTTP (tcp 80) kamor koli.','deny tcp 10.1.20.0 0.0.0.255 any eq 80','Router(config-ext-nacl)#']]},
+{t:'EIGRP',m:'ios',p:'Router(config)#',L:[
+['V EIGRP uvozi statične poti z metriko 10000 100 255 1 1500.','redistribute static metric 10000 100 255 1 1500','Router(config-router)#',null,'router eigrp 100']]},
 {t:'NTP in upravljanje',m:'ios',p:'Switch(config)#',L:[
 ['Nastavi SNMP skupnost SkillsRO samo za branje (RO), dostop omeji z ACL MGMT-SSH.','snmp-server community SkillsRO RO MGMT-SSH'],
 ['Ustvari SNMPv3 uporabnika zabbix v skupini ADMINS: auth sha in priv aes 128, obe gesli Skills@2027.','snmp-server user zabbix ADMINS v3 auth sha Skills@2027 priv aes 128 Skills@2027'],

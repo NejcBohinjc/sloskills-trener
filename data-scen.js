@@ -76,6 +76,9 @@ function bfdDel(p,L,cmd='ip ospf bfd',pr='OSPF'){
     T:L.map(([d,I])=>({dev:d,title:'BFD na '+d,req:`Na ${d} na ${I.length>1?'povezavah':'povezavi'} proti ${I.length>1?'sosednjim usmerjevalnikom':'sosednjemu usmerjevalniku'} (${I.map(SH).join(', ')}) vklopi BFD: ${v}. Uporabi ga za ${pr} na ${I.length>1?'teh vmesnikih':'tem vmesniku'}.`,
       steps:I.flatMap((i,k)=>[[R(d,k?'if':'c'),`Odpri ${SH(i)}.`,`interface ${i}`],[R(d,'if'),`Nastavi BFD: ${t} ms, ${t} ms, večkratnik ${m}.`,`bfd interval ${t} min_rx ${t} multiplier ${m}`],[R(d,'if'),`Uporabi BFD za ${pr}.`,cmd]])}))}}
 
+// gradniki za splet več tem (data-mix.js)
+window.SCEN_LIB={R,n2ip,ip2n,Net,SH,lbl,names,vlans,RMOD,ifSteps,bfdDel};
+
 // delitev tem na izbiri scenarijev: [id, ime, opis, teme]; vsaka tema je v natanko eni skupini (test)
 window.SCEN_PODR=[['routing','Routing','usmerjevalniki',['static','ospf','ospfarea','eigrp','redist','bgp','gre','ipsec','nat','acl','dhcp','ipv6']],
  ['switching','Switching','stikala',['vlan','vtpmst','etherchannel','stp','l2sec']],
@@ -653,6 +656,7 @@ window.TOPO_TAB=T0=>{
       if(/^VIP |^(\d+\.){3}\d+\/\d+$/.test(x))return; // je v tabeli scenarija
       S.push(x)});n.sub=S});
   T.links.forEach(L=>{L.la=ifc(L.la)||undefined;L.lb=ifc(L.lb)||undefined;delete L.mid0;if(L.mid)L.mid=L.mid.replace(CIDR,'').replace(/^ (· )?/,'').replace(/^\((.*)\)$/,'$1')||undefined});
+  (T.tab||[]).forEach(d=>d.rows.forEach(r=>add(d.dev,...r))); // naslovi, ki jih na sliki ni (SVI, Loopback1, IPv6)
   return{topo:T,tab:T.nodes.filter(n=>R[n.id]).map(n=>({dev:n.id,rows:R[n.id]}))}};
 // navodila, ki naslove iščejo na sliki, naj jih iščejo v tabeli (imena, vrata, VLAN-i in območja so še vedno na sliki)
 window.TAB_TXT=t=>String(t||'').replace(/kot kaže slika/g,'po tabeli naslovov').replace(/(naslov[^.;:]{0,60}?) s slike/g,'$1 iz tabele').replace(/router-id s slike/g,'router-id iz tabele').replace(/vsa omrežja s slike/g,'vsa omrežja iz tabele').replace(/(z malimi črkami), kot na sliki/g,'$1, kot v tabeli');
