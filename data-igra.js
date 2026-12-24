@@ -37,7 +37,7 @@ window.PLAN=[
 ['Ostalo','AS CL 65001, ISP 64496 · OSPF 1 area 0 · EIGRP WAN AS 100 · domena skills.local · netadmin / '+PW+' · VTP skills / skills@123 · ključi '+KEY]
 ];
 
-window.TEME=[['osnove','Osnove'],['l2','Stikala L2'],['l3','L3 in HSRP'],['usm','Usmerjanje'],['bfd','BFD'],['wan','WAN in VPN'],['varn','Varnost']];
+window.TEME=[['osnove','Osnove'],['l2','Stikala L2'],['l3','L3 in HSRP'],['usm','Usmerjanje'],['bfd','BFD'],['wan','WAN in VPN'],['varn','Varnost in upravljanje']];
 
 window.CARDS=[
 /* ---------- osnove ---------- */
@@ -1056,24 +1056,34 @@ window.CARDS=[
 ];
 // skupne vrednosti za sklop »Konfiguracija 2027« (data-t26.js)
 window.PLAN26={PW,KEY,LO,VL,L3,ISP,TU};
-// teme, ki jih na poli 2024 (SloSkills2024_Naloga_v_0_1) ni bilo: kartice, scenariji, vaje in sekcije konfiguracije 2027 – povsod v skupini »Dodatno«
+// kartice, ki gredo globlje od pole 2024, a je bila njihova tehnologija na poli (SloSkills2024_Naloga_v_0_1): v temah pole 2024.
+// [id, ime, kartice, za katero temo stoji]; tema brez imena že obstaja in kartice samo dobi
+window.TEME24=[
+ ['l2',0,'loopguard errbpdu dtp minlinks'],
+ ['l3',0,'hsrptrack hsrptim hsrpv6'],
+ ['wan',0,'mss dpd'],
+ ['varn',0,'snooprate ntpauth syslog snmpv3'],
+ ['d-ospf','OSPF','ospfcost ospfmd5 ospfstub ospftim ospfdr ospfdef ospfmax','usm'],
+ ['d-eb','EIGRP in BGP','eigrpstub variance eigrpauth eigrptim bgpibgp bgpfilter bgpvarno bgplp bgpprep bfdbgp','d-ospf'],
+ ['d-dhcp','DHCP','dhcp dhcprez dhcpopt','varn'],
+ ['d-nap','Odpravljanje napak','napospf napmtu napbfd napnat1 naptrunk naperr naphsrp naptun napbgp nappot napeigrp napssh','d-dhcp']];
+// tehnologije, ki jih na poli 2024 ni bilo (preverjeno v besedilu pole, sklopa A in B): kartice, scenariji, vaje in sekcije konfiguracije 2027 – povsod v skupini »Dodatno«
 window.DODATNO={
  // teme kartic: [id, ime, kartice]; v igri se vsaka izbere posebej
  teme:[
-  ['d-l2','VLAN in STP','voice loopguard errbpdu udld dtp minlinks span pvlan'],
-  ['d-l3','Prehodi in IPv6','hsrptrack hsrptim hsrpv6 ospfv3 ipsla bfdstat ipv6wan dhcpv6'],
-  ['d-ospf','OSPF','ospfcost ospfmd5 ospfstub ospftim ospfdr ospfdef ospfmax bfdv6'],
-  ['d-eb','EIGRP in BGP','eigrpstub variance eigrpauth eigrptim bgpibgp bgpfilter bgpvarno bgplp bgpprep bfdbgp'],
-  ['d-nat','NAT in DHCP','nat pat natpool natstatic natvrata natmeje dhcp dhcprez dhcpopt'],
-  ['d-wan','WAN, DMVPN in VRF','mss dpd vrf dmvpnhub dmvpnbr pbr'],
+  ['d-l2','Glasovni in zasebni VLAN, SPAN','voice pvlan udld span'],
+  ['d-l3','IPv6 usmerjanje in IP SLA','ospfv3 bfdv6 ipv6wan dhcpv6 ipsla bfdstat'],
+  ['d-nat','NAT','nat pat natpool natstatic natvrata natmeje nappat'],
+  ['d-wan','DMVPN, VRF in PBR','vrf dmvpnhub dmvpnbr pbr'],
   ['d-qos','QoS','qosraz qospol qosobl qosmeja'],
-  ['d-varn','Varnost dostopa','snooprate dai psec psticky prijava ipsg raguard izolacija radius dot1x'],
-  ['d-fw','ACL in požarni zid','vtyacl aclseq aclgosti acl6 aclcas urpf zbfcone zbfpol zbfpar'],
-  ['d-upr','Upravljanje','exectime syslog snmpv3 ntpauth tftpkop tftpsrv storitve arhiv privileg netflow'],
-  ['d-nap','Odpravljanje napak','napospf napmtu napbfd napnat1 naptrunk naperr naphsrp napacl naptun napbgp nappot nappat napeigrp napssh']],
- scen:'static nat acl dhcp ipv6 l2sec'.split(' '),
- vaje:'static nat acl l2sec services w-dhcp w-share w-diag l-net l-apt l-ssh l-bind l-db l-docker l-proxy l-rsyslog l-fw l-web l-storage l-share l-tftp l-ad l-diag'.split(' '),
+  ['d-varn','Varnost dostopa','dai psec psticky prijava ipsg raguard izolacija radius dot1x'],
+  ['d-fw','ACL in požarni zid','vtyacl aclseq aclgosti acl6 aclcas urpf zbfcone zbfpol zbfpar napacl'],
+  ['d-upr','Upravljanje','exectime tftpkop tftpsrv storitve arhiv privileg netflow']],
+ scen:'nat acl'.split(' '),
+ vaje:'nat acl l-bind l-proxy l-storage l-share l-tftp'.split(' '),
  sek:['NAT']};
 window.DODATNO.kart=window.DODATNO.teme.flatMap(t=>t[2].split(' '));
-window.DODATNO.teme.forEach(([id,ime,k])=>{window.TEME.push([id,ime]);k.split(' ').forEach(x=>{const c=window.CARDS.find(c=>c.id===x);if(c)c.tema=id})});
+{const daj=(id,k)=>k.split(' ').forEach(x=>{const c=window.CARDS.find(c=>c.id===x);if(c)c.tema=id});
+window.TEME24.forEach(([id,ime,k,za])=>{if(ime)window.TEME.splice(window.TEME.findIndex(t=>t[0]===za)+1,0,[id,ime]);daj(id,k)});
+window.DODATNO.teme.forEach(([id,ime,k])=>{window.TEME.push([id,ime]);daj(id,k)})}
 })();

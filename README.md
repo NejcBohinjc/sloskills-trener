@@ -18,7 +18,7 @@ sta spet taka kot pred njim.
   izpisi za odpravljanje napak in dril s karticami.
 - **Konfiguracija 2027** – celotna vzorčna konfiguracija vseh 11 naprav topologije: osnove za vse naprave,
   nato vaja za vsako napravo s tabelo vmesnikov in plonk listkom (celotna konfiguracija).
-- **Igra** – 10 kartic iz 162 v 18 temah (7 s pole 2024, med njimi BFD, in 11 dodatnih: IPv6, DMVPN in VRF, QoS, požarni zid, odpravljanje napak …),
+- **Igra** – izbereš število kartic (privzeto 10) iz 162 v 19 temah (11 s pole 2024, med njimi OSPF, EIGRP in BGP, BFD, DHCP, in 8 dodatnih: NAT, QoS, DMVPN in VRF, požarni zid …),
   vsaka ena zahteva v slogu naloge 2024; koraki so skriti, ukazi v poljubnem vrstnem redu, vsak v svojem načinu.
 - **Packet Tracer** – naključna naloga za postavitev omrežja v Packet Tracerju po kategorijah (usmerjanje, stikala, storitve, varnost, WAN, IPv6): slika, modeli, kabli, zahteve, preverjanje in rešitev; možnost tiskanja.
 - **Scenariji** – 20 tem (statične poti, OSPF, OSPF z več območji, EIGRP, redistribucija OSPF ↔ EIGRP, BGP, VLAN, med-VLAN, EtherChannel, STP, VTP v3 in MST, HSRP, NAT, ACL, DHCP, GRE, IPsec čez GRE, varnost L2, upravljanje (NTP, syslog, AAA), IPv6).

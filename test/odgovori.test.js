@@ -192,7 +192,7 @@ eq('Razlaga systemctl',(explainTyped('sudo systemctl enable --now chrony','admin
 {const J=JSON.stringify,L={'ssk-igra-best':'7','ssk-prog':J({osnove:{best:10,n:16,at:16},ssh:{best:3,n:11,at:5}}),'ssk-razlaga':'true','ssk-lekcija':J({i:3}),'ssk-prip':J({ospf:{kviz:{ok:2,n:5}}})},
       R={'ssk-igra-best':'9','ssk-prog':J({osnove:{best:14,n:16,at:12},vlan:{best:14,n:14,at:14}}),'ssk-razlaga':'false','ssk-lekcija':J({i:9}),'ssk-prip':J({ospf:{kviz:{ok:5,n:5},dril:{ok:3,n:7}}}),'ssk-q':'"hsrp"'};
  const M=mergeData(L,R),P=k=>JSON.parse(M[k]);
- eq('merge igra-best',M['ssk-igra-best'],'9');eq('merge nastavitev lokalna',M['ssk-razlaga'],'true');eq('merge samo na drugi',M['ssk-q'],'"hsrp"');
+ eq('merge igra-best',M['ssk-igra-best'],'9');eq('merge igra-best-n',mergeData({'ssk-igra-best-n':'{"5":4,"20":9}'},{'ssk-igra-best-n':'{"5":5,"30":2}'})['ssk-igra-best-n'],'{"5":5,"20":9,"30":2}');eq('merge nastavitev lokalna',M['ssk-razlaga'],'true');eq('merge samo na drugi',M['ssk-q'],'"hsrp"');
  eq('merge lekcija',P('ssk-lekcija').i,9);eq('merge prog best',P('ssk-prog').osnove.best,14);eq('merge prog at',P('ssk-prog').osnove.at,16);
  eq('merge prog samo lokalno',P('ssk-prog').ssh.best,3);eq('merge prog samo oddaljeno',P('ssk-prog').vlan.best,14);
  eq('merge prip kviz',P('ssk-prip').ospf.kviz.ok,5);eq('merge prip dril',P('ssk-prip').ospf.dril.ok,3);}
@@ -272,7 +272,18 @@ ctx.window.TRACKS.find(t=>t.id==='t26').labs.forEach(l=>{checks++;const L=l.step
 // »Dodatno« (ni bilo na poli 2024): vsi id-ji obstajajo
 {const W=ctx.window,D=W.DODATNO,has=(n,A,B)=>A.forEach(x=>{checks++;if(!B.has(x))fails.push(`dodatno ${n}: ${x} ne obstaja`)}),l=W.TRACKS.flatMap(t=>t.labs);
  has('kartice',D.kart,new Set(W.CARDS.map(c=>c.id)));has('scenariji',D.scen,new Set(W.SCENS.map(s=>s.id)));has('vaje',D.vaje,new Set(l.map(x=>x.id)));has('sekcije',D.sek,new Set(l.flatMap(x=>x.steps.map(s=>s.k))));
- W.CARDS.forEach(c=>{checks++;if(c.tema.startsWith('d-')!==D.kart.includes(c.id)||!W.TEME.some(t=>t[0]===c.tema))fails.push('dodatno: kartica '+c.id+' ima napačno temo '+c.tema)})}
+ W.CARDS.forEach(c=>{checks++;if(D.teme.some(t=>t[0]===c.tema)!==D.kart.includes(c.id)||!W.TEME.some(t=>t[0]===c.tema))fails.push('dodatno: kartica '+c.id+' ima napačno temo '+c.tema)})}
+// okrajšave kot na napravi: ena enolična črka velja, dvoumna ne; gesla ločijo velike in male črke
+{const je=(raw,a,p)=>evaluate(raw,compile([p,'',a],'ios',p),true).state==='done',V='RTR-HQ-01',c=V+'(config)#',i=V+'(config-if)#',l=V+'(config-line)#';
+ [['sh ip int b','show ip interface brief',V+'#'],['router b 65001','router bgp 65001',c],['switchport m access','switchport mode access',i],['ipv6 unicast-r','ipv6 unicast-routing',c]].forEach(([r,a,p])=>eq('okrajšava '+r,je(r,a,p),true));
+ [['s ip int b','show ip interface brief',V+'#'],['i ospf 1 area 0','ip ospf 1 area 0',i],['router e WAN','router ospf WAN',c]].forEach(([r,a,p])=>eq('dvoumno '+r,je(r,a,p),false));
+ eq('geslo prav',je('enable secret SuperGeslo@2027','enable secret SuperGeslo@2027',c),true);eq('geslo z malimi',je('enable secret supergeslo@2027','enable secret SuperGeslo@2027',c),false);
+ eq('ukaz z velikimi',je('ENABLE SECRET SuperGeslo@2027','enable secret SuperGeslo@2027',c),true)}
+// tehnologije s pole 2024 niso med dodatnimi: OSPF, EIGRP, BGP, HSRP, DHCP, NTP …; vsaka kartica iz TEME24 obstaja in je v svoji temi
+{const W=ctx.window,D=W.DODATNO,cs=id=>W.CARDS.find(c=>c.id===id);
+ W.TEME24.forEach(([id,,k])=>k.split(' ').forEach(x=>{checks++;if(!cs(x)||cs(x).tema!==id||D.kart.includes(x))fails.push(`pola 2024: kartica ${x} ni v temi ${id}`)}));
+ ['usm','d-ospf','d-eb','d-dhcp','bfd','wan','l3'].forEach(t=>{checks++;if(D.teme.some(x=>x[0]===t)||!W.TEME.some(x=>x[0]===t))fails.push('pola 2024: tema '+t+' je med dodatnimi')});
+ checks++;if(new Set(W.TEME.map(t=>t[0])).size!==W.TEME.length)fails.push('igra: tema se ponovi')}
 // naslovi v tabeli namesto na sliki: slika nima nobenega naslova IP, vsak naslov vmesnika iz rešitve je v tabeli naslovov ali v tabeli scenarija
 {const W=ctx.window;for(const sc of W.SCENS)for(let sd=1;sd<=20;sd++){checks++;const o=W.SCEN_GEN(sc,W.SCEN_P(seeded(sd),true)),x=W.TOPO_TAB(o.topo),id=`tabela ${sc.id}#${sd}`;
   const oz=[...x.topo.nodes.flatMap(n=>n.sub||[]),...x.topo.links.flatMap(l=>[l.la,l.lb,l.mid].filter(Boolean))].filter(t=>/\d+\.\d+\.\d+\.\d+|(^| )\.\d+$|::/.test(t));if(oz.length)fails.push(`${id}: na sliki je ostalo »${oz.join('«, »')}«`);
