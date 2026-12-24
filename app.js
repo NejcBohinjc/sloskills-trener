@@ -396,7 +396,7 @@ function mergeData(L,R){
 const exHtml=x=>x?(x.k?`<code>${esc(x.k.replace(/\*/g,'…'))}</code> `:'')+esc(x.t)+kratBox(x.t,x.k,9):'';
 
 /* ---------- dnevnik: kaj sem delal kateri dan ---------- */
-// store 'dnevnik' = {d:{'2026-12-24':{naprava:{t:{tema:[ukazov, v prvo]}, a:{dejavnost:kolikokrat}}}}}
+// store 'dnevnik' = {d:{'2026-12-24':{naprava:{t:{tema:[ukazov, v prvo]}, a:{dejavnost:kolikokrat}, v:ukazi vodene vaje, s:sekunde dela}}}}
 // vsaka naprava šteje svoje (mergeData vzame večjo vrednost iste naprave), prikaz jih sešteje
 const danK=(d=new Date())=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
 const danD=k=>{const[y,m,d]=k.split('-').map(Number);return new Date(y,m-1,d,12)},danPlus=(k,n)=>{const d=danD(k);d.setDate(d.getDate()+n);return danK(d)},danRaz=(a,b)=>Math.round((danD(b)-danD(a))/864e5);
@@ -404,11 +404,27 @@ function dnevNaprava(){try{let k=localStorage.getItem('sloskills-naprava');if(!k
 function dnevVpis(f){const N=store.get('dnevnik',{d:{}});N.d=N.d||{};const k=danK(),D=N.d[k]=N.d[k]||{},n=dnevNaprava(),x=D[n]=D[n]||{t:{},a:{}};f(x);
   const K=Object.keys(N.d);if(K.length>400)K.sort().slice(0,K.length-400).forEach(y=>delete N.d[y]);store.set('dnevnik',N)}
 const dnevUkaz=(t,ok)=>dnevVpis(x=>{const y=x.t[t]=x.t[t]||[0,0];y[0]++;if(ok)y[1]++});
+// ukazi, ki so bili ob vpisu vidni (Vodeno, »S prikazanim ukazom«): štejejo v količino, ne pa v uspešnost
+const dnevVoden=()=>dnevVpis(x=>{x.v=(x.v||0)+1});
+// čas dela: presledki med dejanji na strani (tipka, klik, pomik); premor nad 2 minuti se ne šteje. DC = {zad, ms}, zapiše se vsako minuto
+const CAS_PREMOR=120000,DC={zad:0,ms:0};
+function dnevKorak(C,zdaj){const d=zdaj-C.zad;if(C.zad&&d>0&&d<=CAS_PREMOR)C.ms+=d;C.zad=zdaj;return C.ms}
+function dnevCasShrani(){const s=Math.floor(DC.ms/1000);if(!s)return;DC.ms-=s*1000;dnevVpis(x=>{x.s=(x.s||0)+s})}
 const dnevDejavnost=ime=>dnevVpis(x=>{x.a[ime]=(x.a[ime]||0)+1});
-// en dan, sešteto po napravah: {t:{tema:[n, ok]}, a:{ime:k}, n, ok}
-function dnevDan(N,k){const R={t:{},a:{},n:0,ok:0};Object.values(((N||{}).d||{})[k]||{}).forEach(x=>{Object.entries(x.t||{}).forEach(([t,[n,ok]])=>{const y=R.t[t]=R.t[t]||[0,0];y[0]+=n;y[1]+=ok;R.n+=n;R.ok+=ok});Object.entries(x.a||{}).forEach(([a,c])=>{R.a[a]=(R.a[a]||0)+c})});return R}
+// en dan, sešteto po napravah: {t:{tema:[n, ok]}, a:{ime:k}, n, ok, v, s, vol: vsi vpisani ukazi}
+function dnevDan(N,k){const R={t:{},a:{},n:0,ok:0,v:0,s:0,vol:0};Object.values(((N||{}).d||{})[k]||{}).forEach(x=>{R.v+=x.v||0;R.s+=x.s||0;Object.entries(x.t||{}).forEach(([t,[n,ok]])=>{const y=R.t[t]=R.t[t]||[0,0];y[0]+=n;y[1]+=ok;R.n+=n;R.ok+=ok});Object.entries(x.a||{}).forEach(([a,c])=>{R.a[a]=(R.a[a]||0)+c})});R.vol=R.n+R.v;return R}
 function dnevMerge(a,b){const R={d:{...b.d}};Object.entries(a.d||{}).forEach(([k,D])=>{const Q=R.d[k]={...(R.d[k]||{})};Object.entries(D).forEach(([n,x])=>{const y=Q[n];if(!y){Q[n]=x;return}
-  const t={...y.t},c={...y.a};Object.entries(x.t||{}).forEach(([i,v])=>{const w=t[i];t[i]=!w||v[0]>=w[0]?v:w});Object.entries(x.a||{}).forEach(([i,v])=>{c[i]=Math.max(c[i]||0,v)});Q[n]={t,a:c}})});return R}
+  const t={...y.t},c={...y.a};Object.entries(x.t||{}).forEach(([i,v])=>{const w=t[i];t[i]=!w||v[0]>=w[0]?v:w});Object.entries(x.a||{}).forEach(([i,v])=>{c[i]=Math.max(c[i]||0,v)});Q[n]={t,a:c};['v','s'].forEach(i=>{const m=Math.max(x[i]||0,y[i]||0);if(m)Q[n][i]=m})})});return R}
+// količina dela v obdobju od–do (vključno): {vol, s, dni (dnevi z vajo)}
+function dnevVsota(N,od,dk){const R={vol:0,s:0,dni:0};Object.keys((N||{}).d||{}).forEach(k=>{if(k<od||k>dk)return;const d=dnevDan(N,k);R.vol+=d.vol;R.s+=d.s;if(d.vol||Object.keys(d.a).length)R.dni++});return R}
+const dnevPon=k=>danPlus(k,-((danD(k).getDay()+6)%7)); // ponedeljek tega tedna
+// stolpci grafa: 'd' = zadnjih 30 dni, 't' = 12 tednov, 'm' = 12 mesecev; [{od, dk, vol, s, dni}]
+function dnevObseg(N,danes,enota){const L=[];
+  if(enota==='m'){const[y,m]=danes.split('-').map(Number);for(let i=11;i>=0;i--)L.push([danK(new Date(y,m-1-i,1,12)),danK(new Date(y,m-i,0,12))])}
+  else if(enota==='t')for(let i=11;i>=0;i--){const p=danPlus(dnevPon(danes),-7*i);L.push([p,danPlus(p,6)])}
+  else for(let i=29;i>=0;i--){const k=danPlus(danes,-i);L.push([k,k])}
+  return L.map(([od,dk])=>({od,dk,...dnevVsota(N,od,dk)}))}
+const casIme=s=>{const m=Math.round(s/60);return!s?'0 min':m<1?'< 1 min':m<60?`${m} min`:`${Math.floor(m/60)} h${m%60?` ${m%60} min`:''}`};
 // razmik do ponovitve: slabše gre, prej jo ponovi; po več dneh vaje se razmik podaljša. r = delež v prvo, dni = v koliko dneh vadeno
 const dnevRazmik=(r,dni)=>r<.6?1:r<.85?3:dni>=5?21:dni>=3?14:7;
 // stanje teme: {tema, zad (zadnji dan), dni, r, rok (dan ponovitve), cez (dni do roka, negativno = zamuja), s:'nic'|'zdaj'|'kmalu'|'sveze'}
@@ -418,7 +434,7 @@ function dnevTema(N,S,tema,danes){
   const r=n?ok/n:null;if(!K.length)return{tema,zad:null,dni:0,r,s:x&&x.n?'zdaj':'nic',cez:x&&x.n?0:null};
   const zad=K[K.length-1],rok=danPlus(zad,dnevRazmik(r,K.length)),cez=danRaz(danes,rok);return{tema,zad,dni:K.length,r,rok,cez,s:cez<=0?'zdaj':cez<=2?'kmalu':'sveze'}}
 // zaporedni dnevi vaje do danes (če danes še ni nič, šteje do včeraj)
-function dnevNiz(N,danes){let k=danes,n=0;const ima=q=>{const d=dnevDan(N,q);return d.n||Object.keys(d.a).length};if(!ima(k))k=danPlus(k,-1);while(ima(k)){n++;k=danPlus(k,-1)}return n}
+function dnevNiz(N,danes){let k=danes,n=0;const ima=q=>{const d=dnevDan(N,q);return d.vol||Object.keys(d.a).length};if(!ima(k))k=danPlus(k,-1);while(ima(k)){n++;k=danPlus(k,-1)}return n}
 
 /* ---------- statistika ---------- */
 function recordStat(c,clean,wrong,help){
@@ -942,6 +958,7 @@ function Trainer(host,opts){
     const bad=Z?Z.bad:how==='ok'&&(sol||nap>=3);if(bad)st.bad.add(idx);else st.bad.delete(idx);
     // preskočeni ukazi ne štejejo v statistiko (preskočiš jih, ker so prelahki); prikazana rešitev šteje kot napačen odgovor
     if(how!=='skip'&&!opts.nostat&&!Z){const o=orig(idx);recordStat(classify(o.SS,o.i,o.m,o.lab),clean,nap+(sol?1:0),how!=='ok'||pom)}
+    if(how!=='skip'&&opts.nostat&&!Z)dnevVoden();
     if(opts.onStep&&!Z)opts.onStep(idx,clean,how);
     const x=how==='ok'?explainTyped(inp.value,pr,K.mode)||explain(K.src[evaluate(inp.value,K,true).si||0],K.mode):explain(K.src[0],K.mode);judged=null;
     lastEx=x?'Zadnji ukaz: '+exHtml(x):'';
@@ -2148,18 +2165,45 @@ function viewStat(main){
 const DNI=['pon','tor','sre','čet','pet','sob','ned'],MES=['januar','februar','marec','april','maj','junij','julij','avgust','september','oktober','november','december'];
 const danIme=(k,danes)=>k===danes?'danes':k===danPlus(danes,-1)?'včeraj':danD(k).toLocaleDateString('sl-SI',{weekday:'long',day:'numeric',month:'long'});
 const pred=n=>n===0?'danes':n===1?'včeraj':n===2?'pred 2 dnevoma':`pred ${n} dnevi`;
+const sklon=(n,a,b,c,d)=>{const m=n%100;return m===1?a:m===2?b:m===3||m===4?c:d},ukazov=n=>`${n.toLocaleString('sl-SI')} ${sklon(n,'ukaz','ukaza','ukazi','ukazov')}`;
+// graf količine: en niz stolpcev (ukazi ali čas), en stolpec = dan, teden ali mesec
+function obsegGraf(host,N,danes,naDan){
+  const o={e:'d',m:'vol',...store.get('dnev-graf',{})},KR=k=>`${+k.slice(8)}. ${+k.slice(5,7)}.`,prviCas=Object.keys(N.d||{}).filter(k=>dnevDan(N,k).s).sort()[0];
+  function risi(){
+    const cas=o.m==='s',L=dnevObseg(N,danes,o.e),V=x=>cas?x.s/60:x.vol,mx=Math.max(...L.map(V)),osn=cas?[5,10,15,30,60,120,180,240,300,600,1200,1800,3000,6000]:[5,10,20,25,50,100,150,200,250,500,1000,1500,2000,2500,5000,10000],kor=osn.find(z=>z*3>=mx)||Math.ceil(mx/3),vrh=kor*Math.max(1,Math.ceil(mx/kor));
+    const f=x=>cas?casIme(x.s):ukazov(x.vol),os=v=>cas?casIme(v*60):v.toLocaleString('sl-SI'),kdaj=x=>o.e==='d'?danIme(x.od,danes):o.e==='t'?`teden ${KR(x.od)} – ${KR(x.dk)}`:`${MES[+x.od.slice(5,7)-1]} ${x.od.slice(0,4)}`;
+    const ozn=(x,i)=>o.e==='m'?MES[+x.od.slice(5,7)-1].slice(0,3):o.e==='t'?KR(x.od):i===L.length-1?'danes':danD(x.od).getDay()===1&&i<L.length-2?KR(x.od):'';
+    const naj=mx?L.findIndex(x=>V(x)===mx):-1,sk=L.reduce((a,x)=>({vol:a.vol+x.vol,s:a.s+x.s,dni:a.dni+x.dni}),{vol:0,s:0,dni:0});
+    const cs=L.filter(x=>x.s).length,dniCas=Object.keys(N.d||{}).filter(k=>k>=L[0].od&&k<=danes&&dnevDan(N,k).s).length,pov=cas?(dniCas?casIme(sk.s/dniCas):''):sk.dni?ukazov(Math.round(sk.vol/sk.dni)):'';
+    host.innerHTML=`<div class="ogl"><h2>Koliko delaš</h2><div class="seg" role="group" aria-label="Kaj kaže graf">${[['vol','Ukazi'],['s','Čas']].map(([k,h])=>`<button type="button" class="chip${o.m===k?' on':''}" data-gm="${k}" aria-pressed="${o.m===k}">${h}</button>`).join('')}</div><div class="seg" role="group" aria-label="Obdobje">${[['d','30 dni'],['t','12 tednov'],['m','12 mesecev']].map(([k,h])=>`<button type="button" class="chip${o.e===k?' on':''}" data-ge="${k}" aria-pressed="${o.e===k}">${h}</button>`).join('')}</div></div>
+     <p class="note ogp">${sk.vol||sk.s?`Skupaj ${cas?casIme(sk.s):ukazov(sk.vol)}${pov?`, povprečno ${pov} na dan vaje`:''}.`:'V tem obdobju še ni zapisov.'}${cas?` Šteje aktiven čas na strani, premor nad 2 minuti ne.${prviCas?` Čas se beleži od ${KR(prviCas)}`:' Čas se začne beležiti danes.'}`:''}</p>
+     <div class="ogr"><div class="ogm" aria-hidden="true">${[...Array(vrh/kor+1)].map((_,i)=>`<i style="bottom:${100*i*kor/vrh}%"><span>${os(i*kor)}</span></i>`).join('')}</div>
+      <div class="ogs e-${o.e}">${L.map((x,i)=>`<button type="button" data-i="${i}" class="${x.od<=danes&&x.dk>=danes?'zdaj':''}" aria-label="${esc(kdaj(x))}: ${ukazov(x.vol)}, ${casIme(x.s)}"><span class="ogb" style="height:${100*V(x)/vrh}%">${i===naj?`<em>${cas?casIme(x.s):x.vol.toLocaleString('sl-SI')}</em>`:''}</span><small>${ozn(x,i)}</small></button>`).join('')}</div><div class="ogt" hidden></div></div>
+     <details class="ref ogtab"><summary>Tabela</summary><div class="scroll"><table class="dtab"><thead><tr><th>${o.e==='d'?'Dan':o.e==='t'?'Teden':'Mesec'}</th><th>Ukazi</th><th>Čas</th>${o.e==='d'?'':'<th>Dni vaje</th>'}</tr></thead><tbody>${L.slice().reverse().filter(x=>x.vol||x.s).map(x=>`<tr><th scope="row">${esc(kdaj(x))}</th><td>${x.vol.toLocaleString('sl-SI')}</td><td>${x.s?casIme(x.s):'–'}</td>${o.e==='d'?'':`<td>${x.dni}</td>`}</tr>`).join('')||'<tr><td colspan="4">Še ni zapisov.</td></tr>'}</tbody></table></div></details>`;
+    const T=host.querySelector('.ogt'),S=host.querySelector('.ogs'),kaz=b=>{if(!b){T.hidden=true;return}const x=L[+b.dataset.i];T.innerHTML=`<b>${f(x)}</b><span>${esc(kdaj(x))}</span><span>${cas?ukazov(x.vol):x.s?casIme(x.s):''}${o.e!=='d'&&x.dni?`${cas||x.s?' · ':''}${x.dni} ${sklon(x.dni,'dan','dneva','dnevi','dni')} vaje`:''}</span>`;T.hidden=false;
+      const R=host.querySelector('.ogr').getBoundingClientRect(),q=b.getBoundingClientRect();const d=q.right-R.left+6;T.style.left=(d+T.offsetWidth<=R.width?d:Math.max(0,q.left-R.left-T.offsetWidth-6))+'px'};
+    S.onpointerover=e=>kaz(e.target.closest('button'));S.addEventListener('focusin',e=>kaz(e.target.closest('button')));S.onpointerleave=()=>kaz(null);S.addEventListener('focusout',()=>kaz(null));
+    S.onclick=e=>{const b=e.target.closest('button');if(b){const x=L[+b.dataset.i];naDan(o.e==='d'?x.od:x.dk>danes?danes:x.dk)}};
+    host.querySelectorAll('[data-gm],[data-ge]').forEach(b=>{b.onclick=()=>{const k=b.dataset.gm?'gm':'ge',v=b.dataset[k];o[k==='gm'?'m':'e']=v;store.set('dnev-graf',o);risi();host.querySelector(`[data-${k}="${v}"]`).focus({preventScroll:true})}})}
+  risi()}
 function viewDnevnik(main){
-  const danes=danK(),N=store.get('dnevnik',{d:{}}),S=store.get('stat',{t:{},c:{}}),dan=k=>dnevDan(N,k),dl=(a,b)=>Math.round(100*a/Math.max(1,b));
+  dnevCasShrani();const danes=danK(),N=store.get('dnevnik',{d:{}}),S=store.get('stat',{t:{},c:{}}),dan=k=>dnevDan(N,k),dl=(a,b)=>Math.round(100*a/Math.max(1,b));
   const barva=(n,ok)=>{const p=dl(ok,n);return p>=85?'g3':p>=60?'g2':'g1'};
   // teme: vse Cisco teme in teme Linux/Windows, ki so se že pojavile
   const teme=[...new Set([...TOPICS.map(t=>t[0]),...Object.keys(S.t||{}),...Object.values(N.d||{}).flatMap(D=>Object.values(D).flatMap(x=>Object.keys(x.t||{})))])];
   const RED={zdaj:0,kmalu:1,sveze:2,nic:3},T=teme.map(t=>dnevTema(N,S,t,danes)).sort((a,b)=>RED[a.s]-RED[b.s]||(a.cez??0)-(b.cez??0)||(a.r??1)-(b.r??1)||a.tema.localeCompare(b.tema));
   const zdaj=T.filter(x=>x.s==='zdaj'),D0=dan(danes),dni14=[...Array(14)].map((_,i)=>danPlus(danes,i-13));
+  // količina: teden in mesec primerja z istim delom prejšnjega
+  const pon=dnevPon(danes),V7=dnevVsota(N,pon,danes),P7=dnevVsota(N,danPlus(pon,-7),danPlus(danes,-7)),m1=danes.slice(0,8)+'01',VM=dnevVsota(N,m1,danes),pm=danPlus(m1,-1),PM=dnevVsota(N,pm.slice(0,8)+'01',danes.slice(8)>pm.slice(8)?pm:pm.slice(0,8)+danes.slice(8)),
+    prim=(a,b,t)=>b.vol?`${a.vol===b.vol?'enako kot':a.vol>b.vol?`${(a.vol-b.vol).toLocaleString('sl-SI')} več kot`:`${(b.vol-a.vol).toLocaleString('sl-SI')} manj kot`} ${t} do tega dne`:'',
+    OBS=[['Danes',D0],['Ta teden',V7,prim(V7,P7,'prejšnji teden')],['Ta mesec',VM,prim(VM,PM,'prejšnji mesec')],['Skupaj',dnevVsota(N,'0',danes)]];
   let mes=danes.slice(0,7),izb=danes,vse=false;
-  const nTed=[...Array(7)].filter((_,i)=>{const d=dan(danPlus(danes,-i));return d.n||Object.keys(d.a).length}).length;
+  const nTed=[...Array(7)].filter((_,i)=>{const d=dan(danPlus(danes,-i));return d.vol||Object.keys(d.a).length}).length;
   main.innerHTML=`<section class="band dnev"><h1>Dnevnik</h1>
-   <p class="lead">Kaj si delal kateri dan in kaj je na vrsti za ponovitev. Beleži se samodejno: vaje, igra, scenariji, konfiguracija, show in kvizi.</p>
-   <div class="dstev"><span><b>${D0.n}</b> ukazov danes</span><span><b>${dnevNiz(N,danes)}</b> dni zapored</span><span><b>${nTed}</b> od zadnjih 7 dni</span><span><b>${zdaj.length}</b> tem za ponovitev</span></div>
+   <p class="lead">Kaj si delal kateri dan, koliko si naredil in kaj je na vrsti za ponovitev. Beleži se samodejno: vaje, igra, scenariji, konfiguracija, show in kvizi.</p>
+   <div class="dobs">${OBS.map(([h,x,z])=>`<div><span>${h}</span><b>${x.vol.toLocaleString('sl-SI')}</b><small>${sklon(x.vol,'ukaz','ukaza','ukazi','ukazov')}${x.s?` · ${casIme(x.s)}`:''}</small>${z?`<small>${z}</small>`:''}</div>`).join('')}</div>
+   <div id="dgraf"></div>
+   <div class="dstev"><span><b>${dnevNiz(N,danes)}</b> ${sklon(dnevNiz(N,danes),'dan','dneva','dnevi','dni')} zapored</span><span><b>${nTed}</b> od zadnjih 7 dni z vajo</span><span><b>${zdaj.length}</b> ${sklon(zdaj.length,'tema','temi','teme','tem')} za ponovitev</span></div>
    <div class="dkol"><div><div class="dglava"><button type="button" class="ghost" data-m="-1" aria-label="Prejšnji mesec">←</button><h2 id="dmes" aria-live="polite"></h2><button type="button" class="ghost" data-m="1" aria-label="Naslednji mesec">→</button></div>
      <div class="kol" id="kol"></div></div><aside class="ddan" id="ddan" aria-live="polite"></aside></div>
    <h2>Kaj moram ponoviti</h2><p class="note">Rok je odvisen od tega, kako ti gre: pod 60 % v prvo naslednji dan, do 85 % čez 3 dni, sicer čez teden dni; po več dneh vaje se razmik podaljša.</p>
@@ -2177,10 +2221,12 @@ function viewDnevnik(main){
   const dril=ids=>{runDrill($('#ddril'),ids,()=>{const b=document.createElement('p');b.className='lnav wrap';b.innerHTML='<button type="button" class="ghost">Osveži dnevnik</button>';b.firstChild.onclick=()=>viewDnevnik(main);$('#ddril').after(b)})};
   function koledar(){
     const[y,m]=mes.split('-').map(Number),prvi=new Date(y,m-1,1,12),zam=(prvi.getDay()+6)%7,st=new Date(y,m,0).getDate();$('#dmes').textContent=`${MES[m-1]} ${y}`;main.querySelector('[data-m="1"]').disabled=mes>=danes.slice(0,7);
-    $('#kol').innerHTML=DNI.map(d=>`<span class="kd">${d}</span>`).join('')+'<span></span>'.repeat(zam)+[...Array(st)].map((_,i)=>{const k=`${mes}-${String(i+1).padStart(2,'0')}`,d=dan(k),L=Object.entries(d.t).sort((a,b)=>b[1][0]-a[1][0]),A=Object.keys(d.a),r=d.n>=80?4:d.n>=40?3:d.n>=15?2:d.n||A.length?1:0;
-      return`<button type="button" class="kc r${r}${k===danes?' danes':''}${k===izb?' izb':''}" data-k="${k}" ${k>danes?'disabled':''} aria-label="${esc(danIme(k,danes))}: ${d.n} ukazov"><b>${i+1}</b>${L.slice(0,3).map(([t,[n,ok]])=>`<span class="kt ${barva(n,ok)}">${esc(t)}</span>`).join('')}${L.length>3?`<span class="kv">+${L.length-3}</span>`:!L.length&&A.length?`<span class="kt">${esc(A[0])}</span>`:''}</button>`}).join('')}
+    // za nedeljo (in na koncu meseca) vsota tedna
+    const ted=k=>{const p=dnevPon(k),x=dnevVsota(N,p,danPlus(p,6));return`<span class="kw"${x.vol||x.s?` title="Teden ${+p.slice(8)}. ${+p.slice(5,7)}.: ${ukazov(x.vol)}, ${casIme(x.s)}"`:''}>${x.vol||x.s?`<b>${x.vol.toLocaleString('sl-SI')}</b>${x.s?`<small>${casIme(x.s)}</small>`:''}`:''}</span>`};
+    $('#kol').innerHTML=DNI.map(d=>`<span class="kd">${d}</span>`).join('')+'<span class="kd kwh">teden</span>'+'<span></span>'.repeat(zam)+[...Array(st)].map((_,i)=>{const k=`${mes}-${String(i+1).padStart(2,'0')}`,d=dan(k),L=Object.entries(d.t).sort((a,b)=>b[1][0]-a[1][0]),A=Object.keys(d.a),r=d.vol>=80?4:d.vol>=40?3:d.vol>=15?2:d.vol||A.length?1:0;
+      return`<button type="button" class="kc r${r}${k===danes?' danes':''}${k===izb?' izb':''}" data-k="${k}" ${k>danes?'disabled':''} aria-label="${esc(danIme(k,danes))}: ${ukazov(d.vol)}${d.s?`, ${casIme(d.s)}`:''}"><span class="kg"><b>${i+1}</b>${d.vol?`<strong>${d.vol}</strong>`:''}</span>${d.s?`<span class="kcas">${casIme(d.s)}</span>`:''}${L.slice(0,3).map(([t,[n,ok]])=>`<span class="kt ${barva(n,ok)}">${esc(t)}</span>`).join('')}${L.length>3?`<span class="kv">+${L.length-3}</span>`:!L.length&&A.length?`<span class="kt">${esc(A[0])}</span>`:''}</button>${(zam+i)%7===6?ted(k):i===st-1?'<span></span>'.repeat(6-(zam+i)%7)+ted(k):''}`}).join('')}
   function podrobno(){const d=dan(izb),L=Object.entries(d.t).sort((a,b)=>b[1][0]-a[1][0]),A=Object.entries(d.a),ime=danIme(izb,danes);
-    $('#ddan').innerHTML=`<h2>${esc(ime[0].toUpperCase()+ime.slice(1))}</h2>${L.length||A.length?`<p class="note">${d.n?`${d.n} ukazov, ${dl(d.ok,d.n)} % v prvo brez pomoči`:'Brez vpisanih ukazov'}</p>
+    $('#ddan').innerHTML=`<h2>${esc(ime[0].toUpperCase()+ime.slice(1))}</h2>${L.length||A.length||d.vol||d.s?`<p class="dkoliko"><b>${d.vol}</b> ${sklon(d.vol,'ukaz','ukaza','ukazi','ukazov')}${d.s?` · <b>${casIme(d.s)}</b>`:''}</p><p class="note">${[d.n?`${dl(d.ok,d.n)} % v prvo brez pomoči`:'',d.v?`od tega ${d.v} z vidnim ukazom (Vodeno)`:''].filter(Boolean).join(', ')}</p>
       ${L.length?`<ul class="dteme">${L.map(([t,[n,ok]])=>`<li><span>${esc(t)}</span><span class="mbar"><i class="${barva(n,ok)}" style="width:${dl(ok,n)}%"></i></span><span class="note">${n} · ${dl(ok,n)} %</span></li>`).join('')}</ul>`:''}
       ${A.length?`<h3>Opravljeno</h3><ul class="dakt">${A.map(([a,c])=>`<li>${esc(a)}${c>1?` <span class="note">${c}×</span>`:''}</li>`).join('')}</ul>`:''}`:`<p class="note">${izb===danes?'Danes še nič. Izberi temo spodaj ali začni z igro.':'Ta dan ni zapisov.'}</p>`}`}
   main.querySelector('.dkol').addEventListener('click',e=>{const b=e.target.closest('[data-k]'),m=e.target.closest('[data-m]');if(b){izb=b.dataset.k;koledar();podrobno();const f=main.querySelector(`[data-k="${izb}"]`);if(f)f.focus({preventScroll:true})}
@@ -2189,6 +2235,8 @@ function viewDnevnik(main){
   $('#dvse').onclick=()=>{vse=!vse;vrste()};
   // po dve kartici vsake teme, ki je na vrsti, največ 10
   const dv=$('#dvadi');if(dv)dv.onclick=()=>{const I=[];zdaj.forEach(x=>shuffle(cardsFor(x.tema).slice()).filter(c=>!I.includes(c)).slice(0,2).forEach(c=>I.push(c)));dril(I.slice(0,10))};
+  const odpri=k=>{izb=k;mes=k.slice(0,7);koledar();podrobno()};
+  obsegGraf($('#dgraf'),N,danes,k=>{odpri(k);main.querySelector('.dkol').scrollIntoView({block:'nearest',behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'})});
   koledar();podrobno();vrste();
 }
 
@@ -2535,5 +2583,9 @@ if(sess.get())syncNow(true);
 if(authMsg)racun('in',authMsg);else if(authTip)racun(authTip==='recovery'?'geslo':'',authTip==='signup'?'Račun je potrjen, prijavljen si.':'Prijavljen si.');
 
 document.addEventListener('click',e=>{document.querySelectorAll('details.more[open]').forEach(d=>{if(!d.contains(e.target))d.open=false})});
+// čas dela za dnevnik
+{const dej=()=>{const z=Date.now();if(z-DC.zad<1000)return;if(dnevKorak(DC,z)>=60000)dnevCasShrani()};
+ ['keydown','pointerdown','pointermove','wheel','touchmove'].forEach(t=>window.addEventListener(t,dej,{passive:true,capture:true}));
+ document.addEventListener('visibilitychange',()=>{if(document.hidden)dnevCasShrani()});window.addEventListener('pagehide',dnevCasShrani)}
 window.addEventListener('hashchange',route);route();
 }
