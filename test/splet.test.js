@@ -31,6 +31,13 @@ function ukaz(id,SS,i){const st=SS[i],h=routerHint(SS,i),k=cmdKey(SS,i,'ios'),kl
     const T=tokIos(a),O=optTok(a,'ios');for(let q=0;q<=T.length;q++){const o=options(q<T.length?a.slice(0,T[q].a):a+' ',st[0],'ios',h);if(q===T.length){ok(`${id}: ? ne ponudi <cr> za »${a}«`,o.cr);break}const Z=[...o.list,...(o.more||[])];if(o.cr&&!Z.length&&q)break;ok(`${id}: ? pri »${a.slice(0,T[q].a)}« nima seznama`,!o.leaf&&Z.length);
       ok(`${id}: ? pri »${a.slice(0,T[q].a)}« ne ponudi »${O[q].s}«`,Z.some(y=>covers(y.w,O[q].s,O[q].kw)||/^(WORD|LINE)$/.test(y.w)||O[q].kw&&y.w.startsWith(O[q].s)))}}}
 
+// BGP teče samo med robnim usmerjevalnikom in ponudnikom: sosed je naslov ponudnika, oglaša se samo javni blok
+const zas=a=>/^(10|127)\.|^192\.168\.|^172\.(1[6-9]|2\d|3[01])\./.test(a);
+function bgpRob(id,out){const isp=new Set();W.TOPO_TAB(out.topo).tab.filter(d=>/^ISP/.test(d.dev)).forEach(d=>d.rows.forEach(r=>isp.add(r[1].split('/')[0])));
+  out.tasks.forEach(t=>{const A=t.steps.map(a0);if(!A.some(c=>/^router bgp/.test(c)))return;const N=A.map(c=>/^neighbor (\S+) remote-as/.exec(c)).filter(Boolean),O=A.map(c=>/^network (\S+) mask/.exec(c)).filter(Boolean);
+    ok(`${id}: ${t.dev} nima seje s ponudnikom`,N.length);N.forEach(m=>ok(`${id}: ${t.dev} ima sejo BGP z ${m[1]}, ki ni ponudnik`,isp.has(m[1])));ok(`${id}: ${t.dev} ne oglašuje bloka`,O.length);O.forEach(m=>ok(`${id}: ${t.dev} v BGP oglašuje zasebno omrežje ${m[1]}`,!zas(m[1])))})}
+if(DEL===0)for(let sd=1;sd<=40;sd++){const sc=W.SCEN_ID('bgp');bgpRob('bgp#'+sd,W.SCEN_GEN(sc,W.SCEN_P(seeded(sd),true)))}
+
 L.forEach((ids,k)=>{if(k%DELOV!==DEL)return;const sc=W.SCEN_MIX(ids),sd=k*7+3,id=`splet ${sc.id}`;
   for(const addr of [true,false]){const o=W.SCEN_GEN(sc,W.SCEN_P(seeded(sd),addr)),N=new Set(o.topo.nodes.map(n=>n.id));ok(id+': podvojeno ime naprave',N.size===o.topo.nodes.length);ok(id+': neznana naprava v povezavi',o.topo.links.every(l=>N.has(l.a)&&N.has(l.b)));ok(id+': undefined',!/undefined|NaN|null/.test(JSON.stringify(o)));
     const vm=o.topo.links.flatMap(l=>[[l.a,l.la],[l.b,l.lb]]).filter(x=>x[1]&&!/^\./.test(x[1])).map(x=>x[0]+' '+x[1].replace(/ .*/,''));ok(`${id}: vmesnik dvakrat na sliki`,new Set(vm).size===vm.length);
@@ -46,6 +53,7 @@ L.forEach((ids,k)=>{if(k%DELOV!==DEL)return;const sc=W.SCEN_MIX(ids),sd=k*7+3,id
   for(const d of H.devs){const M=examModel(d.steps),B=[];d.steps.forEach((_,i)=>ukaz(id,d.steps,i));M.items.forEach(it=>{const top=it.ctx?it.ctx.split('>')[0]:it.path?it.path.split('>')[0]:null,b=top&&B.find(y=>y.top===top);if(b)b.L.push(it);else B.push({top,L:[it]})});
     for(const red of [B,[...B].reverse()]){const st={lvl:'exec',path:'',done:new Set()},v=t=>{const y=examInput(M,st,t);ok(`${id} izpit ${d.dev}: »${t}« zavrnjen (${st.path})`,y.k!=='bad')};v('configure terminal');for(const b of red)for(const it of b.L){if(it.ctx==='#'){if(st.lvl==='config')v('end')}else if(st.lvl==='exec')v('configure terminal');v(a0(it.s))}ok(`${id} izpit ${d.dev}: ${st.done.size} / ${M.items.length}`,st.done.size===M.items.length)}
     const s=simNova(d.t);simVnos(s,'conf t');d.steps.forEach(st=>{const a=a0(st);if(/^(end|show|ping|write)/.test(a))return;if(!/\(/.test(st[0])){simVnos(s,'end');simVnos(s,a);simVnos(s,'conf t')}else simVnos(s,a)});const y=simOceni(M,s.log);ok(`${id} ekstrem ${d.dev}: ${y.ok}/${y.n} ${y.rows.filter(z=>!z.ok).map(z=>a0(z.it.s)).slice(0,3)}`,y.ok===y.n);ok(`${id} ekstrem ${d.dev}: odveč ${y.extra.map(z=>z.e.c).slice(0,3)}`,!y.extra.length)}
+  bgpRob(id,out);
   // omrežje deluje: stanje vseh izbranih tem, vsak računalnik ima naslov in je dosegljiv iz omrežij uporabnikov, rob doseže internet
   ids.concat(ids.includes('redist')?['ospf','eigrp']:[]).forEach(t=>ok(`${id}: ${Q[t][0]} nikjer nima ${Q[t][1]}`,H.devs.some(d=>Q[t][1].test(go(d.dev,Q[t][0])))));
   const PC=Object.values(G.K).filter(y=>/pc|srv/.test(y.t)),l3=H.devs.filter(d=>d.t!=='sw'),izvor=d=>{const i=[...G.D[d].ifs.values()].find(i=>i.lin&&i.ip&&PC.some(y=>G.seg(d,i).some(z=>z.k===y)));return i?' source '+i.ip:''};

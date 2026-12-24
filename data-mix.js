@@ -24,10 +24,11 @@ function splet(ids,p){
   const L2=any('vlan','intervlan','vtpmst','etherchannel','stp','l2sec'),rt=any('static','ospf','ospfarea','eigrp','redist','bgp','gre','ipsec','nat','ipv6'),edge=rt||!L2;
   const tun=any('gre','ipsec'),ospf=any('ospf','ospfarea','redist'),eig=any('eigrp','redist'),bgp=h('bgp'),nat=h('nat'),hsrp=h('hsrp'),v6=h('ipv6'),acl=h('acl'),mg=h('mgmt');
   const l3=L2&&(edge||any('intervlan','hsrp','acl','dhcp','mgmt')),dhcp=h('dhcp')||(h('l2sec')&&l3);
-  const e2=tun||eig||(bgp&&!nat),isp=bgp||tun||nat||h('static')||h('ospf'),e2i=bgp||tun,dir=e2&&eig&&!tun; // dir = zakupljena povezava med lokacijama
+  const e2=tun||eig,isp=bgp||tun||nat||h('static')||h('ospf'),e2i=bgp||tun,dir=e2&&eig&&!tun; // dir = zakupljena povezava med lokacijama
   const core=L2?(l3?'sw':''):(hsrp||ospf||h('static')||(v6&&!tun&&!dir))?'r':'',nc=core?(hsrp?2:1):0,routed=edge&&!!core;
   const d2=L2&&(hsrp||any('etherchannel','stp','vtpmst')),srv=acl||mg||nat;
-  const wan=!e2?'':eig?'eigrp':tun?(ospf?'ospf':'static'):'bgp',pub=bgp&&(tun||nat||eig),named=eig&&!ospf&&!(routed||(isp&&!e2i))&&p.int(0,1)===1;
+  const wan=!e2?'':eig?'eigrp':ospf?'ospf':'static',pub=bgp, // BGP oglaša samo javni blok: pri tunelu je na Loopback1 (izvor tunela), sicer je v tabeli s potjo v Null0
+   named=eig&&!ospf&&!(routed||(isp&&!e2i))&&p.int(0,1)===1;
   const gl=!dhcp&&p.int(0,3)===0,extDhcp=h('l2sec')&&!l3;
   /* ---------- imena, naslovi, vmesniki ---------- */
   const rn=names(p,4,'R'),E1=rn[0],E2=rn[1],[D1,D2,A1]=p.pick([['DSW-1','DSW-2','ASW-1'],['D1','D2','A1'],['DSW-01','DSW-02','ASW-01']]),C=core==='sw'?[D1,D2].slice(0,nc):core?[rn[2],rn[3]].slice(0,nc):[];
@@ -42,7 +43,6 @@ function splet(ids,p){
   const mst=h('vtpmst'),V=L2?vlans(p,l3?3:mst?4:p.int(2,3)):[],nv=h('vlan')?p.pick([99,199,999].filter(x=>!V.some(v=>v.id===x))):0;V.forEach((v,i)=>{v.n=lan(i)});
   if(srv&&l3)V[0].name='Strezniki';const U=srv&&l3?V.slice(1):V,pol=Math.ceil(V.length/2),prvi=i=>mst?i<pol:i%2===0; // prvi(i): VLAN i ima vrh STP in aktivni HSRP na D1
   const two=!L2&&!hsrp&&(h('ospfarea')||(acl&&!e2)),HL=L2?(l3?V.map(v=>v.n):[]):two?[lan(0),lan(1)]:[lan(0)],bits=HL.length>2?2:HL.length>1?1:0,sum=Net(hb,pr-bits),range=h('ospfarea')&&HL.length>1;
-  const seen=range?[sum]:HL; // tako E1 vidi omrežja centrale v usmerjevalni tabeli
   const srvN=l3?V[0].n:HL[0],srvIp=srv&&srvN?sv(srvN):'';
   const G=core?C:edge?[E1]:[]; // naprave, ki so prehod LAN-ov centrale
   const need=(isp?1:0)+(dir?1:0)+(routed?nc:HL.length),pe=p.shuffle(need>3?RMOD[2]:p.pick(RMOD)),q2=p.shuffle(p.pick(RMOD)),qc=C.map(()=>p.shuffle(p.pick(RMOD)));let ie=0,i2=0;
@@ -50,7 +50,7 @@ function splet(ids,p){
   const fI=e2i?q2[i2++]:'',fD=dir?q2[i2++]:'',fL=e2?q2[i2++]:'';
   const G10=n=>'GigabitEthernet1/0/'+n,up=G10(p.int(1,3)),dA=G10(p.int(5,8)),po0=p.pick([13,21,23]),dd=h('etherchannel')?[po0,po0+1]:[po0],grp=p.pick([1,5,10,12]),ac=p.int(2,12),aU=[G10(23),G10(24)],dhP=G10(10);
   const cU=C.map((_,k)=>core==='sw'?up:qc[k][0]),cL=k=>core==='sw'?V.map(v=>'Vlan'+v.id):HL.map((_,i)=>qc[k][1+i]);
-  const cn=C.map(()=>link()),dn=link(),tu='Tunnel'+p.int(0,9),tS=pub?'Loopback1':'';
+  const cn=C.map(()=>link()),dn=link(),tu='Tunnel'+p.int(0,9),tS=pub&&tun?'Loopback1':'';
   const ip1=w1.host(2),is1=w1.host(1),ip2=w2.host(2),is2=w2.host(1),t1=tun?tn.host(1):dn.host(1),t2=tun?tn.host(2):dn.host(2),wn=tun?tn:dn,wI1=tun?tu:eD,wI2=tun?tu:fD,d1s=pub?b1.host(1):ip1,d2s=pub?b2.host(1):ip2;
   const usesLo=d=>(ospf&&(d===E1||C.includes(d)||(d===E2&&wan==='ospf')))||(bgp&&(d===E1||d===E2))||(eig&&(d===E1||d===E2)),lanOf=d=>d===E2?[[fL,gw(lb),lb]]:[];
   const pid=p.pick([1,10,100]),as=p.pick([10,100,200]),asA=p.int(65001,65050),asB=asA+p.int(1,40),asI=p.pick([64496,64500,3356]),ar=h('ospfarea')?p.pick([1,10]):0,ar2=h('ospfarea')?ar+1:0,met=p.pick(['10000 100 255 1 1500','100000 10 255 1 1500']);
@@ -98,9 +98,9 @@ function splet(ids,p){
   }
   // 2) naslovi
   const L0=d=>usesLo(d)?[['Loopback0',LO[d],L32(LO[d])]]:[],nas=(d,ifs)=>{if(ifs.length)adr({dev:d,title:'Naslovi vmesnikov',req:`Na ${d} nastavi IP naslove na vmesnikih ${ifs.map(x=>SH(x[0])).join(', ')}, kot kaže slika, in prižgi fizične vmesnike.`,steps:ifSteps(d,ifs)})};
-  if(edge)nas(E1,[...(isp?[[eI,ip1,w1]]:[]),...(dir?[[eD,t1,dn]]:[]),...eC.map((i,k)=>[i,cn[k].host(1),cn[k]]),...eL.map((i,k)=>[i,gw(HL[k]),HL[k]]),...L0(E1),...(pub?[['Loopback1',b1.host(1),b1]]:[])]);
-  if(e2)nas(E2,[...(e2i?[[fI,ip2,w2]]:[]),...(dir?[[fD,t2,dn]]:[]),[fL,gw(lb),lb],...L0(E2),...(pub?[['Loopback1',b2.host(1),b2]]:[])]);
-  if(pub){row(E1,'Lo1',b1.host(1)+'/29','javni blok');if(e2)row(E2,'Lo1',b2.host(1)+'/29','javni blok')}
+  if(edge)nas(E1,[...(isp?[[eI,ip1,w1]]:[]),...(dir?[[eD,t1,dn]]:[]),...eC.map((i,k)=>[i,cn[k].host(1),cn[k]]),...eL.map((i,k)=>[i,gw(HL[k]),HL[k]]),...L0(E1),...(tS?[['Loopback1',b1.host(1),b1]]:[])]);
+  if(e2)nas(E2,[...(e2i?[[fI,ip2,w2]]:[]),...(dir?[[fD,t2,dn]]:[]),[fL,gw(lb),lb],...L0(E2),...(tS?[['Loopback1',b2.host(1),b2]]:[])]);
+  if(tS){row(E1,'Lo1',b1.host(1)+'/29','javni blok');if(e2)row(E2,'Lo1',b2.host(1)+'/29','javni blok')}
   C.forEach((d,k)=>{
     if(core==='r')return nas(d,[...(routed?[[cU[k],cn[k].host(2),cn[k]]]:[]),...HL.map((n,i)=>[cL(k)[i],rg(n,k),n]),...L0(d)]);
     const o=pis(d).s('Vklopi IPv4 usmerjanje.','ip routing');V.forEach(v=>{o.if('Vlan'+v.id,`Odpri SVI za VLAN ${v.id}.`).s(`Nastavi naslov ${rg(v.n,k)}/${pr}.`,`ip address ${rg(v.n,k)} ${v.n.mask}`).s('Prižgi.','no shutdown');row(d,'VLAN '+v.id,`${rg(v.n,k)}/${pr}`,'SVI')});
@@ -138,9 +138,9 @@ function splet(ids,p){
     T.push(...bf.T);
     H.push(`OSPF: proces ${pid}, router-id = Loopback0. Povezave centrale in Loopback0 so v area 0, ${core==='sw'?'VLAN-i':'LAN'} centrale v area ${ar}${wan==='ospf'?`, tunel in podružnica v area ${aT}`:''}. Proti uporabnikom ne pošiljaj OSPF paketov.${range?` ${in_(C)} ${nc>1?'oglašujeta':'oglašuje'} omrežja iz area ${ar} kot en povzetek.`:''}${isp?` ${E1} v OSPF razširi privzeto pot.`:''}${bf.p2p||''}${bf.hard}`)}
   // 6) BGP
-  if(bgp){[[E1,asA,is1,pub?[b1]:seen],...(e2?[[E2,asB,is2,pub?[b2]:[lb]]]:[])].forEach(([d,a,n,N])=>{const o=pis(d).o('router',`Zaženi BGP v AS ${a}.`,`router bgp ${a}`).s(`Nastavi router-id ${LO[d]}.`,`bgp router-id ${LO[d]}`).s(`Dodaj soseda ${n} v AS ${asI}.`,`neighbor ${n} remote-as ${asI}`);N.forEach(x=>o.s(`Oglašuj ${x.cidr}.`,`network ${x.addr} mask ${x.mask}`));
-      add(d,'BGP na '+d,`Na ${d} zaženi BGP v AS ${a}, router-id nastavi na Loopback0 in vzpostavi eBGP sejo s ponudnikom (AS ${asI}). Oglašuj ${pub?'samo javni blok (Loopback1)':d===E1?(range?'povzetek omrežij centrale, ki ga vidiš v usmerjevalni tabeli':HL.length>1?'vsa omrežja centrale':'LAN centrale'):'svoj LAN'}.`,o)});
-    par('AS',`${E1} ${asA}${e2?`, ${E2} ${asB}`:''}, ISP ${asI}`);H.push(`BGP: ${E1} je v AS ${asA}${e2?`, ${E2} v AS ${asB}`:''}, ponudnik v AS ${asI} (že nastavljen, pošilja privzeto pot). Router-id = Loopback0. ${e2?'Oba oglašujeta':'Oglašuje'} ${pub?'samo javni blok (Loopback1)':`svoja omrežja LAN${range?` (${E1} povzetek)`:''}`}.`)}
+  if(bgp){[[E1,asA,is1,b1],...(e2?[[E2,asB,is2,b2]]:[])].forEach(([d,a,n,x])=>{const o=pis(d);if(!tS)o.s(`Dodaj pot v prazno za javni blok ${x.cidr}.`,`ip route ${x.addr} ${x.mask} Null0`);o.o('router',`Zaženi BGP v AS ${a}.`,`router bgp ${a}`).s(`Nastavi router-id ${LO[d]}.`,`bgp router-id ${LO[d]}`).s(`Dodaj soseda ${n} v AS ${asI}.`,`neighbor ${n} remote-as ${asI}`);o.s(`Oglašuj javni blok ${x.cidr}.`,`network ${x.addr} mask ${x.mask}`);
+      add(d,'BGP na '+d,`Na ${d} zaženi BGP v AS ${a}, router-id nastavi na Loopback0 in vzpostavi eBGP sejo s ponudnikom (AS ${asI}). Oglašuj samo javni blok ${tS?'(Loopback1)':'iz tabele: da bo v usmerjevalni tabeli, najprej dodaj zanj pot v prazno (Null0)'}. Zasebnih omrežij ne oglašuj.`,o)});
+    par('AS',`${E1} ${asA}${e2?`, ${E2} ${asB}`:''}, ISP ${asI}`);H.push(`BGP: ${E1} je v AS ${asA}${e2?`, ${E2} v AS ${asB}`:''}, ponudnik v AS ${asI} (že nastavljen, pošilja privzeto pot). Router-id = Loopback0. ${e2?'Oba oglašujeta':'Oglašuje'} samo javni blok ${tS?'(Loopback1)':'iz tabele (pot v Null0)'}, zasebnih omrežij ne.`);if(!tS)par('Javni blok',e2?`${E1} ${b1.cidr}, ${E2} ${b2.cidr}`:b1.cidr)}
   // 7) tunel, IPsec
   if(tun){[[E1,t1,tS||eI,d2s],[E2,t2,tS||fI,d1s]].forEach(([d,m,s,z])=>add(d,'Tunel na '+d,`Na ${d} ustvari ${tu} z naslovom s slike. Izvor tunela je ${pub?'Loopback1 (javni blok, ki ga oglaša BGP)':'vmesnik proti ponudniku'}, cilj pa ${pub?'Loopback1':'javni naslov'} druge strani.`,pis(d).if(tu).s(`Nastavi naslov ${m}/30.`,`ip address ${m} ${tn.mask}`).s(`Izvor tunela ${SH(s)}.`,`tunnel source ${s}`).s(`Cilj tunela ${z}.`,`tunnel destination ${z}`)));
     H.push(`Tunel GRE: ${E1} in ${E2} poveži z ${tu}; izvor in cilj sta ${pub?'naslova Loopback1 (dosegljiva prek BGP)':'javna naslova proti ponudniku'}.`);
@@ -197,8 +197,8 @@ function splet(ids,p){
     H.push(`ACL: ${od} prepreči ${vsem?`${svc[0]} (tcp ${svc[1]}) proti vsem`:`dostop do SRV prek ${svc[0]} (tcp ${svc[1]})`}, ostalo dovoli (razširjen ACL ${ext}, čim bližje izvoru${na.length>1?', na obeh prehodih':''}).`)}
   // 13) upravljanje
   const mM=edge?E1:C[0],devs=[...(edge?[E1]:[]),...C,...(e2?[E2]:[]),...sws.filter(d=>!C.includes(d))];
-  if(mg){const st=p.pick([2,3,4]),lv=p.pick(['informational','warnings','notifications']),nt=d=>d===E2?(wan==='bgp'?ip1:t1):edge?(C.includes(d)?cn[C.indexOf(d)].host(1):routed?cn[0].host(1):''):rg(V[0].n,0);
-    devs.forEach(d=>add(d,'Upravljanje '+d,`Na ${d} ${d===mM?`nastavi NTP strežnik s stratumom iz tabele`:`sinhroniziraj čas z ${mM}${d===E2?wan==='bgp'?' (naslov proti ponudniku)':` (naslov na ${tun?'tunelu':'skupni povezavi'})`:C.includes(d)&&edge?' (naslov na skupni povezavi)':edge?` (naslov na povezavi proti ${C[0]})`:` (SVI v VLAN-u ${V[0].id})`}`}, pošiljaj syslog na SRV po tabeli in vklopi AAA z lokalno bazo za prijavo in EXEC.`,
+  if(mg){const st=p.pick([2,3,4]),lv=p.pick(['informational','warnings','notifications']),nt=d=>d===E2?t1:edge?(C.includes(d)?cn[C.indexOf(d)].host(1):routed?cn[0].host(1):''):rg(V[0].n,0);
+    devs.forEach(d=>add(d,'Upravljanje '+d,`Na ${d} ${d===mM?`nastavi NTP strežnik s stratumom iz tabele`:`sinhroniziraj čas z ${mM}${d===E2?` (naslov na ${tun?'tunelu':'skupni povezavi'})`:C.includes(d)&&edge?' (naslov na skupni povezavi)':edge?` (naslov na povezavi proti ${C[0]})`:` (SVI v VLAN-u ${V[0].id})`}`}, pošiljaj syslog na SRV po tabeli in vklopi AAA z lokalno bazo za prijavo in EXEC.`,
       (d===mM?pis(d).s(`NTP strežnik stratum ${st}.`,`ntp master ${st}`):pis(d).s(`NTP strežnik ${nt(d)}.`,`ntp server ${nt(d)}`)).s(`Syslog ${srvIp}.`,`logging host ${srvIp}`).s(`Stopnja ${lv}.`,`logging trap ${lv}`).s('Vklopi AAA.','aaa new-model').s('Prijava z lokalno bazo.','aaa authentication login default local').s('EXEC z lokalno bazo.','aaa authorization exec default local')));
     par('NTP strežnik',`${mM}, stratum ${st}`);par('Syslog',`SRV, stopnja ${lv}`);H.push(`Upravljanje: ${mM} je NTP strežnik (stratum ${st}), ostale naprave se sinhronizirajo z njim. Vse pošiljajo syslog na SRV (stopnja ${lv}) in uporabljajo AAA z lokalno bazo.${mgSw.length?` ${in_(mgSw)} ${mgSw.length>1?'imata':'ima'} upravljalski naslov v VLAN-u ${mv.id}.`:''}`)}
   // 14) preverjanje

@@ -197,32 +197,37 @@ window.SCENS=[
 }},
 
 /* ---------- BGP ---------- */
-{id:'bgp',name:'BGP',desc:'eBGP med dvema podjetjema in ponudnikom, oglaševanje LAN-ov.',gen:p=>{
-  const P=plan(p),[A,B]=names(p,2,'R'),I='ISP',pa=rports(p),pb=rports(p),pi=rports(p),ai=P.link(),bi=P.link(),la=P.lan(24),lb=P.lan(24);
-  const asA=p.int(65001,65099),asB=asA+p.int(1,50),asI=p.pick([64496,64500,64510,100,200,3356]);
-  const lo={[A]:P.lo(1),[B]:P.lo(2),[I]:P.lo(9)};
-  const ip={a:ai.host(2),ia:ai.host(1),b:bi.host(2),ib:bi.host(1),aL:gwOf(P,la),bL:gwOf(P,lb)};
-  const topo={w:780,h:400,zones:[{x:20,y:40,w:220,h:340,label:'AS '+asA},{x:280,y:40,w:220,h:200,label:'AS '+asI},{x:540,y:40,w:220,h:340,label:'AS '+asB}],nodes:[
-    {id:A,t:'r',x:130,y:150,sub:['Lo0 '+lo[A]+'/32'],subPos:'t'},{id:I,t:'r',x:390,y:150,sub:['Lo0 '+lo[I]+'/32'],subPos:'t'},{id:B,t:'r',x:650,y:150,sub:['Lo0 '+lo[B]+'/32'],subPos:'t'},
-    {id:'PC-A',t:'pc',x:130,y:320,sub:[pcOf(P,la)]},{id:'PC-B',t:'pc',x:650,y:320,sub:[pcOf(P,lb)]}],
-   links:[{a:A,b:I,la:lbl(pa[0],ip.a),lb:lbl(pi[0],ip.ia),mid:ai.cidr},{a:I,b:B,la:lbl(pi[1],ip.ib),lb:lbl(pb[0],ip.b),mid:bi.cidr},
-     {a:A,b:'PC-A',la:lbl(pa[1],ip.aL),mid:la.cidr},{a:B,b:'PC-B',la:lbl(pb[1],ip.bL),mid:lb.cidr}]};
-  const T=[],L32=Net(0,32);
-  if(p.addr)T.push(addrTask(A,[[pa[0],ip.a,ai],[pa[1],ip.aL,la],['Loopback0',lo[A],L32]]),...(p.pt?[addrTask(I,[[pi[0],ip.ia,ai],[pi[1],ip.ib,bi],['Loopback0',lo[I],L32]])]:[]),addrTask(B,[[pb[0],ip.b,bi],[pb[1],ip.bL,lb],['Loopback0',lo[B],L32]]));
-  const head=(d,as)=>[[R(d,'c'),`Zaženi BGP v AS ${as}.`,`router bgp ${as}`],[R(d,'router'),`Nastavi router-id ${lo[d]}.`,`bgp router-id ${lo[d]}`]];
-  const desc=p.int(0,1)===1;
-  T.push({dev:A,title:'BGP na '+A,req:`${p.addr?'':NOADDR+' '}Na ${A} zaženi BGP v svojem AS, router-id nastavi na Loopback0, vzpostavi eBGP sejo s ponudnikom${desc?' (opis soseda ISP)':''} in oglašuj LAN ter Loopback0 (network z masko).`,steps:[...head(A,asA),
-    [R(A,'router'),`Dodaj soseda ${ip.ia} v AS ${asI}.`,`neighbor ${ip.ia} remote-as ${asI}`],...(desc?[[R(A,'router'),'Opiši soseda kot ISP.',`neighbor ${ip.ia} description ISP`]]:[]),
-    [R(A,'router'),`Oglašuj ${la.cidr}.`,`network ${la.addr} mask ${la.mask}`],[R(A,'router'),`Oglašuj ${lo[A]}/32.`,`network ${lo[A]} mask 255.255.255.255`]]});
+// seja je vedno med robnim usmerjevalnikom in ponudnikom (javna povezava); oglaša se samo javni blok, zasebna omrežja nikoli (kot pri RTR-HQ-01/02)
+{id:'bgp',name:'BGP',desc:'eBGP med robnim usmerjevalnikom in ponudnikom; oglašuje se samo javni blok podjetja.',gen:p=>{
+  const P=plan(p),[A,B]=names(p,2,'R'),pa=rports(p),pb=rports(p),pi=rports(p),[pu,po]=p.shuffle(['203.0.113','198.51.100']);
+  const w1=Net(ip2n(`${pu}.${4*p.int(0,30)}`),30),w2=Net(ip2n(`${pu}.${4*p.int(32,62)}`),30),b1=Net(ip2n(`${po}.${8*p.int(0,14)}`),29),b2=Net(ip2n(`${po}.${8*p.int(16,30)}`),29),la=P.lan(24),lb=P.lan(24);
+  const asA=p.int(65001,65099),asB=asA+p.int(1,50),[asI,asJ]=p.pickN([64496,64500,64510,3356],2),lo={[A]:P.lo(1),[B]:P.lo(2),ISP:P.lo(9)},desc=p.int(0,1)===1;
+  // par = dva robna usmerjevalnika istega podjetja (kot v topologiji 2027), dve = dve podjetji, dva = eno podjetje z dvema ponudnikoma
+  const ob=p.pick(p.pt?['par','dve']:['par','par','dve','dva']),par=ob==='par',dva=ob==='dva',I1=dva?'ISP-1':'ISP',I2=dva?'ISP-2':'ISP',ti=p.pt?'r':'cloud',L32=Net(0,32),ls=d=>['Lo0 '+lo[d]+'/32'];
+  const gA=gwOf(P,la),gB=par?(P.gwLast?n2ip(la.lastN-1):la.host(2)):gwOf(P,lb),pcA=pcOf(P,la);
+  // robni usmerjevalniki: [ime, AS, javni blok, [[vmesnik, moj naslov, naslov ponudnika, omrežje, AS ponudnika, ponudnik]], [LAN vmesnik, naslov, omrežje]]
+  const E=[[A,asA,b1,[[pa[0],w1.host(2),w1.host(1),w1,asI,I1],...(dva?[[pa[2],w2.host(2),w2.host(1),w2,asJ,I2]]:[])],[pa[1],gA,la]],...(dva?[]:[[B,par?asA:asB,par?b1:b2,[[pb[0],w2.host(2),w2.host(1),w2,asI,I1]],[pb[1],gB,par?la:lb]]])];
+  const isp=(id,x,y,as,pos)=>({id,t:ti,x,y,sub:p.pt?['AS '+as,...ls('ISP')]:['AS '+as],subPos:pos}),wan=(d,k,e,o)=>({a:d,b:e[5],la:lbl(e[0],e[1]),lb:p.pt?lbl(pi[k],e[2]):oct(e[2]),mid:e[3].cidr,w:1,...o}),[e1,e2]=dva?E[0][3]:[E[0][3][0],E[1][3][0]];
+  const topo=par?{w:780,h:490,zones:[{x:20,y:160,w:740,h:315,label:'AS '+asA}],nodes:[isp('ISP',390,60,asI,'r'),{id:A,t:'r',x:200,y:230,sub:ls(A),subPos:'l'},{id:B,t:'r',x:580,y:230,sub:ls(B),subPos:'r'},{id:'SW',t:'sw',x:390,y:340},{id:'PC',t:'pc',x:390,y:430,sub:[pcA],subPos:'r'}],
+     links:[wan(A,0,e1),wan(B,1,e2),{a:A,b:'SW',la:lbl(pa[1],gA),mid:la.cidr},{a:B,b:'SW',la:lbl(pb[1],gB)},{a:'SW',b:'PC'}]}
+   :dva?{w:720,h:440,zones:[{x:40,y:170,w:640,h:255,label:'AS '+asA}],nodes:[isp(I1,170,60,asI,'l'),isp(I2,550,60,asJ,'r'),{id:A,t:'r',x:360,y:235,sub:ls(A),subPos:'r'},{id:'PC',t:'pc',x:360,y:375,sub:[pcA],subPos:'r'}],
+     links:[wan(A,0,e1),wan(A,0,e2),{a:A,b:'PC',la:lbl(pa[1],gA),mid:la.cidr}]}
+   :{w:820,h:400,zones:[{x:20,y:40,w:230,h:340,label:'AS '+asA},{x:570,y:40,w:230,h:340,label:'AS '+asB}],nodes:[{id:A,t:'r',x:135,y:150,sub:ls(A),subPos:'t'},isp('ISP',410,150,asI,'t'),{id:B,t:'r',x:685,y:150,sub:ls(B),subPos:'t'},{id:'PC-A',t:'pc',x:135,y:320,sub:[pcA]},{id:'PC-B',t:'pc',x:685,y:320,sub:[pcOf(P,lb)]}],
+     links:[wan(A,0,e1),{a:'ISP',b:B,la:p.pt?lbl(pi[1],e2[2]):oct(e2[2]),lb:lbl(e2[0],e2[1]),mid:w2.cidr,w:1},{a:A,b:'PC-A',la:lbl(pa[1],gA),mid:la.cidr},{a:B,b:'PC-B',la:lbl(pb[1],gB),mid:lb.cidr}]};
+  topo.legend=[['BGP','Vrednost'],...(ob==='dve'?[[A,`AS ${asA}, javni blok ${b1.cidr}`],[B,`AS ${asB}, javni blok ${b2.cidr}`]]:[['AS podjetja',String(asA)],['Javni blok podjetja',b1.cidr]]),...(dva?[['ISP-1','AS '+asI],['ISP-2','AS '+asJ]]:[['AS ponudnika',String(asI)]])];
+  const T=[];
+  if(p.addr){E.forEach(([d,,,W,L])=>T.push(addrTask(d,[...W.map(e=>[e[0],e[1],e[3]]),L,['Loopback0',lo[d],L32]])));if(p.pt)T.push(addrTask('ISP',[[pi[0],e1[2],w1],[pi[1],e2[2],w2],['Loopback0',lo.ISP,L32]]))}
+  E.forEach(([d,as,b,W],i)=>T.push({dev:d,title:'BGP na '+d,req:`${p.addr||i?'':NOADDR+' '}Na ${d} zaženi BGP v AS podjetja, router-id nastavi na Loopback0 in vzpostavi eBGP ${W.length>1?'seji z obema ponudnikoma':'sejo s ponudnikom'}${desc?` (opis soseda ${W.map(e=>e[5]).join(', ')})`:''}. Oglašuj samo javni blok iz tabele: da bo v usmerjevalni tabeli, najprej dodaj zanj pot v prazno (Null0). Zasebnih omrežij in Loopback0 ne oglašuj.`,steps:[
+    [R(d,'c'),`Dodaj pot v prazno za javni blok ${b.cidr}.`,`ip route ${b.addr} ${b.mask} Null0`],[R(d,'c'),`Zaženi BGP v AS ${as}.`,`router bgp ${as}`],[R(d,'router'),`Nastavi router-id ${lo[d]}.`,`bgp router-id ${lo[d]}`],
+    ...W.flatMap(e=>[[R(d,'router'),`Dodaj soseda ${e[2]} v AS ${e[4]}.`,`neighbor ${e[2]} remote-as ${e[4]}`],...(desc?[[R(d,'router'),`Opiši soseda ${e[2]} kot ${e[5]}.`,`neighbor ${e[2]} description ${e[5]}`]]:[])]),
+    [R(d,'router'),`Oglašuj javni blok ${b.cidr}.`,`network ${b.addr} mask ${b.mask}`]]}));
   // ponudnik je že nastavljen; samo v Packet Tracerju ga mora postaviti uporabnik (sicer seje ni)
-  if(p.pt)T.push({dev:I,title:'BGP na ponudniku',req:`Na ${I} zaženi BGP v AS ${asI}, router-id nastavi na Loopback0 in vzpostavi eBGP seji z obema strankama.`,steps:[...head(I,asI),
-    [R(I,'router'),`Dodaj soseda ${ip.a} v AS ${asA}.`,`neighbor ${ip.a} remote-as ${asA}`],[R(I,'router'),`Dodaj soseda ${ip.b} v AS ${asB}.`,`neighbor ${ip.b} remote-as ${asB}`]]});
-  T.push({dev:B,title:'BGP na '+B,req:`Na ${B} zaženi BGP v svojem AS, router-id nastavi na Loopback0, vzpostavi eBGP sejo s ponudnikom in oglašuj LAN ter Loopback0.`,steps:[...head(B,asB),
-    [R(B,'router'),`Dodaj soseda ${ip.ib} v AS ${asI}.`,`neighbor ${ip.ib} remote-as ${asI}`],
-    [R(B,'router'),`Oglašuj ${lb.cidr}.`,`network ${lb.addr} mask ${lb.mask}`],[R(B,'router'),`Oglašuj ${lo[B]}/32.`,`network ${lo[B]} mask 255.255.255.255`]]});
-  T.push({dev:A,title:'Preveri',req:`Na ${A} se vrni v privilegirani način, prikaži povzetek BGP sosedov in BGP poti v usmerjevalni tabeli.`,steps:[
-    [R(A,'c'),'Vrni se v privilegirani način.','end'],[R(A),'Prikaži povzetek BGP.','show ip bgp summary'],[R(A),'Prikaži BGP poti.','show ip route bgp']]});
-  return{topo,tasks:T,hard:`Vzpostavi eBGP: ${A} je v AS ${asA}, ${B} v AS ${asB}, ponudnik ${I} v AS ${asI}${p.pt?'':' (že nastavljen)'}. Router-id = Loopback0. ${A} in ${B} oglašujeta svoj LAN in Loopback0.${desc?` Na ${A} soseda ponudnika opiši z »ISP«.`:''}`};
+  if(p.pt)T.push({dev:'ISP',title:'BGP na ponudniku',req:'Na ISP zaženi BGP v AS ponudnika, router-id nastavi na Loopback0, vzpostavi eBGP seji z obema robnima usmerjevalnikoma in oglašuj Loopback0 (predstavlja internet).',steps:[[R('ISP','c'),`Zaženi BGP v AS ${asI}.`,`router bgp ${asI}`],[R('ISP','router'),`Nastavi router-id ${lo.ISP}.`,`bgp router-id ${lo.ISP}`],
+    ...E.map(([,as,,W])=>[R('ISP','router'),`Dodaj soseda ${W[0][1]} v AS ${as}.`,`neighbor ${W[0][1]} remote-as ${as}`]),[R('ISP','router'),`Oglašuj ${lo.ISP}/32.`,`network ${lo.ISP} mask 255.255.255.255`]]});
+  T.push({dev:A,title:'Preveri',req:`Na ${A} se vrni v privilegirani način, prikaži povzetek BGP sosedov, tabelo BGP (v njej mora biti tvoj javni blok) in BGP poti v usmerjevalni tabeli.`,steps:[
+    [R(A,'c'),'Vrni se v privilegirani način.','end'],[R(A),'Prikaži povzetek BGP.','show ip bgp summary'],[R(A),'Prikaži tabelo BGP.','show ip bgp'],[R(A),'Prikaži BGP poti.','show ip route bgp']]});
+  return{topo,tasks:T,...(p.pt?{}:{note:dva?'Ponudnika sta že nastavljena in po BGP pošiljata privzeto pot.':'Ponudnik je že nastavljen in po BGP pošilja privzeto pot.',bgpNets:['0.0.0.0/0']}),
+   hard:`Vzpostavi eBGP med ${dva?`${A} in obema ponudnikoma`:`robnima usmerjevalnikoma ${A} in ${B} ter ponudnikom`}${p.pt?'':' (že nastavljen'+(dva?'a':'')+')'}. AS in javni blok sta v tabeli, router-id = Loopback0. Oglašuj samo javni blok (pot v Null0), zasebnih omrežij in Loopback0 ne.${desc?` Soseda opiši z imenom ponudnika (${dva?'ISP-1, ISP-2':'ISP'}).`:''}`};
 }},
 
 /* ---------- VLAN in trunk ---------- */
