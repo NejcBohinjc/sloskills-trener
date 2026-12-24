@@ -76,6 +76,10 @@ function bfdDel(p,L,cmd='ip ospf bfd',pr='OSPF'){
     T:L.map(([d,I])=>({dev:d,title:'BFD na '+d,req:`Na ${d} na ${I.length>1?'povezavah':'povezavi'} proti ${I.length>1?'sosednjim usmerjevalnikom':'sosednjemu usmerjevalniku'} (${I.map(SH).join(', ')}) vklopi BFD: ${v}. Uporabi ga za ${pr} na ${I.length>1?'teh vmesnikih':'tem vmesniku'}.`,
       steps:I.flatMap((i,k)=>[[R(d,k?'if':'c'),`Odpri ${SH(i)}.`,`interface ${i}`],[R(d,'if'),`Nastavi BFD: ${t} ms, ${t} ms, večkratnik ${m}.`,`bfd interval ${t} min_rx ${t} multiplier ${m}`],[R(d,'if'),`Uporabi BFD za ${pr}.`,cmd]])}))}}
 
+// delitev tem na izbiri scenarijev: [id, ime, opis, teme]; vsaka tema je v natanko eni skupini (test)
+window.SCEN_PODR=[['routing','Routing','usmerjevalniki',['static','ospf','ospfarea','eigrp','redist','bgp','gre','ipsec','nat','acl','dhcp','ipv6']],
+ ['switching','Switching','stikala',['vlan','vtpmst','etherchannel','stp','l2sec']],
+ ['oboje','Routing in switching','skupne teme',['intervlan','hsrp','mgmt']]];
 window.SCENS=[
 
 /* ---------- statično usmerjanje ---------- */

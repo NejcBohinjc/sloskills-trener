@@ -3908,7 +3908,60 @@ ${V6DST}
 ${V6END}
 `).join('')).join('')).join('');
 const NOVO={
-exec:`@show bfd neighbors
+exec:`@show
+authentication|Shows Auth Manager registrations or sessions
+class-map|Show CPL Class Map
+dmvpn|DMVPN information
+flow|Flow information
+monitor|Monitoring different system events
+platform|Show platform information
+policy-map|Show CPL Policy Map
+power|Switch Power
+radius|Shows radius information
+route-map|route-map information
+sdm|Switch database management
+switch|show information about the stack ring
+time-range|Time range
+udld|UDLD information
+vrf|VPN Routing/Forwarding instance information
+zone|Zone information
+@show ip
+nhrp|NHRP information
+prefix-list|List IP prefix lists
+@show authentication
+sessions|Show Auth Manager sessions
+@show power
+inline|Inline power
+@show sdm
+prefer|Show template info
+@show mac
+address-table|MAC forwarding table
+@show mac address-table
+address|Address to lookup in the table
+aging-time|MAC address table aging parameters
+count|Number of MAC addresses in the table
+dynamic|List dynamic MAC addresses
+interface|List MAC addresses on a specific interface
+static|List static MAC addresses
+vlan|List MAC addresses on a specific vlan
+|
+${CR}
+@show mac address-table interface
+${IF}
+@show mac address-table interface <if>
+|
+${CR}
+@show port-security interface
+${IF}
+@show port-security interface <if>
+|
+${CR}
+@show ip arp
+${IF}
+inspection|Show info on ARP Inspection
+|
+${CR}
+@show bfd neighbors
 client|Show neighbors of a particular client
 details|Details of neighbors
 interface|Show neighbors on this interface
