@@ -25,7 +25,7 @@ sta spet taka kot pred njim.
   Vsaka druga »Nova topologija« je za vsako temo in kombinacijo izsek prave topologije SloSkills 2027 (oznaka »SloSkills 2027«; izbira »Samo topologija SloSkills 2027« velja za vse).
   Vsakič nova topologija z drugimi imeni, vmesniki in naslovi; na koncu je rešitev po napravah.
   Izbereš lahko več tem hkrati (npr. BGP + GRE): dobiš eno omrežje, v katerem so teme povezane med seboj.
-  Naslovi so v tabeli, na sliki so samo naprave, vrata in povezave (kot na tekmovanju; lahko izklopiš). Topologija, navodila in terminal so hkrati na zaslonu.
+  Naslovi so v tabeli, na sliki so samo naprave, vrata in povezave (kot na tekmovanju; lahko izklopiš, v načinu Vodeno so naslovi tudi na sliki). Topologija, navodila in terminal so hkrati na zaslonu.
   **Vodeno**: za temo, ki je še ne poznaš – razlaga, nato ukaz za ukazom: kaj vpišeš, zakaj in od kod je vrednost; po vsakem koraku se izpiše, kaj se je v omrežju spremenilo. Na sliki je obkroženo, kje kateri protokol teče.
   **Izpit (težki način)**: samo kratek cilj in topologija; vsako napravo nastaviš v celoti (ime, varnost – SSH, uporabnik,
   gesla –, naslovi, protokol) v poljubnem vrstnem redu, kot na pravi napravi (načini, exit/end, globalni ukazi iz podnačina).
