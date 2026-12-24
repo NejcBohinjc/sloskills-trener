@@ -605,7 +605,8 @@ function mrScenVaja(out,K,dev,T,ima){const lc=t=>t.toLowerCase(),k=e=>lc(e.x.joi
 // vodeno: na nobeni napravi še ni tega, kar bodo naloge šele zahtevale; T = {naprava: model njenih nalog}, ima(naprava, ukaz) = že vpisano
 function mrVodeno(out,K,T,ima){const lc=t=>t.toLowerCase(),k=e=>lc(e.x.join('>')+'|'+e.c);return mrScen(out,d=>{if(!T[d])return K[d];const X=new Set(mrRazsiri(mrIzM(T[d])).map(k));return mrRazsiri(K[d]||[]).filter(e=>!X.has(k(e))||(e.o&&MR_FIZ.test(e.c))).concat(mrRazsiri(mrIzM(T[d],it=>ima(d,it))))},d=>K[d])}
 // celotne rešitve naprav scenarija (z imenom, varnostjo in naslovi)
-const mrKd=(sc,out)=>Object.fromEntries(window.SCEN_HARD(sc,out).devs.map(d=>[d.dev,mrIzM(examModel(d.steps))]));
+// naprave brez nalog, ki so v celoti že nastavljene (out.pre), dobijo samo ime
+const mrKd=(sc,out)=>{const K=Object.fromEntries(window.SCEN_HARD(sc,out).devs.map(d=>[d.dev,mrIzM(examModel(d.steps))]));(out.pre||[]).forEach(t=>{if(!K[t.dev])K[t.dev]=mrPolna([[t.dev+'(config)#','','hostname '+t.dev]])});return K};
 // zapisi v celoti nastavljene naprave 2027 s spremembami mut = [[način, ukaz, novi|null]] (ukaz null = dodaj)
 function mrMut(dev,mut){let L=mrIzM(nalogaDev(dev).M,it=>it.ctx!=='#'&&!!it.pid&&!/^7[a-m]/.test(it.pid)),D=[];const kx=e=>e.x.join('>').toLowerCase(),je=(k,c)=>!c?k==='':k===c||k.endsWith('>'+c);
   (mut||[]).forEach(([n,a,b])=>{if(a===null){const e=L.find(y=>je((kx(y)?kx(y)+'>':'')+y.c.toLowerCase(),n));D.push({r:b,c:b,x:e?[...e.x,e.c.toLowerCase()]:[]});return}const i=L.findIndex(e=>je(kx(e),n)&&exCanon(e.c)===exCanon(a));if(i<0)return;if(b===null)L.splice(i,1);else L[i]={...L[i],r:b,c:b}});
@@ -652,7 +653,9 @@ var OBM_P={ // p → [teme uvoda, kako prepoznati nalogo (ukaz), zakaj ravno tam
  trust:[['l2sec'],/^ip (dhcp snooping|arp inspection)/i,'Na povezavi proti strežniku DHCP oziroma usmerjevalniku: samo od tam so dovoljeni odgovori DHCP.'],
  ntps:[['mgmt'],/^ntp (master|source)/i,'Vir točnega časa za vse ostale naprave.'],
  ntpc:[['mgmt'],/^(ntp server|logging|aaa|username)/i,'Upravljane naprave: uro vzamejo s strežnika NTP, sporočila pošiljajo na strežnik syslog.']};
-function mrObmocja(T,tab,K){
+function mrObmocja(T,tab,K0,pre){
+  // pre = že nastavljeni del omrežja (izsek topologije 2027): protokol teče tudi tam
+  const K={...K0};(pre||[]).forEach(t=>{K[t.dev]=(K[t.dev]||[]).concat(mrPolna(t.steps))});
   const D={},ip2=s=>s.split('.').reduce((a,b)=>a*256+ +b,0),tip=Object.fromEntries(T.nodes.map(n=>[n.id,n.t])),R=[];
   Object.keys(K).forEach(d=>{const I={},G=[];mrRazsiri(K[d]||[]).forEach(e=>{const p=(e.x[0]||''),m=p.match(/^interface (?!range)(\S+)/i);if(m)(I[mrIf(m[1])]=I[mrIf(m[1])]||[]).push(e.c);else G.push([p.toLowerCase(),e.c])});D[d]={I,G,ip:{}}});
   (tab||[]).forEach(t=>{const d=D[t.dev]=D[t.dev]||{I:{},G:[],ip:{}};t.rows.forEach(r=>{const a=r[1].split('/')[0];if(!ip4x(a))return;d.ip[r[0]==='–'?'–'+r[2]:mrIf(r[0])]=a})});

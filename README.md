@@ -22,6 +22,7 @@ sta spet taka kot pred njim.
   vsaka ena zahteva v slogu naloge 2024; koraki so skriti, ukazi v istem načinu v poljubnem vrstnem redu.
 - **Packet Tracer** – naključna naloga za postavitev omrežja v Packet Tracerju po kategorijah (usmerjanje, stikala, storitve, varnost, WAN, IPv6): slika, modeli, kabli, zahteve, preverjanje in rešitev; možnost tiskanja.
 - **Scenariji** – 20 tem (statične poti, OSPF, OSPF z več območji, EIGRP, redistribucija OSPF ↔ EIGRP, BGP, VLAN, med-VLAN, EtherChannel, STP, VTP v3 in MST, HSRP, NAT, ACL, DHCP, GRE, IPsec čez GRE, varnost L2, upravljanje (NTP, syslog, AAA), IPv6).
+  Vsaka druga »Nova topologija« je za vsako temo in kombinacijo izsek prave topologije SloSkills 2027 (oznaka »SloSkills 2027«; izbira »Samo topologija SloSkills 2027« velja za vse).
   Vsakič nova topologija z drugimi imeni, vmesniki in naslovi; na koncu je rešitev po napravah.
   Izbereš lahko več tem hkrati (npr. BGP + GRE): dobiš eno omrežje, v katerem so teme povezane med seboj.
   Naslovi so v tabeli, na sliki so samo naprave, vrata in povezave (kot na tekmovanju; lahko izklopiš). Topologija, navodila in terminal so hkrati na zaslonu.
@@ -76,7 +77,7 @@ poljuben vrstni red ukazov in blokov vmesnikov ter scenarije z več semeni.
 - `app.js` – ujemanje ukazov, trener, topologija, igra, scenariji (risanje `scenSVG`), iskanje.
 - `mreza.js` – izračun stanja omrežja iz vpisanih ukazov in izpisi `show`, `ping`, `traceroute`.
 - `data-cisco.js`, `data-win.js`, `data-linux.js` – vaje; `data-t26.js` – Konfiguracija 2027;
-  `data-igra.js` – kartice in plan naslovov; `data-scen.js` – scenariji, `data-mix.js` – več tem v eni topologiji, `data-vodeno.js` – razlage vodenega načina; `data-preveri.js` – naloga »Preveri« na koncu vaj; `data-topo.js` – lekcija topologije;
+  `data-igra.js` – kartice in plan naslovov; `data-scen.js` – scenariji, `data-mix.js` – več tem v eni topologiji, `data-2027.js` – scenariji na topologiji SloSkills 2027, `data-vodeno.js` – razlage vodenega načina; `data-preveri.js` – naloga »Preveri« na koncu vaj; `data-topo.js` – lekcija topologije;
   `data-razlage.js` – razlage ukazov; `data-prip.js` – poglavja Priprave 2027; `data-anim.js` – animacije »Kako deluje«;
   `data-ukazi.js` – dodatni ukazi zbirke, ki jih ni v vajah; `data-kratice.js` – kratice.
 

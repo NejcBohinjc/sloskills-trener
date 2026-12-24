@@ -636,7 +636,8 @@ function mirrorTopo(T){const N=Object.fromEntries(T.nodes.map(n=>[n.id,n]));
   T.nodes.forEach(n=>{n.x=T.w-n.x;if(n.subPos==='l')n.subPos='r';else if(n.subPos==='r')n.subPos='l'});
   (T.zones||[]).forEach(z=>{z.x=T.w-z.x-z.w});T.mirror=true;return T}
 // SCEN_GEN(sc, p): scenarij z vsakič drugačno postavitvijo (oblika v gen, tu še zrcaljenje)
-window.SCEN_GEN=(sc,p)=>{const o=sc.gen(p);if(p.rnd()<0.5)mirrorTopo(o.topo);return o};
+// p.t27: izsek prave topologije SloSkills 2027 (data-2027.js), brez zrcaljenja
+window.SCEN_GEN=(sc,p)=>{if(p.t27)return window.SCEN_27(sc.id.split('+'),p);const o=sc.gen(p);if(p.rnd()<0.5)mirrorTopo(o.topo);return o};
 /* ---------- naslovi v tabeli namesto na sliki (kot na tekmovanju) ---------- */
 // TOPO_TAB(topo) -> {topo: slika brez naslovov IP, tab: [{dev, rows:[[vmesnik, naslov, povezano z]]}]}
 // oznaka vmesnika »G0/1 .5« + omrežje povezave → 10.0.0.5/30; Loopback0, RID in naslovi računalnikov so v node.sub

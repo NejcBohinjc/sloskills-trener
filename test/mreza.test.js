@@ -2,7 +2,7 @@
 // Zagon: node test/mreza.test.js [del/delov], npr. 0/3 – deli so neodvisni in lahko tečejo hkrati. Brez argumenta teče vse.
 const fs=require('fs'),path=require('path'),vm=require('vm');
 const root=path.join(__dirname,'..'),read=f=>fs.readFileSync(path.join(root,f),'utf8'),ctx={window:{}};vm.createContext(ctx);
-for(const f of ['data-cisco.js','data-win.js','data-linux.js','data-igra.js','data-t26.js','data-preveri.js','data-scen.js','data-mix.js','data-ios.js','data-naloga.js','data-show.js'])vm.runInContext(read(f),ctx,{filename:f});
+for(const f of ['data-cisco.js','data-win.js','data-linux.js','data-igra.js','data-t26.js','data-preveri.js','data-scen.js','data-mix.js','data-2027.js','data-ios.js','data-naloga.js','data-show.js'])vm.runInContext(read(f),ctx,{filename:f});
 const app=read('app.js'),cut=(a,b)=>{const i=app.indexOf(a),j=app.indexOf(b,i);if(i<0||j<0)throw new Error('V app.js ne najdem: '+a);return app.slice(i,j)};
 vm.runInContext(cut('/* ---------- normalizacija Cisco','/* ---------- trener')+'\n'+read('mreza.js')+'\nthis.API={seeded,stanjeModel,stanjeShow,examModel,mrScen,mrScenVaja,mr27,mrKd,mrIzM,mrKfg,mrMut,mrOsnova,mrRazsiri,mrUkaz,mrOdziv,mrOmrezje,simNova,simVnos};',ctx,{filename:'app.js + mreza.js'});
 const W=ctx.window,{seeded,stanjeModel,stanjeShow,examModel,mrScen,mrScenVaja,mr27,mrKd,mrIzM,mrKfg,mrMut,mrOsnova,mrRazsiri,mrUkaz,mrOdziv,mrOmrezje,simNova,simVnos}=ctx.API;
