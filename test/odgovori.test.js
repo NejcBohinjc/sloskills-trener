@@ -17,8 +17,8 @@ const cut=(a,b)=>{const i=app.indexOf(a),j=app.indexOf(b,i);if(i<0||j<0)throw ne
 const logic=cut('/* ---------- normalizacija Cisco','/* ---------- trener');
 const addr=cut('const ADDR=','\nfunction icon(');
 const dev=cut('const DEV=','\nconst LINKS=');
-vm.runInContext(logic+'\n'+addr+'\n'+dev+'\nthis.API={stanjeModel,stanjeShow,moci,PODR,markedSek,sekcije,cmdKey,showRun,showPipe,showExec,badWord,nalogaDev,nalogaNeed,nalogaDevs,needSteps,routerHint,cmdCat,exWords,kratList,TOPICS,examModel,examInput,classify,mergeData,compile,evaluate,stepGroups,ordKey,ifRun,moveRun,explain,explainTyped,tabComplete,options,optTok,tokIos,tokQ,aliasOf,ph,seeded,SCEN_SEEDS,ADDR,DEV,ptHosts};',ctx,{filename:'app.js (izsek)'});
-const {stanjeModel,stanjeShow,moci,PODR,markedSek,sekcije,cmdKey,showRun,showPipe,showExec,badWord,nalogaDev,nalogaNeed,nalogaDevs,needSteps,routerHint,cmdCat,exWords,kratList,TOPICS,examModel,examInput,classify,mergeData,compile,evaluate,stepGroups,ordKey,ifRun,moveRun,explain,explainTyped,tabComplete,options,optTok,tokIos,tokQ,aliasOf,ph,seeded,SCEN_SEEDS,ADDR,DEV,ptHosts}=ctx.API;
+vm.runInContext(logic+'\n'+addr+'\n'+dev+'\nthis.API={simNova,simVnos,simOceni,simOstane,simPoziv,simShow,simClani,stanjeModel,stanjeShow,moci,PODR,markedSek,sekcije,cmdKey,showRun,showPipe,showExec,badWord,nalogaDev,nalogaNeed,nalogaDevs,needSteps,routerHint,cmdCat,exWords,kratList,TOPICS,examModel,examInput,classify,mergeData,compile,evaluate,stepGroups,ordKey,ifRun,moveRun,explain,explainTyped,tabComplete,options,optTok,tokIos,tokQ,aliasOf,ph,seeded,SCEN_SEEDS,ADDR,DEV,ptHosts};',ctx,{filename:'app.js (izsek)'});
+const {simNova,simVnos,simOceni,simOstane,simPoziv,simShow,simClani,stanjeModel,stanjeShow,moci,PODR,markedSek,sekcije,cmdKey,showRun,showPipe,showExec,badWord,nalogaDev,nalogaNeed,nalogaDevs,needSteps,routerHint,cmdCat,exWords,kratList,TOPICS,examModel,examInput,classify,mergeData,compile,evaluate,stepGroups,ordKey,ifRun,moveRun,explain,explainTyped,tabComplete,options,optTok,tokIos,tokQ,aliasOf,ph,seeded,SCEN_SEEDS,ADDR,DEV,ptHosts}=ctx.API;
 
 const labs=[];
 ctx.window.TRACKS.forEach(t=>t.labs.forEach(l=>labs.push({l,mode:l.mode||t.mode})));
@@ -281,6 +281,29 @@ ctx.window.TRACKS.find(t=>t.id==='t26').labs.forEach(l=>{checks++;const L=l.step
   if(o.n!==A.length||A[o.cur.done[1]]!==stari[k-1]||o.cur.res[0]!==1||o.cur.bad[0]!==o.cur.done[1])fails.push(`${id}: prenos napol rešene vaje`);
   const c=seli.vajaSeli({best:k,n:k,at:k},S);if(c.cur.done.length!==k||A.some((a,i)=>seli.BFD_NOVI.test(a)===c.cur.done.includes(i)))fails.push(`${id}: prenos rešene vaje`);
   if(seli.vajaSeli(o,S)!==o)fails.push(`${id}: prenos ni enkraten`)}}
+// ekstremni način: vtipkana celotna rešitev da 100 % brez odvečnih ukazov, poziv je enak kot v koraku; prazen vnos 0
+{const W=ctx.window,vnesi=(L,t='r')=>{const s=simNova(t);L.forEach(x=>simVnos(s,x));return s};
+ for(const sc of W.SCENS)for(let sd=1;sd<=6;sd++){const out=W.SCEN_GEN(sc,W.SCEN_P(seeded(sd),true)),H=W.SCEN_HARD(sc,out);
+  for(const d of H.devs){const M=examModel(d.steps),id=`ekstrem ${sc.id}#${sd} ${d.dev}`,s=simNova(d.t);checks++;simVnos(s,'conf t');
+   d.steps.forEach(st=>{const a=ansOf0(st),ex=!/\(/.test(st[0]);if(/^(end|show|ping|write)/.test(a))return;if(ex){simVnos(s,'end');simVnos(s,a);simVnos(s,'conf t');return}simVnos(s,a)});
+   const r=simOceni(M,s.log);if(r.ok!==r.n)fails.push(`${id}: ${r.ok}/${r.n}: ${r.rows.filter(x=>!x.ok).map(x=>ansOf0(x.it.s)+(x.zakaj?` (${x.zakaj})`:'')).slice(0,4).join(' | ')}`);
+   if(r.extra.length)fails.push(`${id}: odveč ${r.extra.map(x=>x.e.x.join('>')+' » '+x.e.c).slice(0,4).join(' | ')}`);
+   if(simOceni(M,[]).ok!==0)fails.push(id+': prazen vnos ni 0');
+   try{const w=simShow(s,M,d.dev,d.t!=='r');if(!w.run.includes('hostname '+d.dev))fails.push(id+': show run brez imena')}catch(e){fails.push(id+': show '+e.message)}}}
+ for(const sc of W.SCENS){const H=W.SCEN_HARD(sc,W.SCEN_GEN(sc,W.SCEN_P(seeded(3),true)));for(const d of H.devs){const s=simNova(d.t);simVnos(s,'conf t');d.steps.forEach((st,i)=>{const a=ansOf0(st),nx=d.steps[i+1];if(/^(end|show|ping|write)/.test(a)||!/\(/.test(st[0]))return;simVnos(s,a);checks++;
+   if(nx&&/\((config-|dhcp|cfg|ipsec)/.test(nx[0])&&!/^(interface|router|line|vlan|ip |key chain|crypto|spanning-tree|ipv6|vtp|ntp|username|service|enable|access-list|aaa|logging|errdisable|monitor|banner|snmp)/.test(ansOf0(nx))){const m=t=>(t.match(/\(([^)]+)\)/)||[])[1];if(m(simPoziv(s))!==m(nx[0]))fails.push(`ekstrem poziv ${sc.id}: po »${a}« ${simPoziv(s)}, korak ima ${nx[0]}`)}})}}
+ // enakovredne rešitve, napake, okrajšave in »no«
+ const K=[['R1(config)#','','interface GigabitEthernet0/0'],['R1(config-if)#','','ip address 10.0.0.1 255.255.255.252'],['R1(config-if)#','','no shutdown'],['R1(config-if)#','','interface GigabitEthernet0/1'],['R1(config-if)#','','ip address 192.168.5.1 255.255.255.0'],['R1(config-if)#','','no shutdown'],
+  ['R1(config)#','','router ospf 1'],['R1(config-router)#','',['network 10.0.0.0 0.0.0.3 area 0','network 10.0.0.1 0.0.0.0 area 0']],['R1(config-router)#','',['network 192.168.5.0 0.0.0.255 area 0','network 192.168.5.1 0.0.0.0 area 0']],['R1(config-router)#','','passive-interface GigabitEthernet0/1'],['R1(config)#','','interface GigabitEthernet0/0'],['R1(config-if)#','','ip ospf bfd']],M=examModel(K);
+ const oc=(n,L,ok,ex)=>{checks++;const r=simOceni(M,vnesi(['conf t',...L]).log);if(r.ok!==ok||r.extra.length!==ex)fails.push(`ekstrem ${n}: ${r.ok}/${r.n}, odveč ${r.extra.length} (pričakoval ${ok}, ${ex}): ${r.rows.filter(x=>!x.ok).map(x=>ansOf0(x.it.s)).join(' | ')} // ${r.extra.map(x=>x.e.c).join(' | ')}`);return r};
+ const nas=['int g0/0','ip add 10.0.0.1 255.255.255.252','no sh','int gi 0/1','ip addr 192.168.5.1 255.255.255.0','no shut'];
+ oc('okrajšave',[...nas,'router ospf 1','net 10.0.0.0 0.0.0.3 area 0','network 192.168.5.1 0.0.0.0 area 0','passive g0/1','int g0/0','ip ospf bfd'],8,0);
+ oc('ospf na vmesniku',[...nas,'ip ospf 1 area 0','int g0/0','ip ospf 1 area 0','router ospf 1','passive-interface default','no passive-interface g0/0','bfd all-interfaces'],8,0);
+ oc('širši network',[...nas,'router ospf 1','network 0.0.0.0 255.255.255.255 area 0','passive-interface g0/1','bfd all-int'],8,0);
+ oc('obseg in no',['int range g0/0-1','no shutdown','int g0/0','ip address 10.0.0.9 255.255.255.0','ip address 10.0.0.1 255.255.255.252','int g0/1','ip address 1.1.1.1 255.0.0.0','no ip address','ip address 192.168.5.1 255.255.255.0'],4,0);
+ {const r=oc('napačna vrednost',[...nas,'router ospf 1','network 10.0.0.0 0.0.0.255 area 1'],4,1);if(!r.rows.some(x=>x.e&&/area 1$/.test(x.e.c)))fails.push('ekstrem: napačen network ni pripisan')}
+ oc('napačen način',['ip address 10.0.0.1 255.255.255.252'],0,1);
+ checks++;if(simClani('interface range g1/0/1 - 2, g1/0/5').join()!=='interface gigabitethernet1/0/1,interface gigabitethernet1/0/2,interface gigabitethernet1/0/5')fails.push('ekstrem obseg: '+simClani('interface range g1/0/1 - 2, g1/0/5').join())}
 // Packet Tracer: shranjena naloga (JSON) da iste zahteve in rešitev, ista številka isto nalogo; združevanje naprav: velja novejša sprememba, izbrisana se ne vrne
 {const W=ctx.window,J=JSON.stringify,g=(sc,sd)=>{const p=W.SCEN_P(seeded(sd),true);p.pt=true;return W.SCEN_GEN(sc,p)};
  for(const sc of W.SCENS)for(let sd=1;sd<=20;sd++){checks++;const o=g(sc,sd),j=J(o);if(J(g(sc,sd))!==j||J(W.SCEN_HARD(sc,JSON.parse(j)))!==J(W.SCEN_HARD(sc,o)))fails.push(`pt ${sc.id}#${sd}: shranjena naloga ni enaka`)}

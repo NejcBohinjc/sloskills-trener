@@ -17,7 +17,7 @@ Tab dopolni enolično besedo, `?` izpiše možnosti kot pravi IOS (`data-ios.js`
   izpisi za odpravljanje napak in dril s karticami.
 - **Konfiguracija 2027** – celotna vzorčna konfiguracija vseh 11 naprav topologije: osnove za vse naprave,
   nato vaja za vsako napravo s tabelo vmesnikov in plonk listkom (celotna konfiguracija).
-- **Igra** – 10 kartic iz 163 v 18 temah (7 s pole 2024, med njimi BFD, in 11 dodatnih: IPv6, DMVPN in VRF, QoS, požarni zid, odpravljanje napak …),
+- **Igra** – 10 kartic iz 162 v 18 temah (7 s pole 2024, med njimi BFD, in 11 dodatnih: IPv6, DMVPN in VRF, QoS, požarni zid, odpravljanje napak …),
   vsaka ena zahteva v slogu naloge 2024; koraki so skriti, ukazi v istem načinu v poljubnem vrstnem redu.
 - **Packet Tracer** – naključna naloga za postavitev omrežja v Packet Tracerju po kategorijah (usmerjanje, stikala, storitve, varnost, WAN, IPv6): slika, modeli, kabli, zahteve, preverjanje in rešitev; možnost tiskanja.
 - **Scenariji** – 20 tem (statične poti, OSPF, OSPF z več območji, EIGRP, redistribucija OSPF ↔ EIGRP, BGP, VLAN, med-VLAN, EtherChannel, STP, VTP v3 in MST, HSRP, NAT, ACL, DHCP, GRE, IPsec čez GRE, varnost L2, upravljanje (NTP, syslog, AAA), IPv6).
@@ -25,6 +25,8 @@ Tab dopolni enolično besedo, `?` izpiše možnosti kot pravi IOS (`data-ios.js`
   Naslovi so v tabeli, na sliki so samo naprave, vrata in povezave (kot na tekmovanju; lahko izklopiš). Topologija, navodila in terminal so hkrati na zaslonu.
   **Izpit (težki način)**: samo kratek cilj in topologija; vsako napravo nastaviš v celoti (ime, varnost – SSH, uporabnik,
   gesla –, naslovi, protokol) v poljubnem vrstnem redu, kot na pravi napravi (načini, exit/end, globalni ukazi iz podnačina).
+  **Ekstremno**: simulator topologije – prosto preklapljaš med napravami in vpisuješ ukaze, stran ne pove, kaj je prav in koliko jih manjka;
+  po oddaji dobiš pregled po napravah (kaj je prav, kaj manjka, kaj je odveč). `show running-config` in `show ip interface brief` kažeta, kar si vpisal.
 - **Ukazi** – zbirka vseh ukazov (Cisco, Windows, Linux) z razlago: iskanje, filtri po temi, oznaka »ne znam« in osvojeni ukazi.
   Izbrani sklop vadiš vrstico po vrstico: na pamet (vidiš samo nalogo) ali s prepisovanjem. Napol opravljena vaja preživi osvežitev.
 - **Kako deluje** – 24 animiranih razlag (naslovi, statične poti, OSPF, OSPF key chain, BFD, EIGRP, redistribucija, BGP, VLAN, VTP, STP/MST,

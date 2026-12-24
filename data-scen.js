@@ -539,8 +539,8 @@ window.SCENS=[
       [R(d,'ikev2-profile'),'Oddaljena stran s PSK.','authentication remote pre-share'],[R(d,'ikev2-profile'),'Lokalna stran s PSK.','authentication local pre-share'],[R(d,'ikev2-profile'),`Keyring ${kr}.`,`keyring local ${kr}`]]});
     T.push({dev:d,title:'IPsec na '+d,req:`Na ${d} ustvari transform-set in IPsec profil po tabeli (z IKEv2 profilom) in z njim zaščiti ${tu}.`,steps:[
       [R(d,'c'),`Ustvari transform-set ${ts}.`,`crypto ipsec transform-set ${ts} esp-aes 256 esp-sha-hmac`],[R(d,'cfg-crypto-trans'),`Ustvari IPsec profil ${ip2}.`,`crypto ipsec profile ${ip2}`],
-      [R(d,'ipsec-profile'),`Uporabi transform-set ${ts}.`,`set transform-set ${ts}`],[R(d,'ipsec-profile'),`Uporabi IKEv2 profil ${pf}.`,`set ikev2-profile ${pf}`],
-      [R(d,'ipsec-profile'),`Odpri ${tu}.`,`interface ${tu}`],[R(d,'if'),`Zaščiti tunel s profilom ${ip2}.`,`tunnel protection ipsec profile ${ip2}`]]})});
+      [R(d,'!ipsec-profile'),`Uporabi transform-set ${ts}.`,`set transform-set ${ts}`],[R(d,'!ipsec-profile'),`Uporabi IKEv2 profil ${pf}.`,`set ikev2-profile ${pf}`],
+      [R(d,'!ipsec-profile'),`Odpri ${tu}.`,`interface ${tu}`],[R(d,'if'),`Zaščiti tunel s profilom ${ip2}.`,`tunnel protection ipsec profile ${ip2}`]]})});
   T.push({dev:H,title:'Preveri',req:`Na ${H} se vrni v privilegirani način in prikaži IKEv2 varnostne povezave.`,steps:[[R(H,'c'),'Vrni se v privilegirani način.','end'],[R(H),'Prikaži IKEv2 SA.','show crypto ikev2 sa']]});
   return{topo,tasks:T,hard:`Poveži ${H} in ${Bn} z ${tu} prek ponudnika in ga zaščiti z IKEv2/IPsec po tabeli (peer = javni naslov druge strani, PSK). LAN-a naj se dosežeta s statičnima potema čez tunel.`};
 }},
