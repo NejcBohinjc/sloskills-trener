@@ -3,7 +3,7 @@
 // Zagon: node test/splet.test.js [del/delov], npr. 0/4 – deli so neodvisni in lahko tečejo hkrati. Brez argumenta teče vse.
 const fs=require('fs'),path=require('path'),vm=require('vm');
 const root=path.join(__dirname,'..'),read=f=>fs.readFileSync(path.join(root,f),'utf8'),ctx={window:{}};vm.createContext(ctx);
-for(const f of ['data-cisco.js','data-win.js','data-linux.js','data-igra.js','data-t26.js','data-scen.js','data-mix.js','data-razlage.js','data-ios.js','data-kratice.js','data-ukazi.js','data-naloga.js','data-show.js'])vm.runInContext(read(f),ctx,{filename:f});
+for(const f of ['data-cisco.js','data-win.js','data-linux.js','data-igra.js','data-t26.js','data-preveri.js','data-scen.js','data-mix.js','data-razlage.js','data-ios.js','data-kratice.js','data-ukazi.js','data-naloga.js','data-show.js'])vm.runInContext(read(f),ctx,{filename:f});
 const app=read('app.js'),cut=(a,b)=>{const i=app.indexOf(a),j=app.indexOf(b,i);if(i<0||j<0)throw new Error('V app.js ne najdem: '+a);return app.slice(i,j)};
 vm.runInContext(cut('/* ---------- normalizacija Cisco','/* ---------- trener')+'\n'+cut('const ADDR=','\nfunction icon(')+'\n'+read('mreza.js')+'\nthis.API={seeded,compile,evaluate,stepGroups,ordKey,ifRun,moveRun,explain,options,optTok,aliasOf,tokIos,routerHint,cmdCat,cmdKey,examModel,examInput,simNova,simVnos,simOceni,mrScen,mrScenVaja,mrKd,mrIzM,mrRazsiri,mrUkaz};',ctx,{filename:'app.js (izsek)'});
 const W=ctx.window,{seeded,compile,evaluate,stepGroups,ordKey,ifRun,moveRun,explain,options,optTok,aliasOf,tokIos,routerHint,cmdCat,cmdKey,examModel,examInput,simNova,simVnos,simOceni,mrScen,mrScenVaja,mrKd,mrIzM,mrRazsiri,mrUkaz}=ctx.API;

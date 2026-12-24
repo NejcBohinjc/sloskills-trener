@@ -12,7 +12,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;600&family=Source+Serif+4:opsz,wght@8..60,600&display=swap" rel="stylesheet">
 <!-- v glavi in brez defer: tema se nastavi pred prvim izrisom, da stran ne utripne -->
-<script src="tema.js?v=68"></script>
+<script src="tema.js?v=69"></script>
 <style>
 :root{color-scheme:light dark;
 --bg:light-dark(#fff,#10191e);--ink:light-dark(#121212,#e8eef1);--mut:light-dark(#4a5560,#9fb0ba);
@@ -196,7 +196,7 @@ button.chip{cursor:pointer;font:inherit;font-size:13px}.hlink{display:inline-blo
 .scat{display:flex;flex-direction:column;gap:2px;border:2px solid var(--line);border-radius:10px;padding:10px 12px;cursor:pointer;position:relative;min-height:44px}
 .scat input{position:absolute;opacity:0;pointer-events:none}
 .scat:has(input:checked){border-color:var(--red);background:var(--pan)}
-.scat:focus-within{outline:3px solid var(--slate);outline-offset:2px}
+.scat:has(input:focus-visible){outline:3px solid var(--slate);outline-offset:2px}
 .scat .kljuk{position:absolute;right:10px;bottom:10px;width:18px;height:18px;border:2px solid var(--line);border-radius:5px;background:var(--bg)}.scat input:checked+.kljuk{background:var(--red);border-color:var(--red)}.scat input:checked+.kljuk::after{content:"";position:absolute;left:4px;top:0;width:4px;height:9px;border:solid #fff;border-width:0 2px 2px 0;transform:rotate(45deg)}.scat:has(.kljuk){padding-bottom:14px}.scat:has(.kljuk)>em,.scat:has(.kljuk)>span:last-child{padding-right:24px}
 .sizb{position:sticky;bottom:0;z-index:3;display:flex;align-items:center;gap:10px;background:var(--bg);border-top:1px solid var(--line);padding:10px 0;margin-top:14px}.sizt{display:flex;flex-wrap:wrap;gap:6px;align-items:center;flex:1;min-width:0;max-height:92px;overflow-y:auto}.sizt .chip span{opacity:.75;margin-left:2px}.sizb .btn{flex:none}.btn:disabled,.ghost:disabled{opacity:.4;cursor:default}
 .scat b{font-size:16px;padding-right:22px}.scat span{font-size:14px;color:var(--mut)}.scat em{font-style:normal;font-size:13px;color:var(--ok)}
@@ -263,6 +263,11 @@ svg.scen{max-height:calc(100vh - 170px);border:1px solid var(--line);border-radi
 .ds{fill:var(--mut);font:12px "JetBrains Mono",monospace}
 svg.scen .dl,svg.scen .ds,svg.scen .zl{paint-order:stroke;stroke:var(--bg);stroke-width:4px;stroke-linejoin:round}
 .zl{fill:var(--slate);font:600 13px Inter,sans-serif}
+/* območja protokolov na sliki (vodeno) */
+.vod{--ob1:light-dark(#b45309,#fb923c);--ob2:light-dark(#7c3aed,#c4a1ff);--ob3:light-dark(#15803d,#4ade80);--ob4:light-dark(#be185d,#f472b6);--ob5:light-dark(#0e7490,#22d3ee);--ob6:light-dark(#854d0e,#facc15)}
+.obp{opacity:.1}.obp line{stroke:var(--c)}.obp circle{fill:var(--c)}.obo{fill:none;stroke:var(--c);stroke-width:2.2;stroke-dasharray:7 5}
+.obn{fill:var(--c);font:700 13.5px Inter,sans-serif;paint-order:stroke;stroke:var(--bg);stroke-width:5px;stroke-linejoin:round}.obm,.obn{transition:opacity .15s}.obm.bled,.obn.bled{opacity:.12}
+.vuvod .vkje{list-style:none;padding:0;margin:.4rem 0 1rem;display:grid;gap:.5rem}.vkje li{border-left:4px solid var(--c);padding:.1rem 0 .1rem .7rem;border-radius:2px}.vkje li b{color:var(--c)}.vkje li>span:last-child:not(.note){display:block}.vkje li:focus-visible{outline:2px solid var(--c);outline-offset:2px}
 .ld{stroke-dasharray:7 5}.ln2{stroke:var(--ink);stroke-width:2.4;fill:none}.dv.cl{fill:var(--pan);stroke:var(--slate);stroke-width:2}
 .sright .kar{margin-top:0}.ndot{display:inline-flex;align-items:center;gap:6px;background:none;border:0;padding:4px;margin:0;cursor:pointer;color:var(--mut);font:inherit;font-size:13px;vertical-align:middle}.ndot>span{width:13px;height:13px;border-radius:50%;border:2px solid var(--line);flex:none;transition:background .15s,border-color .15s}.ndot:hover>span{border-color:var(--red)}.ndot.on>span{background:var(--red);border-color:var(--red)}.ndot.on em{color:light-dark(var(--red),var(--bad))}.ndot em{font-style:normal}.khead .ndot{margin-left:auto}.clist{list-style:none;padding:0;margin:.5em 0;display:grid;gap:2px}.clist li{display:flex;align-items:center;gap:8px}.clist .note{margin-left:auto}.sum li .ndot{margin-left:6px}.scat .ndot{position:absolute;top:6px;right:6px}.scat{position:relative}.xgoal{border:1px solid var(--line);border-left:4px solid var(--slate);border-radius:10px;padding:12px 16px;margin-bottom:14px;background:var(--pan)}.xgoal h2{margin:0 0 .3em;font-size:18px}.xgoal p{margin:.3em 0}.xdata{display:flex;flex-wrap:wrap;gap:4px 16px;font-size:14px;color:var(--mut)}
 /* kratice */
@@ -294,7 +299,7 @@ dialog{border:1px solid var(--line);border-radius:12px;background:var(--bg);colo
 dialog::backdrop{background:rgb(0 0 0/.5)}dialog h3{margin-top:1em}
 #pcode{width:100%;font:13px "JetBrains Mono",monospace;background:var(--pan);color:var(--ink);border:1px solid var(--line);border-radius:6px;padding:8px;margin:4px 0;word-break:break-all}
 .file{display:inline-flex;align-items:center;cursor:pointer}.file input{position:absolute;opacity:0;width:1px;height:1px}
-.file:focus-within{outline:3px solid var(--slate);outline-offset:2px}
+.file:has(:focus-visible){outline:3px solid var(--slate);outline-offset:2px}
 .pmsg{min-height:1.4em;font-size:14px}.pmsg.g{color:var(--ok)}.pmsg.r{color:var(--bad)}
 /* vaja */
 .lab{display:grid;grid-template-columns:260px minmax(0,1fr);gap:clamp(20px,3vw,44px);align-items:start}
@@ -414,24 +419,25 @@ footer{color:var(--mut);font-size:13px;padding:24px max(4vw,16px);border-top:1px
  <p id="pmsg" class="pmsg" aria-live="polite"></p>
  <p class="lnav"><span></span><button type="button" class="ghost" id="pclose">Zapri</button></p></dialog>
 <!-- ?v= ob vsaki spremembi poveča, da brskalnik ne uporabi stare različice iz predpomnilnika -->
-<script src="data-cisco.js?v=68"></script>
-<script src="data-win.js?v=68"></script>
-<script src="data-linux.js?v=68"></script>
-<script src="data-topo.js?v=68"></script>
-<script src="data-igra.js?v=68"></script>
-<script src="data-t26.js?v=68"></script>
-<script src="data-scen.js?v=68"></script>
-<script src="data-mix.js?v=68"></script>
-<script src="data-vodeno.js?v=68"></script>
-<script src="data-prip.js?v=68"></script>
-<script src="data-ios.js?v=68"></script>
-<script src="data-anim.js?v=68"></script>
-<script src="data-razlage.js?v=68"></script>
-<script src="data-kratice.js?v=68"></script>
-<script src="data-ukazi.js?v=68"></script>
-<script src="data-naloga.js?v=68"></script>
-<script src="data-show.js?v=68"></script>
-<script src="mreza.js?v=68"></script>
-<script src="app.js?v=68"></script>
+<script src="data-cisco.js?v=69"></script>
+<script src="data-win.js?v=69"></script>
+<script src="data-linux.js?v=69"></script>
+<script src="data-topo.js?v=69"></script>
+<script src="data-igra.js?v=69"></script>
+<script src="data-t26.js?v=69"></script>
+<script src="data-preveri.js?v=69"></script>
+<script src="data-scen.js?v=69"></script>
+<script src="data-mix.js?v=69"></script>
+<script src="data-vodeno.js?v=69"></script>
+<script src="data-prip.js?v=69"></script>
+<script src="data-ios.js?v=69"></script>
+<script src="data-anim.js?v=69"></script>
+<script src="data-razlage.js?v=69"></script>
+<script src="data-kratice.js?v=69"></script>
+<script src="data-ukazi.js?v=69"></script>
+<script src="data-naloga.js?v=69"></script>
+<script src="data-show.js?v=69"></script>
+<script src="mreza.js?v=69"></script>
+<script src="app.js?v=69"></script>
 </body>
 </html>

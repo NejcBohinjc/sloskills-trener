@@ -171,6 +171,7 @@ clock|Display the system clock
 controllers|Interface controller status
 crypto|Encryption module
 debugging|State of each debugging option
+derived-config|Derived operating configuration
 dhcp|Dynamic Host Configuration Protocol status
 dot1x|Dot1x information
 environment|Environmental monitor statistics
@@ -206,10 +207,12 @@ standby|Hot standby protocol information
 startup-config|Contents of startup configuration
 storm-control|Show storm control configuration
 tech-support|Show system information for Tech-Support
+template|Template information
 track|Tracking information
 users|Display information about terminal lines
 version|System hardware and software status
 vlan|VTP VLAN status
+vlans|Virtual LANs Information
 vrrp|VRRP information
 vtp|VTP information
 @show ip
@@ -2620,6 +2623,43 @@ method-lists|Show method lists
 servers|Show statistics for aaa servers
 sessions|Show AAA sessions as seen by AAA Session MIB
 user|Show users active on the system
+@show crypto key
+mypubkey|Show public keys associated with this router
+pubkey-chain|Show peer public keys
+@show crypto key mypubkey
+all|Show all public keys
+ec|Show EC public keys
+rsa|Show RSA public keys
+@show key
+chain|Display key chain information
+@show key chain
+WORD|key-chain name
+${PIPE}
+@show vlans
+<1-4094>|Vlan ID
+${PIPE}
+@show template
+brief|Show brief information
+interface|Show information on interface templates
+service|Show information on service templates
+${PIPE}
+@show derived-config
+interface|Show interface configuration
+${PIPE}
+@show derived-config interface
+${IF}
+@show derived-config interface <if>
+${PIPE}
+@show ip sla
+configuration|IP SLAs Configuration
+responder|IP SLAs Responder Information
+schedule|IP SLAs Schedule information
+statistics|IP SLAs Statistics
+summary|IP SLAs Statistics Summary
+@show ip sla statistics
+<1-2147483647>|Entry Number
+details|Detailed Output
+${PIPE}
 @show aaa common-criteria
 policy|Show AAA common-criteria policy
 @show aaa common-criteria policy

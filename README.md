@@ -25,7 +25,7 @@ sta spet taka kot pred njim.
   Vsakič nova topologija z drugimi imeni, vmesniki in naslovi; na koncu je rešitev po napravah.
   Izbereš lahko več tem hkrati (npr. BGP + GRE): dobiš eno omrežje, v katerem so teme povezane med seboj.
   Naslovi so v tabeli, na sliki so samo naprave, vrata in povezave (kot na tekmovanju; lahko izklopiš). Topologija, navodila in terminal so hkrati na zaslonu.
-  **Vodeno**: za temo, ki je še ne poznaš – razlaga, nato ukaz za ukazom: kaj vpišeš, zakaj in od kod je vrednost; po vsakem koraku se izpiše, kaj se je v omrežju spremenilo.
+  **Vodeno**: za temo, ki je še ne poznaš – razlaga, nato ukaz za ukazom: kaj vpišeš, zakaj in od kod je vrednost; po vsakem koraku se izpiše, kaj se je v omrežju spremenilo. Na sliki je obkroženo, kje kateri protokol teče.
   **Izpit (težki način)**: samo kratek cilj in topologija; vsako napravo nastaviš v celoti (ime, varnost – SSH, uporabnik,
   gesla –, naslovi, protokol) v poljubnem vrstnem redu, kot na pravi napravi (načini, exit/end, globalni ukazi iz podnačina).
   **Ekstremno**: simulator topologije – prosto preklapljaš med napravami in vpisuješ ukaze, stran ne pove, kaj je prav in koliko jih manjka;
@@ -58,7 +58,7 @@ Nato odpri http://127.0.0.1:8080
 
 ## Testi
 
-- Z Node.js: `npm test` (vsi testi hkrati; posamezno `node test/odgovori.test.js`, `node test/mreza.test.js` in `node test/splet.test.js`).
+- Z Node.js: `npm test` (vsi testi hkrati; posamezno `node test/odgovori.test.js`, `node test/mreza.test.js`, `node test/splet.test.js` in `node test/vodeno.test.js`).
 - Brez Node.js, v brskalniku: zaženi strežnik (zgoraj) in odpri http://127.0.0.1:8080/test/brskalnik.html –
   rezultat je na strani in v `window.TEST_RESULT`.
 - Diagrami scenarijev (prekrivanje oznak, oznaka čez ikono ali črto, oznaka izven slike) – v odprti aplikaciji v konzoli:
@@ -76,7 +76,7 @@ poljuben vrstni red ukazov in blokov vmesnikov ter scenarije z več semeni.
 - `app.js` – ujemanje ukazov, trener, topologija, igra, scenariji (risanje `scenSVG`), iskanje.
 - `mreza.js` – izračun stanja omrežja iz vpisanih ukazov in izpisi `show`, `ping`, `traceroute`.
 - `data-cisco.js`, `data-win.js`, `data-linux.js` – vaje; `data-t26.js` – Konfiguracija 2027;
-  `data-igra.js` – kartice in plan naslovov; `data-scen.js` – scenariji, `data-mix.js` – več tem v eni topologiji; `data-topo.js` – lekcija topologije;
+  `data-igra.js` – kartice in plan naslovov; `data-scen.js` – scenariji, `data-mix.js` – več tem v eni topologiji, `data-vodeno.js` – razlage vodenega načina; `data-preveri.js` – naloga »Preveri« na koncu vaj; `data-topo.js` – lekcija topologije;
   `data-razlage.js` – razlage ukazov; `data-prip.js` – poglavja Priprave 2027; `data-anim.js` – animacije »Kako deluje«;
   `data-ukazi.js` – dodatni ukazi zbirke, ki jih ni v vajah; `data-kratice.js` – kratice.
 

@@ -2,7 +2,7 @@
 // Zagon: node test/mreza.test.js [del/delov], npr. 0/3 – deli so neodvisni in lahko tečejo hkrati. Brez argumenta teče vse.
 const fs=require('fs'),path=require('path'),vm=require('vm');
 const root=path.join(__dirname,'..'),read=f=>fs.readFileSync(path.join(root,f),'utf8'),ctx={window:{}};vm.createContext(ctx);
-for(const f of ['data-cisco.js','data-win.js','data-linux.js','data-igra.js','data-t26.js','data-scen.js','data-mix.js','data-ios.js','data-naloga.js','data-show.js'])vm.runInContext(read(f),ctx,{filename:f});
+for(const f of ['data-cisco.js','data-win.js','data-linux.js','data-igra.js','data-t26.js','data-preveri.js','data-scen.js','data-mix.js','data-ios.js','data-naloga.js','data-show.js'])vm.runInContext(read(f),ctx,{filename:f});
 const app=read('app.js'),cut=(a,b)=>{const i=app.indexOf(a),j=app.indexOf(b,i);if(i<0||j<0)throw new Error('V app.js ne najdem: '+a);return app.slice(i,j)};
 vm.runInContext(cut('/* ---------- normalizacija Cisco','/* ---------- trener')+'\n'+read('mreza.js')+'\nthis.API={seeded,stanjeModel,stanjeShow,examModel,mrScen,mrScenVaja,mr27,mrKd,mrIzM,mrKfg,mrMut,mrOsnova,mrRazsiri,mrUkaz,mrOdziv,mrOmrezje,simNova,simVnos};',ctx,{filename:'app.js + mreza.js'});
 const W=ctx.window,{seeded,stanjeModel,stanjeShow,examModel,mrScen,mrScenVaja,mr27,mrKd,mrIzM,mrKfg,mrMut,mrOsnova,mrRazsiri,mrUkaz,mrOdziv,mrOmrezje,simNova,simVnos}=ctx.API;
@@ -43,6 +43,9 @@ W.SCENS.forEach(sc=>{for(let sd=1;sd<=5;sd++){if(!moj())continue;const{out,H,N}=
 W.CARDS.forEach(c=>{if(!moj())return;for(let s=0;s<6;s++){const r=seeded(s+1),d=c.gen({pick:a=>s?a[Math.floor(r()*a.length)]:a[0]}),M=stanjeModel(d.steps,d.dev,()=>'ios'),kljuc=e=>lc(e.x.join('>')+'|'+e.c);
   const B=new Set(mrKfg(mrOsnova(d.dev,M,d.pok)).map(kljuc)),z=mrKfg(mrRazsiri(mrIzM(M))).filter(e=>!e.p&&!e.o&&!/^(no |shutdown)/.test(e.c)).map(kljuc).filter(k=>B.has(k));ok(`kartica ${c.id}: show izda ${z.slice(0,2)}`,!z.length);if(s)continue;
   const kaz=(q,k)=>stanjeShow(q,d.dev,M,it=>it.K.some(i=>i<k),/SW-/.test(d.dev),{osnova:true,pok:d.pok});ok(`kartica ${c.id}: show run`,kaz('show run',99).k==='out'&&!SMETI.test(kaz('show run',99).t));
+  // »Preveri«: vsaka kartica se konča s show, ki pokaže tisto, kar je bilo nastavljeno (izjeme: samo prikaz ali brez odprtega načina)
+  {const z=d.steps.map(x=>[].concat(x[2])[0].replace(/^do /,'')).filter(x=>/^show /.test(x)).pop();ok(`kartica ${c.id}: manjka naloga Preveri (data-preveri.js)`,z);
+   if(z){const P=kaz(z,99);ok(`kartica ${c.id}: ${z} nima izpisa`,P.k==='out');if(!/^(urgentuser|bfdshow|eigrppas|snoopshow|show)$/.test(c.id))ok(`kartica ${c.id}: ${z} ne pokaže spremembe`,kaz(z,0).t!==P.t)}}
   if(/^Napaka/.test(c.title)){const Q={napospf:'show ip ospf neighbor',napmtu:'show ip ospf neighbor',napbfd:'show bfd neighbors',napnat1:'show interfaces trunk',naptrunk:'show interfaces trunk',naperr:'show interfaces status',naphsrp:'show standby brief',napacl:'show ip access-lists',naptun:'show interfaces tunnel 1',napbgp:'show ip bgp summary',nappot:'show ip route static',nappat:'show ip nat translations',napeigrp:'show ip protocols',napssh:'show ip ssh'}[c.id];
    ok(`kartica ${c.id}: v testu manjka ukaz show`,Q);if(Q)ok(`kartica ${c.id}: ${Q} pred popravkom in po njem je enak`,kaz(Q,0).t!==kaz(Q,99).t)}}});
 
@@ -57,4 +60,5 @@ if(moj()){const N=mr27('',[]),r=(c)=>mrUkaz(N,'DSW-01',c,{});ok('neznan show',r(
  const s=simNova('r');['conf t','int g0/0','do ping 1.1.1.1'].forEach(x=>simVnos(s,x));ok('ping v simulatorju je izpis',s.log.length===1&&simVnos(s,'ping 1.1.1.1').k==='show')}
 
 console.log(`mreža ${DEL+1}/${DELOV}: ${checks} preverjanj`);
+if(moj())W.TRACKS.filter(t=>t.mode==='ios').forEach(t=>t.labs.forEach(l=>ok(`vaja ${l.id}: brez naloge Preveri`,l.steps.some(x=>/^(do )?show /.test([].concat(x[2])[0]))&&l.steps.every(x=>x[1]))));
 if(fails.length){console.log(fails.slice(0,60).join('\n'));console.log(`✗ ${fails.length} napak`);process.exit(1)}console.log('✓ izpisi show v redu');

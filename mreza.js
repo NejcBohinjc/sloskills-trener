@@ -623,3 +623,77 @@ function mrOdziv(raw,ime){
   if(/^spanning-tree portfast( edge)?$/.test(l))return'%Warning: portfast should only be enabled on ports connected to a single\n host. Connecting hubs, concentrators, switches, bridges, etc... to this\n interface  when portfast is enabled, can cause temporary bridging loops.\n Use with CAUTION';
   return''}
 
+
+/* Območja protokolov na sliki (vodeni način): iz rešitev vseh naprav ugotovi, kje kateri protokol teče.
+   T = topologija brez naslovov (TOPO_TAB(..).topo), tab = tabela naslovov, K = mrKd(sc,out). Vrne [{p: id protokola, ime, L:[indeksi povezav], N:[naprave]}]. */
+var OBM_P={ // p → [teme uvoda, kako prepoznati nalogo (ukaz), zakaj ravno tam]
+ ospf:[['ospf','ospfarea','redist'],/^(router ospf|ip ospf (?!bfd)|area )/i,'Znotraj podjetja, med lastnimi usmerjevalniki. Računalniki in ponudnik v OSPF ne sodelujejo.'],
+ eigrp:[['eigrp','redist'],/^(router eigrp|address-family ipv4 unicast autonomous|eigrp )/i,'Znotraj podjetja, med lastnimi usmerjevalniki z isto številko AS. Proti računalnikom in ponudniku ne teče.'],
+ redist:[['redist'],/^redistribute /i,'Na usmerjevalniku na meji: edini pozna obe domeni, zato poti prenaša med njima.'],
+ bgp:[['bgp'],/^router bgp/i,'Samo med robnim usmerjevalnikom in ponudnikom (ISP), torej med dvema različnima AS. V lokalnem omrežju ga ni.'],
+ bfd:[[],/bfd/i,'Na istih povezavah kot usmerjevalni protokol: v manj kot sekundi opazi, da soseda ni več.'],
+ static:[['static'],/^ip route (?!.*Null0)/i,'Na usmerjevalniku, ki cilja nima neposredno priključenega: pot kaže na naslednjega soseda.'],
+ ipv6:[['ipv6'],/^ipv6 (address|route|unicast)/i,'Na vseh povezavah usmerjevalnikov in v LAN-ih – vsaka dobi svoje omrežje /64.'],
+ gre:[['gre','ipsec'],/^(interface tunnel|tunnel (source|destination))/i,'Navidezna povezava med robnima usmerjevalnikoma. Paketi v resnici potujejo čez ponudnika.'],
+ ipsec:[['ipsec'],/^(crypto (?!key)|tunnel protection)/i,'Na istem tunelu kot GRE: šifrira ves promet, ki gre čezenj.'],
+ trunk:[['vlan','intervlan','vtpmst'],/^(switchport (mode trunk|trunk)|vlan \d)/i,'Med stikali (in do usmerjevalnika): po enem kablu tečejo vsi VLAN-i, ločeni z oznako 802.1Q.'],
+ access:[['vlan'],/^switchport (mode access|access vlan)/i,'Na vratih proti računalnikom: vsaka spadajo v en sam VLAN.'],
+ mvlan:[['intervlan'],/^(encapsulation dot1q|interface vlan|ip routing)/i,'Kjer imajo VLAN-i svoj prehod: tam promet preide iz enega VLAN-a v drugega.'],
+ po:[['etherchannel'],/^channel-group|port-channel/i,'Med stikaloma z več vzporednimi kabli: skupaj delujejo kot ena povezava.'],
+ stp:[['stp','vtpmst'],/^spanning-tree (?!portfast|bpduguard)/i,'Med stikali, kjer povezave tvorijo zanko. Eno od njih začasno zapre.'],
+ rob:[[],/^spanning-tree (portfast|bpduguard)/i,'Na vratih proti računalnikom: tam zanke ne more biti, zato vrata delujejo takoj.'],
+ vtp:[['vtpmst'],/^vtp /i,'Med stikali po trunk povezavah: strežnik odjemalcem pošlje seznam VLAN-ov.'],
+ hsrp:[['hsrp'],/^standby /i,'Med napravama, ki sta prehod za isti LAN: delita si navidezni naslov, na katerega kažejo računalniki.'],
+ nat:[['nat'],/^ip nat /i,'Na robnem usmerjevalniku, na meji med zasebnim omrežjem (inside) in internetom (outside).'],
+ acl:[['acl'],/^(ip access-(group|list extended)|access-class)/i,'Na vmesniku naprave, skozi katero mora promet: tam se vsak paket primerja s pravili.'],
+ dhcp:[['dhcp'],/^ip dhcp (?!snooping)/i,'Strežnik deli naslove v svojih LAN-ih.'],
+ relay:[['dhcp'],/^ip helper-address/i,'Na prehodu LAN-a brez strežnika: zahteve računalnikov posreduje strežniku.'],
+ psec:[['l2sec'],/port-security|^switchport mode access|^spanning-tree (portfast|bpduguard)/i,'Na vratih proti uporabnikom, ker jim ne zaupamo.'],
+ trust:[['l2sec'],/^ip (dhcp snooping|arp inspection)/i,'Na povezavi proti strežniku DHCP oziroma usmerjevalniku: samo od tam so dovoljeni odgovori DHCP.'],
+ ntps:[['mgmt'],/^ntp (master|source)/i,'Vir točnega časa za vse ostale naprave.'],
+ ntpc:[['mgmt'],/^(ntp server|logging|aaa|username)/i,'Upravljane naprave: uro vzamejo s strežnika NTP, sporočila pošiljajo na strežnik syslog.']};
+function mrObmocja(T,tab,K){
+  const D={},ip2=s=>s.split('.').reduce((a,b)=>a*256+ +b,0),tip=Object.fromEntries(T.nodes.map(n=>[n.id,n.t])),R=[];
+  Object.keys(K).forEach(d=>{const I={},G=[];mrRazsiri(K[d]||[]).forEach(e=>{const p=(e.x[0]||''),m=p.match(/^interface (?!range)(\S+)/i);if(m)(I[mrIf(m[1])]=I[mrIf(m[1])]||[]).push(e.c);else G.push([p.toLowerCase(),e.c])});D[d]={I,G,ip:{}}});
+  (tab||[]).forEach(t=>{const d=D[t.dev]=D[t.dev]||{I:{},G:[],ip:{}};t.rows.forEach(r=>{const a=r[1].split('/')[0];if(!ip4x(a))return;d.ip[r[0]==='–'?'–'+r[2]:mrIf(r[0])]=a})});
+  function ip4x(a){return /^\d+(\.\d+){3}$/.test(a)}
+  const vm=(d,l)=>l?mrIf(String(l).split(/[-–, ]/)[0]):'',
+    ukazi=(d,l)=>{if(!D[d]||!l)return[];const i=vm(d,l),c=(D[d].I[i]||[]).slice(),m=c.map(x=>x.match(/^channel-group (\d+)/)).find(Boolean);return m?c.concat(D[d].I['Port-channel'+m[1]]||[]):c},
+    ima=(d,re)=>!!D[d]&&(D[d].G.some(([,c])=>re.test(c))||Object.values(D[d].I).some(L=>L.some(c=>re.test(c)))),
+    naslov=(d,l,drugi,dl)=>{if(!D[d])return'';if(l)return D[d].ip[vm(d,l)]||'';const k=Object.keys(D[d].ip).filter(x=>x[0]==='–'&&x.includes(drugi+' ')||x==='–'+drugi);return k.length?D[d].ip[k[0]]:''},
+    stran=(L,k)=>k?[L.b,L.lb,L.a,L.la]:[L.a,L.la,L.b,L.lb],
+    // omrežje iz ukaza network pokrije naslov
+    pokr=(d,re,a)=>a&&D[d]&&D[d].G.map(([p,c])=>re.test(p)&&c.match(/^network (\d\S+) (\d\S+)(?: area (\S+))?/)).filter(Boolean).find(m=>{const w=ip2(m[2]);return Math.floor(ip2(a)/(w+1))===Math.floor(ip2(m[1])/(w+1))});
+  const dodaj=(p,ime,L,N)=>{if(L.length||N.length)R.push({p,ime,L,N})},naprave=f=>T.nodes.map(n=>n.id).filter(d=>D[d]&&f(d)),povez=f=>T.links.map((L,i)=>f(L)?i:-1).filter(i=>i>=0),oba=(L,f)=>f(...stran(L,0))&&f(...stran(L,1)),eden=(L,f)=>f(...stran(L,0))||f(...stran(L,1));
+  // OSPF po območjih
+  const ob=(d,l,o)=>{const u=ukazi(d,l).map(c=>c.match(/^ip ospf \d+ area (\S+)/)).find(Boolean);if(u)return u[1];const m=pokr(d,/^router ospf/,naslov(d,l,o));return m?m[3]:null},A={};
+  T.links.forEach((L,i)=>{const a=ob(L.a,L.la,L.b),b=ob(L.b,L.lb,L.a);if(a!==null&&b!==null)(A[a]=A[a]||[]).push(i)});
+  const ar=Object.keys(A).sort();ar.forEach(a=>dodaj('ospf','OSPF area '+a,A[a],[]));if(!ar.length)dodaj('ospf','OSPF',[],naprave(d=>ima(d,/^router ospf/i)));
+  const eas=naprave(()=>1).map(d=>D[d].G.map(([,c])=>c.match(/^(?:router eigrp|address-family ipv4 unicast autonomous-system) (\d+)$/)).find(Boolean)).find(Boolean),eL=povez(L=>oba(L,(d,l,o)=>!!pokr(d,/^router eigrp/,naslov(d,l,o))));
+  dodaj('eigrp','EIGRP'+(eas?' AS '+eas[1]:''),eL,eL.length?[]:naprave(d=>ima(d,/^router eigrp/i)));
+  dodaj('redist','redistribucija',[],naprave(d=>ima(d,/^redistribute (ospf|eigrp|bgp)/i)));
+  dodaj('bgp','BGP',povez(L=>eden(L,(d,l,o,ol)=>{const a=naslov(o,ol,d);return!!a&&D[d]&&D[d].G.some(([p,c])=>/^router bgp/.test(p)&&c.startsWith('neighbor '+a+' remote-as'))})),[]);
+  dodaj('bfd','BFD',povez(L=>oba(L,(d,l)=>ukazi(d,l).some(c=>/^bfd interval/.test(c)))),[]);
+  const skok=(d,l,o,ol)=>{const a=naslov(o,ol,d),i=vm(d,l);return!!D[d]&&D[d].G.some(([,c])=>/^ip route /.test(c)&&c.split(' ').some(x=>(a&&x===a)||(i&&mrIf(x)===i)))};
+  dodaj('static','statične poti',povez(L=>skok(L.a,L.la,L.b,L.lb)||skok(L.b,L.lb,L.a,L.la)),[]);
+  dodaj('ipv6','IPv6',povez(L=>eden(L,(d,l)=>ukazi(d,l).some(c=>/^ipv6 address/.test(c)))),[]);
+  const tu=povez(L=>/^Tu/i.test(L.la||''));dodaj('gre','GRE',tu,[]);if(naprave(d=>ima(d,/^(crypto ipsec|tunnel protection)/i)).length)dodaj('ipsec','IPsec',tu,[]);
+  const st=d=>/^(sw|l3)$/.test(tip[d]);
+  dodaj('trunk','trunk',povez(L=>eden(L,(d,l)=>ukazi(d,l).some(c=>/^switchport mode trunk/.test(c)))),[]);
+  dodaj('access','dostopna vrata',povez(L=>eden(L,(d,l)=>ukazi(d,l).some(c=>/^switchport access vlan/.test(c)))),[]);
+  dodaj('mvlan','prehod VLAN-ov',[],naprave(d=>Object.keys(D[d].I).some(i=>/^Vlan/.test(i)&&tip[d]==='l3'||/\.\d+$/.test(i))));
+  dodaj('po','EtherChannel',povez(L=>eden(L,(d,l)=>ukazi(d,l).some(c=>/^channel-group/.test(c)))),[]);
+  dodaj('stp','STP',povez(L=>st(L.a)&&st(L.b)&&eden(L,d=>ima(d,/^spanning-tree (mode|vlan|mst)/i))),[]);
+  dodaj('vtp','VTP',povez(L=>st(L.a)&&st(L.b)&&oba(L,d=>ima(d,/^vtp /i))),[]);
+  const hs=naprave(d=>ima(d,/^standby \d+ ip/i)),sos=x=>T.links.filter(L=>L.a===x||L.b===x).map(L=>L.a===x?L.b:L.a),sk=T.nodes.map(n=>n.id).find(x=>!hs.includes(x)&&st(x)&&hs.length>1&&hs.every(h=>sos(x).includes(h))),hl=povez(L=>hs.includes(L.a)&&hs.includes(L.b));
+  dodaj('hsrp','HSRP',hl.length?hl:sk?povez(L=>(L.a===sk&&hs.includes(L.b))||(L.b===sk&&hs.includes(L.a))):[],hl.length||sk?[]:hs);
+  dodaj('nat','NAT',[],naprave(d=>ima(d,/^ip nat inside source/i)));
+  dodaj('acl','ACL',[],naprave(d=>ima(d,/^(ip access-group|access-class)/i)));
+  dodaj('dhcp','DHCP strežnik',[],naprave(d=>ima(d,/^ip dhcp pool/i)));
+  dodaj('relay','posredovanje DHCP',[],naprave(d=>ima(d,/^ip helper-address/i)));
+  dodaj('psec','port security',povez(L=>eden(L,(d,l)=>ukazi(d,l).some(c=>/^switchport port-security/.test(c)))),[]);
+  if(!R.some(r=>r.p==='psec'))dodaj('rob','PortFast',povez(L=>eden(L,(d,l)=>ukazi(d,l).some(c=>/^spanning-tree portfast/.test(c)))),[]);
+  dodaj('trust','zaupanja vredno',povez(L=>eden(L,(d,l)=>ukazi(d,l).some(c=>/^ip (dhcp snooping|arp inspection) trust/.test(c)))),[]);
+  dodaj('ntps','NTP strežnik',[],naprave(d=>ima(d,/^ntp master/i)));
+  dodaj('ntpc','NTP odjemalec',[],naprave(d=>ima(d,/^ntp server/i)));
+  return R}

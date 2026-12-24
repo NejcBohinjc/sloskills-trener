@@ -10,7 +10,7 @@ const read=f=>fs.readFileSync(path.join(ROOT,f),'utf8');
 
 // podatki vaj (nastavijo window.TRACKS)
 const ctx={window:{}};vm.createContext(ctx);
-for(const f of ['data-cisco.js','data-win.js','data-linux.js','data-igra.js','data-t26.js','data-scen.js','data-mix.js','data-topo.js','data-razlage.js','data-prip.js','data-anim.js','data-ios.js','data-kratice.js','data-ukazi.js','data-naloga.js','data-show.js'])vm.runInContext(read(f),ctx,{filename:f});
+for(const f of ['data-cisco.js','data-win.js','data-linux.js','data-igra.js','data-t26.js','data-preveri.js','data-scen.js','data-mix.js','data-topo.js','data-razlage.js','data-prip.js','data-anim.js','data-ios.js','data-kratice.js','data-ukazi.js','data-naloga.js','data-show.js'])vm.runInContext(read(f),ctx,{filename:f});
 
 // iz app.js vzamemo samo logiko ujemanja (brez DOM-a) in vaje naslovov
 const app=read('app.js');
@@ -154,6 +154,7 @@ if(PRVI){const seen=new Set(),run=(id,SS,m)=>SS.forEach((st,i)=>{if((st[4]||m)!=
    for(const ans of [].concat(st[2])){const key=h+'|'+st[0].replace(/^[^(]*/,'')+'|'+ans;if(seen.has(key))continue;seen.add(key);const T=tokIos(ans),S=optTok(ans,'ios');
      for(let k=0;k<=T.length;k++){checks++;const raw=k<T.length?ans.slice(0,T[k].a):ans+' ',o=options(raw,st[0],'ios',h),L=[...o.list,...(o.more||[])];
        if(k===T.length){if(!o.cr)fails.push(`${id} [${h}] ? ne ponudi <cr> za: ${ans}`);break}
+       if(L.some(y=>y.w==='LINE')&&!L.some(y=>y.w===S[k].s))break; // LINE: vse do konca vrstice je besedilo
        if(o.leaf||!L.some(y=>covers(y.w,S[k].s,S[k].kw)||/^(WORD|LINE)$/.test(y.w))){fails.push(`${id} [${h}] ? pri »${raw}« ne ponudi »${S[k].s}«`);break}}}});
  ctx.window.TRACKS.forEach(t=>t.labs.forEach(l=>run(l.id,l.steps,l.mode||t.mode)));
  for(const c of ctx.window.CARDS)for(let s=1;s<=60;s++){const r=rng(s);run('kartica '+c.id,c.gen({pick:a=>a[Math.floor(r()*a.length)]}).steps,'ios')}
