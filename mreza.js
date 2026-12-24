@@ -560,7 +560,11 @@ function mrScen(out,kfg,resitev,zg){
     return T.nodes.filter(n=>n.t==='r'&&n.id!==d).flatMap(n=>{const B=O(n.id),s=B.find(b=>A.some(a=>a.n===b.n&&a.l===b.l));return s?B.filter(b=>!A.some(a=>a.n===b.n)).map(b=>{const c=`ip route ${mrS(b.n)} ${mrS(b.M)} ${s.a}`;return{r:c,c,x:[]}}):[]})};
   // out.pre: naloge, ki so že opravljene (naslavljanje, če ga uporabnik ne vadi)
   const pre=d=>{const S=(out.pre||[]).filter(t=>t.dev===d).flatMap(t=>t.steps);return S.length?mrPolna(S):[]};
-  T.nodes.forEach(n=>{const L=/^(r|l3|sw)$/.test(n.t)&&kfg(n.id);if(L){ids.push(n.id);naprave.push({id:n.id,t:n.t,L:mrKfg([...(n.t==='r'?poti(n.id):[]),...pre(n.id),...L]),zg:zg&&zg(n.id)});return}
+  // naslavljanje ni del nalog: naslov iz tabele, ki ga ni v nobeni rešitvi niti v out.pre, je na napravi že nastavljen
+  const IME={G:'GigabitEthernet',Te:'TenGigabitEthernet',Fa:'FastEthernet',Lo:'Loopback'},dan=(d,t)=>{const V=new Set([...(resitev(d)||[]),...pre(d)].map(e=>/^ip(?:v6)? address (\S+)/i.exec(e.c)).filter(Boolean).map(m=>m[1].split('/')[0].toLowerCase()));
+    return nas(d).flatMap(([i,a])=>{const m=/^(G|Te|Fa|Lo)([\d/]+)$/.exec(i),[ip,l]=a.split('/');if(!m||!l||V.has(ip.toLowerCase()))return[];const c='interface '+IME[m[1]]+m[2],x=[c.toLowerCase()],k=[];if(m[1]!=='Lo'){if(t==='l3')k.push('no switchport');k.push('no shutdown')}
+      k.push(ip.includes(':')?`ipv6 address ${a}`:`ip address ${ip} ${mrS((l==='0'?0:-1<<(32-l))>>>0)}`);return[{r:c,c,x:[],o:1},...k.map(y=>({r:y,c:y,x}))]})};
+  T.nodes.forEach(n=>{const L=/^(r|l3|sw)$/.test(n.t)&&kfg(n.id);if(L){ids.push(n.id);naprave.push({id:n.id,t:n.t,L:mrKfg([...(n.t==='r'?poti(n.id):[]),...pre(n.id),...(n.t==='sw'?[]:dan(n.id,n.t)),...L]),zg:zg&&zg(n.id)});return}
     const ip=nas(n.id).filter(r=>/^\d/.test(r[1])).map(r=>{const[a,l]=r[1].split('/');return[r[0],a,+(l||24)]}),c=(n.sub||[]).map(x=>/^(\d+\.\d+\.\d+\.\d+)\/(\d+)$/.exec(x)).find(Boolean);if(c&&!ip.length)ip.push(['–',mrS(mrN(c[1])+(+c[2]<28?10:3)),+c[2]]);
     konci.push({id:n.id,t:n.t==='cloud'||n.id==='ISP'?'isp':n.t==='sw'?'sw':n.t,ip,dhcp:(n.sub||[]).includes('DHCP')||(!ip.length&&n.t==='pc')})});
   T.links.forEach(L=>{let a=st(L.la),b=st(L.lb);if(/^Tu/.test(a)||/^Tu/.test(b))return;const raz=x=>{const m=/^(.*\/)(\d+)[–-](\d+)$/.exec(x);return m?[...Array(m[3]-m[2]+1).keys()].map(i=>m[1]+(+m[2]+i)):[x]},A=raz(a),B=raz(b);A.forEach((x,i)=>povezave.push([L.a,x,L.b,B[i]||'']))});
@@ -598,6 +602,8 @@ function mrOsnova(dev,M,pok){
   return B.filter(b=>!b.o||MR_FIZ.test(b.c)||!odp.some(a=>kx(a)===kx(b)&&lc(a.c)===lc(b.c))||B.some(y=>{const p=(b.x.length?kx(b)+'>':'')+lc(b.c);return kx(y)===p||kx(y).startsWith(p+'>')}))}
 // scenarij po korakih: vse naprave so nastavljene, na trenutni manjka to, kar naloge še zahtevajo
 function mrScenVaja(out,K,dev,T,ima){const lc=t=>t.toLowerCase(),k=e=>lc(e.x.join('>')+'|'+e.c),X=new Set(mrRazsiri(mrIzM(T)).map(k)),B=mrRazsiri(K[dev]||[]).filter(e=>!X.has(k(e))||(e.o&&MR_FIZ.test(e.c)));return mrScen(out,d=>d===dev?B.concat(mrRazsiri(mrIzM(T,ima))):K[d],d=>K[d])}
+// vodeno: na nobeni napravi še ni tega, kar bodo naloge šele zahtevale; T = {naprava: model njenih nalog}, ima(naprava, ukaz) = že vpisano
+function mrVodeno(out,K,T,ima){const lc=t=>t.toLowerCase(),k=e=>lc(e.x.join('>')+'|'+e.c);return mrScen(out,d=>{if(!T[d])return K[d];const X=new Set(mrRazsiri(mrIzM(T[d])).map(k));return mrRazsiri(K[d]||[]).filter(e=>!X.has(k(e))||(e.o&&MR_FIZ.test(e.c))).concat(mrRazsiri(mrIzM(T[d],it=>ima(d,it))))},d=>K[d])}
 // celotne rešitve naprav scenarija (z imenom, varnostjo in naslovi)
 const mrKd=(sc,out)=>Object.fromEntries(window.SCEN_HARD(sc,out).devs.map(d=>[d.dev,mrIzM(examModel(d.steps))]));
 // zapisi v celoti nastavljene naprave 2027 s spremembami mut = [[način, ukaz, novi|null]] (ukaz null = dodaj)

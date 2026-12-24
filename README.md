@@ -25,6 +25,7 @@ sta spet taka kot pred njim.
   Vsakič nova topologija z drugimi imeni, vmesniki in naslovi; na koncu je rešitev po napravah.
   Izbereš lahko več tem hkrati (npr. BGP + GRE): dobiš eno omrežje, v katerem so teme povezane med seboj.
   Naslovi so v tabeli, na sliki so samo naprave, vrata in povezave (kot na tekmovanju; lahko izklopiš). Topologija, navodila in terminal so hkrati na zaslonu.
+  **Vodeno**: za temo, ki je še ne poznaš – razlaga, nato ukaz za ukazom: kaj vpišeš, zakaj in od kod je vrednost; po vsakem koraku se izpiše, kaj se je v omrežju spremenilo.
   **Izpit (težki način)**: samo kratek cilj in topologija; vsako napravo nastaviš v celoti (ime, varnost – SSH, uporabnik,
   gesla –, naslovi, protokol) v poljubnem vrstnem redu, kot na pravi napravi (načini, exit/end, globalni ukazi iz podnačina).
   **Ekstremno**: simulator topologije – prosto preklapljaš med napravami in vpisuješ ukaze, stran ne pove, kaj je prav in koliko jih manjka;

@@ -19,8 +19,8 @@ const cut=(a,b)=>{const i=app.indexOf(a),j=app.indexOf(b,i);if(i<0||j<0)throw ne
 const logic=cut('/* ---------- normalizacija Cisco','/* ---------- trener');
 const addr=cut('const ADDR=','\nfunction icon(');
 const dev=cut('const DEV=','\nconst LINKS=');
-vm.runInContext(logic+'\n'+addr+'\n'+dev+'\n'+read('mreza.js')+'\nthis.API={ciljUkaz,danPlus,danRaz,dnevDan,dnevMerge,dnevTema,dnevNiz,simNova,simVnos,simOceni,simOstane,simPoziv,simClani,mrScen,mr27,mrIzM,mrKd,mrMut,mrOsnova,mrScenVaja,mrUkaz,mrKfg,mrRazsiri,mrOdziv,mrVpisi,mrIzpis,stanjeModel,stanjeShow,moci,PODR,markedSek,sekcije,cmdKey,showRun,showPipe,showExec,badWord,nalogaDev,nalogaNeed,nalogaDevs,needSteps,routerHint,cmdCat,exWords,kratList,TOPICS,examModel,examInput,classify,mergeData,compile,evaluate,stepGroups,ordKey,ifRun,moveRun,explain,explainTyped,tabComplete,options,optTok,tokIos,tokQ,aliasOf,ph,seeded,SCEN_SEEDS,ADDR,DEV,ptHosts};',ctx,{filename:'app.js (izsek)'});
-const {ciljUkaz,danPlus,danRaz,dnevDan,dnevMerge,dnevTema,dnevNiz,simNova,simVnos,simOceni,simOstane,simPoziv,simClani,mrScen,mr27,mrIzM,mrKd,mrMut,mrOsnova,mrScenVaja,mrUkaz,mrKfg,mrRazsiri,mrOdziv,mrVpisi,mrIzpis,stanjeModel,stanjeShow,moci,PODR,markedSek,sekcije,cmdKey,showRun,showPipe,showExec,badWord,nalogaDev,nalogaNeed,nalogaDevs,needSteps,routerHint,cmdCat,exWords,kratList,TOPICS,examModel,examInput,classify,mergeData,compile,evaluate,stepGroups,ordKey,ifRun,moveRun,explain,explainTyped,tabComplete,options,optTok,tokIos,tokQ,aliasOf,ph,seeded,SCEN_SEEDS,ADDR,DEV,ptHosts}=ctx.API;
+vm.runInContext(logic+'\n'+addr+'\n'+dev+'\n'+read('mreza.js')+'\nthis.API={tabZakaj,ciljUkaz,danPlus,danRaz,dnevDan,dnevMerge,dnevTema,dnevNiz,simNova,simVnos,simOceni,simOstane,simPoziv,simClani,mrScen,mr27,mrIzM,mrKd,mrMut,mrOsnova,mrScenVaja,mrUkaz,mrKfg,mrRazsiri,mrOdziv,mrVpisi,mrIzpis,stanjeModel,stanjeShow,moci,PODR,markedSek,sekcije,cmdKey,showRun,showPipe,showExec,badWord,nalogaDev,nalogaNeed,nalogaDevs,needSteps,routerHint,cmdCat,exWords,kratList,TOPICS,examModel,examInput,classify,mergeData,compile,evaluate,stepGroups,ordKey,ifRun,moveRun,explain,explainTyped,tabComplete,options,optTok,tokIos,tokQ,aliasOf,ph,seeded,SCEN_SEEDS,ADDR,DEV,ptHosts};',ctx,{filename:'app.js (izsek)'});
+const {tabZakaj,ciljUkaz,danPlus,danRaz,dnevDan,dnevMerge,dnevTema,dnevNiz,simNova,simVnos,simOceni,simOstane,simPoziv,simClani,mrScen,mr27,mrIzM,mrKd,mrMut,mrOsnova,mrScenVaja,mrUkaz,mrKfg,mrRazsiri,mrOdziv,mrVpisi,mrIzpis,stanjeModel,stanjeShow,moci,PODR,markedSek,sekcije,cmdKey,showRun,showPipe,showExec,badWord,nalogaDev,nalogaNeed,nalogaDevs,needSteps,routerHint,cmdCat,exWords,kratList,TOPICS,examModel,examInput,classify,mergeData,compile,evaluate,stepGroups,ordKey,ifRun,moveRun,explain,explainTyped,tabComplete,options,optTok,tokIos,tokQ,aliasOf,ph,seeded,SCEN_SEEDS,ADDR,DEV,ptHosts}=ctx.API;
 
 const labs=[];
 ctx.window.TRACKS.forEach(t=>t.labs.forEach(l=>labs.push({l,mode:l.mode||t.mode})));
@@ -180,6 +180,13 @@ eq('Tab brez skupnega začetka',tabComplete('ip ospf d','RTR-HQ-01(config-if)#',
 eq('Tab int (config)',tabComplete('int','DSW-01(config)#','ios'),'interface ');
 eq('Tab s presledkom',tabComplete('interface ','DSW-01(config)#','ios'),null);
 eq('Tab neznano',tabComplete('xyz','DSW-01(config)#','ios'),null);
+// imenovani EIGRP: Tab dopolni vsako besedo ukaza address-family, sicer pove, zakaj ne
+{const P='R1(config-router)#',tab=t=>tabComplete(t,P,'ios','eigrpn'),zak=t=>tabZakaj(t,P,'ios','eigrpn');
+eq('Tab address-family',tab('addr'),'address-family ');eq('Tab ipv4',tab('address-family ipv4'),'address-family ipv4 ');eq('Tab unicast',tab('address-family ipv4 u'),'address-family ipv4 unicast ');
+eq('Tab autonomous-system',tab('address-family ipv4 unicast au'),'address-family ipv4 unicast autonomous-system ');
+eq('Tab brez vezaja',tab('address family'),null);eq('Tab razlog vezaj',zak('address family ipv4'),'Med »address« in »family« manjka vezaj.');eq('Tab razlog vezaj 2',/»autonomous« in »system« manjka vezaj/.test(zak('address-family ipv4 unicast autonomous system')),true);
+eq('Tab razlog več možnosti',/več nadaljevanj/.test(zak('address-family ip')),true);eq('Tab razlog vrednost',/je vrednost/.test(zak('address-family ipv4 unicast autonomous-system 200')),true);eq('Tab brez razloga',zak('addr'),'')}
+{const st=['R1(config)#','','ip route 203.0.113.40 255.255.255.248 Null0'],C=compile(st,'ios',st[0]);for(const v of ['Null0','null0','Null 0','nu0'])eq('zapis '+v,evaluate('ip route 203.0.113.40 255.255.255.248 '+v,C,true).state,'done')}
 eq('Tab natančna beseda ip',tabComplete('ip','DSW-01(config)#','ios'),'ip ');
 eq('Tab ne doda naslednje besede',tabComplete('router','DSW-01(config)#','ios'),'router ');
 eq('Tab get-netad (ps)',tabComplete('Get-NetAd','[DC01] PS C:\\>','ps'),'get-netadapter ');
