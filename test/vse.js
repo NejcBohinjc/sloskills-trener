@@ -1,6 +1,6 @@
 // Požene vse teste hkrati v neodvisnih delih (npm test). Izid je enak kot pri zaporednem zagonu, le hitrejši.
 const {spawn}=require('child_process'),os=require('os'),path=require('path');
-const deli=(f,n)=>Array.from({length:n},(_,i)=>[f,`${i}/${n}`]),vrsta=[...deli('odgovori.test.js',4),...deli('vodeno.test.js',10),...deli('mreza.test.js',4),...deli('splet.test.js',10),...deli('dopol.test.js',3)],hkrati=Math.max(1,Math.min(vrsta.length,os.cpus().length-2));
+const deli=(f,n)=>Array.from({length:n},(_,i)=>[f,`${i}/${n}`]),vrsta=[...deli('odgovori.test.js',4),...deli('vodeno.test.js',10),...deli('mreza.test.js',4),...deli('splet.test.js',10),...deli('dopol.test.js',3),...deli('pregled.test.js',2)],hkrati=Math.max(1,Math.min(vrsta.length,os.cpus().length-2));
 let tece=0,slabo=0;const zacetek=Date.now();
 const naprej=()=>{if(!vrsta.length&&!tece){console.log(slabo?`\n✗ neuspešnih delov: ${slabo}`:`\n✓ vsi deli uspešni (${((Date.now()-zacetek)/1000).toFixed(1)} s)`);process.exit(slabo?1:0)}
   while(vrsta.length&&tece<hkrati){const [f,d]=vrsta.shift();let o='';tece++;const p=spawn(process.execPath,[path.join(__dirname,f),d]);p.stdout.on('data',x=>o+=x);p.stderr.on('data',x=>o+=x);

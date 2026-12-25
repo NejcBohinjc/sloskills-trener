@@ -33,6 +33,8 @@ sta spet taka kot pred njim.
   po oddaji dobiš pregled po napravah (kaj je prav, kaj manjka, kaj je odveč). `show running-config` in `show ip interface brief` kažeta, kar si vpisal.
 - **Ukazi** – zbirka vseh ukazov (Cisco, Windows, Linux) z razlago: iskanje, filtri po temi, oznaka »ne znam« in osvojeni ukazi.
   Izbrani sklop vadiš vrstico po vrstico: na pamet (vidiš samo nalogo) ali s prepisovanjem. Napol opravljena vaja preživi osvežitev.
+- **Topologija 2027** (Konfiguracija 2027 → Topologija) – celotno omrežje z vsemi naslovi; vklopiš plasti (VLAN, STP, HSRP, OSPF, EIGRP, BGP, NAT …)
+  z razlago, kje in zakaj se uporabljajo, slediš poti paketa po korakih in prekineš povezavo ali napravo.
 - **Kako deluje** – 24 animiranih razlag (naslovi, statične poti, OSPF, OSPF key chain, BFD, EIGRP, redistribucija, BGP, VLAN, VTP, STP/MST,
   EtherChannel, med-VLAN, HSRP, VRRP, NAT, ACL, DHCP, DHCP snooping, GRE/IPsec, IPv6, varnost L2, NTP, SSH): po scenah se vidijo paketi,
   tabele naprav in stanja povezav, vsak ukaz je razložen in pokaže svojo sceno. Gumb »Kako deluje?« v vaji odpre
@@ -60,7 +62,7 @@ Nato odpri http://127.0.0.1:8080
 
 ## Testi
 
-- Z Node.js: `npm test` (vsi testi hkrati; posamezno `node test/odgovori.test.js`, `node test/mreza.test.js`, `node test/splet.test.js`, `node test/vodeno.test.js` in `node test/dopol.test.js`).
+- Z Node.js: `npm test` (vsi testi hkrati; posamezno `node test/odgovori.test.js`, `node test/mreza.test.js`, `node test/splet.test.js`, `node test/vodeno.test.js`, `node test/dopol.test.js` in `node test/pregled.test.js`).
 - Brez Node.js, v brskalniku: zaženi strežnik (zgoraj) in odpri http://127.0.0.1:8080/test/brskalnik.html –
   rezultat je na strani in v `window.TEST_RESULT`.
 - Diagrami scenarijev (prekrivanje oznak, oznaka čez ikono ali črto, oznaka izven slike) – v odprti aplikaciji v konzoli:
@@ -80,6 +82,7 @@ poljuben vrstni red ukazov ter scenarije z več semeni.
 - `data-cisco.js`, `data-win.js`, `data-linux.js` – vaje; `data-t26.js` – Konfiguracija 2027;
   `data-igra.js` – kartice in plan naslovov; `data-scen.js` – scenariji, `data-mix.js` – več tem v eni topologiji, `data-2027.js` – scenariji na topologiji SloSkills 2027, `data-dopol.js` – dodatni ukazi tem v scenarijih, `data-vodeno.js` – razlage vodenega načina; `data-preveri.js` – naloga »Preveri« na koncu vaj; `data-topo.js` – lekcija topologije;
   `data-razlage.js` – razlage ukazov; `data-prip.js` – poglavja Priprave 2027; `data-anim.js` – animacije »Kako deluje«;
+  `pregled.js` – Topologija 2027 z naslovi, plastmi in potjo paketa;
   `data-ukazi.js` – dodatni ukazi zbirke, ki jih ni v vajah; `data-kratice.js` – kratice.
 
 Podrobnosti formata vaj in pravila so v `CLAUDE.md`.
