@@ -5768,8 +5768,26 @@ ${CR}
 ${CR}
 @show
 reload|Scheduled reload information
+@show aaa local
+user|Show local AAA user options
+@show aaa local user
+lockout|Show locked out AAA local users
+@show aaa local user lockout
+${CR}
 @show reload
 ${CR}`,
+if:`@no standby <0-255>
+authentication|Authentication
+ip|Enable HSRP IPv4 and set the virtual IP address
+preempt|Overthrow lower priority Active routers
+priority|Priority level
+timers|Hello and hold timers
+track|Priority tracking
+${CR}
+`,
+'ext-nacl':`@no <1-2147483647>
+${CR}
+`,
 config:`@default
 hostname|Set system's network name
 interface|Select an interface to configure

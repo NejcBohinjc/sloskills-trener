@@ -400,7 +400,7 @@ function mergeData(L,R){
   if(both('ssk-dnevnik'))out['ssk-dnevnik']=JSON.stringify(dnevMerge(J(L['ssk-dnevnik'])||{},J(R['ssk-dnevnik'])||{}));
   if(both('ssk-ukazi'))out['ssk-ukazi']=JSON.stringify({...(J(R['ssk-ukazi'])||{}),...(J(L['ssk-ukazi'])||{})});
   per('ssk-scen-vod',(a,b)=>a||b);per('ssk-scen-dop',(a,b)=>Math.max(a,b));
-  per('ssk-show',(a,b)=>Math.max(a,b));per('ssk-show-kviz',(a,b)=>Math.max(a,b));
+  per('ssk-show',(a,b)=>Math.max(a,b));per('ssk-ponastavi',(a,b)=>Math.max(a,b));per('ssk-show-kviz',(a,b)=>Math.max(a,b));
   per('ssk-nevem',(a,b)=>Math.abs(a)>=Math.abs(b)?a:b);
   per('ssk-naloga',(a,b)=>{const o={...b};Object.keys(a).forEach(d=>{const x=a[d],y=b[d];o[d]=!y||(x.done&&!y.done)||x.ok?x:y});return o});
   // Packet Tracer: pri vsaki nalogi velja novejša sprememba (m); izbrisana (x) izgubi tudi shranjeno vsebino
@@ -561,7 +561,8 @@ function prostVnos(P,N,raw,ima){
 // ukaz, ki mora biti vpisan pred it: prejšnja (neoštevilčena) vrstica istega ACL ali shutdown pred no shutdown
 function prostPred(P,it,ima){const a=ansOf(it.s),k=ordKey(it.s),st=x=>/^\d/.test(ansOf(x.s));
   // ponastavitev: clear in reload imata učinek šele po popravku, show pokaže novo stanje šele na koncu, staro pa je treba odstraniti prej
-  if(P.red){const z=P.items.find(x=>x.i<it.i&&!ima(x)&&(it.ctx==='#'?x.ctx!=='#'||/^(do )?(show|ping|reload)\b/i.test(a):/^(no (router|address-family|interface|\d)|default |crypto key zeroize)/i.test(ansOf(x.s))));if(z)return z}
+  if(P.red){const isti=x=>{const b=ansOf(x.s).toLowerCase(),m=SIM_ENA.exec(a),n=SIM_ENA.exec(b);return x.ctx===it.ctx&&(b.startsWith('no ')&&a.toLowerCase().startsWith(b.slice(3)+' ')||!!m&&!!n&&m[0].toLowerCase()===n[0].toLowerCase())}; // isti ukaz z drugo vrednostjo: velja zadnji
+    const z=P.items.find(x=>x.i<it.i&&!ima(x)&&(it.ctx==='#'?x.ctx!=='#'||/^(do )?(show|ping|reload)\b/i.test(a):/^(no (router|address-family|interface|\d)|default |crypto key zeroize)/i.test(ansOf(x.s))||isti(x)));if(z)return z}
   return P.items.find(x=>x!==it&&x.ctx===it.ctx&&!ima(x)&&(k&&x.i<it.i&&ordKey(x.s)===k&&!(st(x)&&st(it))||/^no shutdown$/i.test(a)&&/^shutdown$/i.test(ansOf(x.s))))||null}
 // ali je način ukaza odprt (trenutni ali nadrejeni – globalni ukaz gre iz vsakega podnačina)
 const prostTu=(N,it)=>it.ctx==='#'?N.lvl==='exec'||/^(do )?(show|ping|traceroute) /i.test(ansOf(it.s)):N.lvl==='config'&&(!it.ctx||N.path===it.ctx||N.path.startsWith(it.ctx+'>'));
@@ -740,13 +741,13 @@ function simVnos(s,raw){
   if(/^hostname \S/i.test(c))s.name=c.split(' ')[1];
   return{k:'cmd'}}
 // kar na napravi ostane: »no« odstrani prejšnji ukaz, nova vrednost zamenja staro
-const SIM_ENA=/^(hostname|ip address|router-id|eigrp router-id|bgp router-id|bandwidth(?! percent)|description|tunnel (source|destination|mode)|encapsulation|switchport mode|switchport access vlan|switchport trunk native vlan|switchport trunk allowed vlan(?! (add|remove))|channel-group|standby version|standby \d+ (ip|priority|authentication)|vrrp \d+ (ip|priority)|ip ospf (cost|priority|network|hello-interval|dead-interval)|ip domain name|enable secret|vtp (domain|password|version)|spanning-tree mode|revision|name|network(?= \S+ \S+$)(?<=^network)(?!.*area)|ip ssh version|login(?= local$|$)|transport input|bfd interval|ip mtu|ntp master|ip helper-address(?!.*))/i;
+const SIM_ENA=/^(hostname|ip address|router-id|eigrp router-id|bgp router-id|bandwidth(?! percent)|description|tunnel (source|destination|mode)|encapsulation|switchport mode|switchport access vlan|switchport trunk native vlan|switchport trunk allowed vlan(?! (add|remove))|channel-group|standby version|standby \d+ (ip|priority|authentication)|vrrp \d+ (ip|priority)|ip ospf (cost|priority|network|hello-interval|dead-interval)|ip domain name|enable secret|vtp (domain|password|version)|pre-shared-key( local| remote)?|spanning-tree mode|revision|name|network(?= \S+ \S+$)(?<=^network)(?!.*area)|ip ssh version|login(?= local$|$)|transport input|bfd interval|ip mtu|ntp master|ip helper-address(?!.*))/i;
 function simOstane(log){
   let E=[];const kx=e=>e.x.join('>').toLowerCase(),lc=t=>t.toLowerCase();
   log.forEach(e=>{const K=kx(e),c=lc(e.c);
     if(e.o){if(!E.some(y=>y.o&&kx(y)===K&&lc(y.c)===c))E.push(e);return}
     // default interface: z vmesnika izgine vse (tudi del, ki je bil vpisan z interface range); crypto key zeroize: ključev ni več
-    if(/^default interface /.test(c)){const B=simClani(c.slice(8));E=E.flatMap(y=>{const k=lc(y.x[0]||(y.o?y.c:''));if(!/^interface /.test(k))return[y];const A=simClani(k);return A.some(a=>B.includes(a))?A.filter(a=>!B.includes(a)).map(a=>y.x.length?{...y,x:[a,...y.x.slice(1)]}:{...y,r:a,c:a}):[y]});return}
+    if(/^default interface /.test(c)){const B=simClani(c.slice(8));E=E.flatMap(y=>{const k=lc(y.x[0]||(y.o?y.c:''));if(!/^interface /.test(k))return[y];const A=simClani(k);return A.some(a=>B.includes(a))?A.filter(a=>!B.includes(a)).map(a=>y.x.length?{...y,x:[a,...y.x.slice(1)]}:{...y,r:a,c:a}):[y]});B.forEach(b=>{const r='interface '+mrIf(b.slice(10));E.push({r,c:r,x:[],o:1,s:1})});return}
     if(/^crypto key zeroize/.test(c)){E=E.filter(y=>!/^crypto key generate/i.test(y.c));return}
     // »no 10« v ACL: tudi vrstica, vpisana brez številke, ima zaporedno številko (10, 20 …)
     if(/access-list/.test(K)&&/^no \d+$/.test(c)){let q=0;const v=E.find(y=>{if(kx(y)!==K||!/^(\d+ )?(permit|deny) /i.test(y.c))return false;const w=/^\d+/.exec(y.c);q=w?+w[0]:q+10;return q===+c.slice(3)});if(v&&!/^\d/.test(v.c)){E=E.filter(y=>y!==v);E.push({...e,s:1});return}}
@@ -1151,7 +1152,7 @@ function Trainer(host,opts){
     note(D.length)}
   inp.addEventListener('input',()=>{if(ended())inp.value='';paint()});
   inp.addEventListener('scroll',()=>{ov.scrollLeft=inp.scrollLeft});
-  const hs={i:null,draft:''},vp=Vprasanja({host,inp,hist,hs,paint,poziv,ios:()=>C.mode==='ios',izvedi:submit,mod:()=>!!opts.neshr,save:()=>opts.save?opts.save(imaI):'',
+  const hs={i:null,draft:''},vp=Vprasanja({host,inp,hist,hs,paint,poziv,ios:()=>C.mode==='ios',izvedi:submit,mod:()=>!!opts.neshr&&opts.neshr(imaI),save:()=>opts.save?opts.save(imaI):'',
     sme:raw=>free?/^(ok|again|neutral)$/.test(prostVnos(P,{...N},raw,ima).k):evaluate(raw,C,true).state==='done'||vzdr(raw)});
   inp.addEventListener('keydown',e=>{
     if(ended())return e.preventDefault(); // hiter Enter po zadnjem ukazu: vrstica je že skrita, koraka ni več
@@ -2568,7 +2569,7 @@ function route(){
   else if(h==='kako'||h.startsWith('k-')){tab='kako';viewHow(main,h==='kako'?null:h.slice(2))}
   else if(h==='priprava'||h.startsWith('p-')){tab='priprava';viewPrep(main,h==='priprava'?null:h.slice(2))}
   else if(h==='ukazi')viewUkazi(main);
-  else if(h==='ponastavi'||h.startsWith('r-')){tab='ponastavi';viewPonastavi(main,h==='ponastavi'?null:h.slice(2),{store,dnevDejavnost,LABS})}
+  else if(h==='ponastavi'||h.startsWith('r-')){tab='ponastavi';viewPonastavi(main,h==='ponastavi'?null:h.slice(2),{$,esc,store,dnevDejavnost,LABS})}
   else if(h==='kratice')viewKratice(main);
   else if(h==='show')viewShow(main);
   else if(h==='show-napake'){tab='show';viewShowQ(main)}
