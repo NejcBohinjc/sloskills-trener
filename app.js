@@ -1242,7 +1242,7 @@ function progOf(id){const x=store.get('prog',{})[id],n=LABS[id].steps.length;if(
 function viewLab(main,id){
   const l=LABS[id],t=l.track;store.set('last-'+t.id,id);if(t.id==='t26')store.set('t26-nacin','dev');
   main.innerHTML=`<section class="band lab"><aside class="side">${t.id==='t26'?nacin('dev'):''}<h2>${esc(t.name)}</h2>${t.id==='t26'?`<details class="ref stema"${store.get('stema',true)?' open':''}><summary>Skoči na temo</summary><select aria-label="Tema"><option value="">izberi temo …</option>${[['Naloga 2024',k=>!window.DODATNO.sek.includes(k)],['Dodatno',k=>window.DODATNO.sek.includes(k)]].map(([h,f])=>`<optgroup label="${h}">${[...temeT26()].filter(([k])=>f(k)).map(([k,L])=>`<option value="${esc(k)}">${esc(k)} (${L.length})</option>`).join('')}</optgroup>`).join('')}</select><div class="stdev"></div></details>`:''}<nav class="labs"></nav></aside>
-   <article class="lmain fit"><h1>${esc(l.title)}</h1><p class="chips">${l.dev.map(d=>`<span class="chip dev">${esc(d)}</span>`).join('')}</p>
+   <article class="lmain fit"><h1>${esc(l.title)}</h1><p class="chips">${l.dev.map(d=>`<span class="chip dev">${esc(d)}</span>`).join('')}${t.id==='t26'?`<a class="chip" href="#t26-topologija${DEV[l.dev[0]]?'/'+l.dev[0]:''}">Topologija z naslovi →</a>`:''}</p>
     <div id="trn"></div>
     ${l.tbl?`<details class="ref tbl" open><summary>${esc(l.tblTitle||'Tabela naslovov')}</summary><div class="scroll">${tblHtml(l.tbl)}</div></details>`:''}
     <details class="ref"><summary>Teorija</summary><ul>${l.theory.map(x=>`<li>${esc(x)}</li>`).join('')}</ul></details>
@@ -1537,7 +1537,7 @@ function Exam(host,opts){
 }
 
 /* ---------- naloga 2027: pogled ---------- */
-const nacin=na=>`<div class="seg" role="group" aria-label="Način"><a href="#navodila" class="${na==='nav'?'on':''}">Po navodilih</a><a href="#t26-naprave" class="${na==='dev'?'on':''}">Po napravah</a></div>`;
+const nacin=na=>`<div class="seg" role="group" aria-label="Način"><a href="#navodila" class="${na==='nav'?'on':''}">${na==='dev'?'Navodila':'Po navodilih'}</a><a href="#t26-naprave" class="${na==='dev'?'on':''}">${na==='dev'?'Naprave':'Po napravah'}</a><a href="#t26-topologija" class="${na==='topo'?'on':''}">Topologija</a></div>`;
 // stanje točke: opravljene / vse naprave (pri »enako« zadošča ena)
 function tockaSt(t,P=store.get('naloga',{})){const L=nalogaDevs(t.id),r=P[t.id]||{},dn=L.filter(d=>r[d]&&r[d].done).length,n=t.enako?1:L.length,k=Math.min(dn,n);return{L,r,k,n,ok:k>=n,cisto:k>=n&&L.filter(d=>r[d]&&r[d].ok).length>=n}}
 const tockaHtml=t=>`<p class="req">${esc(t.p)}</p>${t.z?`<ol class="zah">${t.z.map(x=>`<li>${esc(x)}</li>`).join('')}</ol>`:''}`;
@@ -1576,7 +1576,7 @@ function viewNaloga(main,pid){
   main.innerHTML=`<section class="band nal">${nacin('nav')}<details class="ref nvse"><summary>Vse točke</summary><nav class="labs" id="nnav"></nav></details>
    <div class="nalg"><article class="nzah"><p class="pnum"><a href="#navodila">Navodila 2027</a> · ${t.s.n}. ${esc(t.s.h)}</p><h1>${t.id.slice(1)}. ${esc(t.h)} ${ndot('nal:'+t.id,'ne gre mi')}</h1>${tockaHtml(t)}
      ${(t.tab||[]).map(k=>`<details class="ref tbl" open><summary>${esc(N.TAB[k][0])}</summary><div class="scroll">${tblHtml(N.TAB[k][1])}</div></details>`).join('')}
-     <details class="ref ntopo"><summary>Topologija</summary><button type="button" class="ghost hlink" id="nbig">⛶ Celozaslonsko</button><div class="pmap">${topoSVG()}</div></details></article>
+     <details class="ref ntopo"><summary>Topologija</summary><button type="button" class="ghost hlink" id="nbig">⛶ Celozaslonsko</button><a class="ghost hlink" href="#t26-topologija">Z vsemi naslovi →</a><div class="pmap">${topoSVG()}</div></details></article>
     <div class="fit"><p class="note">${t.enako?'Konfiguracija je na vseh naštetih napravah enaka – v vaji zadošča ena, izberi jo:':L.length>1?'Nastavi vse naprave:':'Naprava:'}</p><div class="chips" id="ndev" role="group" aria-label="Naprava"></div>
      <div id="ntr"></div>
      <p class="lnav wrap pnav">${i?`<a class="btn sec" href="#n-${T[i-1].id}">← ${T[i-1].id}</a>`:'<span></span>'}${i+1<T.length?`<a class="btn sec" href="#n-${T[i+1].id}">${T[i+1].id} ${esc(T[i+1].h)} →</a>`:'<a class="btn sec" href="#navodila">Pregled →</a>'}</p></div></div></section>`;
@@ -2476,6 +2476,7 @@ function route(){
   if(h==='t26'&&store.get('t26-nacin','nav')==='nav'){location.replace('#navodila');return}
   if(LABS[h]){tab=LABS[h].track.id;viewLab(main,h)}
   else if(h==='navodila'||h.startsWith('n-')){tab='t26';viewNaloga(main,h==='navodila'?null:h.slice(2))}
+  else if(/^t26-topologija(\/|$)/.test(h)){tab='t26';PREGLED.view(main,{glava:nacin('topo'),DEV,izb:h.slice(15)})} // pregled.js
   else if(h==='t26-naprave'||TR.some(x=>x.id===h)){const t=TR.find(x=>x.id===(h==='t26-naprave'?'t26':h));h=t.id;const last=store.get('last-'+h,t.labs[0].id);location.replace('#'+(LABS[last]?last:t.labs[0].id));return}
   else if(h==='igra')viewGame(main);
   else if(h==='scenariji')viewScen(main);
