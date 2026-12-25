@@ -42,8 +42,8 @@ function viewBranje(main,h){
     main.innerHTML=`<section class="band showw">${glava()}
      <p class="bizb"><label>Izpis <select id="bsel">${VSE.filter(t=>F0.some(x=>x.tema===t)).map(t=>`<optgroup label="${esc(t)}">${F0.filter(x=>x.tema===t).map(x=>`<option value="${x.id}"${x===f?' selected':''}>${esc(x.leks.join(' in '))}${F0.filter(y=>y.leks[0]===x.leks[0]).length>1?` (${esc(t)})`:''}</option>`).join('')}</optgroup>`).join('')}</select></label>
       <button type="button" class="ghost" data-a="nov">Drug primer</button><button type="button" class="ghost" data-a="nap">${F?'Pokaži pravilen izpis':'Pokaži izpis z napako'}</button></p>
-     <div class="showb"><article class="kar"><div class="khead"><span class="kdev">${esc(O.d)}</span><span class="ktema">${esc(f.tema)}</span></div><h2>${esc(ime)}</h2><p>${f.leks.map(c=>esc(B.LEKS[c].n)).join(' ')}</p><p class="lq">Na kaj najprej poglej</p>${prej(f)}${omr(O.X)}</article>
-      <div>${F?`<div class="why bnp"><b>Napaka:</b> ${esc(F.v)} ${esc(F.z)}${F.nove.length?' Spremenjene vrstice so označene.':''}<details class="ref"><summary>Popravek</summary>${popr({B:O},F)}</details></div>`:''}${izpis(I,O.C,O.d,f,'raz',F?kljuc(F.nove,'spr'):{})}<div class="swhy bpol" id="bpol" aria-live="polite"><p class="note">Klikni podčrtan del izpisa.</p></div></div></div></section>`;
+     <div class="showb"><article class="kar"><div class="khead"><span class="kdev">${esc(O.d)}</span><span class="ktema">${esc(f.tema)}</span></div><h2>${esc(ime)}</h2><p>${f.leks.map(c=>esc(B.LEKS[c].n)).join(' ')}</p><p class="lq">Na kaj najprej poglej</p>${prej(f)}</article>${omr(O.X)}
+      <div class="bdel">${F?`<div class="why bnp"><b>Napaka:</b> ${esc(F.v)} ${esc(F.z)}${F.nove.length?' Spremenjene vrstice so označene.':''}<details class="ref"><summary>Popravek</summary>${popr({B:O},F)}</details></div>`:''}${izpis(I,O.C,O.d,f,'raz',F?kljuc(F.nove,'spr'):{})}<div class="swhy bpol" id="bpol" aria-live="polite"><p class="note">Klikni podčrtan del izpisa.</p></div></div></div></section>`;
     razlozi($('.bizp',main),f,$('#bpol'));let odp=0;$('.bizp',main).addEventListener('click',e=>{if(e.target.closest('.bp')&&++odp===5)h.dnevDejavnost('Branje izpisov')});
     $('#bsel').onchange=e=>risiRaz(B.DR.find(x=>x.id===e.target.value));
     main.onclick=e=>{if(izbira(e)||velika(e))return;const b=e.target.closest('[data-a]');if(!b)return;if(b.dataset.a==='nov')risiRaz(f);if(b.dataset.a==='nap')risiRaz(f,O,!F)}}
@@ -63,9 +63,9 @@ function viewBranje(main,h){
     const N=krog[k],O=N.B,f=O.f,ime=O.C.join(' in ');let pom=false,nar=0,kon=false;
     const zah=`<p class="lq">Kar mora veljati na ${esc(O.d)}</p><ul class="bzah">${f.zah(O.X,O.d,O.z).map(t=>`<li>${esc(t)}</li>`).join('')}</ul>`;
     main.innerHTML=`<section class="band showw">${glava()}
-     <div class="gtop bgt"><span class="note">Naloga ${k+1} / ${DOL}${res.length?` · v prvo ${res.filter(r=>r&&r[1]).length}`:''}</span><button type="button" class="ghost" data-a="prej" title="Prejšnja naloga"${k?'':' disabled'}>↶ Nazaj</button><button type="button" class="ghost" data-a="namig">Namig</button><button type="button" class="ghost" data-a="skip">Preskoči</button></div>
-     <div class="showb"><article class="kar"><div class="khead"><span class="kdev">${esc(O.d)}</span><span class="ktema">${esc(f.tema)}</span>${ndot('cmd:'+h.cmdKey([[O.d+'#','',O.C[0]]],0,'ios'),'ne gre mi')}</div><h2>${esc(ime)}</h2>${nac==='vr'?zah:''}${omr(O.X)}</article>
-      <div id="bdel"></div></div></section>`;
+     <div class="gtop bgt"><span class="note">Naloga ${k+1} / ${DOL}${res.length?` · ✓ ${res.filter(r=>r&&r[1]).length}`:''}</span><button type="button" class="ghost" data-a="prej" title="Prejšnja naloga"${k?'':' disabled'}>↶ Nazaj</button><button type="button" class="ghost" data-a="namig">Namig</button><button type="button" class="ghost" data-a="skip">Preskoči</button></div>
+     <div class="showb"><article class="kar"><div class="khead"><span class="kdev">${esc(O.d)}</span><span class="ktema">${esc(f.tema)}</span>${ndot('cmd:'+h.cmdKey([[O.d+'#','',O.C[0]]],0,'ios'),'ne gre mi')}</div><h2>${esc(ime)}</h2>${nac==='vr'?zah:''}</article>${omr(O.X)}
+      <div class="bdel" id="bdel"></div></div></section>`;
     const del=$('#bdel'),dalje=()=>`<p class="lnav wrap"><button type="button" class="btn" data-a="next">${k+1<DOL?'Naslednja naloga →':'Rezultat'}</button><button type="button" class="ghost" data-a="raz">Razloži ta izpis</button></p>`;
     const pol='<div class="swhy bpol" id="bpol" hidden aria-live="polite"></div>',namKaz=t=>{const n=$('#bnam');if(n){n.hidden=false;n.innerHTML=t}};
     let namig=()=>namKaz(`<b>Najprej poglej:</b>${prej(f)}`);
@@ -75,7 +75,7 @@ function viewBranje(main,h){
       const F=N.F,prav=F?kljuc(F.nove,'spr'):{};let slab=0;
       del.innerHTML=`<div id="biz">${izpis(N.I,O.C,O.d,f,'vrs')}</div>${pol}<div class="sq"><p class="lq" id="bq">Ali je izpis v redu?</p><div class="bgumb"><button type="button" class="btn" data-s="1">V redu</button><button type="button" class="btn sec" data-s="0">Ni v redu</button></div><div class="why" id="bnam" hidden></div><div id="bopt"></div><div id="bodg" aria-live="polite"></div></div>`;
       const zak=ok=>{kon=true;$('#bnam').hidden=true;konec(N,ok&&!nar,nar,pom);const S=F?[]:B.sumljivo(O);
-        $('#biz').innerHTML=izpis(N.I,O.C,O.d,f,'raz',F?prav:kljuc(S,'sum'));razlozi($('.bizp',main),f,$('#bpol'));
+        $('#biz').innerHTML=izpis(N.I,O.C,O.d,f,'raz',F?prav:kljuc(S,'dob'));razlozi($('.bizp',main),f,$('#bpol'));
         $('#bodg').innerHTML=F?`<div class="why"><b>${ok&&!nar?'Pravilno.':'Napaka:'}</b> ${esc(F.v)}<p>${esc(F.z)}</p><p class="lq">Popravek</p>${popr(N,F)}</div><details class="ref"><summary>Pravilen izpis</summary>${izpis(O.I,O.C,O.d,f,'',kljuc(F.manjka,'spr'))}</details>${dalje()}`
           :`<div class="why"><b>${ok?'Pravilno, izpis je v redu.':'Izpis je v redu.'}</b> Vse se ujema z zahtevami.${S.length?`<p class="lq">Sumljivo na pogled, a pravilno</p><ul>${S.slice(0,4).map(s=>`<li>${esc(s[2])}</li>`).join('')}</ul>`:''}</div>${dalje()}`};
       const vzrok=()=>{$('#bq').textContent='Kaj je vzrok?';$('#biz').innerHTML=izpis(N.I,O.C,O.d,f,'',prav);$('#bodg').innerHTML='';opts(N.opts,zak)};
@@ -93,7 +93,7 @@ function viewBranje(main,h){
         isci();if(s==='1'){nar++;$('#bodg').innerHTML='<p class="r">Izpis ni v redu. Primerjaj ga z vsako zahtevo posebej.</p>'}});
     }
     if(nac==='vp'){
-      const Q=N.Q,prav=kljuc(Q.kje,'spr');namig=()=>namKaz(`<b>Namig:</b> ${esc(Q.r)}`);
+      const Q=N.Q,prav=kljuc(Q.kje,'dob');namig=()=>namKaz(`<b>Namig:</b> ${esc(Q.r)}`);
       del.innerHTML=`<div class="sq bvpr"><p class="lq">${esc(Q.v)}</p><form id="bform"><input id="bin" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Odgovor" placeholder="Klikni v izpis ali vpiši"><button type="submit" class="btn">Preveri</button></form><div class="why" id="bnam" hidden></div><div id="bodg" aria-live="polite"></div></div><div id="biz">${izpis(N.I,O.C,O.d,f,'bes')}</div>${pol}`;
       const od=Q.o.map(B.norm),zak=ok=>{kon=true;konec(N,ok&&!nar,nar,pom);$('#bform').hidden=true;$('#bnam').hidden=true;$('#biz').innerHTML=izpis(N.I,O.C,O.d,f,'raz',prav);razlozi($('.bizp',main),f,$('#bpol'));$('#bodg').innerHTML=`<div class="why"><b>${ok?'Pravilno:':'Odgovor:'}</b> <code>${esc(Q.o[0])}</code> ${esc(Q.r)}</div>${dalje()}`};
       const ne=t=>{nar++;if(nar>=3)return zak(false);$('#bodg').innerHTML=`<p class="r">${t}</p>`};
@@ -112,7 +112,8 @@ function viewBranje(main,h){
       if(a==='next'){k++;return risi()}
       if(a==='raz'){nac='raz';store.set('branje-nacin','raz');return risiRaz(f,O,false)}
       if(a==='namig'&&!kon){pom=true;namig()}};
-    window.scrollTo(0,0)}
+    // prva naloga kroga pokaže vrh strani, naslednje pa kar nalogo
+    if(k){const H=document.querySelector('header');window.scrollTo(0,$('.bgt').getBoundingClientRect().top+window.scrollY-(getComputedStyle(H).position==='sticky'?H.offsetHeight:0)-12)}else window.scrollTo(0,0)}
   function izid(){const ok=res.filter(r=>r&&r[1]).length;if(res.some(r=>r&&r[1]!==null))h.dnevDejavnost('Branje izpisov');
     main.innerHTML=`<section class="band narrow showw">${showSeg('b')}<h1>${ok} / ${res.length} v prvo</h1><p class="lead">${esc(NAC.find(n=>n[0]===nac)[1])}</p><ul class="sum">${res.map(([N,o])=>`<li class="${o===null?'':o?'ok':'help'}"><span class="st">${o===null?'–':o?'✓':'✗'}</span><b>${esc(N.B.C[0])}</b><span class="note">${esc(N.n==='vr'?(N.F?N.F.v:'Izpis je bil v redu.'):N.n==='vp'?N.Q.v:N.F.v)}</span></li>`).join('')}</ul><p class="lnav wrap"><button type="button" class="btn" id="bnov">Nov krog</button><button type="button" class="btn sec" id="bdom">Drug način</button></p></section>`;
     main.onclick=null;$('#bnov').onclick=start;$('#bdom').onclick=()=>{nac='raz';store.set('branje-nacin','raz');viewBranje(main,h)};window.scrollTo(0,0)}
