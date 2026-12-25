@@ -4,7 +4,7 @@ const fs=require('fs'),path=require('path'),vm=require('vm');
 const root=path.join(__dirname,'..'),read=f=>fs.readFileSync(path.join(root,f),'utf8'),ctx={window:{},console};vm.createContext(ctx);
 for(const f of ['data-cisco.js','data-win.js','data-linux.js','data-igra.js','data-t26.js','data-preveri.js','data-scen.js','data-mix.js','data-2027.js','data-dopol.js','data-razlage.js','data-ios.js','data-kratice.js','data-ukazi.js','data-naloga.js','data-show.js'])vm.runInContext(read(f),ctx,{filename:f});
 const app=read('app.js'),cut=(a,b)=>{const i=app.indexOf(a),j=app.indexOf(b,i);if(i<0||j<0)throw new Error('V app.js ne najdem: '+a);return app.slice(i,j)};
-vm.runInContext(cut('/* ---------- normalizacija Cisco','/* ---------- trener')+'\nthis.API={seeded,compile,evaluate,Namigi,namigMesto,namigB,rHintOf,examModel,aliasOf};',ctx,{filename:'app.js (izsek)'});
+vm.runInContext(cut('/* ---------- normalizacija Cisco','/* ---------- trener')+'\nthis.API={seeded,compile,evaluate,Namigi,namigMesto,rHintOf,examModel,aliasOf};',ctx,{filename:'app.js (izsek)'});
 const W=ctx.window,{seeded,compile,evaluate,Namigi,namigMesto,rHintOf,examModel}=ctx.API,[DEL,DELOV]=((process.argv||[])[2]||'0/1').split('/').map(Number),fails=new Set();let checks=0;
 const ok=(n,a)=>{checks++;if(!a)fails.add(n)},a0=s=>[].concat(s[2])[0].trim(),ids=W.SCENS.map(s=>s.id);
 
@@ -34,21 +34,20 @@ if(DEL===0){const cist=(n,t)=>ok(`${n}: namig v navodilu »${t}«`,!NAMIG.test(S
   ids.forEach(id=>{for(let s=1;s<=10;s++)for(const z of [false,true]){const p=W.SCEN_P(seeded(s),true);p.t27=z;p.dod={vsi:s%2===0};const sc=W.SCEN_ID(id),out=W.SCEN_GEN(sc,p);cist(id,W.SCEN_HARD(sc,out).goal);out.tasks.forEach(t=>{cist(id,t.req);t.steps.forEach(x=>cist(id,x[1]))})}});
   W.CARDS.forEach(c=>{for(let s=1;s<=3;s++){const g=c.gen(W.SCEN_P(seeded(s),true));cist(c.id,g.req);g.steps.forEach(x=>cist(c.id,x[1]))}})}
 
-/* 2) namigi: po poljubno mnogo klikih ne izdajo vrednosti ali cele ključne besede, ki je uporabnik še ni vtipkal */
+/* 2) namigi: po poljubno mnogo klikih izdajo največ eno besedo naprej od vtipkanega (na začetku dve), nikoli celega ukaza */
 const PR={ios:'R1',ps:'PS C:\\>',sh:'root@x:~#'},vidno=(t,w)=>new RegExp(`(?<![\\w.:/-])${w.replace(/[.*+?^${}()|[\]\\/-]/g,'\\$&')}(?![\\w:/-]|\\.\\w)`,'i').test(t.replace(/»\?« opiše kot »[^«]*«/g,'')),U=new Map();
 W.TRACKS.forEach(t=>t.labs.forEach(l=>l.steps.forEach((s,i)=>{const m=s[4]||l.mode||t.mode;if(U.has(m+a0(s)))return;U.set(m+a0(s),[s,m,l.steps,i])})));
 ids.forEach(id=>{for(const sd of [3,4])for(const z of [false,true]){const p=W.SCEN_P(seeded(sd),true);p.t27=z;p.dod={vsi:true};W.SCEN_GEN(W.SCEN_ID(id),p).tasks.forEach(t=>t.steps.forEach((s,i)=>U.has('ios'+a0(s))||U.set('ios'+a0(s),[s,'ios',t.steps,i])))}});
 [...U.values()].forEach(([s,m],q)=>{if(q%DELOV!==DEL)return;const c=compile(s,m,s[0]),W1=c.src[0].split(/\s+/).filter(Boolean),opis=s[1];
   for(let k=0;k<W1.length;k++){const raw=W1.slice(0,k).join(' '),nm=Namigi();let zad='';if(k&&!/^(ok|done)$/.test(evaluate(raw,c,false).state))continue;
-    for(let n=0;n<7;n++){const t=nm(1,raw,c,s[0],null,opis);ok(`${m} »${a0(s)}« po »${raw}«: prazen namig`,!!t&&!/undefined|NaN|null\b(?!0)/.test(t));
-      const brez=t.split(opis).join('').replace(raw?`»${raw}«`:'\u0000','');W1.slice(k).forEach(w=>{if(w.length<4||W1.slice(0,k).includes(w)||/^(ipv6|ključna|beseda|vmesnik|naslov|številka|vrednost|ime|parameter|enter)$/i.test(w))return;ok(`${m} »${a0(s)}« po »${raw}« (${n+1}. klik) izda »${w}«: ${brez}`,!vidno(brez,w))});zad=t}
-    ok(`${m} »${a0(s)}« po »${raw}«: zadnji namig »${zad}«`,/Več pove samo Rešitev|pritisni Enter/.test(zad))}});
-if(DEL===0){const c=compile(['RTR-HQ-01(config-router)#','','neighbor 203.0.113.1 update-source GigabitEthernet0/1/0'],'ios','RTR-HQ-01(config-router)#'),nm=Namigi(),o='Kot izvor seje nastavi G0/1/0.',go=r=>nm(1,r,c,'RTR-HQ-01(config-router)#','bgp',o);
+    for(let n=0;n<7;n++){const t=nm(1,raw,c,opis);ok(`${m} »${a0(s)}« po »${raw}«: prazen namig`,!!t&&!/undefined|NaN|null\b(?!0)/.test(t));
+      const brez=t.split(opis).join(''),q=(brez.match(/»([^«]*)«/)||[])[1]||'';ok(`${m} »${a0(s)}« po »${raw}« (${n+1}. klik) izda preveč: ${brez}`,!q||/^["(]/.test(q)||m==='sql'||q.split(' ').length<=(k?1:2)&&(W1.length<2||q!==W1.join(' ')));zad=brez}
+    ok(`${m} »${a0(s)}« po »${raw}«: zadnji namig »${zad}«`,/Začne se z »|Naslednje: »|pritisni Enter/.test(zad))}});
+if(DEL===0){const c=compile(['RTR-HQ-01(config-router)#','','neighbor 203.0.113.1 update-source GigabitEthernet0/1/0'],'ios','RTR-HQ-01(config-router)#'),nm=Namigi(),o='Kot izvor seje nastavi G0/1/0.',go=r=>nm(1,r,c,o);
   const eq=(n,a,b)=>ok(`${n}: dobil »${a}«, pričakoval »${b}«`,a===b);
-  eq('1. klik',go('neighbor 203.0.113.1'),o+' Do sem je prav: »neighbor 203.0.113.1«. Zdaj manjka ključna beseda, ki jo »?« opiše kot »Source of routing updates«. Za njo še: vmesnik.');
-  eq('2. klik',go('neighbor 203.0.113.1'),'Do sem je prav: »neighbor 203.0.113.1«. Zdaj manjka ključna beseda, ki jo »?« opiše kot »Source of routing updates«. Za njo še: vmesnik. Začne se z »up…«.');
-  ok('3. klik',/Več pove samo Rešitev\.$/.test(go('neighbor 203.0.113.1')));
-  ok('nova beseda',/^Kot izvor.*Zdaj manjka vmesnik\. Vrednost je v navodilu/.test(go('neighbor 203.0.113.1 update-source ')));
-  ok('napačna beseda',/Do »neighbor 203\.0\.113\.1« je prav, »int« pa ni\./.test(go('neighbor 203.0.113.1 int')))}
+  eq('prazno, 1. klik',go(''),o);eq('prazno, 2. klik',go(''),o+' Začne se z »neighbor«.');eq('prazno, 3. klik',go(''),o+' Začne se z »neighbor 203.0.113.1«.');eq('prazno, 9. klik',(go(''),go('')),o+' Začne se z »neighbor 203.0.113.1«.');
+  eq('naslednja beseda',go('neighbor 203.0.113.1'),o+' Naslednje: »update-source«');eq('še en klik',go('neighbor 203.0.113.1'),o+' Naslednje: »update-source«');
+  ok('vrednost',/Naslednje: »\S*0\/1\/0«$/i.test(go('neighbor 203.0.113.1 update-source ')));
+  eq('napačna beseda',go('neighbor 203.0.113.1 int'),o+' Beseda »int« je napačna – na tem mestu pričakujem »update-source«.')}
 console.log(`navodila ${DEL+1}/${DELOV}: ${checks} preverjanj, ${tock} točk`);
 if(fails.size){console.log([...fails].slice(0,40).join('\n'));console.log(`\n✗ napak: ${fails.size}`);process.exit(1)}console.log('✓ navodila in namigi v redu');

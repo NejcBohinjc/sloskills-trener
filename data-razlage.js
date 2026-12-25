@@ -55,6 +55,7 @@ ios:{
 'ipv6 access-list *':'Imenovani seznam dostopa za IPv6.',
 'ipv6 dhcp pool *':'Bazen DHCPv6: predpona, DNS in domena za odjemalce.',
 'ipv6 dhcp server *':'Na tem vmesniku odgovarjaj na zahteve DHCPv6 iz tega bazena.',
+'ipv6 nd other-config-flag':'Zastavica O v RA: naslov si odjemalec sestavi sam, DNS in domeno vpraša DHCPv6.',
 'ipv6 nd managed-config-flag':'Zastavica M v RA: odjemalec naj naslov dobi prek DHCPv6.',
 'ipv6 nd raguard attach-policy *':'Na vratih uporabi politiko RA Guard.',
 'ipv6 nd raguard policy *':'Politika RA Guard: katere naprave smejo pošiljati oglase usmerjevalnika IPv6.',

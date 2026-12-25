@@ -215,7 +215,7 @@ eq('Razlaga systemctl',(explainTyped('sudo systemctl enable --now chrony','admin
 // 9) animacije »Kako deluje«: naprave, poti paketov po povezavah, scene ukazov, poglavja, teme statistike
 {const AN=ctx.window.ANIM,PI=new Set(ctx.window.PRIP.map(c=>c.id)),ids=new Set();
  const TA=vm.runInNewContext('('+app.match(/const TOPIC_ANIM=(\{[\s\S]*?\});/)[1]+')');
- Object.entries(TA).forEach(([t,id])=>{checks++;if(!AN.some(a=>a.id===id))fails.push(`TOPIC_ANIM ${t}: animacija ${id} ne obstaja`)});
+ Object.entries(TA).forEach(([t,id])=>{checks++;if(!AN.some(a=>a.id===id)&&!new RegExp(`^N\\('${id}',`,'m').test(read('data-potek.js')))fails.push(`TOPIC_ANIM ${t}: ne animacija ne postopek ${id} ne obstaja`)});
  for(const a of AN){const nm='animacija '+a.id,N=new Set(a.topo.nodes.map(n=>n.id)),L=new Set();checks++;
   if(ids.has(a.id))fails.push(nm+': podvojen id');ids.add(a.id);
   if(!a.title||!a.short||!a.intro||!a.scenes.length)fails.push(nm+': manjka title/short/intro/scenes');
