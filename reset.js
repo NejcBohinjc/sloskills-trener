@@ -72,14 +72,14 @@ function viewPonastavi(main,id,O){
   const zapisi=(x,v)=>{const g=G();g[x.id]=Math.max(g[x.id]||0,v);store.set('ponastavi',g)};
   // en primer: navodilo za vsak ukaz
   function vadi(x){
-    main.innerHTML=`<section class="band narrow">${glava('Ponastavi','Nazaj na primer')}<article class="kar">${karta(x)}<div id="ptr"></div><div id="pinfo"></div></article></section>`;
+    main.innerHTML=`<section class="band narrow pon-v">${glava('Ponastavi','Nazaj na primer')}<article class="kar">${karta(x)}<div id="ptr"></div><div id="pinfo"></div></article></section>`;
     $('#pend').onclick=()=>seznam(x.id);window.scrollTo(0,0);
     trener($('#ptr'),x,{...(x.m?{}:{koraki:true}),doneHtml:(ok,n)=>ok===n?'✓ Rešeno brez napak in pomoči.':`Rešeno, ${ok} od ${n} ukazov v prvo.`,
       onDone:(ok,n,sk)=>{$('#pinfo').innerHTML=razlaga(x);if(sk<n){zapisi(x,0);O.dnevDejavnost('Ponastavitev: '+x.t)}},nextLabel:'Mešana vaja s tega področja',next:()=>mesano(L.filter(y=>y.t===x.t))}).focus()}
   // mešana vaja: samo opis težave; najprej še nerešene
   function mesano(X){
     const g=G(),pre=X.map(x=>[g[x.id]===1?1:0,Math.random(),x]).sort((a,b)=>a[0]-b[0]||a[1]-b[1]).map(y=>y[2]).slice(0,10),D=pre.map(x=>({x,res:null}));let i=0;
-    main.innerHTML=`<section class="band narrow">${glava('Mešana vaja','Končaj')}<div id="pm"></div></section>`;const host=$('#pm'),niz=Niz(host);$('#pend').onclick=()=>seznam();window.scrollTo(0,0);
+    main.innerHTML=`<section class="band narrow pon-v">${glava('Mešana vaja','Končaj')}<div id="pm"></div></section>`;const host=$('#pm'),niz=Niz(host);$('#pend').onclick=()=>seznam();window.scrollTo(0,0);
     const kart=()=>{
       if(i>=D.length){const ok=D.filter(d=>d.res).length;O.dnevDejavnost('Ponastavitev: mešana vaja');
         host.innerHTML=`<div class="kar"><h2>${ok} / ${D.length} brez napak</h2><ul class="sum">${D.map(d=>`<li class="${d.res?'ok':'help'}"><span class="st">${d.res?'✓':'?'}</span><b><a href="#r-${d.x.id}">${esc(d.x.h)}</a></b><span class="note">${esc(d.x.dev)}</span></li>`).join('')}</ul><p class="lnav wrap"><button type="button" class="btn" id="pnova">Nova vaja</button></p></div>`;
