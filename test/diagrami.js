@@ -29,8 +29,8 @@ export function preveri(n=30,ids,t27=false){
       if(a.x<1||a.y<1||a.x+a.w>T.w-1||a.y+a.h>T.h-1)out.push(`${pre}: izven slike »${a.t}«`);
       texts.slice(i+1).forEach(b=>{if(hit(a,b,a.g&&a.g===b.g?4:1))out.push(`${pre}: »${a.t}« ↔ »${b.t}«`)});
       icons.forEach(ic=>{if(hit(a,ic,2))out.push(`${pre}: »${a.t}« čez ikono`)})
-      // oznake povezav (vmesnik, omrežje) ne smejo sekati nobene črte
-      if(/^(el|ml)$/.test(a.c))lines.forEach(l=>{if(segHit(l.x1,l.y1,l.x2,l.y2,a))out.push(`${pre}: »${a.t}« seka črto`)});
+      // oznake povezav (vmesnik, omrežje) in značke AS ne smejo sekati nobene črte
+      if(/^(el|ml|ast)$/.test(a.c))lines.forEach(l=>{if(segHit(l.x1,l.y1,l.x2,l.y2,a))out.push(`${pre}: »${a.t}« seka črto`)});
     });
   }
   host.remove();return out;

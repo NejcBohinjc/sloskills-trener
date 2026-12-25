@@ -681,18 +681,22 @@ function mrObmocja(T,tab,K0,pre){
     stran=(L,k)=>k?[L.b,L.lb,L.a,L.la]:[L.a,L.la,L.b,L.lb],
     // omrežje iz ukaza network pokrije naslov
     pokr=(d,re,a)=>a&&D[d]&&D[d].G.map(([p,c])=>re.test(p)&&c.match(/^network (\d\S+) (\d\S+)(?: area (\S+))?/)).filter(Boolean).find(m=>{const w=ip2(m[2]);return Math.floor(ip2(a)/(w+1))===Math.floor(ip2(m[1])/(w+1))});
-  const dodaj=(p,ime,L,N)=>{if(L.length||N.length)R.push({p,ime,L,N})},naprave=f=>T.nodes.map(n=>n.id).filter(d=>D[d]&&f(d)),povez=f=>T.links.map((L,i)=>f(L)?i:-1).filter(i=>i>=0),oba=(L,f)=>f(...stran(L,0))&&f(...stran(L,1)),eden=(L,f)=>f(...stran(L,0))||f(...stran(L,1));
+  const dodaj=(p,ime,L,N)=>{if(L.length||N.length)R.push({p,ime,L,N})},naprave=f=>T.nodes.map(n=>n.id).filter(d=>D[d]&&f(d)),povez=f=>T.links.map((L,i)=>f(L)?i:-1).filter(i=>i>=0),oba=(L,f)=>f(...stran(L,0))&&f(...stran(L,1)),eden=(L,f)=>f(...stran(L,0))||f(...stran(L,1)),
+    // skupni segment: usmerjevalnik je s sosedi povezan prek navadnega stikala – strani ostalih usmerjevalnikov na istem stikalu
+    cez=L=>{const k=tip[L.b]==='sw'&&tip[L.a]!=='sw'?0:tip[L.a]==='sw'&&tip[L.b]!=='sw'?1:-1;if(k<0)return null;const m=stran(L,k),sw=m[2];return[m,T.links.filter(x=>x!==L&&(x.a===sw||x.b===sw)).map(x=>stran(x,x.a===sw?1:0)).filter(x=>/^(r|l3|cloud)$/.test(tip[x[0]]))]},
+    pas=(d,l)=>{const i=vm(d,l),G=D[d]?D[d].G.map(e=>e[1]):[];return G.some(c=>/^passive-interface \S+$/.test(c)&&mrIf(c.slice(18))===i)||(G.includes('passive-interface default')&&!G.some(c=>/^no passive-interface /.test(c)&&mrIf(c.slice(21))===i))},
+    obaS=(L,f)=>{if(oba(L,f))return true;const c=cez(L);return!!c&&f(...c[0])&&!pas(c[0][0],c[0][1])&&c[1].some(x=>f(...x)&&!pas(x[0],x[1]))};
   // OSPF po območjih
   const ob=(d,l,o)=>{const u=ukazi(d,l).map(c=>c.match(/^ip ospf \d+ area (\S+)/)).find(Boolean);if(u)return u[1];const m=pokr(d,/^router ospf/,naslov(d,l,o));return m?m[3]:null},A={};
-  T.links.forEach((L,i)=>{const a=ob(L.a,L.la,L.b),b=ob(L.b,L.lb,L.a);if(a!==null&&b!==null)(A[a]=A[a]||[]).push(i)});
+  T.links.forEach((L,i)=>{const a=ob(L.a,L.la,L.b),b=ob(L.b,L.lb,L.a);if(a!==null&&b!==null)(A[a]=A[a]||[]).push(i);else if((a!==null||b!==null)&&obaS(L,(d,l,o)=>ob(d,l,o)!==null)){const y=a!==null?a:b;(A[y]=A[y]||[]).push(i)}});
   const ar=Object.keys(A).sort();ar.forEach(a=>dodaj('ospf','OSPF area '+a,A[a],[]));if(!ar.length)dodaj('ospf','OSPF',[],naprave(d=>ima(d,/^router ospf/i)));
-  const eas=naprave(()=>1).map(d=>D[d].G.map(([,c])=>c.match(/^(?:router eigrp|address-family ipv4 unicast autonomous-system) (\d+)$/)).find(Boolean)).find(Boolean),eL=povez(L=>oba(L,(d,l,o)=>!!pokr(d,/^router eigrp/,naslov(d,l,o))));
+  const eas=naprave(()=>1).map(d=>D[d].G.map(([,c])=>c.match(/^(?:router eigrp|address-family ipv4 unicast autonomous-system) (\d+)$/)).find(Boolean)).find(Boolean),eL=povez(L=>obaS(L,(d,l,o)=>!!pokr(d,/^router eigrp/,naslov(d,l,o))));
   dodaj('eigrp','EIGRP'+(eas?' AS '+eas[1]:''),eL,eL.length?[]:naprave(d=>ima(d,/^router eigrp/i)));
   dodaj('redist','redistribucija',[],naprave(d=>ima(d,/^redistribute (ospf|eigrp|bgp)/i)));
   dodaj('bgp','BGP',povez(L=>eden(L,(d,l,o,ol)=>{const a=naslov(o,ol,d);return!!a&&D[d]&&D[d].G.some(([p,c])=>/^router bgp/.test(p)&&c.startsWith('neighbor '+a+' remote-as'))})),[]);
-  dodaj('bfd','BFD',povez(L=>oba(L,(d,l)=>ukazi(d,l).some(c=>/^bfd interval/.test(c)))),[]);
+  dodaj('bfd','BFD',povez(L=>obaS(L,(d,l)=>ukazi(d,l).some(c=>/^bfd interval/.test(c)))),[]);
   const skok=(d,l,o,ol)=>{const a=naslov(o,ol,d),i=vm(d,l);return!!D[d]&&D[d].G.some(([,c])=>/^ip route /.test(c)&&c.split(' ').some(x=>(a&&x===a)||(i&&mrIf(x)===i)))};
-  dodaj('static','statične poti',povez(L=>skok(L.a,L.la,L.b,L.lb)||skok(L.b,L.lb,L.a,L.la)),[]);
+  dodaj('static','statične poti',povez(L=>skok(L.a,L.la,L.b,L.lb)||skok(L.b,L.lb,L.a,L.la)||(c=>!!c&&c[1].some(x=>skok(c[0][0],c[0][1],x[0],x[1])||skok(x[0],x[1],c[0][0],c[0][1])))(cez(L))),[]);
   dodaj('ipv6','IPv6',povez(L=>eden(L,(d,l)=>ukazi(d,l).some(c=>/^ipv6 address/.test(c)))),[]);
   const tu=povez(L=>/^Tu/i.test(L.la||''));dodaj('gre','GRE',tu,[]);if(naprave(d=>ima(d,/^(crypto ipsec|tunnel protection)/i)).length)dodaj('ipsec','IPsec',tu,[]);
   const st=d=>/^(sw|l3)$/.test(tip[d]);

@@ -16,19 +16,22 @@ window.SCEN_27=(ids,p)=>{
   const stb=h('ospfstub'),ospfT=stb||any('ospf','ospfarea'),eigT=h('eigrp'),sta=h('static'),mg=h('mgmt'),nat=h('nat'),acl=h('acl'),dhcp=h('dhcp'),v6=h('ipv6'),hsrp=h('hsrp'),mst=h('vtpmst'),bgp=h('bgp'),sec=h('ipsec');
   const wan=any('eigrp','redist','gre','ipsec','static'),rob=!ids.every(x=>L2T.includes(x)||x==='hsrp'||x==='intervlan');
   /* ---------- izsek topologije ---------- */
-  p.int(0,9);const z=p.int(0,2),y=p.int(0,1),q=p.int(0,1);
+  p.int(0,9);const z=p.int(0,2),y=p.int(0,1),q0=p.int(0,1),w=p.int(0,11);
   // EIGRP potrebuje centralo z VLAN-i (povzetek 10.1.0.0/18)
-  const jedro=any('static','ospf','ospfarea','ospfstub','eigrp','redist','nat','acl','dhcp','ipv6','mgmt','hsrp','intervlan')||l2;
-  const trio=samoL2&&!any('stp','vtpmst','l2sec')&&y===1,pet=samoL2&&!trio&&ids.length<3&&any('stp','vtpmst')&&y===1;
-  const D2=any('hsrp','vtpmst','stp','etherchannel')||samoL2||(!wan&&!velik&&(z>0));
+  const jedro=any('static','ospf','ospfarea','ospfstub','eigrp','redist','nat','acl','dhcp','ipv6','mgmt','hsrp','intervlan')||l2||(bgp&&!wan&&z>0)||(any('gre','ipsec')&&w%3===0);
+  /* izsek stikal (iz): kv = obe DSW z ASW-02 in ASW-03 (obroč), pet = vseh pet stikal, trio = samo dostopna stikala, dol = obe DSW, dostopno stikalo pa samo ASW-02,
+     ver = veriga ena DSW – ASW-02/03 – ASW-01, pol = ena DSW nad trikotnikom dostopnih stikal. STP in MST potrebujeta zanko, EtherChannel vsaj eno združeno povezavo. */
+  const zanka=any('stp','vtpmst'),IZ=rob?['kv','kv','dol']:hsrp?['kv','pet','dol']:zanka?['kv',...(ids.length<3?['pet','pol']:[])]:['kv',...(samoL2&&!h('l2sec')?['trio','trio']:[]),'dol',...(h('etherchannel')?ids.length<3?['pol']:[]:['ver'])],
+   iz=velik?'kv':IZ[w%IZ.length],trio=iz==='trio',pet=iz==='pet',ver=iz==='ver',pol=iz==='pol',dol=iz==='dol',q=mst&&pol?0:q0;
+  const D2=!ver&&!pol&&(any('hsrp','vtpmst','stp','etherchannel')||samoL2||(!wan&&!velik&&(z>0)));
   const D=!jedro||trio?[]:D2?[D01,D02]:[[D01,D02][q]];
   // stub: centrala za enim HQ (ABR) je območje cA, v area 0 je samo HQ; pri dveh HQ bi bilo area 0 razdeljeno
   const H2=rob&&!velik&&!sta&&!stb&&(D.length?(ospfT&&D.length<2)||z===(wan?1:2)||z===0&&!wan:z<2),B2=wan&&!velik&&!sta&&!H2&&(!D.length||z===0);
   const H=!rob?[]:H2?['RTR-HQ-01','RTR-HQ-02']:[mg?'RTR-HQ-01':['RTR-HQ-01','RTR-HQ-02'][y]],B=!wan?[]:B2?['RTR-BR-01','RTR-BR-02']:[dhcp?'RTR-BR-01':['RTR-BR-01','RTR-BR-02'][y^q]];
-  const A=trio||pet?['ASW-01','ASW-02','ASW-03']:D.map(d=>d===D01?'ASW-02':'ASW-03'),S=[...D,...A],isp=wan||bgp||nat||stb||(ospfT&&q===1),po=(a,b,L)=>L.includes(a)&&L.includes(b),pD=po(D01,D02,D),pA=po('ASW-02','ASW-03',A);
+  const A=trio||pet||pol?['ASW-01','ASW-02','ASW-03']:dol&&D2&&D.length?['ASW-02']:[...(ver?['ASW-01']:[]),...D.map(d=>d===D01?'ASW-02':'ASW-03')],S=[...D,...A],isp=wan||bgp||nat||stb||(ospfT&&q===1),po=(a,b,L)=>L.includes(a)&&L.includes(b),pD=po(D01,D02,D),pA=po('ASW-02','ASW-03',A);
   const lk=L3.filter(l=>D.includes(l[0])&&H.includes(l[2])),tu=TU.filter(t=>H.includes(t[0])&&B.includes(t[2]));
   const core=!lk.length?'':sta&&!ospfT&&!h('redist')?'static':'ospf',wr=!wan?'':sta&&!any('eigrp','redist')?'static':'eigrp',ar=ospfT&&any('ospfarea','ospfstub')?p.pick([1,10]):0,cA=stb?ar:0,sT=stb&&p.int(0,1)===1;
-  const srv=(nat||acl||mg)&&D.length>0,VI=[110,120,130,140].filter(v=>v===110||mst||(v===120&&(any('ospfarea','ospfstub','intervlan','dhcp','acl','hsrp')||l2||z===1))||(v===130&&(hsrp||mg||l2))||(v===140&&srv)),akt=v=>v<=120?D01:D02,vip=v=>`10.1.${v-100}.1`,svi=(d,v)=>`10.1.${v-100}.${d===D01?2:3}`,vn=v=>`10.1.${v-100}.0`,ALW=VI.join(',');
+  const srv=(nat||acl||mg)&&D.length>0,VI=[110,120,130,140].filter(v=>v===110||mst||(v===120&&(any('ospfarea','ospfstub','intervlan','dhcp','acl','hsrp')||l2||z===1))||(v===130&&(hsrp||mg||l2))||(v===140&&srv)),akt=v=>v<=120?D01:D02,vrh=v=>pol?D[0]:akt(v),vip=v=>`10.1.${v-100}.1`,svi=(d,v)=>`10.1.${v-100}.${d===D01?2:3}`,vn=v=>`10.1.${v-100}.0`,ALW=VI.join(',');
   /* ---------- naloge: kaj sodi k izbranim temam (T), je naloga, ostalo je že nastavljeno (PRE) ---------- */
   const T=[],PRE=[],HARD=[],P2=[],tab={},row=(d,...r)=>{(tab[d]=tab[d]||[]).push(r)},par=(a,b)=>P2.push([a,b]);
   const add=(k,dev,title,req,o)=>{if(o.L.length)(k?T:PRE).push({dev,title,req,steps:o.L})},adr=(d,req,o)=>add(p.addr,d,'Naslovi vmesnikov',req,o),cilj=(k,t)=>{if(k)HARD.push(t)};
@@ -38,22 +41,22 @@ window.SCEN_27=(ids,p)=>{
   if(mst){S.forEach(d=>{const m=d===D01?'server':'client',o=pis(d).s('VTP domena skills.','vtp domain skills').s('VTP verzija 3.','vtp version 3').s('VTP geslo skills@123.','vtp password skills@123').s(`Način ${m} za VLAN-e.`,`vtp mode ${m}`).s(`Način ${m} za MST.`,`vtp mode ${m} mst`).s('Vklopi MST.','spanning-tree mode mst');
       if(d===D01)o.x('Postani primarni za VLAN-e.',['vtp primary vlan','vtp primary']).x('Postani primarni za MST.','vtp primary mst');
       add(1,d,'VTP na '+d,`Na ${d} nastavi VTP verzije 3 po tabeli kot ${m==='server'?'strežnik':'odjemalec'} za VLAN-e in MST ter vklopi MST.${d===D01?' Nato ga v privilegiranem načinu postavi za primarni strežnik za VLAN-e in MST.':''}`,o)});
-    const o=vlani(pis(D01).exec().conf()).o('mst','Vstopi v MST nastavitve.','spanning-tree mst configuration').s('Regija skills.','name skills').s('Revizija 1.','revision 1').s('Instanca 1: 110 in 120.','instance 1 vlan 110,120').s('Instanca 2: 130 in 140.','instance 2 vlan 130,140').g('Instanca 1: prioriteta 4096.','spanning-tree mst 1 priority 4096').g('Instanca 2: prioriteta 8192.','spanning-tree mst 2 priority 8192');
-    add(1,D01,'VLAN-i in MST regija',`Na ${D01} ustvari VLAN-e iz tabele z imeni in nastavi MST regijo (ime, revizija, instanci) po tabeli. ${D01} naj bo vrh za instanco 1 (4096) in rezerva za instanco 2 (8192).`,o);
-    add(1,D02,'Vrh MST na '+D02,`Na ${D02} nastavi vrh za instanco 2 (4096) in rezervo za instanco 1 (8192).`,pis(D02).s('Instanca 2: prioriteta 4096.','spanning-tree mst 2 priority 4096').s('Instanca 1: prioriteta 8192.','spanning-tree mst 1 priority 8192'));
+    const o=vlani(pis(D01).exec().conf()).o('mst','Vstopi v MST nastavitve.','spanning-tree mst configuration').s('Regija skills.','name skills').s('Revizija 1.','revision 1').s('Instanca 1: 110 in 120.','instance 1 vlan 110,120').s('Instanca 2: 130 in 140.','instance 2 vlan 130,140').g('Instanca 1: prioriteta 4096.','spanning-tree mst 1 priority 4096').g(`Instanca 2: prioriteta ${pol?4096:8192}.`,`spanning-tree mst 2 priority ${pol?4096:8192}`);
+    add(1,D01,'VLAN-i in MST regija',`Na ${D01} ustvari VLAN-e iz tabele z imeni in nastavi MST regijo (ime, revizija, instanci) po tabeli. ${D01} naj bo vrh za ${pol?'obe instanci (4096)':'instanco 1 (4096) in rezerva za instanco 2 (8192)'}.`,o);
+    if(!pol)add(1,D02,'Vrh MST na '+D02,`Na ${D02} nastavi vrh za instanco 2 (4096) in rezervo za instanco 1 (8192).`,pis(D02).s('Instanca 2: prioriteta 4096.','spanning-tree mst 2 priority 4096').s('Instanca 1: prioriteta 8192.','spanning-tree mst 1 priority 8192'));
     par('VTP domena / geslo','skills / skills@123');par('MST regija','skills, revizija 1');par('Instanca 1 / 2','110, 120 / 130, 140');
-    cilj(1,`VTP in MST: VTP v3 po tabeli, ${D01} je primarni strežnik za VLAN-e in MST, ostala stikala so odjemalci. VLAN-e ustvari samo na ${D01}. ${D01} je vrh instance 1, ${D02} instance 2 (4096, rezerva 8192).`)}
+    cilj(1,`VTP in MST: VTP v3 po tabeli, ${D01} je primarni strežnik za VLAN-e in MST, ostala stikala so odjemalci. VLAN-e ustvari samo na ${D01}. ${pol?`${D01} je vrh obeh instanc (4096).`:`${D01} je vrh instance 1, ${D02} instance 2 (4096, rezerva 8192).`}`)}
   else S.forEach(d=>add(h('vlan'),d,'VLAN-i na '+d,`Na ${d} ustvari vse VLAN-e iz tabele (tudi native) in jih poimenuj.`,vlani(pis(d))));
   [[pD,D01,D02,'21-24','vse štiri povezave'],[pA,'ASW-02','ASW-03','23-24','obe povezavi']].forEach(([on,a,b,r,kaj])=>{if(on)[a,b].forEach(d=>{const i=G+'1/0/'+r;
     add(h('etherchannel'),d,'EtherChannel na '+d,`Na ${d} združi ${kaj} proti ${d===a?b:a} (${SH(i)}) v EtherChannel 10 z LACP, obe strani naj pogajanje začneta. Port-channel10 nastavi kot trunk z native VLAN-om in VLAN-i iz tabele.`,trunk(pis(d).o('if-range',`Odpri ${SH(i)}.`,'interface range '+i).s('Dodaj v skupino 10, LACP aktivno.','channel-group 10 mode active'),'Port-channel10'))})});
   cilj(h('etherchannel'),`EtherChannel: ${[pD?`${D01}–${D02} (4 povezave)`:'',pA?'ASW-02–ASW-03 (2 povezavi)':''].filter(Boolean).join(' in ')} združi v skupino 10 z LACP (obe strani aktivni), Port-channel je trunk z native VLAN-om 999 in VLAN-i iz tabele.`);
   const UP={'ASW-01':[['1','ASW-02'],['2','ASW-03']],'ASW-02':[['1',D01],['2','ASW-01']],'ASW-03':[['1',D02],['2','ASW-01']],[D01]:[['3','ASW-02']],[D02]:[['3','ASW-03']]},up=d=>UP[d].filter(x=>S.includes(x[1])).map(([n,t])=>[G+'1/0/'+n,t]);
   S.forEach(d=>{const U=up(d);if(!U.length)return;add(h('vlan'),d,'Trunk na '+d,`Na ${d} nastavi ${U.length>1?'povezavi':'povezavo'} proti ${in_(U.map(x=>x[1]))} (${U.map(x=>SH(x[0])).join(', ')}) kot trunk z native VLAN-om iz tabele in dovoli samo VLAN-e iz tabele.`,U.reduce((o,x)=>trunk(o,x[0]),pis(d)))});
-  if(h('stp')&&!mst){S.forEach(d=>{const o=pis(d).s('Vklopi Rapid PVST+.','spanning-tree mode rapid-pvst');if(D.includes(d))VI.forEach(v=>{const g=akt(v)===d;o.s(`Prioriteta ${g?4096:8192} za VLAN ${v}.`,`spanning-tree vlan ${v} priority ${g?4096:8192}`)});
-      add(1,d,'STP na '+d,`Na ${d} vklopi način Rapid PVST+.${D.includes(d)?' Nastavi ga kot vrh drevesa ali rezervni vrh za VLAN-e, kot kaže tabela (vrh 4096, rezerva 8192).':''}`,o)});
-    cilj(1,'STP: povsod Rapid PVST+, vrh drevesa po tabeli (4096), drugo distribucijsko stikalo je rezerva (8192).')}
+  if(h('stp')&&!mst){S.forEach(d=>{const o=pis(d).s('Vklopi Rapid PVST+.','spanning-tree mode rapid-pvst');if(D.includes(d))VI.forEach(v=>{const g=vrh(v)===d;o.s(`Prioriteta ${g?4096:8192} za VLAN ${v}.`,`spanning-tree vlan ${v} priority ${g?4096:8192}`)});
+      add(1,d,'STP na '+d,`Na ${d} vklopi način Rapid PVST+.${D.includes(d)?(pol?' Nastavi ga kot vrh drevesa za vse VLAN-e (prioriteta 4096).':' Nastavi ga kot vrh drevesa ali rezervni vrh za VLAN-e, kot kaže tabela (vrh 4096, rezerva 8192).'):''}`,o)});
+    cilj(1,'STP: povsod Rapid PVST+, vrh drevesa po tabeli (4096)'+(pol?'.':', drugo distribucijsko stikalo je rezerva (8192).'))}
   // končne naprave: vrata Gi1/0/10–13 so po načrtu za VLAN-e 110–140
-  const HO=!A.length?[]:trio?[['ASW-01',110,'PC-110'],['ASW-02',120,'PC-120'],['ASW-03',110,'PC-110B']]:[[A[pet?1:0],110,'PC-110'],...(VI.includes(120)?[[A[A.length-1],120,'PC-120']]:[]),...(pet?[['ASW-01',130,'PC-MGMT']]:[]),...(srv?[[A[A.length-1],140,'DC01']]:[])];
+  const HO=!A.length?[]:trio?[['ASW-01',110,'PC-110'],['ASW-02',120,'PC-120'],['ASW-03',110,'PC-110B']]:[[A[pet||pol?1:0],110,'PC-110'],...(VI.includes(120)?[[A[A.length-1],120,'PC-120']]:[]),...(pet||pol?[['ASW-01',130,'PC-MGMT']]:[]),...(srv?[[A[A.length-1],140,'DC01']]:[])];
   const port=v=>G+'1/0/'+(10+(v-110)/10),HD=A.map(d=>[d,HO.filter(x=>x[0]===d)]).filter(x=>x[1].length);
   HD.forEach(([d,X])=>add(h('vlan'),d,'Dostopna vrata na '+d,`Na ${d} nastavi vrata proti ${in_(X.map(x=>x[2]))} kot dostopna (access) v VLAN-u s slike.`,X.reduce((o,x)=>o.if(port(x[1])).s('Nastavi access način.','switchport mode access').s(`Dodeli vrata VLAN-u ${x[1]}.`,`switchport access vlan ${x[1]}`),pis(d))));
   cilj(h('vlan'),`VLAN-i: ${mst?'':'ustvari VLAN-e iz tabele z imeni na vseh stikalih, '}povezave med stikali naj bodo trunk z native VLAN-om 999 in samo z VLAN-i iz tabele. Končne naprave daj v VLAN-e s slike.`);
@@ -169,10 +172,10 @@ window.SCEN_27=(ids,p)=>{
   /* ---------- slika ---------- */
   // centrala in podružnica skupaj sta predolgi za eno vrsto: ponudnik in podružnici gredo pod centralo (pr); pri dveh HQ gre LAN podružnice navzdol (lv)
   const pr=D.length&&B.length&&H.length===1,lv=D.length&&B.length&&H.length>1,N=[],K=[],Y1=B.length&&!pr?80:100,Y2=B.length&&!pr?380:340,YM=(Y1+Y2)/2,nd=(id,t,x,y,sub,pos)=>N.push({id,t,x,y,...(sub&&sub.length?{sub}:{}),...(pos?{subPos:pos}:{})}),ln=(a,b,o)=>K.push({a,b,...o}),yy=(L,d)=>L.length<2?YM:L.indexOf(d)?Y2:Y1,lo=d=>['Lo0',LO[d]+'/32'],pos=(L,d)=>L.length>1&&!L.indexOf(d)?'t':'b';
-  const hs=([,v])=>['VLAN '+v,...(l3?[v===140?'10.1.40.10':dhcp&&v<=120?'DHCP':`10.1.${v-100}.21`]:[])],obe=A.includes('ASW-02')&&A.includes('ASW-03'),P1=trio||pet;let x=P1?290:HO.length?120:0;
+  const hs=([,v])=>['VLAN '+v,...(l3?[v===140?'10.1.40.10':dhcp&&v<=120?'DHCP':`10.1.${v-100}.21`]:[])],obe=A.includes('ASW-02')&&A.includes('ASW-03'),P1=trio||pet||pol||ver;let x=P1?290:HO.length?120:0;
   if(P1){nd('ASW-01','sw',x,YM);nd(HO.find(z=>z[0]==='ASW-01')[2],'pc',x-170,YM,hs(HO.find(z=>z[0]==='ASW-01')),'b');ln('ASW-01',HO.find(z=>z[0]==='ASW-01')[2],{la:SH(port(HO.find(z=>z[0]==='ASW-01')[1]))})}
-  const xH=x,xA=x+(P1?220:175);if(A.length){const AA=A.filter(d=>d!=='ASW-01');AA.forEach(d=>nd(d,'sw',xA,yy(AA,d)));AA.forEach(d=>{const X=HO.filter(z=>z[0]===d),yA=yy(AA,d);X.forEach((z,i)=>{const dy=(i-(X.length-1)/2)*(X.length>2?95:104);nd(z[2],z[1]===140?'srv':'pc',P1?xH-40:xH,yA+dy+(P1?(yA<YM?-20:30):0),hs(z),'l');ln(d,z[2],{la:SH(port(z[1])),...(X.length>1&&i?{side:-1}:{})})})});
-    if(P1){ln('ASW-01','ASW-02',{la:SH(G+'1/0/1'),lb:SH(G+'1/0/2'),mid:'trunk'});ln('ASW-01','ASW-03',{la:SH(G+'1/0/2'),lb:SH(G+'1/0/2'),mid:'trunk',side:1,ms:-1})}
+  const xH=x,xA=x+(P1?220:175);if(A.length){const AA=A.filter(d=>d!=='ASW-01');AA.forEach(d=>nd(d,'sw',xA,yy(AA,d)));AA.forEach(d=>{const X=HO.filter(z=>z[0]===d),yA=yy(AA,d);X.forEach((z,i)=>{const dy=(i-(X.length-1)/2)*(X.length>2?95:104);if(ver)nd(z[2],'pc',xA,YM+150,hs(z),'b');else nd(z[2],z[1]===140?'srv':'pc',P1?xH-40:xH,yA+dy+(P1?(yA<YM?-20:30):0),hs(z),'l');ln(d,z[2],{la:SH(port(z[1])),...(X.length>1&&i?{side:-1}:{})})})});
+    if(P1&&A.includes('ASW-02'))ln('ASW-01','ASW-02',{la:SH(G+'1/0/1'),lb:SH(G+'1/0/2'),mid:'trunk'});if(P1&&A.includes('ASW-03'))ln('ASW-01','ASW-03',{la:SH(G+'1/0/2'),lb:SH(G+'1/0/2'),mid:'trunk',side:1,ms:-1});
     if(obe)ln('ASW-02','ASW-03',{n:2,la:'G1/0/23–24',lb:'G1/0/23–24',mid:'Po10'})}
   const xD=xA+185;D.forEach(d=>{nd(d,'l3',xD,yy(D,d),l3?lo(d):[],pos(D,d));const a=d===D01?'ASW-02':'ASW-03';if(A.includes(a))ln(a,d,{la:SH(G+'1/0/1'),lb:SH(G+'1/0/3'),mid:'trunk'})});
   if(pD)ln(D01,D02,{n:4,la:'G1/0/21–24',lb:'G1/0/21–24',mid:'Po10'});
@@ -184,7 +187,7 @@ window.SCEN_27=(ids,p)=>{
   const xs=N.map(n=>n.x-(n.subPos==='l'?115:62)),mx=Math.min(...xs),my=Math.min(...N.map(n=>n.y-(n.subPos==='t'?46+14*((n.sub||[]).length-1)+(bgp?10:0):34)));N.forEach(n=>{n.x-=mx;n.y-=my});
   const topo={w:Math.max(...N.map(n=>n.x+(n.subPos==='r'?124:64))),h:Math.max(...N.map(n=>n.y+44+(n.subPos==='b'||!n.subPos?15*(n.sub||[]).length+(bgp?8:0):0)))+8,nodes:N,links:K,t27:1};
   /* ---------- tabele ---------- */
-  const stp=h('stp')&&!mst,VT=S.length?[['VLAN','Ime',...(l3?['Omrežje','Navidezni prehod','HSRP aktiven']:[]),...(stp?['Vrh STP']:[])],...VI.map(v=>[String(v),VL[v],...(l3?[vn(v)+'/24',vip(v),D.includes(akt(v))?akt(v):'–']:[]),...(stp?[akt(v)]:[])]),['999','NATIVE',...(l3?['–','–','–']:[]),...(stp?['–']:[])]]:null,PT=P2.length?[['Podatki','Vrednost'],...P2]:null;
+  const stp=h('stp')&&!mst,VT=S.length?[['VLAN','Ime',...(l3?['Omrežje','Navidezni prehod','HSRP aktiven']:[]),...(stp?['Vrh STP']:[])],...VI.map(v=>[String(v),VL[v],...(l3?[vn(v)+'/24',vip(v),D.includes(akt(v))?akt(v):'–']:[]),...(stp?[vrh(v)]:[])]),['999','NATIVE',...(l3?['–','–','–']:[]),...(stp?['–']:[])]]:null,PT=P2.length?[['Podatki','Vrednost'],...P2]:null;
   if(VT){topo.legend=VT;if(PT)topo.legends=[PT]}else if(PT)topo.legend=PT;if(Object.keys(tab).length)topo.tab=Object.entries(tab).map(([dev,rows])=>({dev,rows}));
   const note=['Izsek topologije SloSkills 2027. Česar naloge ne zahtevajo, je že nastavljeno.',bgp?'Ponudnik po BGP pošilja privzeto pot.':'',v6?'Naslove IPv6 piši v skrajšani obliki z malimi črkami.':''].filter(Boolean).join(' ');
   return{topo,tasks:T,hard:HARD.join('\n'),note,...(bgp?{bgpNets:['0.0.0.0/0']}:{}),...(PRE.length?{pre:PRE}:{}),t27:1}};

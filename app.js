@@ -240,7 +240,7 @@ function iosWalk(T,toks){let path='',num=null,neg=false;const go=p=>{path=T['>'+
   if(neg&&T['no '+path])return{list:T['no '+path]}; // »no channel-group ?« je že končan ukaz
   return T[path]?{list:T[path]}:{leaf:true}}
 // načini po vrsti: trenutni, nato globalni (IOS v podnačinu sprejme tudi globalne ukaze, v seznamu »?« pa jih ne pokaže)
-const iosChain=ctx=>ctx==='exec'||ctx==='config'?[ctx]:ctx==='template'?[ctx,'if','config']:[ctx,'config'];
+const iosChain=ctx=>ctx==='exec'||ctx==='config'?[ctx]:ctx==='template'?[ctx,'if','config']:ctx==='ikev2-keyring-peer'?[ctx,'ikev2-keyring','config']:[ctx,'config'];
 // vrne {list, cr, more (besede globalnih ukazov), leaf} ali null, če ukaza ni
 function iosStatic(ctx,hint,toks,last,partial){
   if(ctx!=='exec'&&toks.length&&/^do$/i.test(toks[0])){ctx='exec';toks=toks.slice(1)}
@@ -852,7 +852,7 @@ function ptHosts(out){
   return N.filter(d=>d.t==='pc'||d.t==='srv').map(d=>{const S=d.sub||[],ip=S.find(x=>ip4.test(x)),cidr=S.find(x=>/^[\d.]+\/\d+$/.test(x)),vl=S.find(x=>V.includes(x)),k=cnt[cidr||vl]=(cnt[cidr||vl]||0)+1;
     if(S.some(x=>/^(DHCP|SLAAC)$/.test(x)))return[d.id,'samodejno ('+S.find(x=>/^(DHCP|SLAAC)$/.test(x))+')','samodejno','samodejno'];
     if(ip){const L=nets.filter(x=>same(x.ip,ip,x.mask)),g=L.find(x=>x.r)||L[0];if(!g)return[d.id,ip,'—','—'];return[d.id,ip,g.mask,vip.find(v=>same(v,ip,g.mask))||g.ip]}
-    if(cidr){const base=cidr.split('/')[0],g=nets.find(x=>same(x.ip,base,x.mask));if(!g)return null;let h=n(base)+k;if(h===n(g.ip))h=n(base)+k+1;return[d.id,'npr. '+[24,16,8,0].map(b=>Math.floor(h/2**b)%256).join('.'),g.mask,g.ip]}
+    if(cidr){const base=cidr.split('/')[0],g=nets.find(x=>same(x.ip,base,x.mask));if(!g)return null;let h=n(base)+k;if(h>=n(g.ip))h++;return[d.id,'npr. '+[24,16,8,0].map(b=>Math.floor(h/2**b)%256).join('.'),g.mask,g.ip]}
     if(vl)return[d.id,`npr. 10.0.${V.indexOf(vl)+1}.${k}`,'255.255.255.0','ni (samo znotraj VLAN-a)'];
     return null}).filter(Boolean)}
 /* ---------- trener ---------- */

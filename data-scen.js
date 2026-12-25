@@ -130,7 +130,7 @@ function poti(G,i,def){const isp=G.isp[0],S=G.skoki(i),pr=isp?(isp.i===i?{ip:isp
 function vpn(p,P,opis){
   // lan: s = računalnik in strežnik za stikalom, 2 = dva LAN-a, n = LAN je za notranjim usmerjevalnikom
   const S=[{w:860,h:430,r:[[285,120],[575,120]],isp:[[430,330]],pc:[[[72,120]],[[788,120]]],u:4},
-    {w:880,h:560,r:[[440,120],[170,310],[710,310]],isp:[[440,350]],pc:[[[690,95]],[[170,480]],[[710,480]]],u:3},
+    {w:880,h:560,r:[[440,120],[170,310],[710,310]],isp:[[440,350]],pc:[[[790,95]],[[170,480]],[[710,480]]],u:3},
     {w:860,h:430,r:[[285,120],[575,120]],isp:[[285,330],[575,330]],pc:[[[72,120]],[[788,120]]],nept:1,u:3},
     {w:940,h:430,r:[[370,120],[655,120]],isp:[[512,330]],sw:[190,120],pc:[[[90,290],[270,290]],[[868,120]]]},
     {w:860,h:430,r:[[285,170],[575,170]],isp:[[430,355]],pc:[[[72,80],[72,280]],[[788,170]]],u:3},
@@ -193,13 +193,13 @@ window.SCENS=[
 /* ---------- OSPF ---------- */
 {id:'ospf',name:'OSPF',desc:'Trikotnik, centrala s podružnicami, obroč, skupno stikalo ali dve centrali: Loopback0, LAN-i in izhod v internet.',gen:p=>{
   // usmerjevalnik 0 ima izhod v internet; str = [a, c, b]: promet od a do c naj gre raje prek b
-  const S=[{...GR.tri,lan:[[1,225,440],[2,535,440]],isp:[[0,660,110]],str:[0,2,1],u:3},
+  const S=[{...GR.tri,h:590,r:[[380,195,'r'],[225,370,'l'],[535,370,'r']],lan:[[1,225,520],[2,535,520]],isp:[[0,380,50]],str:[0,2,1],u:3},
     {...GR.vrsta,w:940,r:[[320,130,'t'],[580,130,'t'],[840,130,'t']],lan:[[1,580,290],[2,840,290]],isp:[[0,90,130]],u:3},
     {...GR.vrsta,h:420,r:[[430,200,'b'],[150,200,'t'],[710,200,'t']],e:[[0,1],[0,2]],lan:[[1,150,350],[2,710,350]],isp:[[0,430,50]],u:3},
-    {...GR.zvezda,lan:[[1,150,460],[2,430,460],[3,710,460]],isp:[[0,710,95]]},
-    {...GR.kvadrat,lan:[[2,560,450],[3,250,450]],isp:[[0,70,115]],str:[0,3,1]},
-    {...GR.segment,lan:[[1,150,400],[2,710,400]],isp:[[0,710,90]],u:3},
-    {...GR.dveC,lan:[[2,250,450],[3,570,450]],isp:[[0,70,115]],str:[0,2,1]}];
+    {...GR.zvezda,h:610,r:[[430,195,'r'],[150,390,'l'],[430,390,'r'],[710,390,'r']],lan:[[1,150,540],[2,430,540],[3,710,540]],isp:[[0,430,50]]},
+    {...GR.kvadrat,w:870,r:[[340,115,'t'],[650,115,'t'],[650,295,'r'],[340,295,'l']],lan:[[2,650,450],[3,340,450]],isp:[[0,85,115]],str:[0,3,1]},
+    {...GR.segment,h:550,r:[[430,195,'r'],[150,335,'t'],[710,335,'t']],seg:[430,335,[0,1,2]],lan:[[1,150,485],[2,710,485]],isp:[[0,430,50]],u:3},
+    {...GR.dveC,w:890,r:[[340,115,'t'],[660,115,'t'],[340,295,'l'],[660,295,'r']],lan:[[2,340,450],[3,660,450]],isp:[[0,85,115]],str:[0,2,1]}];
   const P=plan(p),pid=p.pick([1,1,10,100,7,55]),multi=p.int(0,1)===1,ar1=p.pick([1,10]),G=omr(p,P,oblika(p,S)),rs=G.rs,O=G.O;
   const lo=rs.map((_,i)=>P.lo(i+1)),ar=l=>multi?ar1+G.lan.indexOf(l):0,A=rs[0],isp=G.isp[0],oz=G.nodes.slice(0,rs.length);
   oz.forEach((n,i)=>{n.sub=/[tb]/.test(n.subPos)?['Lo0 '+lo[i]+'/32']:['Lo0',lo[i]+'/32']});if(multi)G.lan.forEach(l=>{l.L.mid+=' · area '+ar(l)});
@@ -254,14 +254,14 @@ window.SCENS=[
 /* ---------- BGP ---------- */
 // seja je vedno med robnim usmerjevalnikom in ponudnikom (javna povezava); oglaša se samo javni blok, zasebna omrežja nikoli (kot pri RTR-HQ-01/02)
 {id:'bgp',name:'BGP',desc:'eBGP med robnim usmerjevalnikom in ponudnikom (eden ali dva ponudnika, eno ali več podjetij); oglašuje se samo javni blok podjetja.',gen:p=>{
-  // rob = [x, y, stran vrstic, podjetje, [ponudniki]]; pc = [x, y] na robnem usmerjevalniku; sw = skupen LAN obeh robnih usmerjevalnikov
+  // rob = [x, y, stran vrstic, podjetje, [ponudniki]]; d = polovična širina okvirjev; pc = [x, y] na robnem usmerjevalniku; sw = skupen LAN obeh robnih usmerjevalnikov
   const S=[{w:800,h:490,isp:[[400,60,'r']],rob:[[210,230,'l',0,[0]],[590,230,'r',0,[0]]],sw:[400,340],pc:[[-1,400,430]],u:3}, // eno podjetje, dva usmerjevalnika, isti ponudnik (kot v topologiji 2027)
     {w:820,h:420,isp:[[410,150,'t']],rob:[[135,150,'t',0,[0]],[685,150,'t',1,[0]]],pc:[[0,135,320],[1,685,320]],u:3}, // dve podjetji
-    {w:720,h:460,isp:[[170,60,'l'],[550,60,'r']],rob:[[360,235,'r',0,[0,1]]],pc:[[0,360,398]],nept:1,u:3}, // en usmerjevalnik, dva ponudnika
+    {w:720,h:460,isp:[[265,60,'l'],[455,60,'r']],rob:[[360,235,'r',0,[0,1]]],pc:[[0,360,398]],d:[155],nept:1,u:3}, // en usmerjevalnik, dva ponudnika
     {w:800,h:490,isp:[[210,60,'l'],[590,60,'r']],rob:[[210,230,'l',0,[0]],[590,230,'r',0,[1]]],sw:[400,340],pc:[[-1,400,430]],nept:1,u:3}, // vsak usmerjevalnik ima svojega ponudnika
     {w:760,h:430,isp:[[380,60,'r']],rob:[[380,220,'r',0,[0]]],pc:[[0,170,330],[0,590,330]]}, // en usmerjevalnik z dvema LAN-oma
-    {w:920,h:470,isp:[[460,60,'r']],rob:[[170,225,'l',0,[0]],[460,225,'r',1,[0]],[750,225,'r',2,[0]]],pc:[[0,170,385],[1,460,385],[2,750,385]]}, // tri podjetja pri istem ponudniku
-    {w:900,h:460,isp:[[190,60,'l'],[520,60,'r']],rob:[[340,235,'l',0,[0,1]],[720,235,'r',1,[1]]],pc:[[0,340,395],[1,720,395]],nept:1}]; // podjetje z dvema ponudnikoma in drugo z enim
+    {w:980,h:470,isp:[[490,60,'r']],rob:[[175,225,'l',0,[0]],[490,225,'l',1,[0]],[805,225,'r',2,[0]]],pc:[[0,175,385],[1,490,385],[2,805,385]],d:[62,112,62]}, // tri podjetja pri istem ponudniku
+    {w:900,h:460,isp:[[265,60,'l'],[520,60,'r']],rob:[[340,235,'l',0,[0,1]],[720,235,'r',1,[1]]],pc:[[0,340,395],[1,720,395]],d:[185,62],nept:1}]; // podjetje z dvema ponudnikoma in drugo z enim
   const P=plan(p),[pu,po]=p.shuffle(['203.0.113','198.51.100']),as0=p.int(65001,65099),asI=p.pickN([64496,64500,64510,3356],2),desc=p.int(0,1)===1,O=p.pick(S.filter(o=>!p.pt||!o.nept).flatMap(o=>Array(o.u||2).fill(o)));
   const rs=names(p,O.rob.length,'R'),pp=rs.map(()=>rports(p)),pi=rports(p),A=rs[0],dvaI=O.isp.length>1,I=O.isp.map((_,q)=>dvaI?'ISP-'+(q+1):'ISP'),np=Math.max(...O.rob.map(r=>r[3]))+1,vecP=np>1,L32=Net(0,32);
   const as=Array.from({length:np},(_,q)=>as0+100*q+(q?p.int(1,50):0)),blok=as.map((_,q)=>Net(ip2n(`${po}.${8*p.int(10*q,10*q+9)}`),29)),lo=Object.fromEntries([...rs.map((d,i)=>[d,P.lo(i+1)]),['ISP',P.lo(9)]]),ls=d=>['Lo0 '+lo[d]+'/32'],k=rs.map(()=>0);
@@ -271,7 +271,7 @@ window.SCENS=[
   if(O.sw){const n=P.lan(24),g=P.gwLast?[n.last,n2ip(n.lastN-1)]:[n.host(1),n.host(2)],[,x,y]=O.pc[0];nodes.push({id:'SW',t:'sw',x:O.sw[0],y:O.sw[1]},{id:'PC',t:'pc',x,y,sub:[pcOf(P,n)],subPos:'r'});
     E.forEach((e,i)=>{const f=pp[i][k[i]++];e.lan.push([f,g[i],n]);links.push({a:e.d,b:'SW',la:lbl(f,g[i]),...(i?{}:{mid:n.cidr})})});links.push({a:'SW',b:'PC'})}
   else O.pc.forEach(([i,x,y],q)=>{const n=P.lan(24),f=pp[i][k[i]++],id=O.pc.length>1?'PC-'+'ABC'[q]:'PC';E[i].lan.push([f,gwOf(P,n),n]);nodes.push({id,t:'pc',x,y,sub:[pcOf(P,n)],subPos:O.pc.length>1?'b':'r'});links.push({a:rs[i],b:id,la:lbl(f,gwOf(P,n)),mid:n.cidr})});
-  const zones=as.map((a,q)=>{const D=rs.filter((_,i)=>O.rob[i][3]===q);return okvir(nodes.filter(n=>D.includes(n.id)||/^(pc|sw)$/.test(n.t)&&links.some(l=>l.b===n.id&&(D.includes(l.a)||l.a==='SW'))),'AS '+a)});
+  const zones=as.map((a,q)=>{const D=rs.filter((_,i)=>O.rob[i][3]===q);return okvir(nodes.filter(n=>D.includes(n.id)||/^(pc|sw)$/.test(n.t)&&links.some(l=>l.b===n.id&&(D.includes(l.a)||l.a==='SW'))),'AS '+a,(O.d||[])[q])}); // značka AS mora imeti prostor ob povezavi do ponudnika
   const topo={w:O.w,h:O.h,razp:1,zones,nodes,links,legend:[['BGP','Vrednost'],...(vecP?rs.map((d,i)=>[d,`AS ${as[O.rob[i][3]]}, javni blok ${blok[O.rob[i][3]].cidr}`]):[['AS podjetja',String(as[0])],['Javni blok podjetja',blok[0].cidr]]),...(dvaI?I.map((d,q)=>[d,'AS '+asI[q]]):[['AS ponudnika',String(asI[0])]])]};
   const T=[];
   if(p.addr){E.forEach(e=>T.push(addrTask(e.d,[...e.W.map(x=>[x[0],x[1],x[3]]),...e.lan,['Loopback0',lo[e.d],L32]])));if(p.pt)T.push(addrTask('ISP',[...E.flatMap(e=>e.W.map(x=>[pi[x[6]],x[2],x[3]])),['Loopback0',lo.ISP,L32]]))}
@@ -548,7 +548,7 @@ window.SCENS=[
     {...GR.tri,lan:[[1,225,440],[2,535,440]],def:[],u:3},
     {...GR.zvezda,lan:[[1,150,460],[2,430,460],[3,710,460]],def:[1,2,3]},
     {...GR.kvadrat,lan:[[2,560,450],[3,250,450]],def:[]},
-    {w:860,h:370,r:[[300,130,'t'],[560,130,'t']],e:[[0,1]],lan:[[0,100,130],[0,300,290],[1,760,130]],def:[1]}];
+    {w:1000,h:370,r:[[350,130,'t'],[650,130,'t']],e:[[0,1]],lan:[[0,90,130],[0,350,290],[1,910,130]],def:[1]}];
   const N6=y=>{const a=`2001:db8:${s}:${y}::`;return{cidr:a+'/64',host:i=>a+i}},P={v6:1,link:()=>N6(ID.pop()),lan:()=>N6(LD.pop())},O=oblika(p,S),G=omr(p,P,O),rs=G.rs,rid=i=>[i+1,i+1,i+1,i+1].join('.');
   if(ospf)G.nodes.slice(0,rs.length).forEach((n,i)=>{n.sub=['RID '+rid(i)]});
   const topo=G.topo(),T=[];
@@ -693,7 +693,7 @@ window.SCENS=[
 /* ---------- varnost L2 ---------- */
 {id:'l2sec',name:'Varnost L2',desc:'Port security, DHCP snooping in DAI na dostopnih stikalih: komu zaupati, je odvisno od tega, kje je strežnik DHCP.',gen:p=>{
   // r = DHCP je usmerjevalnik, l3 = DHCP je L3 stikalo, srv = DHCP je ločen strežnik (usmerjevalnik je samo prehod), dve = drugo stikalo za prvim
-  const P=plan(p),SS=names(p,2,'S'),[R0]=names(p,1,'R'),M=p.pick(SMOD),v=p.pick([10,20,30,100,110]),ln=P.lan(24),a=p.int(2,M.nAcc-4),u1=p.shuffle(M.up),u2=p.pick(M.up),rp=rports(p)[0],O=p.pick(['r','l3','srv','dve']);
+  const P=plan(p),SS=names(p,2,'S'),[R0]=names(p,1,'R'),M=p.pick(SMOD),v=p.pick([10,20,30,100,110]),ln=P.lan(24),a=p.int(2,M.nAcc-4),u1=p.shuffle(M.up),u2=p.pick(M.up),rp=rports(p)[0],O=p.pick(p.pt?['r','l3','dve']:['r','l3','srv','dve']);
   const max=p.pick([1,2,3]),vio=p.pick(['shutdown','restrict','protect']),l3=O==='l3',Rn=l3?p.pick(['DSW-1','DSW-01','L3-SW']):R0,S=SS[0],np=O==='srv'?2:O==='dve'?4:3,gw=gwOf(P,ln),srv=P.gwLast?ln.host(2):n2ip(ln.lastN);
   const dhcp=O==='srv'?'SRV':Rn,yR=190,nodes=[{id:Rn,t:l3?'l3':'r',x:110,y:yR,sub:O==='srv'?[]:l3?['DHCP strežnik',`VLAN ${v} ${oct(gw)}`]:['DHCP strežnik'],subPos:'t'},{id:S,t:'sw',x:400,y:yR}],links=[{a:Rn,b:S,la:l3?'G1/0/1':lbl(rp,gw),lb:SH(u1[0]),mid:O==='srv'?'':'zaupanja vreden'}];
   if(O==='srv'){nodes.push({id:'SRV',t:'srv',x:690,y:yR-60,sub:['DHCP strežnik',srv],subPos:'b'});links.push({a:S,b:'SRV',la:SH(u1[1])})}
