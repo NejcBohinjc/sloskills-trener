@@ -60,6 +60,10 @@ const VNAMES=['Prodaja','Racunovodstvo','Razvoj','Gosti','Uprava','IT','Proizvod
 const UP4=[23,24,21,22].map(n=>'GigabitEthernet1/0/'+n);
 function vlans(p,n){const ids=p.pickN([10,20,30,40,50,60,70,80,90,100,110,120,130,140,150,200,210,220,300,310],n).sort((a,b)=>a-b),nm=p.pickN(VNAMES,n);return ids.map((id,i)=>({id,name:nm[i]}))}
 
+/* ---------- navodila za Izpit in Ekstremno, zapisana kot na poli 2024 ---------- */
+// out.hard = vrstice »KLJUČ|uvod|zahteva|zahteva …« (NVD); KLJUČ določa razdelek (NAV_R), **x** = poudarek.
+// »KLJUČ|+|zahteva« doda zahtevo k točki z istim ključem (dodatki v data-dopol.js). V prikaz jih sestavi window.NAVODILA.
+const NVD=(k,...z)=>[k,...z.filter(Boolean)].join('|'),NVV=(...L)=>L.filter(Boolean).join('\n');
 /* ---------- skupni gradniki nalog ---------- */
 // naslovi vmesnikov: [[vmesnik, ip, Net]]; Loopback ne potrebuje no shutdown
 function ifSteps(dev,ifs,first){
@@ -76,7 +80,7 @@ const NOADDR='Naslovi vmesnikov so že nastavljeni.';
 function bfdDel(p,L,cmd='ip ospf bfd',pr='OSPF'){
   if(p.pt)return{T:[],hard:'',show:()=>[]};
   const[t,m]=p.pick([[300,3],[500,3],[250,4]]),v=`interval in min_rx ${t} ms, večkratnik ${m}`;
-  return{hard:` Na povezavah med usmerjevalniki naj ${pr} izpad zazna z BFD (${v}).`,show:d=>[[R(d),'Prikaži sosede BFD.','show bfd neighbors']],
+  return{hard:`Na povezavah med usmerjevalniki naj ${pr} izpad zazna z BFD (${v}).`,show:d=>[[R(d),'Prikaži sosede BFD.','show bfd neighbors']],
     T:L.map(([d,I])=>({dev:d,title:'BFD na '+d,req:`Na ${d} na ${I.length>1?'povezavah':'povezavi'} proti ${I.length>1?'sosednjim usmerjevalnikom':'sosednjemu usmerjevalniku'} (${I.map(SH).join(', ')}) vklopi BFD: ${v}. Uporabi ga za ${pr} na ${I.length>1?'teh vmesnikih':'tem vmesniku'}.`,
       steps:I.flatMap((i,k)=>[[R(d,k?'if':'c'),`Odpri ${SH(i)}.`,`interface ${i}`],[R(d,'if'),`Nastavi BFD: ${t} ms, ${t} ms, večkratnik ${m}.`,`bfd interval ${t} min_rx ${t} multiplier ${m}`],[R(d,'if'),`Uporabi BFD za ${pr}.`,cmd]])}))}}
 
@@ -158,7 +162,7 @@ function vpn(p,P,opis){
   return{L,X,tun,not,notT,addr,H:rs[0],vec:n>2,pod:rs.slice(1,n),topo:{w:O.w,h:O.h,razp:1,nodes,links}}}
 
 // gradniki za splet več tem (data-mix.js)
-window.SCEN_LIB={R,n2ip,ip2n,Net,SH,lbl,names,vlans,RMOD,ifSteps,bfdDel,okvir,inn};
+window.SCEN_LIB={NVD,NVV,R,n2ip,ip2n,Net,SH,lbl,names,vlans,RMOD,ifSteps,bfdDel,okvir,inn};
 
 // delitev tem na izbiri scenarijev: [id, ime, opis, teme]; vsaka tema je v natanko eni skupini (test)
 window.SCEN_PODR=[['routing','Routing','usmerjevalniki',['static','ospf','ospfarea','ospfstub','eigrp','redist','bgp','gre','ipsec','nat','acl','dhcp','ipv6']],
@@ -184,12 +188,12 @@ window.SCENS=[
   rs.forEach((d,i)=>{const{pr,L}=poti(G,i,O.def);if(pr&&!L.length)kr.push(d);
     if(L.length)T.push({dev:d,title:'Poti na '+d,req:`${uv()}Na ${d} nastavi statične poti (${how}) do vseh ${pr?`omrežij, do katerih ne vodi privzeta pot proti ${pr.d}`:'omrežij, ki niso neposredno povezana'}.`,steps:L.map(x=>pot(d,x.n,x.h))});
     if(pr)T.push({dev:d,title:'Privzeta pot na '+d,req:`${uv()}${L.length||pr.d==='ISP'?`Na ${d} nastavi privzeto pot proti ${pr.d}`:`${d} je krajni usmerjevalnik: nastavi mu samo privzeto pot proti ${pr.d}`} (z naslovom naslednjega skoka).`,steps:[[R(d,'c'),`Privzeta pot prek ${pr.ip}.`,`ip route 0.0.0.0 0.0.0.0 ${pr.ip}`]]})});
-  let hr='';if(O.rez){const[a,c,b]=O.rez,l=G.lan.find(x=>x.i===c),h=G.skoki(a)[b];hr=` Če pade povezava ${rs[a]}–${rs[c]}, naj ${rs[a]} do LAN-a za ${rs[c]} uporabi rezervno pot prek ${rs[b]} (administrativna razdalja ${ad}).`;
+  let hr='';if(O.rez){const[a,c,b]=O.rez,l=G.lan.find(x=>x.i===c),h=G.skoki(a)[b];hr=`Če pade povezava ${rs[a]}–${rs[c]}, naj ${rs[a]} do LAN-a za ${rs[c]} uporabi rezervno pot prek ${rs[b]} (administrativna razdalja ${ad}).`;
     T.push({dev:rs[a],title:'Rezervna pot na '+rs[a],req:`Na ${rs[a]} dodaj še rezervno pot do LAN-a za ${rs[c]} (${l.id}) prek ${rs[b]}, ${how}. Administrativna razdalja naj bo ${ad}, da se uporabi šele, ko glavna pot izgine.`,steps:[pot(rs[a],l.n,h,ad)]})}
   const A=rs[G.lan[0].i],cilj=G.lan[G.lan.length-1];
   T.push({dev:A,title:'Preveri',req:`Na ${A} se vrni v privilegirani način, prikaži statične poti in preveri povezljivost do ${cilj.id}.`,steps:[
     [R(A,'c'),'Vrni se v privilegirani način.','end'],[R(A),'Prikaži statične poti.','show ip route static'],[R(A),`Pinguj ${cilj.id} (${cilj.ip}).`,`ping ${cilj.ip}`]]});
-  return{topo:G.topo(),tasks:T,hard:`Zagotovi povezljivost med ${inn(G.lan.map(l=>l.id))} s statičnimi potmi (${how}).${isp?` Izhod v internet je na ${rs[isp.i]}: ves neznan promet naj gre s privzetimi potmi proti ISP, ostalih poti nastavi le toliko, kolikor je treba.`:kr.length?` ${kr.length>1?`${inn(kr)} so krajni usmerjevalniki – nastavi jim`:`${kr[0]} je krajni usmerjevalnik – nastavi mu`} samo privzeto pot.`:''}${hr}`};
+  return{topo:G.topo(),tasks:T,hard:NVD('STAT',`Zagotovi povezljivost med ${inn(G.lan.map(l=>l.id))} s **statičnimi potmi**`,`Poti nastavi ${how}.`,isp&&`Izhod v internet je na ${rs[isp.i]}: ves neznan promet pošlji s privzetimi potmi proti ISP.`,isp?'Ostalih poti nastavi le toliko, kolikor je treba.':kr.length&&`Na ${inn(kr)} nastavi samo privzeto pot (${kr.length>1?'krajni usmerjevalniki':'krajni usmerjevalnik'}).`,hr)};
 }},
 
 /* ---------- OSPF ---------- */
@@ -222,7 +226,7 @@ window.SCENS=[
   const bf=bfdDel(p,rs.map((d,i)=>[d,G.D[i].ifs.filter(f=>f.k==='r').map(f=>f.i)]));T.push(...bf.T);
   T.push({dev:B,title:'Preveri',req:`Na ${B} se vrni v privilegirani način, prikaži OSPF sosede in OSPF poti${bf.hard?', nato še sosede BFD':''}.`,steps:[
     [R(B,'c'),'Vrni se v privilegirani način.','end'],[R(B),'Prikaži OSPF sosede.','show ip ospf neighbor'],[R(B),'Prikaži OSPF poti.','show ip route ospf'],...bf.show(B)]});
-  return{topo,tasks:T,hard:`Vzpostavi OSPF (proces ${pid}) med vsemi usmerjevalniki: vsa omrežja s slike v pravih območjih, router-id = Loopback0. ${A} ima privzeto pot proti ISP in jo razširi v OSPF; povezave proti ISP ne oglašuj. Na LAN-ih naj ne bo OSPF paketov.${hx?' '+hx:''}${bf.hard}`};
+  return{topo,tasks:T,hard:NVD('OSPF',`Zagotovi izmenjavo usmerjevalnih poti s protokolom **OSPF** med ${inn(rs)}`,`Uporabi proces ${pid}, router-id naj bo Loopback0.`,'Oglašuj vsa omrežja s slike, vsako v območju, ki je na sliki.',`Na ${A} nastavi privzeto pot proti ISP in jo razširi v OSPF. Povezave proti ISP ne oglašuj.`,'Prepreči pošiljanje paketov OSPF v LAN-e.',hx,bf.hard)};
 }},
 
 /* ---------- EIGRP ---------- */
@@ -250,7 +254,7 @@ window.SCENS=[
   const B=rs[sredi(G)];
   T.push({dev:B,title:'Preveri',req:`Na ${B} se vrni v privilegirani način, prikaži EIGRP sosede in EIGRP poti.`,steps:[
     [R(B,'c'),'Vrni se v privilegirani način.','end'],[R(B),'Prikaži EIGRP sosede.','show ip eigrp neighbors'],[R(B),'Prikaži EIGRP poti.','show ip route eigrp']]});
-  return{topo,tasks:T,hard:`Vzpostavi ${named?`imenovani EIGRP ${nm} (AS ${as})`:`klasični EIGRP (AS ${as}) brez samodejnega povzemanja`} med vsemi usmerjevalniki: vsa omrežja s slike in Loopback0, router-id = Loopback0. Na LAN-ih naj ne bo EIGRP paketov.`};
+  return{topo,tasks:T,hard:NVD('EIGRP',`Zagotovi izmenjavo usmerjevalnih poti s protokolom **EIGRP** med ${inn(rs)}`,named?`Uporabi imenovani način: proces ${nm}, AS ${as}.`:`Uporabi klasični način: AS ${as}, brez samodejnega povzemanja.`,'Router-id naj bo Loopback0.','Oglašuj vsa omrežja s slike in Loopback0.','Prepreči pošiljanje paketov EIGRP v LAN-e.')};
 }},
 
 /* ---------- BGP ---------- */
@@ -288,7 +292,7 @@ window.SCENS=[
     [R(A,'c'),'Vrni se v privilegirani način.','end'],[R(A),'Prikaži povzetek BGP.','show ip bgp summary'],[R(A),'Prikaži tabelo BGP.','show ip bgp'],[R(A),'Prikaži BGP poti.','show ip route bgp']]});
   const kdo=E.map(e=>`${e.d} – ${inn(e.W.map(x=>x[5]))}`).join(', ');
   return{topo,tasks:T,...(p.pt?{}:{note:dvaI?'Ponudnika sta že nastavljena in po BGP pošiljata privzeto pot.':'Ponudnik je že nastavljen in po BGP pošilja privzeto pot.',bgpNets:['0.0.0.0/0']}),
-   hard:`Vzpostavi eBGP ${dvaI?`do ponudnikov (${kdo})`:`med ${rs.length>1?`robnimi usmerjevalniki ${inn(rs)}`:'robnim usmerjevalnikom '+A} in ponudnikom`}${p.pt?'':' (že nastavljen'+(dvaI?'a':'')+')'}. AS in javni blok sta v tabeli, router-id = Loopback0. Oglašuj samo javni blok (pot v Null0), zasebnih omrežij in Loopback0 ne.${desc?` Soseda opiši z imenom ponudnika (${I.join(', ')}).`:''}`};
+   hard:NVD('BGP',`Zagotovi sosedstvo **eBGP** ${dvaI?`do ponudnikov (${kdo})`:`med ${rs.length>1?`robnimi usmerjevalniki ${inn(rs)}`:'robnim usmerjevalnikom '+A} in ponudnikom`}`,p.pt?'':dvaI?'Ponudnika sta že nastavljena.':'Ponudnik je že nastavljen.','Številke AS in javni blok vzemi iz tabele, router-id naj bo Loopback0.','Oglašuj samo javni blok (pot v Null0), zasebnih omrežij in Loopback0 ne.',desc&&`Soseda opiši z imenom ponudnika (${I.join(', ')}).`)};
 }},
 
 /* ---------- VLAN in trunk ---------- */
@@ -318,7 +322,7 @@ window.SCENS=[
   const S1=all.find(s=>s.P.length).d;
   T.push({dev:S1,title:'Preveri',req:`Na ${S1} se vrni v privilegirani način in prikaži povzetek VLAN-ov ter trunk povezave.`,steps:[
     [R(S1,'c'),'Vrni se v privilegirani način.','end'],[R(S1),'Prikaži povzetek VLAN-ov.','show vlan brief'],[R(S1),'Prikaži trunk povezave.','show interfaces trunk']]});
-  return{topo,tasks:T,hard:`Na ${dv?'vseh':'obeh'} stikalih ustvari VLAN-e iz tabele, računalnike daj v VLAN-e s slike, ${dv?'vse povezave med stikali pa naj bodo trunki':'med stikaloma pa naredi trunk'} z native VLAN ${nat}, ki ${dv?`prenašajo`:`prenaša`} samo VLAN-e iz tabele.`};
+  return{topo,tasks:T,hard:NVD('VLAN',`Na ${dv?'vseh':'obeh'} stikalih nastavi **VLAN-e** in povezave med njimi`,'Ustvari VLAN-e iz tabele z imeni.','Vrata proti računalnikom nastavi kot dostopna v VLAN-u s slike.',`${dv?'Vse povezave med stikali':'Povezavo med stikaloma'} nastavi kot trunk z native VLAN-om ${nat}.`,'Na trunk povezavah dovoli samo VLAN-e iz tabele.')};
 }},
 
 /* ---------- usmerjanje med VLAN-i ---------- */
@@ -351,7 +355,7 @@ window.SCENS=[
       ...C.flatMap(c=>[[R(d,'if'),`Odpri ${SH(c.i)}.`,`interface ${c.i}`],[R(d,'if'),'Nastavi access način.','switchport mode access'],[R(d,'if'),`Dodeli vrata VLAN-u ${c.v.id}.`,`switchport access vlan ${c.v.id}`]])]})});
   T.push({dev:Rn,title:'Preveri',req:`Na ${Rn} se vrni v privilegirani način in prikaži povzetek vmesnikov z naslovi.`,steps:[
     [R(Rn,'c'),'Vrni se v privilegirani način.','end'],[R(Rn),'Prikaži povzetek vmesnikov.','show ip interface brief']]});
-  return{topo,tasks:T,hard:`Računalniki v VLAN-ih iz tabele naj se med sabo dosežejo. Usmerja ${Rn} (${roas?'router-on-a-stick, podvmesnik = VLAN ID':'L3 stikalo s SVI'}) s prehodi iz tabele. VLAN-i imajo imena iz tabele, računalniki so v pravih VLAN-ih${dve?', povezave med napravami so trunk':''}.`};
+  return{topo,tasks:T,hard:NVD('SVI','Med računalniki v različnih **VLAN-ih** zagotovi usmerjanje',`Usmerja naj ${Rn} (${roas?'router-on-a-stick, številka podvmesnika = VLAN ID':'stikalo L3 s SVI'}).`,'Privzete prehode vzemi iz tabele.','VLAN-e ustvari z imeni iz tabele, računalnike daj v VLAN-e s slike.',dve&&'Povezave med napravami nastavi kot trunk.')};
 }},
 
 /* ---------- EtherChannel ---------- */
@@ -375,7 +379,7 @@ window.SCENS=[
   if(lb)T.push({dev:S1,title:'Porazdelitev prometa',req:`Na ${S1} nastavi porazdelitev prometa po EtherChannel povezavah glede na izvorni in ciljni IP naslov.`,steps:[[R(S1,'c'),'Nastavi porazdelitev src-dst-ip.','port-channel load-balance src-dst-ip']]});
   T.push({dev:S1,title:'Preveri',req:`Na ${S1} se vrni v privilegirani način in prikaži povzetek EtherChannel skupin.`,steps:[[R(S1,'c'),'Vrni se v privilegirani način.','end'],[R(S1),'Prikaži povzetek EtherChannel.','show etherchannel summary']]});
   const kdo=o.e.map(([a,b],q)=>`${vec||o.t?`${sw[a]}–${sw[b]}: `:''}EtherChannel ${grp+q}${proto==='lacp'||proto==='pagp'?`, ${sw[a]} začne pogajanje, ${sw[b]} samo odgovarja`:''}`).join('; ');
-  return{topo,tasks:T,hard:`Združi vzporedne povezave med ${vec?'stikali':'stikaloma'} (${kdo}). ${proto==='on'?'Statično, brez protokola':'Protokol je '+pname+(proto==='lacp2'?', obe strani začneta pogajanje':'')}. Vsak Port-channel${o.t?' in navadni povezavi proti '+sw[2]:''} nastavi kot trunk.${lb?` Na ${S1} porazdeli promet glede na izvorni in ciljni IP.`:''}`,note:'Protokol in način sta v navodilu naloge, vrata so na sliki.'};
+  return{topo,tasks:T,hard:NVD('EC',`Vzporedne povezave med ${vec?'stikali':'stikaloma'} združi v eno logično (${kdo})`,proto==='on'?'Združi jih statično, brez protokola.':`Uporabi protokol ${pname}${proto==='lacp2'?', pogajanje naj začneta obe strani':''}.`,`Vsak Port-channel${o.t?' in navadni povezavi proti '+sw[2]:''} nastavi kot trunk.`,lb&&`Na ${S1} porazdeli promet glede na izvorni in ciljni naslov IP.`),note:'Protokol in način sta v navodilu naloge, vrata so na sliki.'};
 }},
 
 /* ---------- STP ---------- */
@@ -401,7 +405,7 @@ window.SCENS=[
   pcs.forEach(([d,i])=>T.push({dev:d,title:'Vrata proti računalniku',req:`Na ${d} na vratih proti računalniku vklopi PortFast in BPDU Guard.`,steps:[
     [R(d,'c'),`Odpri ${SH(i)}.`,`interface ${i}`],[R(d,'if'),'Vklopi PortFast.',['spanning-tree portfast','spanning-tree portfast edge']],[R(d,'if'),'Vklopi BPDU Guard.','spanning-tree bpduguard enable']]}));
   T.push({dev:sw[rt[0]],title:'Preveri',req:`Na ${sw[rt[0]]} se vrni v privilegirani način in prikaži stanje STP za VLAN ${V[0].id}.`,steps:[[R(sw[rt[0]],'c'),'Vrni se v privilegirani način.','end'],[R(sw[rt[0]]),`Prikaži STP za VLAN ${V[0].id}.`,`show spanning-tree vlan ${V[0].id}`]]});
-  return{topo,tasks:T,hard:`Na vseh stikalih vklopi Rapid PVST+ in nastavi vrh ter rezervni vrh po tabeli${pri?' (prioriteti 4096 in 8192)':' (root primary in secondary)'}. Vrata proti računalnikom naj takoj posredujejo in se zaščitijo pred BPDU.`};
+  return{topo,tasks:T,hard:NVD('STP','Na vseh stikalih vklopi protokol **Rapid PVST+**',`Vrh vpetega drevesa in rezervni vrh nastavi po tabeli${pri?' (prioriteti 4096 in 8192)':' (root primary in secondary)'}.`,'Vrata proti računalnikom naj takoj začnejo posredovati.','Ista vrata zaščiti pred priklopom stikala (BPDU).')};
 }},
 
 /* ---------- HSRP ---------- */
@@ -427,7 +431,7 @@ window.SCENS=[
     if(md5)S.push([R(d,'if'),`Nastavi MD5 avtentikacijo s ključem ${key}.`,`standby ${g} authentication md5 key-string ${key}`]);
     T.push({dev:d,title:'HSRP na '+d,req:`${p.addr?`Na ${d} nastavi naslov vmesnika proti LAN s slike in ga prižgi. `:NOADDR+' '}Na ${d} nastavi HSRP po tabeli.${act?` ${d} naj bo aktiven s prioriteto ${prio}.`:' Prioriteta ostane privzeta.'} Oba naj po izpadu prevzameta svojo vlogo nazaj (preempt).`,steps:S})});
   T.push({dev:A,title:'Preveri',req:`Na ${A} se vrni v privilegirani način in prikaži povzetek HSRP.`,steps:[[R(A,'c'),'Vrni se v privilegirani način.','end'],[R(A),'Prikaži povzetek HSRP.','show standby brief']]});
-  return{topo,tasks:T,...(O.g?{note:`${O.g>1?'Povezavi proti ponudnikoma':'Povezavi proti ponudniku'} sta že nastavljeni.`}:{}),hard:`Za LAN nastavi HSRP po tabeli: ${A} je aktiven s prioriteto ${prio}, oba po izpadu prevzameta svojo vlogo nazaj.`};
+  return{topo,tasks:T,...(O.g?{note:`${O.g>1?'Povezavi proti ponudnikoma':'Povezavi proti ponudniku'} sta že nastavljeni.`}:{}),hard:NVD('HSRP','Za LAN zagotovi navidezni privzeti prehod s protokolom **HSRP**','Skupino, navidezni naslov in verzijo vzemi iz tabele.',`Aktiven naj bo ${A} s prioriteto ${prio}.`,'Po izpadu naj vsaka naprava prevzame svojo vlogo nazaj.')};
 }},
 
 /* ---------- NAT ---------- */
@@ -465,7 +469,7 @@ window.SCENS=[
   if(O==='not')T.push({dev:E,title:'Poti na '+E,req:`LAN je za usmerjevalnikom ${N}: na ${E} nastavi statično pot do njega (naslov naslednjega skoka), sicer se odgovori iz interneta ne vrnejo.`,steps:[[R(E,'c'),`Pot do ${ln.cidr} prek ${N} (${lk.host(2)}).`,`ip route ${ln.addr} ${ln.mask} ${lk.host(2)}`]]},
     {dev:N,title:'Privzeta pot na '+N,req:`Na ${N} nastavi samo privzeto pot proti ${E}.`,steps:[[R(N,'c'),`Privzeta pot prek ${lk.host(1)}.`,`ip route 0.0.0.0 0.0.0.0 ${lk.host(1)}`]]});
   T.push({dev:E,title:'Preveri',req:`Na ${E} se vrni v privilegirani način in prikaži NAT prevode.`,steps:[[R(E,'c'),'Vrni se v privilegirani način.','end'],[R(E),'Prikaži NAT prevode.','show ip nat translations']]});
-  return{topo,tasks:T,hard:`${O==='dva'?'Oba LAN-a naj dostopata':O==='not'?`LAN za ${N} naj dostopa`:'LAN naj dostopa'} do interneta s PAT na ${E} (${usePool?`javni bazen ${pn}: naslovi iz tabele razen zadnjega`:'naslov zunanjega vmesnika'}); notranj${O==='dva'?'i omrežji':'e omrežje'} določi ${named?'standardni imenovani ACL '+acl:'standardni ACL '+acl}. SRV objavi na javnem naslovu s statičnim NAT. Nastavi privzeto pot proti ponudniku.${O==='not'?` ${N} ima samo privzeto pot proti ${E}, ${E} pa pot do LAN-a za ${N}.`:''}`};
+  return{topo,tasks:T,hard:NVD('NAT',`${O==='dva'?'Obema LAN-oma':O==='not'?`LAN-u za ${N}`:'LAN-u'} omogoči dostop do interneta s **PAT** na ${E}`,`Notranj${O==='dva'?'i omrežji':'e omrežje'} določi s ${named?'standardnim imenovanim ACL '+acl:'standardnim ACL '+acl}.`,usePool?`Prevajaj v javni bazen ${pn}: naslovi iz tabele razen zadnjega.`:'Prevajaj v naslov zunanjega vmesnika.','SRV objavi na javnem naslovu s statičnim NAT.',`Na ${E} nastavi privzeto pot proti ponudniku.`,O==='not'&&`Na ${N} nastavi samo privzeto pot proti ${E}, na ${E} pa pot do LAN-a za ${N}.`)};
 }},
 
 /* ---------- ACL ---------- */
@@ -494,7 +498,7 @@ window.SCENS=[
     [R(I,'ext-nacl'),'Dovoli ves ostali IP promet.','permit ip any any'],
     [R(I,'ext-nacl'),`Odpri ${SH(sF.i)} (proti ${sn}).`,`interface ${sF.i}`],[R(I,'if'),'Uporabi ACL za dohodni promet.',`ip access-group ${ext} in`]]});
   [...new Set([C,I])].forEach(d=>T.push({dev:d,title:'Preveri',req:`Na ${d} se vrni v privilegirani način in prikaži vse ACL-e s števci zadetkov.`,steps:[[R(d,'c'),'Vrni se v privilegirani način.','end'],[R(d),'Prikaži ACL-e.','show access-lists']]}));
-  return{topo,tasks:T,hard:`${bn} nima dostopa do omrežja strežnikov (standardni ACL ${num}, čim bližje cilju). ${sn} ne sme do SRV prek ${svc[0]} (razširjen imenovan ACL ${ext}, čim bližje izvoru). Ves ostali promet je dovoljen.`,note:(lkI?'Usmerjanje med usmerjevalnikoma je že nastavljeno. ':'')+'Vrstni red vrstic v ACL šteje – najprej prepovej, nato dovoli.'};
+  return{topo,tasks:T,hard:NVD('ACL','Omeji promet s seznami za nadzor dostopa (**ACL**)',`${bn} naj nima dostopa do omrežja strežnikov: standardni ACL ${num}, čim bližje cilju.`,`${sn} naj nima dostopa do SRV prek ${svc[0]}: razširjen imenovan ACL ${ext}, čim bližje izvoru.`,'Ves ostali promet dovoli.'),note:(lkI?'Usmerjanje med usmerjevalnikoma je že nastavljeno. ':'')+'Vrstni red vrstic v ACL šteje – najprej prepovej, nato dovoli.'};
 }},
 
 /* ---------- DHCP ---------- */
@@ -520,7 +524,7 @@ window.SCENS=[
   E.forEach(e=>{const d=rs[e.j],X=L.filter(l=>l.r===e.j),ip=e.n.host(1);T.push({dev:d,title:'DHCP posredovanje',req:`Na ${d} nastavi posredovanje DHCP zahtev iz ${X.length>1?'obeh LAN-ov':'LAN-a'} na DHCP strežnik ${A} (njegov naslov na povezavi med ${A} in ${d}).`,steps:X.flatMap((l,q)=>[
     [R(d,q?'if':'c'),`Odpri ${SH(l.f)}.`,`interface ${l.f}`],[R(d,'if'),`Posreduj na ${ip}.`,`ip helper-address ${ip}`]])})});
   T.push({dev:A,title:'Preveri',req:`Na ${A} se vrni v privilegirani način in prikaži dodeljene naslove.`,steps:[[R(A,'c'),'Vrni se v privilegirani način.','end'],[R(A),'Prikaži dodeljene naslove.','show ip dhcp binding']]});
-  return{topo,tasks:T,hard:`${A} je DHCP strežnik za ${L.length>2?'vse tri LAN-e':'oba LAN-a'}: bazeni ${L.map((l,q)=>`${l.bz} (LAN s PC${q+1})`).join(', ')}, prvih ${ex} naslovov vsakega LAN-a izključi, odjemalci dobijo prehod, DNS ${dns} in domeno ${dom}.${rs.length>1?` ${inn(rs.slice(1))} ${rs.length>2?'posredujeta zahteve iz svojih LAN-ov':'posreduje zahteve iz '+(L.filter(l=>l.r).length>1?'svojih LAN-ov':'svojega LAN-a')}.`:''}`,...(rs.length>1?{note:`Usmerjanje med usmerjevalnik${rs.length>2?'i':'oma'} je že nastavljeno.`}:{})};
+  return{topo,tasks:T,hard:NVD('DHCP',`Na ${A} nastavi strežnik **DHCP** za ${L.length>2?'vse tri LAN-e':'oba LAN-a'}`,`Ustvari bazene ${L.map((l,q)=>`${l.bz} (LAN s PC${q+1})`).join(', ')}.`,`Prvih ${ex} naslovov vsakega LAN-a izključi.`,`Odjemalci naj dobijo prehod, DNS ${dns} in domeno ${dom}.`,rs.length>1&&`Na ${inn(rs.slice(1))} zahteve iz ${rs.length>2||L.filter(l=>l.r).length>1?'priključenih LAN-ov':'priključenega LAN-a'} posreduj strežniku.`),...(rs.length>1?{note:`Usmerjanje med usmerjevalnik${rs.length>2?'i':'oma'} je že nastavljeno.`}:{})};
 }},
 
 /* ---------- GRE ---------- */
@@ -540,7 +544,7 @@ window.SCENS=[
     T.push({dev:d,title:'OSPF na '+d,req:`${d} je za centralo ${H}: zaženi OSPF 1 in v area 0 oglašuj povezavo proti ${H} in LAN (network z nadomestno masko). Vmesnik proti LAN naj ne pošilja OSPF paketov.`,steps:[[R(d,'c'),'Zaženi OSPF proces 1.','router ospf 1'],f(not.n,not.gip),f(not.lan.n,not.lan.ip),[R(d,'router'),`Nastavi ${SH(not.lan.i)} kot pasiven.`,`passive-interface ${not.lan.i}`]]},...bf.T)}
   const t1=V.tun(0)[0];
   T.push({dev:H,title:'Preveri',req:`Na ${H} se vrni v privilegirani način, prikaži povzetek vmesnikov in pinguj drugo stran tunela${vec?` proti ${t1.d}`:''}.`,steps:[[R(H,'c'),'Vrni se v privilegirani način.','end'],[R(H),'Prikaži povzetek vmesnikov.','show ip interface brief'],[R(H),`Pinguj ${t1.drugi}.`,`ping ${t1.drugi}`]]});
-  return{topo:V.topo,tasks:T,hard:`Poveži ${vec?`centralo ${H} s podružnicama ${inn(V.pod)} (${V.X.map(x=>`${x.tu} – ${L[x.k].d}`).join(', ')})`:`${H} in ${V.pod[0]} z ${V.X[0].tu}`} prek ponudnika (privzeta pot proti ponudniku, izvor tunela je vmesnik proti ponudniku). LAN-i naj se dosežejo čez tunel${vec?'a (podružnici med sabo prek centrale)':''} ${ospf?'z OSPF 1 v area 0 – javnega omrežja ne oglašuj':'s statičnimi potmi'}.${not?` LAN centrale je za ${not.d}${ospf?', ki je prav tako v OSPF':`: ${not.d} ima samo privzeto pot proti ${H}, ${H} pa pot do njegovega LAN-a`}.`:''}${bf.hard.replace('povezavah med usmerjevalniki',`povezavi ${H}–${not?not.d:''}`)}`};
+  return{topo:V.topo,tasks:T,hard:NVV(NVD('GRE',`Poveži ${vec?`centralo ${H} s podružnicama ${inn(V.pod)}`:`${H} in ${V.pod[0]}`} s ${vec?'tuneloma':'tunelom'} **GRE** prek ponudnika`,vec?`Uporabi ${V.X.map(x=>`${x.tu} proti ${L[x.k].d}`).join(' in ')}.`:`Uporabi ${V.X[0].tu}.`,'Izvor tunela naj bo vmesnik proti ponudniku, cilj javni naslov druge strani.','Na vseh koncih nastavi privzeto pot proti ponudniku.'),ospf?NVD('OSPF',`Čez tunel${vec?'a':''} zagotovi izmenjavo usmerjevalnih poti s protokolom **OSPF**`,'Uporabi proces 1 in area 0.',`Oglašuj LAN-e in omrežj${vec?'i tunelov':'e tunela'}, javnega omrežja ne.`,not&&`LAN centrale je za ${not.d}, zato naj bo tudi ta v OSPF.`,bf.hard.replace('povezavah med usmerjevalniki',`povezavi ${H}–${not?not.d:''}`)):NVD('STAT',`LAN-i naj se dosežejo čez tunel${vec?'a':''} s **statičnimi potmi**`,vec&&'Podružnici naj se med sabo dosežeta prek centrale.',not&&`LAN centrale je za ${not.d}: na ${not.d} nastavi samo privzeto pot proti ${H}, na ${H} pa pot do tega LAN-a.`))};
 }},
 
 /* ---------- IPv6 ---------- */
@@ -564,7 +568,7 @@ window.SCENS=[
     if(pr){kr.push(d);T.push({dev:d,title:'Privzeta pot na '+d,req:`Na ${d} nastavi samo IPv6 privzeto pot proti ${pr.d}.`,steps:[[R(d,'c'),`Privzeta pot prek ${pr.ip}.`,`ipv6 route ::/0 ${pr.ip}`]]})}});
   const bf=ospf?bfdDel(p,rs.map((d,i)=>[d,G.D[i].ifs.filter(f=>f.k==='r').map(f=>f.i)]),'ipv6 ospf bfd','OSPFv3'):null;if(bf)T.push(...bf.T);const A=rs[0];
   T.push({dev:A,title:'Preveri',req:`Na ${A} se vrni v privilegirani način in prikaži IPv6 vmesnike ter IPv6 usmerjevalno tabelo${bf&&bf.hard?', nato še sosede BFD':''}.`,steps:[[R(A,'c'),'Vrni se v privilegirani način.','end'],[R(A),'Prikaži IPv6 vmesnike.','show ipv6 interface brief'],[R(A),'Prikaži IPv6 poti.','show ipv6 route'],...(bf?bf.show(A):[])]});
-  return{topo,tasks:T,hard:`Na vseh usmerjevalnikih vklopi IPv6 in nastavi naslove s slike${ospf?'. Usmerjaj z OSPFv3 (proces 1, router-id s slike, area 0)':`. Usmerjaj s statičnimi potmi${kr.length?`, ${inn(kr)} naj ${kr.length>1?'imajo':'ima'} samo privzeto pot`:''}`}.${bf?bf.hard:''}`,note:'IPv6 naslove piši v skrajšani obliki z malimi črkami, kot na sliki.'};
+  return{topo,tasks:T,hard:NVD('IPV6','Na vseh usmerjevalnikih vklopi **IPv6**','Vmesnikom nastavi naslove s slike.',ospf?'Usmerjaj z OSPFv3: proces 1, router-id s slike, area 0.':'Usmerjaj s statičnimi potmi.',!ospf&&kr.length&&`Na ${inn(kr)} nastavi samo privzeto pot.`,bf&&bf.hard),note:'IPv6 naslove piši v skrajšani obliki z malimi črkami, kot na sliki.'};
 }},
 
 /* ---------- redistribucija ---------- */
@@ -590,7 +594,7 @@ window.SCENS=[
   T.push({dev:B,title:'EIGRP in uvoz OSPF',req:`Na ${B} zaženi EIGRP AS ${as} brez samodejnega povzemanja, oglašuj ${en('e')} proti ${sos('e')}${ml('e')} in v EIGRP uvozi poti OSPF ${pid} z metriko ${met} (pasovna širina, zakasnitev, zanesljivost, obremenitev, MTU).`,steps:ei(B,vm(m,'e'),[R(B,'router'),`Uvozi OSPF ${pid} z metriko ${met}.`,`redistribute ospf ${pid} metric ${met}`])});
   const bf=bfdDel(p,rs.map((d,i)=>[d,vm(i,'o').filter(f=>f.k==='r').map(f=>f.i)]).filter(x=>x[1].length)),A=rs.find((_,i)=>dom(i)==='o'),vO=rs.filter((_,i)=>dom(i)==='o'),vE=rs.filter((_,i)=>dom(i)==='e');T.push(...bf.T);
   T.push({dev:A,title:'Preveri',req:`Na ${A} se vrni v privilegirani način in prikaži OSPF poti (uvožene so označene z E2)${bf.hard?', nato še sosede BFD':''}.`,steps:[[R(A,'c'),'Vrni se v privilegirani način.','end'],[R(A),'Prikaži OSPF poti.','show ip route ospf'],...bf.show(A)]});
-  return{topo,tasks:T,hard:`${inn(vO)} ${vO.length>1?'sta':'je'} v OSPF ${pid} (area 0), ${inn(vE)} ${vE.length>1?'sta':'je'} v klasičnem EIGRP AS ${as} brez samodejnega povzemanja; LAN-i naj bodo pasivni. ${B} je na meji${O.lan.some(l=>l[0]===m)?` (njegov LAN je v ${levo==='o'?'OSPF':'EIGRP'})`:''}: izvedi redistribucijo v obe smeri (OSPF s podomrežji, EIGRP z metriko ${met}).${bf.hard.replace('povezavah med usmerjevalniki','povezavah v delu z OSPF')}`};
+  return{topo,tasks:T,hard:NVV(NVD('OSPF',`Na ${inn([...vO,B])} nastavi **OSPF**`,`Uporabi proces ${pid} in area 0, LAN-i naj bodo pasivni.`,bf.hard.replace('povezavah med usmerjevalniki','povezavah v delu z OSPF')),NVD('EIGRP',`Na ${inn([...vE,B])} nastavi klasični **EIGRP**`,`Uporabi AS ${as} brez samodejnega povzemanja, LAN-i naj bodo pasivni.`),NVD('RED',`Na ${B}, ki je na meji, izvedi **redistribucijo** v obe smeri`,O.lan.some(l=>l[0]===m)&&`LAN za ${B} je v ${levo==='o'?'OSPF':'EIGRP'}.`,'Poti EIGRP uvozi v OSPF s podomrežji.',`Poti OSPF uvozi v EIGRP z metriko ${met}.`))};
 }},
 
 /* ---------- OSPF več območij ---------- */
@@ -642,7 +646,7 @@ window.SCENS=[
   const bf=bfdDel(p,dev.map(d=>[d,rt[d].I.filter(x=>x[4]).map(x=>x[0])]));T.push(...bf.T);
   T.push({dev:A,title:'Preveri poti v območju',req:`Na ${A} se vrni v privilegirani način in prikaži OSPF poti: katerih v območju ${a1} ni več in od kod je privzeta pot?${bf.hard?' Nato preveri še sosede BFD.':''}`,steps:[[R(A,'c'),'Vrni se v privilegirani način.','end'],[R(A),'Prikaži OSPF poti.','show ip route ospf'],...bf.show(A)]},
     {dev:B,title:'Preveri tip območja',req:`Na ${B} se vrni v privilegirani način in prikaži podatke procesa OSPF: pri vsakem območju piše njegov tip.`,steps:[[R(B,'c'),'Vrni se v privilegirani način.','end'],[R(B),'Prikaži proces OSPF.','show ip ospf']]});
-  return{topo,tasks:T,hard:`OSPF ${pid}: router-id = Loopback0, omrežja in Loopback0 v območjih s slike (Loopback0 na ABR v area 0)${na?', vklopljen na vmesnikih, ne z ukazom network':''}, LAN-i pasivni. ${J} ima proti ISP privzeto pot in pot do zunanjega omrežja iz tabele ter obe razširi v OSPF. Območje ${a1} ${KAJ[k1]}.${ob===2?` Območje ${a2} ${KAJ[k2]}.`:''}${ob===1?` ${B} in ${D} sta ABR: privzeta pot v območje ${a1} ima na ${B} strošek ${dc1}, na ${D} ${dc2}.`:''}${Object.keys(nx).map(d=>` ${d} ima statično pot do omrežja partnerja in jo uvozi v OSPF.`).join('')}${bf.hard}`};
+  return{topo,tasks:T,hard:NVD('OSPF',`Zagotovi izmenjavo usmerjevalnih poti s protokolom **OSPF** med ${inn(dev)}`,`Uporabi proces ${pid}, router-id naj bo Loopback0.`,na&&'Vklopi ga na vmesnikih, ne z ukazom network.','Omrežja in Loopback0 daj v območja s slike, Loopback0 na ABR v area 0. LAN-i naj bodo pasivni.',`Na ${J} nastavi privzeto pot proti ISP in pot do zunanjega omrežja iz tabele ter obe razširi v OSPF.`,`Območje ${a1} ${KAJ[k1]}.`,ob===2&&`Območje ${a2} ${KAJ[k2]}.`,ob===1&&`${B} in ${D} sta ABR: privzeta pot v območje ${a1} naj ima na ${B} strošek ${dc1}, na ${D} ${dc2}.`,...Object.keys(nx).map(d=>`Na ${d} nastavi statično pot do omrežja partnerja in jo uvozi v OSPF.`),bf.hard)};
 }},
 {id:'ospfarea',name:'OSPF z več območji',desc:'Eno ali dve območji ob area 0, en ali dva ABR: povzemanje dveh LAN-ov, po izbiri stub.',gen:p=>{
   // X = {usmerjevalnik: območje 1 ali 2} (ostali so v area 0), M = ABR, S = {območje: [LAN-a, ki ju ABR povzame]}, z = okvirji [območje, x, y, w, h], v = kje preveriš poti
@@ -668,7 +672,7 @@ window.SCENS=[
       ...(vS?[[R(d,'router'),`Območje ${A[st]} nastavi kot stub.`,`area ${A[st]} stub`]]:[])]})});
   const bf=bfdDel(p,rs.map((d,i)=>[d,G.D[i].ifs.filter(f=>f.k==='r').map(f=>f.i)])),V=rs[O.v];T.push(...bf.T);
   T.push({dev:V,title:'Preveri',req:`Na ${V} se vrni v privilegirani način in prikaži OSPF poti (${O.M.includes(O.v)?'povzetek kaže na Null0, da ne nastane zanka':O.X[O.v]?'poti iz drugih območij imajo oznako O IA':'povzetek je oznaka O IA'})${bf.hard?', nato še sosede BFD':''}.`,steps:[[R(V,'c'),'Vrni se v privilegirani način.','end'],[R(V),'Prikaži OSPF poti.','show ip route ospf'],...bf.show(V)]});
-  return{topo,tasks:T,hard:`OSPF ${pid}: omrežja v območjih s slike, LAN-i pasivni. ${Object.keys(O.S).map(k=>{const m=abr(+k).map(i=>rs[i]);return`${inn(m)} ${m.length>1?'sta':'je'} ABR in LAN-a za ${za(k)} v area 0 ${m.length>1?'oglašata':'oglaša'} kot en povzetek.`}).join(' ')}${st?` Območje ${A[st]} je stub.`:''}${bf.hard}`};
+  return{topo,tasks:T,hard:NVD('OSPF',`Zagotovi izmenjavo usmerjevalnih poti s protokolom **OSPF** med ${inn(rs)}`,`Uporabi proces ${pid}. Omrežja daj v območja s slike, LAN-i naj bodo pasivni.`,...Object.keys(O.S).map(k=>`Na ${inn(abr(+k).map(i=>rs[i]))} (ABR) LAN-a za ${za(k)} v area 0 oglašuj kot en povzetek.`),st&&`Območje ${A[st]} je stub.`,bf.hard)};
 }},
 
 /* ---------- IPsec čez GRE ---------- */
@@ -691,7 +695,7 @@ window.SCENS=[
       ...Z.flatMap((t,q)=>[[R(d,q?'if':'!ipsec-profile'),`Odpri ${t.tu}.`,`interface ${t.tu}`],[R(d,'if'),`Zaščiti tunel s profilom ${ip2}.`,`tunnel protection ipsec profile ${ip2}`]])]})});
   T.push(...V.notT);
   T.push({dev:H,title:'Preveri',req:`Na ${H} se vrni v privilegirani način in prikaži IKEv2 varnostne povezave.`,steps:[[R(H,'c'),'Vrni se v privilegirani način.','end'],[R(H),'Prikaži IKEv2 SA.','show crypto ikev2 sa']]});
-  return{topo,tasks:T,hard:`Poveži ${vec?`centralo ${H} s podružnicama ${inn(V.pod)} (${V.X.map(x=>`${x.tu} – ${L[x.k].d}`).join(', ')})`:`${H} in ${V.pod[0]} z ${V.X[0].tu}`} prek ponudnika in tunel${vec?'a':''} zaščiti z IKEv2/IPsec po tabeli (peer = javni naslov druge strani${vec?', na centrali poimenovan po usmerjevalniku':''}, PSK). LAN-i naj se dosežejo s statičnimi potmi čez tunel${vec?'a':''}.${not?` LAN centrale je za ${not.d}: ta ima samo privzeto pot proti ${H}, ${H} pa pot do njegovega LAN-a.`:''}`};
+  return{topo,tasks:T,hard:NVV(NVD('GRE',`Poveži ${vec?`centralo ${H} s podružnicama ${inn(V.pod)}`:`${H} in ${V.pod[0]}`} s ${vec?'tuneloma':'tunelom'} **GRE** prek ponudnika`,vec?`Uporabi ${V.X.map(x=>`${x.tu} proti ${L[x.k].d}`).join(' in ')}.`:`Uporabi ${V.X[0].tu}.`,'Izvor tunela naj bo vmesnik proti ponudniku, cilj javni naslov druge strani.','Na vseh koncih nastavi privzeto pot proti ponudniku.'),NVD('IPSEC',`Promet v tunel${vec?'ih':'u'} zaščiti s tehnologijo **IKEv2/IPsec**`,'Algoritme, imena in skupni ključ (PSK) vzemi iz tabele.',`Peer je javni naslov druge strani${vec?', na centrali poimenovan po usmerjevalniku':''}.`),NVD('STAT',`LAN-i naj se dosežejo čez tunel${vec?'a':''} s **statičnimi potmi**`,not&&`LAN centrale je za ${not.d}: na ${not.d} nastavi samo privzeto pot proti ${H}, na ${H} pa pot do tega LAN-a.`))};
 }},
 
 /* ---------- varnost L2 ---------- */
@@ -719,7 +723,7 @@ window.SCENS=[
     T.push({dev:d,title:'Dynamic ARP Inspection',req:`Na ${d} vklopi DAI za VLAN ${v} (preverja ARP po tabeli DHCP snooping) in ${at.length>1?`vrata proti ${kam}, ki imata stalna naslova in ju v tej tabeli ni,`:`vrata proti ${kam}`} nastavi kot zaupanja vredna.`,steps:[
       [R(d,'c'),`DAI za VLAN ${v}.`,`ip arp inspection vlan ${v}`],...at.flatMap((i,q)=>[[R(d,q?'if':'c'),`Odpri ${SH(i)}.`,`interface ${i}`],[R(d,'if'),'Zaupanja vreden za ARP.','ip arp inspection trust']])]})});
   T.push({dev:S,title:'Preveri',req:`Na ${S} se vrni v privilegirani način in prikaži stanje DHCP snooping ter port security.`,steps:[[R(S,'c'),'Vrni se v privilegirani način.','end'],[R(S),'Prikaži DHCP snooping.','show ip dhcp snooping'],[R(S),'Prikaži port security.','show port-security']]});
-  return{topo,tasks:T,hard:`Zavaruj ${dv?`${S} in ${SS[1]} (med njima je trunk)`:S}: uporabniška vrata v VLAN ${v} s PortFast, BPDU Guard in port security po tabeli; DHCP snooping (brez opcije 82) in DAI za VLAN ${v}. Za DHCP zaupaj samo vratom, za katerimi je strežnik DHCP (${dhcp})${O==='srv'?`, za ARP pa vratom proti ${Rn} in SRV`:', enako za ARP'}.`};
+  return{topo,tasks:T,hard:NVV(NVD('VRATA',`Zaščiti uporabniška vrata na ${dv?inn(SS):S}`,`Vrata daj v VLAN ${v}.`,'Vklopi PortFast in BPDU Guard.','Vklopi port security po tabeli.'),NVD('L2SEC',`Na ${dv?inn(SS):S} vklopi **DHCP snooping** in **DAI**`,dv&&'Povezavo med stikaloma nastavi kot trunk.',`Zaščiti VLAN ${v}, brez opcije 82.`,`Za DHCP zaupaj samo vratom, za katerimi je strežnik DHCP (${dhcp}).`,O==='srv'?`Za ARP zaupaj samo vratom proti ${Rn} in SRV.`:'Za ARP zaupaj istim vratom.'))};
 }},
 
 /* ---------- upravljanje ---------- */
@@ -742,7 +746,7 @@ window.SCENS=[
     [R(d,'if'),`Privzeti prehod ${gw}.`,`ip default-gateway ${gw}`],[R(d,'c'),`NTP strežnik ${gw}.`,`ntp server ${gw}`],...log(d),...aaa(d)]}));
   T.push({dev:zad,title:'Preveri',req:`Na ${zad} se vrni v privilegirani način in prikaži stanje NTP.`,steps:[[R(zad,'c'),'Vrni se v privilegirani način.','end'],[R(zad),'Prikaži stanje NTP.','show ntp status']]});
   const od=[...C.map(c=>c.d),...ZS];
-  return{topo,tasks:T,hard:`${R1} je NTP strežnik (stratum ${st}), z njim se sinhronizira${od.length>2?'jo':od.length>1?'ta':''} ${inn(od)}. Vse naprave pošiljajo syslog na ${srv} (stopnja ${lv}) in uporabljajo AAA z lokalno bazo. ${ZS.length>1?`${inn(ZS)} imata`:`${ZS[0]} ima`} upravljalski naslov na VLAN 1 in privzeti prehod ${R1}${C.length?`, ${inn(C.map(c=>c.d))} pa privzeto pot proti ${R1}`:''}.`};
+  return{topo,tasks:T,hard:NVD('UPR','Zagotovi enotno upravljanje naprav',`Strežnik **NTP** naj bo ${R1} (stratum ${st}), z njim sinhroniziraj ${inn(od)}.`,`Vse naprave naj pošiljajo **syslog** na ${srv} (stopnja ${lv}).`,'Na vseh napravah vklopi **AAA** z lokalno bazo.',`Na ${inn(ZS)} nastavi upravljalski naslov na VLAN 1 in privzeti prehod ${R1}.`,C.length&&`Na ${inn(C.map(c=>c.d))} nastavi privzeto pot proti ${R1}.`)};
 }},
 
 /* ---------- VTP v3 in MST ---------- */
@@ -774,7 +778,7 @@ window.SCENS=[
     ...vtp(d,'client'),...trunk(d,I[i]),[R(d,'if'),`Odpri ${SH(c.f)}.`,`interface ${c.f}`],[R(d,'if'),'Access način.','switchport mode access'],[R(d,'if'),`VLAN ${c.v.id}.`,`switchport access vlan ${c.v.id}`]]})});
   const Z=A[A.length-1];
   T.push({dev:Z,title:'Preveri',req:`Na ${Z} se vrni v privilegirani način in prikaži stanje VTP ter MST.`,steps:[[R(Z,'c'),'Vrni se v privilegirani način.','end'],[R(Z),'Prikaži stanje VTP.','show vtp status'],[R(Z),'Prikaži MST.','show spanning-tree mst']]});
-  return{topo,tasks:T,hard:`VTP v3 po tabeli: ${D1} je primarni strežnik za VLAN-e in MST (ustvari VLAN-e in MST regijo), ${inn([D2,...A])} ${A.length>1?'so':'sta'} odjemalc${A.length>1?'i':'a'}. Vse povezave med stikali so trunk. ${D1} je vrh instance 1, ${D2} instance 2 (rezerva 8192). ${pc.map(c=>`${c.id} je v VLAN ${c.v.id}`).join(', ')}.`};
+  return{topo,tasks:T,hard:NVV(NVD('VTP','Na vseh stikalih vklopi protokol **VTP** verzije 3 in **MST**','Domeno, geslo, VLAN-e in regijo MST vzemi iz tabele.',`${D1} naj bo primarni strežnik za VLAN-e in MST: na njem ustvari VLAN-e in regijo.`,`${inn([D2,...A])} naj ${A.length>1?'bodo odjemalci':'bosta odjemalca'}.`,`Vrh instance 1 naj bo ${D1}, vrh instance 2 ${D2}, drugi je rezerva (8192).`),NVD('VLAN','Poveži stikala in računalnike','Vse povezave med stikali nastavi kot trunk.',...pc.map(c=>`${c.id} daj v VLAN ${c.v.id}.`)))};
 }}
 
 
@@ -786,10 +790,16 @@ function mirrorTopo(T){const N=Object.fromEntries(T.nodes.map(n=>[n.id,n]));
     const side=L.side||(ux>0.2&&uy>0.3?-1:1),ms=L.ms||side,hor=Math.abs(uy)<0.01;L.side=hor?side:-side;L.ms=hor?ms:-ms});
   T.nodes.forEach(n=>{n.x=T.w-n.x;if(n.subPos==='l')n.subPos='r';else if(n.subPos==='r')n.subPos='l'});
   (T.zones||[]).forEach(z=>{z.x=T.w-z.x-z.w});T.mirror=true;return T}
+// navpična povezava ob robu slike, ob kateri proti sredini teče še druga: oznaka vmesnika gre na zunanjo stran (razpOznake v app.js), zato mora biti tam prostor zanjo
+function sirRob(T){const N=Object.fromEntries(T.nodes.map(n=>[n.id,n]));let l=0,d=0;
+  const V=T.links.flatMap(L=>[[L.a,L.b,L.la],[L.b,L.a,L.lb]]).map(([a,b,t])=>{const x=N[b].x-N[a].x,y=N[b].y-N[a].y,q=Math.hypot(x,y)||1;return{a,x:x/q,y:y/q,t:t||''}});
+  V.forEach(v=>{if(!v.t||Math.abs(v.y)<.85)return;const n=N[v.a],p=v.t.length*7.5+14,z=k=>V.some(u=>u!==v&&u.a===v.a&&u.x*k>.15&&u.x*v.x+u.y*v.y>.1);if(z(-1))d=Math.max(d,n.x+p-T.w);if(z(1))l=Math.max(l,p-n.x)});
+  l=Math.ceil(l);d=Math.ceil(d);if(!l&&!d)return T;const x0=Math.min(...T.nodes.map(n=>n.x)),x1=Math.max(...T.nodes.map(n=>n.x));
+  (T.zones||[]).forEach(z=>{const L=z.x<=x0,D=z.x+z.w>=x1;if(L)z.w+=l;else z.x+=l;if(D)z.w+=d});T.nodes.forEach(n=>{n.x+=l});T.w+=l+d;return T}
 // SCEN_GEN(sc, p): scenarij z vsakič drugačno postavitvijo (oblika v gen, tu še zrcaljenje)
 // p.t27: izsek prave topologije SloSkills 2027 (data-2027.js), brez zrcaljenja
 // nato ga data-dopol.js dopolni z ukazi, ki jih generator sam ne zahteva (v Packet Tracerju ne)
-window.SCEN_GEN=(sc,p)=>{const ids=sc.id.split('+');let o;if(p.t27)o=window.SCEN_27(ids,p);else{o=sc.gen(p);if(p.rnd()<0.5)mirrorTopo(o.topo)}return p.pt||!window.SCEN_DOP?o:window.SCEN_DOP(o,ids,p)};
+window.SCEN_GEN=(sc,p)=>{const ids=sc.id.split('+');let o;if(p.t27)o=window.SCEN_27(ids,p);else{o=sc.gen(p);if(p.rnd()<0.5)mirrorTopo(o.topo)}sirRob(o.topo);if(!p.addr)o.nn=1;return p.pt||!window.SCEN_DOP?o:window.SCEN_DOP(o,ids,p)};
 /* ---------- naslovi v tabeli namesto na sliki (kot na tekmovanju) ---------- */
 // TOPO_TAB(topo) -> {topo: slika brez naslovov IP, tab: [{dev, rows:[[vmesnik, naslov, povezano z]]}]}
 // oznaka vmesnika »G0/1 .5« + omrežje povezave → 10.0.0.5/30; Loopback0, RID in naslovi računalnikov so v node.sub
@@ -818,9 +828,23 @@ window.TOPO_TAB=T0=>{
   return{topo:T,tab:T.nodes.filter(n=>R[n.id]).map(n=>({dev:n.id,rows:R[n.id]}))}};
 // navodila, ki naslove iščejo na sliki, naj jih iščejo v tabeli (imena, vrata, VLAN-i in območja so še vedno na sliki)
 window.TAB_TXT=t=>String(t||'').replace(/kot kaže slika/g,'po tabeli naslovov').replace(/(naslov[^.;:]{0,60}?) s slike/g,'$1 iz tabele').replace(/router-id s slike/g,'router-id iz tabele').replace(/vsa omrežja s slike/g,'vsa omrežja iz tabele').replace(/(z malimi črkami), kot na sliki/g,'$1, kot v tabeli');
-/* ---------- izpit (težki način): samo cilj, celotna konfiguracija vsake naprave ---------- */
-// SCEN_HARD(sc, out) -> {goal, sec, data, devs:[{dev, t, steps}]}; koraki = ime + varnost + vse naloge naprave (brez preverjanja)
+/* ---------- izpit (težki način): samo navodila, celotna konfiguracija vsake naprave ---------- */
+// SCEN_HARD(sc, out, {osn}) -> {goal, sec, data, osn, nasl, devs:[{dev, t, steps, pre}]}; koraki = ime + varnost (osn) + vse naloge naprave (brez preverjanja).
+// osn:false = ime, SSH in gesla so že nastavljeni (pre = njihovi koraki, da jih show pokaže)
 const HARD_DATA=[['Domena','skills.local'],['Lokalni uporabnik','netadmin (privilegij 15)'],['Geslo uporabnika in enable','SuperGeslo@2027']];
+const HARD_OSN=['Vsako napravo poimenuj tako, kot je na sliki.','Omogoči samo varen oddaljen dostop prek SSH različice 2 (ključ RSA 2048 bitov). Domena je [[skills.local]].','Prijava prek SSH in konzole naj bo mogoča samo z lokalnim uporabnikom [[netadmin]] s polnimi pravicami (privilegij 15).','Zaščiti privilegirani način in šifriraj vsa gesla. Geslo uporabnika in privilegiranega načina je [[SuperGeslo@2027]].'];
+// razdelki so taki kot na poli 2024 (sklop A): [naslov, ključi točk po vrsti]
+const NAV_R=[['Osnovne nastavitve in upravljanje',['OSN']],['Osnovna povezljivost omrežnih naprav',['VTP','VLAN','EC','STP']],['Osnovna IP-povezljivost',['NASL','SVI','HSRP','IPV6','DHCP']],['Napredna IP-povezljivost in usmerjanje',['STAT','OSPF','EIGRP','BGP','RED','PBR']],['Zagotavljanje varne povezljivosti med lokacijami',['GRE','IPSEC']],['Varnost in upravljanje',['VRATA','L2SEC','NAT','ACL','UPR','DOD']]];
+const NAV_IME={VTP:'VTP',VLAN:'povezav in vrat na stikalih',EC:'EtherChannel',STP:'STP',SVI:'usmerjanja med VLAN-i',HSRP:'HSRP',IPV6:'IPv6',DHCP:'DHCP',STAT:'statičnih poti',OSPF:'OSPF',EIGRP:'EIGRP',BGP:'BGP',RED:'redistribucije',GRE:'tunelov',IPSEC:'IPsec',VRATA:'uporabniških vrat',L2SEC:'zaščite L2',NAT:'NAT',ACL:'ACL',UPR:'upravljanja'};
+/* NAVODILA(H) → [{h: naslov razdelka, k: ključi, L: [{u: besedilo točke, z: [zahteve]}]}]; razdelki brez točk odpadejo.
+   Besedilo naloge, shranjene pred to obliko (Ekstremno v localStorage), se razdeli po stavkih. */
+window.NAVODILA=H=>{
+  const T=[],konec=(u,z)=>z.length?u.replace(/[.:]$/,'')+' po teh zahtevah:':u.replace(/([^.:!])$/,'$1.');
+  String(H.goal||'').split('\n').filter(Boolean).forEach(v=>{const m=/^([A-Z0-9]+)\|(.*)$/.exec(v);
+    if(!m){const n=/^([^.:]{2,40}): (.+)$/.exec(v),D=(n?n[2]:v).split(/(?<=\.) (?=[A-ZČŠŽ])/);T.push(n?{k:'STARO',u:`**${n[1]}**`,z:D.map(x=>x[0].toUpperCase()+x.slice(1))}:{k:'STARO',u:D[0],z:D.slice(1)});return}
+    const[u,...z]=m[2].split('|');let t=T.filter(x=>x.k===m[1]).pop();if(u!=='+'){if(t&&t.d){t.u=u;t.z.unshift(...z);delete t.d}else T.push({k:m[1],u,z});return}if(!t)T.push(t={k:m[1],u:`Dopolni nastavitve ${NAV_IME[m[1]]||'naprav'}`,z:[],d:1});t.z.push(...z)});
+  if(H.nasl)T.unshift({k:'NASL',...H.nasl});(H.osn||[]).slice().reverse().forEach(u=>T.unshift({k:'OSN',u,z:[]}));
+  return[...NAV_R,['Zahteve',['STARO']]].map(([h,K])=>({h,k:K,L:K.flatMap(k=>T.filter(t=>t.k===k)).map(t=>({u:konec(t.u,t.z),z:t.z}))})).filter(r=>r.L.length)};
 function secSteps(d){const c=R(d,'c');return[
   [c,`Nastavi ime ${d}.`,`hostname ${d}`],
   [c,'Nastavi domeno skills.local.',['ip domain name skills.local','ip domain-name skills.local']],
@@ -834,12 +858,17 @@ function secSteps(d){const c=R(d,'c');return[
   [R(d,'line'),'Dovoli samo SSH.','transport input ssh'],
   [R(d,'line'),'Odpri konzolo.','line console 0'],
   [R(d,'line'),'Prijava z lokalnim uporabnikom.','login local']]}
-window.SCEN_HARD=(sc,out)=>{
-  const types={};out.topo.nodes.forEach(n=>types[n.id]=n.t);
+// točka o naslovih: kdo jih nastavi in kaj je pri tem posebnega (Loopback0, usmerjana vrata, podvmesnik); brez nje so naslovi že nastavljeni
+function naslTocka(out){const D=[],lo=[],us=[],pod=[],en=(L,d)=>{if(!L.includes(d))L.push(d)};
+  out.tasks.forEach(t=>{const nas=t.title==='Naslovi vmesnikov';let i='';t.steps.forEach(s=>{const c=[].concat(s[2])[0],m=/^interface (\S+)$/.exec(c);if(m)i=m[1];if(/^ip address \d/.test(c)&&(nas||/^(Gig|Fast|Ten)[^.]*$/.test(i))){en(D,t.dev);if(i==='Loopback0')en(lo,t.dev)}if(nas&&c==='no switchport')en(us,t.dev);if(nas&&/^encapsulation dot1Q/.test(c))pod.push(`Na ${t.dev} za VLAN ${c.split(' ')[2]} uporabi podvmesnik z oznako 802.1Q.`)})});
+  return D.length?{u:`Na ${inn(D)} nastavi naslove vmesnikov${lo.length===D.length?' in Loopback0':''} s slike ter vmesnike vklopi`,z:[lo.length&&lo.length<D.length?`Na ${inn(lo)} nastavi tudi Loopback0.`:'',us.length?`Na ${inn(us)} povezave proti usmerjevalnikom nastavi kot usmerjana vrata (L3).`:'',...pod].filter(Boolean)}:null}
+window.SCEN_HARD=(sc,out,o={})=>{
+  const types={},osn=o.osn!==false;out.topo.nodes.forEach(n=>types[n.id]=n.t);
   const order=[...new Set(out.tasks.map(t=>t.dev))];
-  return{goal:out.hard||sc.desc,
+  return{goal:out.hard||sc.desc,osn:osn?HARD_OSN:[],nasl:naslTocka(out),
     sec:'Vse naprave poimenuj kot na sliki in jih zavaruj: dostop samo prek SSH v2 z lokalnim uporabnikom (tudi konzola), zaščiten privilegirani način, šifrirana gesla.',
     data:HARD_DATA,
-    devs:order.map(d=>({dev:d,t:types[d]||'r',steps:[...secSteps(d),...out.tasks.filter(t=>t.dev===d).flatMap(t=>t.steps)]}))};
+    devs:order.map(d=>({dev:d,t:types[d]||'r',...(osn?{}:{pre:secSteps(d)}),steps:[...(osn?secSteps(d):[]),...out.tasks.filter(t=>t.dev===d).flatMap(t=>t.steps)]}))
+      .filter(d=>d.steps.some(s=>!/^(do )?(show|ping|traceroute|end|exit|conf)\b/.test([].concat(s[2])[0])))};
 };
 })();

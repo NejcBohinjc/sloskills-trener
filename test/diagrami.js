@@ -24,6 +24,9 @@ export function preveri(n=30,ids,t27=false){
     const icons=[...svg.querySelectorAll('.sdev')].map(g=>{const bs=[...g.children].filter(c=>c.tagName!=='text'&&!c.matches('.asp')).map(box);
       const x=Math.min(...bs.map(b=>b.x)),y=Math.min(...bs.map(b=>b.y));return{x,y,w:Math.max(...bs.map(b=>b.x+b.w))-x,h:Math.max(...bs.map(b=>b.y+b.h))-y}});
     const lines=[...svg.querySelectorAll('line')].map(l=>({x1:+l.getAttribute('x1'),y1:+l.getAttribute('y1'),x2:+l.getAttribute('x2'),y2:+l.getAttribute('y2')}));
+    // oznaka vmesnika mora biti bližje svoji povezavi kot kateri koli drugi (sicer se ne vidi, čigava je)
+    const N=Object.fromEntries(T.nodes.map(n=>[n.id,n])),raz=(b,L)=>{const A=N[L.a],B=N[L.b];let m=1e9;for(let i=0;i<=80;i++){const x=A.x+(B.x-A.x)*i/80,y=A.y+(B.y-A.y)*i/80;m=Math.min(m,Math.hypot(Math.max(b.x-x,0,x-b.x-b.w),Math.max(b.y-y,0,y-b.y-b.h)))}return m};
+    svg.querySelectorAll('text.el[data-l]').forEach(e=>{const b=box(e),q=+e.dataset.l,s=raz(b,T.links[q]);T.links.forEach((L,i)=>{if(i!==q&&raz(b,L)<=s)out.push(`${sc.id}${t27?'@2027':''} #${seed}: »${e.textContent}« je bližje povezavi ${L.a}–${L.b}`)})});
     const pre=`${sc.id}${t27?'@2027':''} #${seed}`;
     texts.forEach((a,i)=>{
       if(a.x<1||a.y<1||a.x+a.w>T.w-1||a.y+a.h>T.h-1)out.push(`${pre}: izven slike »${a.t}«`);

@@ -27,8 +27,9 @@ sta spet taka kot pred njim.
   Izbereš lahko več tem hkrati (npr. BGP + GRE): dobiš eno omrežje, v katerem so teme povezane med seboj.
   Naslovi so v tabeli, na sliki so samo naprave, vrata in povezave (kot na tekmovanju; lahko izklopiš, v načinu Vodeno so naslovi tudi na sliki). Topologija, navodila in terminal so hkrati na zaslonu.
   **Vodeno**: za temo, ki je še ne poznaš – razlaga, nato ukaz za ukazom: kaj vpišeš, zakaj in od kod je vrednost; po vsakem koraku se izpiše, kaj se je v omrežju spremenilo. Na sliki je obkroženo, kje kateri protokol teče.
-  **Izpit (težki način)**: samo kratek cilj in topologija; vsako napravo nastaviš v celoti (ime, varnost – SSH, uporabnik,
+  **Izpit (težki način)**: navodila po točkah in črkah kot na tekmovalni poli ter topologija; vsako napravo nastaviš v celoti (ime, varnost – SSH, uporabnik,
   gesla –, naslovi, protokol) v poljubnem vrstnem redu, kot na pravi napravi (načini, exit/end, globalni ukazi iz podnačina).
+  Sam izbereš, kaj je v nalogi (naslavljanje, ime in SSH …) in kaj vidiš med reševanjem (koliko ukazov manjka, ali je ukaz pravilen, namigi).
   **Ekstremno**: simulator topologije – prosto preklapljaš med napravami in vpisuješ ukaze, stran ne pove, kaj je prav in koliko jih manjka;
   po oddaji dobiš pregled po napravah (kaj je prav, kaj manjka, kaj je odveč). `show running-config` in `show ip interface brief` kažeta, kar si vpisal.
 - **Ukazi** – zbirka vseh ukazov (Cisco, Windows, Linux) z razlago: iskanje, filtri po temi, oznaka »ne znam« in osvojeni ukazi.

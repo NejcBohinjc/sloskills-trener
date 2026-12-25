@@ -19,8 +19,8 @@ const cut=(a,b)=>{const i=app.indexOf(a),j=app.indexOf(b,i);if(i<0||j<0)throw ne
 const logic=cut('/* ---------- normalizacija Cisco','/* ---------- trener');
 const addr=cut('const ADDR=','\nfunction icon(');
 const dev=cut('const DEV=','\nconst LINKS=');
-vm.runInContext(logic+'\n'+addr+'\n'+dev+'\n'+read('mreza.js')+'\nthis.API={tabZakaj,ciljUkaz,danPlus,danRaz,dnevDan,dnevMerge,dnevTema,dnevNiz,dnevVsota,dnevObseg,dnevKorak,casIme,simNova,simVnos,simOceni,simOstane,simPoziv,simClani,mrScen,mr27,mrIzM,mrKd,mrMut,mrOsnova,mrScenVaja,mrUkaz,mrKfg,mrRazsiri,mrOdziv,mrVpisi,mrIzpis,stanjeModel,stanjeShow,moci,znanje,znOsnova,PODR,markedSek,sekcije,cmdKey,showRun,showPipe,showExec,badWord,nalogaDev,nalogaNeed,nalogaDevs,needSteps,routerHint,cmdCat,exWords,kratList,TOPICS,examModel,examInput,classify,mergeData,compile,evaluate,prostModel,prostVnos,prostPred,prostPot,explain,explainTyped,tabComplete,options,optTok,tokIos,tokQ,aliasOf,ph,seeded,SCEN_SEEDS,ADDR,DEV,ptHosts};',ctx,{filename:'app.js (izsek)'});
-const {tabZakaj,ciljUkaz,danPlus,danRaz,dnevDan,dnevMerge,dnevTema,dnevNiz,dnevVsota,dnevObseg,dnevKorak,casIme,simNova,simVnos,simOceni,simOstane,simPoziv,simClani,mrScen,mr27,mrIzM,mrKd,mrMut,mrOsnova,mrScenVaja,mrUkaz,mrKfg,mrRazsiri,mrOdziv,mrVpisi,mrIzpis,stanjeModel,stanjeShow,moci,znanje,znOsnova,PODR,markedSek,sekcije,cmdKey,showRun,showPipe,showExec,badWord,nalogaDev,nalogaNeed,nalogaDevs,needSteps,routerHint,cmdCat,exWords,kratList,TOPICS,examModel,examInput,classify,mergeData,compile,evaluate,prostModel,prostVnos,prostPred,prostPot,explain,explainTyped,tabComplete,options,optTok,tokIos,tokQ,aliasOf,ph,seeded,SCEN_SEEDS,ADDR,DEV,ptHosts}=ctx.API;
+vm.runInContext(logic+'\n'+addr+'\n'+dev+'\n'+read('mreza.js')+'\nthis.API={tabZakaj,ciljUkaz,danPlus,danRaz,dnevDan,dnevMerge,dnevTema,dnevNiz,dnevVsota,dnevObseg,dnevKorak,casIme,simNova,simVnos,simOceni,simOstane,simPoziv,simClani,mrScen,mr27,mrIzM,mrKd,mrMut,mrOsnova,mrScenVaja,mrUkaz,mrKfg,mrRazsiri,mrOdziv,mrVpisi,mrIzpis,stanjeModel,stanjeShow,moci,znanje,znOsnova,PODR,markedSek,sekcije,cmdKey,showRun,showPipe,showExec,namigMesto,nalogaDev,nalogaNeed,nalogaDevs,needSteps,routerHint,cmdCat,exWords,kratList,TOPICS,examModel,examInput,classify,mergeData,compile,evaluate,prostModel,prostVnos,prostPred,prostPot,explain,explainTyped,tabComplete,options,optTok,tokIos,tokQ,aliasOf,ph,seeded,SCEN_SEEDS,ADDR,DEV,ptHosts};',ctx,{filename:'app.js (izsek)'});
+const {tabZakaj,ciljUkaz,danPlus,danRaz,dnevDan,dnevMerge,dnevTema,dnevNiz,dnevVsota,dnevObseg,dnevKorak,casIme,simNova,simVnos,simOceni,simOstane,simPoziv,simClani,mrScen,mr27,mrIzM,mrKd,mrMut,mrOsnova,mrScenVaja,mrUkaz,mrKfg,mrRazsiri,mrOdziv,mrVpisi,mrIzpis,stanjeModel,stanjeShow,moci,znanje,znOsnova,PODR,markedSek,sekcije,cmdKey,showRun,showPipe,showExec,namigMesto,nalogaDev,nalogaNeed,nalogaDevs,needSteps,routerHint,cmdCat,exWords,kratList,TOPICS,examModel,examInput,classify,mergeData,compile,evaluate,prostModel,prostVnos,prostPred,prostPot,explain,explainTyped,tabComplete,options,optTok,tokIos,tokQ,aliasOf,ph,seeded,SCEN_SEEDS,ADDR,DEV,ptHosts}=ctx.API;
 
 const labs=[];
 ctx.window.TRACKS.forEach(t=>t.labs.forEach(l=>labs.push({l,mode:l.mode||t.mode})));
@@ -166,10 +166,10 @@ eq('Tab switchport mo',tabComplete('switchport mo','ASW-02(config-if)#','ios'),'
 eq('Tab skupni začetek',tabComplete('ip ospf authenticat','RTR-HQ-01(config-if)#','ios'),'ip ospf authentication');
 eq('Tab drugič',tabComplete('ip ospf authentication','RTR-HQ-01(config-if)#','ios'),'ip ospf authentication ');
 eq('Tab brez skupnega začetka',tabComplete('ip ospf d','RTR-HQ-01(config-if)#','ios'),null);
-{const bw=(raw,a,m='ios',p='R1(config-if)#')=>{const c=compile([p,'',a],m,p);return badWord(raw,evaluate(raw,c,true),c)};
- eq('napačna beseda',bw('ip ospf autentication key-chain OSPF','ip ospf authentication key-chain OSPF'),'Beseda »autentication« je napačna – na tem mestu pričakujem »authentication«.');
- eq('odvečna beseda',bw('no shutdown now','no shutdown'),'Beseda »now« je odveč.');
- eq('napačna beseda sh',bw('systemctl enable ssd','systemctl enable sshd','sh','root@x:~#'),'Beseda »ssd« je napačna.')}
+{const bw=(raw,a,m='ios',p='R1(config-if)#')=>{const x=namigMesto(raw,compile([p,'',a],m,p));return[x.prav,x.slaba,x.odvec,x.k]},isto=(n,a,b)=>eq(n,a.join(),b.join());
+ isto('napačna beseda',bw('ip ospf autentication key-chain OSPF','ip ospf authentication key-chain OSPF'),['ip ospf','autentication',false,2]);
+ isto('odvečna beseda',bw('no shutdown now','no shutdown'),['no shutdown','now',true,2]);
+ isto('napačna beseda sh',bw('systemctl enable ssd','systemctl enable sshd','sh','root@x:~#').slice(0,2),['systemctl enable','ssd'])}
 eq('Tab int (config)',tabComplete('int','DSW-01(config)#','ios'),'interface ');
 eq('Tab s presledkom',tabComplete('interface ','DSW-01(config)#','ios'),null);
 eq('Tab neznano',tabComplete('xyz','DSW-01(config)#','ios'),null);
