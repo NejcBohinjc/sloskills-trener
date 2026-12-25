@@ -40,7 +40,8 @@ sta spet taka kot pred njim.
 - **Kratice** – polna imena in pomen kratic (BFD, OSPF, HSRP …); izpišejo se tudi ob nalogah, razlagah in animacijah.
 - **Dnevnik** – količina dela (ukazi in čas po dnevih, tednih in mesecih) in koledar: katere teme si delal kateri dan in kako ti je šlo, podrobnosti dneva, zaporedni dnevi ter tabela »Kaj moram ponoviti«
   z roki (slabše gre, prej je na vrsti), zadnjimi 14 dnevi in gumbom za vajo. Beleži se samodejno od 24. 12. 2026.
-- **Statistika** – kaj ti gre in kaj ne: teme od najšibkejše (delež v prvo, napake, pomoč, zadnjih 20 poskusov),
+- **Statistika** – kaj ti gre in kaj ne: močna točka je samo tema, ki jo nastaviš brez navodila za vsak korak (igra, izpit, ekstremno);
+  teme od najšibkejše (delež v prvo, napake, pomoč, zadnjih 20 poskusov), seznam ukazov, ki jih sam še ne znaš,
   ukazi z največ napakami, gumb »Vadi« za dril s karticami teme in povezava na razlago v Pripravi.
 - **Cisco vaje, Windows, Linux** – vaje po korakih z navodilom za vsak ukaz.
 - **Iskanje** – po ukazih in nalogah.
