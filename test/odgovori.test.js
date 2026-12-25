@@ -244,6 +244,15 @@ for(const sc of ctx.window.SCENS)for(let sd=1;sd<=6;sd++){const out=ctx.window.S
       for(const b of order)for(const it of drevo(b.L)){if(it.ctx==='#'){if(st.lvl==='config')run('end')}else if(st.lvl==='exec')run('configure terminal');run(ansOf0(it.s))}
       if(st.done.size!==M.items.length)fails.push(`izpit ${sc.id}#${sd} ${d.dev}: opravljenih ${st.done.size} / ${M.items.length}`)}}}}
 
+// 10d) VTY 5–15 (pola 2024): vsak Izpit in Ekstremno ju zahtevata; kjer ju naloga ne omenja, sta sprejeta (tudi okrajšano) in nista odvečna
+if(PRVI){const W=ctx.window,T5=['lin vty 5 15','trans in none'],ok=(n,a)=>{checks++;if(!a)fails.push('vty 5 15: '+n)};
+ for(const sc of W.SCENS){const out=W.SCEN_GEN(sc,W.SCEN_P(seeded(4),true));
+  for(const osn of [true,false])for(const d of W.SCEN_HARD(sc,out,{osn}).devs){const M=examModel(d.steps),ima=M.items.some(it=>/^line vty 5 15$/.test(ansOf0(it.s))),n=`${sc.id} ${d.dev} osn=${osn}`;if(osn)ok(n+' ni zahtevan',ima&&M.items.some(it=>it.ctx==='line vty 5 15'&&ansOf0(it.s)==='transport input none'));
+   const st={lvl:'config',path:'',done:new Set()},R=T5.map(t=>examInput(M,st,t).k);ok(n+' '+R,R.every(k=>k===(ima?'ok':'neutral')));ok(n+' poziv',/\(config-line\)#$/.test(M.child[st.path]||''));
+   const s=simNova(d.t);['conf t',...T5].forEach(t=>simVnos(s,t));ok(n+' odvečen',!simOceni(M,s.log).extra.length)}}
+ const P=prostModel([['R1(config)#','','line vty 0 4'],['R1(config-line)#','','transport input ssh']]),N={lvl:'config',path:''},v=t=>prostVnos(P,N,t,()=>false).k;
+ ok('kartica',v('line vty 5 15')==='neutral'&&v('transport input none')==='neutral'&&v('line vty 0 4')==='ok'&&v('transport input none')==='bad'&&v('line vty 0 5')==='bad')}
+
 // 10e) show med vajo: izpis iz že nastavljenega; na začetku nič ne izda, na koncu je vse tam, vsak izpis se sestavi po vsakem koraku
 {const eq=(n,a)=>{checks++;if(!a)fails.push('show med vajo: '+n)};
  ctx.window.TRACKS.find(t=>t.id==='t26').labs.filter(l=>l.id!=='t26-osnove').filter((_,i)=>i%DELOV===DEL).forEach(l=>{const SS=l.steps,dev=l.dev[0],sw=/SW-/.test(dev),M=stanjeModel(SS,dev,i=>SS[i][4]||l.mode||'ios');

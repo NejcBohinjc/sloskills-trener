@@ -527,6 +527,8 @@ const EX_NEST=/^(icmp-echo |address-family|af-interface|topology|key \d|peer |cl
 const EX_NAV=/^(end|exit(-\S+)?$|do |show |ping |traceroute |write( |$)|copy |conf\w*( t\w*)?$|enable$)/i;
 // ukazi, ki jih naloga ne zahteva, a niso napačni (sprejmejo se brez točke)
 const EX_OK=/^(no ip domain[- ]lookup|banner |logging synchronous|exec-timeout |description |no sh(u(t(d(o(wn?)?)?)?)?)?$|clock |service timestamps|no logging console|history size|ip ssh time-out|ip ssh authentication-retries|login block-for)/i;
+// linije VTY, ki jih naloga ne omenja (npr. 5–15 zaprte, kot na poli 2024), smeš nastaviti povsod: ni napaka in ni odvečen ukaz
+const VTY=/^line vty ([05]) (4|14|15)$/i,VTY_POD=/^(transport input (none|ssh)|login local)$/i,vtyProsto=(M,c)=>{const m=VTY.exec(c);return!!m&&!M.items.some(it=>ansOf(it.s).startsWith(`line vty ${m[1]} `))};
 const EX_EXEC=/^(vtp primary|copy running-config tftp)/i; // zahtevani ukazi privilegiranega načina
 const exMode=p=>{const m=p.match(/\(([^)]+)\)#\s*$/);return m?m[1]:'exec'};
 function exCanon(a){return a.toLowerCase().replace(/\s+/g,' ').trim()}
@@ -566,6 +568,8 @@ function examInput(M,st,raw){
     const it=C.find(x=>!st.done.has(x))||C[0],fresh=!st.done.has(it);st.done.add(it);st.path=it.path||it.ctx;return{k:fresh?'ok':'again',it}}
   // v točki navodil je napačna vrednost zahtevanega ukaza (npr. clock, description) napaka, ne »naloga tega ne zahteva«
   const kan=iosPolno(t,M.child[st.path]||'(config)#',rHintOf(segs[0])),w1=x=>exCanon(x).split(' ').slice(0,/^no /i.test(x)?2:1).join(' '),miss=st.need&&[...st.need].some(it=>!st.done.has(it)&&it.ctx===st.path&&w1(ansOf(it.s)).startsWith(w1(kan)));
+  if(vtyProsto(M,kan)){st.path=kan.toLowerCase();M.child[st.path]=devOf(M.items[0].s)+'(config-line)#';return{k:'neutral'}}
+  if(vtyProsto(M,st.path)&&VTY_POD.test(kan))return{k:'neutral'};
   if((EX_OK.test(t)||EX_OK.test(kan))&&!miss)return{k:'neutral'};
   const other=M.items.find(hit);return other?{k:'bad',why:'ctx',it:other}:{k:'bad'};
 }
@@ -823,6 +827,7 @@ function simOceni(M,log){
   const vCtx=new Set([...upor].flatMap(e=>e.x.map((_,i)=>e.x.slice(0,i+1).join('>').toLowerCase())));
   const pas=E.some(e=>/^passive-interface default$/i.test(e.c)&&upor.has(e)),extra=[];
   E.forEach(e=>{if(upor.has(e)||e.s)return;const pod=[...e.x,e.c].join('>').toLowerCase();if(e.o&&(vCtx.has(pod)||E.some(y=>y!==e&&y.x.join('>').toLowerCase().startsWith(pod))||M.items.some(it=>it.path&&ujema(e,it))))return;
+    if(e.o?vtyProsto(M,e.c):vtyProsto(M,e.x[0]||'')&&VTY_POD.test(e.c))return;
     if(EX_OK.test(e.c)||(pas&&/^no passive-interface /i.test(e.c)))return;extra.push({e})});
   // k manjkajočemu ukazu pripiši najbolj podoben napačen vnos
   rows.filter(r=>!r.ok&&!r.zakaj).forEach(r=>{const A=tokIos(ansOf(r.it.s)).map(t=>t.s);let b=null,bs=0;extra.forEach(x=>{if(x.k)return;const B=tokIos(x.e.c).map(t=>t.s);if(A[0]!==B[0])return;let q=0;while(q<A.length&&A[q]===B[q])q++;const sc=q/Math.max(A.length,B.length)+(pokrije(x.e.x,r.it.ctx)?.5:0);if((q>1||A.length<3||pokrije(x.e.x,r.it.ctx))&&sc>bs){bs=sc;b=x}});
