@@ -3,7 +3,7 @@
 <style>body{font:14px/1.5 ui-monospace,monospace;margin:20px;background:#10191e;color:#d9e4ea}.ok{color:#4fd08a}.bad{color:#ff6b63}</style></head>
 <body><h1>Testi odgovorov (brez Node.js)</h1><p>Odpri prek strežnika (npr. <code>python3 -m http.server 8080 --bind 127.0.0.1</code>) na /test/brskalnik.html.</p><pre id="out">Poganjam …</pre>
 <script>
-// Požene test/odgovori.test.js, test/mreza.test.js, test/splet.test.js, test/vodeno.test.js, test/dopol.test.js, test/pregled.test.js, test/branje.test.js in test/reset.test.js v brskalniku: fs, path in vm so nadomeščeni s preprostimi različicami.
+// Požene test/odgovori.test.js, test/mreza.test.js, test/splet.test.js, test/vodeno.test.js, test/dopol.test.js, test/pregled.test.js, test/branje.test.js, test/reset.test.js in test/oblike.test.js v brskalniku: fs, path in vm so nadomeščeni s preprostimi različicami.
 const out=document.getElementById('out');let buf='';
 const log=(...a)=>{buf+=a.join(' ')+'\n'};
 const get=p=>{const x=new XMLHttpRequest();x.open('GET',p+'?t='+Date.now(),false);x.send();if(x.status!==200)throw new Error('Ne najdem '+p);return x.responseText};
@@ -14,7 +14,7 @@ const shim={
 };
 let code=1;
 try{
-  for(const f of ['odgovori.test.js','mreza.test.js','splet.test.js','vodeno.test.js','dopol.test.js','pregled.test.js','branje.test.js','reset.test.js'])new Function('require','__dirname','process','console',get(f))(m=>shim[m],'.',{argv:[],env:{},exit:c=>{code=c;throw{exit:c}}},{log});
+  for(const f of ['odgovori.test.js','mreza.test.js','splet.test.js','vodeno.test.js','dopol.test.js','pregled.test.js','branje.test.js','reset.test.js','oblike.test.js'])new Function('require','__dirname','process','console',get(f))(m=>shim[m],'.',{argv:[],env:{},exit:c=>{code=c;throw{exit:c}}},{log});
   code=0;
 }catch(e){if(!e||e.exit===undefined)log('NAPAKA: '+(e&&e.stack||e))}
 out.textContent=buf;out.className=code?'bad':'ok';document.title=code?'✗ testi':'✓ testi';

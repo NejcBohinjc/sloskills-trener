@@ -15,9 +15,9 @@ const gen=(id,s,o)=>{const p=W.SCEN_P(seeded(s),true);Object.assign(p,o);return 
 function oblike(id,o,n=200){const M=new Map();for(let s=1;s<=n;s++){const T=gen(id,s,o).topo,k=podpis(T);if(!M.has(k))M.set(k,{n:0,o:opis(T),s});M.get(k).n++}return[...M.values()].sort((a,b)=>b.n-a.n)}
 const vrsta=(ime,M,n)=>{if(izpis)console.log(`${ime.padEnd(26)} ${String(M.length).padStart(3)}  ${M.slice(0,9).map(x=>`${x.o} (${Math.round(100*x.n/n)}%, #${x.s})`).join('; ')}`)};
 // najmanj oblik: pogoste teme routinga 5, ostale 4; izseki 2027 imajo samo naprave prave topologije
-const VEC=['static','ospf','eigrp','bgp','gre','ipsec','redist'],BREZ=['ospfarea'];
+const VEC=['static','ospf','ospfarea','eigrp','bgp','gre','ipsec','redist'];
 W.SCENS.forEach(({id})=>{const M=oblike(id,{}),P=oblike(id,{pt:true},120),Z=oblike(id,{t27:true});vrsta(id,M,200);vrsta(id+' (PT)',P,120);vrsta(id+' @2027',Z,200);
-  if(BREZ.includes(id))return;const m=VEC.includes(id)?5:4;
+  const m=VEC.includes(id)?5:4;
   ok(`${id}: samo ${M.length} oblik (najmanj ${m})`,M.length>=m);ok(`${id}: ena oblika je v ${M[0].n/2} % topologij`,M[0].n<=110);
   ok(`${id} v Packet Tracerju: samo ${P.length} oblik`,P.length>=(m>4?4:3));ok(`${id}@2027: samo ${Z.length} oblik`,Z.length>=3)});
 const PARI=['ospf+eigrp','ospf+bgp','bgp+gre','gre+ipsec','static+ospf','eigrp+gre','ospf+nat','nat+acl','dhcp+hsrp','vlan+stp','vlan+intervlan','etherchannel+stp','ospf+bgp+gre','eigrp+ipsec+nat'];

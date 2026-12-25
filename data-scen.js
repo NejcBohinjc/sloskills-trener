@@ -34,6 +34,8 @@ function plan(p){
   return{
     link:()=>seq?Net(ip2n(`${pre(fam[0])}.${lt}.0`)+4*(lk++),30):Net(ip2n(`${pre(fam[0])}.${third()}.${4*p.int(0,63)}`),30),
     lan:pr=>{pr=pr||p.pick([24,24,24,25,26,27,28]);const sz=2**(32-pr),off=pr>24?sz*p.int(0,256/sz-1):0;return Net(ip2n(`${pre(fam[1])}.${third()}.0`)+off,pr)},
+    // dva zaporedna LAN-a /24, ki ju pokrije en povzetek /23 (blok, ki ga povezave in ostali LAN-i ne uporabljajo)
+    par:()=>{let t;do t=2*p.int(1,124);while(used.has(t)||used.has(t+1));used.add(t);used.add(t+1);const n=Net(ip2n(`${pre(fam[2])}.${t}.0`),24);return[n,Net(n.base+256,24)]},
     lo:i=>lo===0?`${i}.${i}.${i}.${i}`:lo===1?`10.255.${loX}.${i}`:`192.0.2.${i}`,
     gwLast:p.int(0,3)===0, // prehod je zadnji uporaben naslov namesto prvega
   };
@@ -609,7 +611,7 @@ window.SCENS=[
   if(ob===0){veza(A,B,a1);veza(B,C,0);isp=zunaj(C,'ISP');uporab(A,a1,'PC-A',{ms:-1});uporab(C,0,'PC-C',{side:-1});if(par1)nx[A]=zunaj(A,'PARTNER',{side:-1,ms:1});
     topo={w:900,h:430,zones:[z(20,30,440,380,'area '+a1),z(460,30,420,380,'area 0')],nodes:[r(A,190,150,'t'),r(B,460,150,'t'),r(C,710,150,'t'),pc('PC-A',par1?100:190,330),...(par1?[cl('PARTNER',320,330)]:[]),pc('PC-C',620,330),cl('ISP',810,330)]}}
   else if(ob===1){veza(A,B,a1,{ms:-1});veza(A,D,a1,{side:-1,ms:1});veza(B,D,0);uporab(A,a1,'PC-A');isp=zunaj(B,'ISP',{side:-1});uporab(D,0,'PC-D',{side:-1});
-    topo={w:900,h:560,zones:[z(20,20,860,300,'area '+a1),z(20,320,860,220,'area 0')],nodes:[r(A,450,130,'r'),pc('PC-A',190,130),r(B,250,330,'l'),r(D,650,330,'r'),cl('ISP',250,480),pc('PC-D',650,480)]};}
+    topo={w:900,h:560,zones:[z(20,20,860,276,'area '+a1),z(20,296,860,244,'area 0')],nodes:[r(A,450,130,'r'),pc('PC-A',190,130),r(B,250,330,'l'),r(D,650,330,'r'),cl('ISP',250,480),pc('PC-D',650,480)]};}
   else if(ob===2){veza(A,B,a1);veza(D,B,a2,{side:-1});veza(B,C,0,{side:-1});uporab(A,a1,'PC-A',{ms:-1});uporab(D,a2,'PC-D',{side:-1});isp=zunaj(C,'ISP');if(par1)nx[A]=zunaj(A,'PARTNER',{side:-1,ms:1});if(par2)nx[D]=zunaj(D,'PARTNER',{ms:-1});
     topo={w:960,h:580,zones:[z(20,30,420,340,'area '+a1),z(520,30,420,340,'area '+a2),z(300,370,360,190,'area 0')],nodes:[r(A,200,130,'t'),r(B,480,330,'t'),r(D,760,130,'t'),pc('PC-A',par1?100:200,310),...(par1?[cl('PARTNER',330,310)]:[]),pc('PC-D',par2?860:760,310),...(par2?[cl('PARTNER',630,310)]:[]),r(C,480,500,'b'),cl('ISP',760,500)]}}
   else if(ob===3){veza(D,A,a1);veza(A,B,a1);veza(B,C,0);uporab(D,a1,'PC-D',{ms:-1});if(par1)nx[D]=zunaj(D,'PARTNER',{side:-1,ms:1});isp=zunaj(C,'ISP',{side:-1});uporab(A,a1,'PC-A',{side:-1});
@@ -642,29 +644,31 @@ window.SCENS=[
     {dev:B,title:'Preveri tip območja',req:`Na ${B} se vrni v privilegirani način in prikaži podatke procesa OSPF: pri vsakem območju piše njegov tip.`,steps:[[R(B,'c'),'Vrni se v privilegirani način.','end'],[R(B),'Prikaži proces OSPF.','show ip ospf']]});
   return{topo,tasks:T,hard:`OSPF ${pid}: router-id = Loopback0, omrežja in Loopback0 v območjih s slike (Loopback0 na ABR v area 0)${na?', vklopljen na vmesnikih, ne z ukazom network':''}, LAN-i pasivni. ${J} ima proti ISP privzeto pot in pot do zunanjega omrežja iz tabele ter obe razširi v OSPF. Območje ${a1} ${KAJ[k1]}.${ob===2?` Območje ${a2} ${KAJ[k2]}.`:''}${ob===1?` ${B} in ${D} sta ABR: privzeta pot v območje ${a1} ima na ${B} strošek ${dc1}, na ${D} ${dc2}.`:''}${Object.keys(nx).map(d=>` ${d} ima statično pot do omrežja partnerja in jo uvozi v OSPF.`).join('')}${bf.hard}`};
 }},
-{id:'ospfarea',name:'OSPF z več območji',desc:'ABR med area 0 in area 1, povzemanje dveh LAN-ov, po izbiri stub.',gen:p=>{
-  const P=plan(p),[A,B,C]=names(p,3,'R'),pa=rports(p),pb=rports(p),pc=rports(p),ab=P.link(),bc=P.link(),lc=P.lan(),ar=p.pick([1,10,20]),pid=p.pick([1,10]),stub=p.int(0,1)===1;
-  const t=2*p.int(5,120),pref=p.pick(['192.168','10.'+p.int(1,250),'172.'+p.int(16,31)]),l1=Net(ip2n(`${pref}.${t}.0`),24),l2=Net(l1.base+256,24),sm=Net(l1.base,23);
-  const ip={a:ab.host(1),b1:ab.host(2),b2:bc.host(1),c:bc.host(2),a1:l1.host(1),a2:l2.host(1),cL:gwOf(P,lc)};
-  const topo={w:820,h:420,zones:[{x:20,y:30,w:410,h:370,label:`area ${ar}${stub?' (stub)':''}`},{x:430,y:30,w:370,h:370,label:'area 0'}],nodes:[
-    {id:A,t:'r',x:200,y:150},{id:B,t:'r',x:430,y:150,sub:['ABR'],subPos:'t'},{id:C,t:'r',x:690,y:150},
-    {id:'PC1',t:'pc',x:90,y:330,sub:[l1.host(10)]},{id:'PC2',t:'pc',x:310,y:330,sub:[l2.host(10)]},{id:'PC3',t:'pc',x:690,y:330,sub:[pcOf(P,lc)]}],
-   links:[{a:A,b:B,la:lbl(pa[0],ip.a),lb:lbl(pb[0],ip.b1),mid:ab.cidr},{a:B,b:C,la:lbl(pb[1],ip.b2),lb:lbl(pc[0],ip.c),mid:bc.cidr},
-     {a:A,b:'PC1',la:lbl(pa[1],ip.a1),mid:l1.cidr,ms:-1},{a:A,b:'PC2',la:lbl(pa[2],ip.a2),mid:l2.cidr,side:-1,ms:1},{a:C,b:'PC3',la:lbl(pc[1],ip.cL),mid:lc.cidr,side:-1}]};
-  const nw=(n,i,a)=>[`network ${n.addr} ${n.wild} area ${a}`,`network ${i} 0.0.0.0 area ${a}`],T=[];
-  if(p.addr)T.push(addrTask(A,[[pa[0],ip.a,ab],[pa[1],ip.a1,l1],[pa[2],ip.a2,l2]]),addrTask(B,[[pb[0],ip.b1,ab],[pb[1],ip.b2,bc]]),addrTask(C,[[pc[0],ip.c,bc],[pc[1],ip.cL,lc]]));
-  const st=d=>stub?[[R(d,'router'),`Območje ${ar} nastavi kot stub.`,`area ${ar} stub`]]:[];
-  T.push({dev:A,title:'OSPF na '+A,req:`${p.addr?'':NOADDR+' '}Na ${A} zaženi OSPF ${pid} in vsa tri omrežja oglašuj v območju s slike (nadomestne maske). LAN vmesnika naj bosta pasivna.${stub?` Območje ${ar} je stub.`:''}`,steps:[
-    [R(A,'c'),`Zaženi OSPF ${pid}.`,`router ospf ${pid}`],[R(A,'router'),`Oglašuj ${ab.cidr} v area ${ar}.`,nw(ab,ip.a,ar)],[R(A,'router'),`Oglašuj ${l1.cidr} v area ${ar}.`,nw(l1,ip.a1,ar)],[R(A,'router'),`Oglašuj ${l2.cidr} v area ${ar}.`,nw(l2,ip.a2,ar)],
-    [R(A,'router'),`${SH(pa[1])} naj bo pasiven.`,`passive-interface ${pa[1]}`],[R(A,'router'),`${SH(pa[2])} naj bo pasiven.`,`passive-interface ${pa[2]}`],...st(A)]});
-  T.push({dev:B,title:'ABR '+B,req:`Na ${B} zaženi OSPF ${pid}, oglašuj obe povezavi v pravih območjih in LAN-a za ${A} v area 0 oglašuj kot en sam povzetek (najmanjši, ki pokrije oba).${stub?` Območje ${ar} je stub.`:''}`,steps:[
-    [R(B,'c'),`Zaženi OSPF ${pid}.`,`router ospf ${pid}`],[R(B,'router'),`Oglašuj ${ab.cidr} v area ${ar}.`,nw(ab,ip.b1,ar)],[R(B,'router'),`Oglašuj ${bc.cidr} v area 0.`,nw(bc,ip.b2,0)],
-    [R(B,'router'),`Povzetek ${sm.cidr} za area ${ar}.`,`area ${ar} range ${sm.addr} ${sm.mask}`],...st(B)]});
-  T.push({dev:C,title:'OSPF na '+C,req:`Na ${C} zaženi OSPF ${pid} in oglašuj obe omrežji v area 0. LAN vmesnik naj bo pasiven.`,steps:[
-    [R(C,'c'),`Zaženi OSPF ${pid}.`,`router ospf ${pid}`],[R(C,'router'),`Oglašuj ${bc.cidr}.`,nw(bc,ip.c,0)],[R(C,'router'),`Oglašuj ${lc.cidr}.`,nw(lc,ip.cL,0)],[R(C,'router'),`${SH(pc[1])} naj bo pasiven.`,`passive-interface ${pc[1]}`]]});
-  const bf=bfdDel(p,[[A,[pa[0]]],[B,[pb[0],pb[1]]],[C,[pc[0]]]]);T.push(...bf.T);
-  T.push({dev:C,title:'Preveri',req:`Na ${C} se vrni v privilegirani način in prikaži OSPF poti (povzetek je oznaka O IA)${bf.hard?', nato še sosede BFD':''}.`,steps:[[R(C,'c'),'Vrni se v privilegirani način.','end'],[R(C),'Prikaži OSPF poti.','show ip route ospf'],...bf.show(C)]});
-  return{topo,tasks:T,hard:`OSPF ${pid}: omrežja v območjih s slike, LAN-i pasivni. ${B} je ABR in LAN-a za ${A} v area 0 oglaša kot en povzetek.${stub?` Območje ${ar} je stub.`:''}${bf.hard}`};
+{id:'ospfarea',name:'OSPF z več območji',desc:'Eno ali dve območji ob area 0, en ali dva ABR: povzemanje dveh LAN-ov, po izbiri stub.',gen:p=>{
+  // X = {usmerjevalnik: območje 1 ali 2} (ostali so v area 0), M = ABR, S = {območje: [LAN-a, ki ju ABR povzame]}, z = okvirji [območje, x, y, w, h], v = kje preveriš poti
+  const L=[{w:820,h:420,r:[[200,150],[430,150],[690,150]],e:[[0,1],[1,2]],lan:[[0,90,330],[0,310,330],[2,690,330]],X:{0:1},M:[1],S:{1:[0,1]},z:[[1,20,30,410,370],[0,430,30,370,370]],v:2,u:3},
+    {w:900,h:560,r:[[450,130,'r'],[250,330,'l'],[650,330,'r']],e:[[0,1],[0,2],[1,2]],lan:[[0,190,75],[0,190,205],[2,650,480]],X:{0:1},M:[1,2],S:{1:[0,1]},z:[[1,20,20,860,276],[0,20,296,860,244]],v:1,u:3},
+    {w:1040,h:420,r:[[170,150],[400,150],[640,150],[870,150]],e:[[0,1],[1,2],[2,3]],lan:[[0,90,330],[0,270,330],[3,780,330],[3,950,330]],X:{0:1,3:2},M:[1,2],S:{1:[0,1],2:[2,3]},z:[[1,20,30,380,370],[0,400,30,240,370],[2,640,30,380,370]],v:3},
+    {w:960,h:580,r:[[200,130],[480,330],[760,130],[480,500,'b']],e:[[0,1],[2,1],[1,3]],lan:[[0,100,310],[0,310,310],[2,760,310],[3,760,500]],X:{0:1,2:2},M:[1],S:{1:[0,1]},z:[[1,20,30,420,340],[2,520,30,420,340],[0,300,370,640,190]],v:3},
+    {w:1040,h:420,r:[[170,150],[430,150],[660,150],[890,150]],e:[[0,1],[1,2],[2,3]],lan:[[0,90,330],[0,270,330],[3,890,330]],X:{0:1,1:1},M:[2],S:{1:[0,1]},z:[[1,20,30,640,370],[0,660,30,360,370]],v:3},
+    {w:1000,h:600,r:[[320,120],[320,470,'b'],[540,295],[820,295]],e:[[0,2],[1,2],[2,3]],lan:[[0,95,120],[1,95,470],[3,820,480]],X:{0:1,1:1},M:[2],S:{1:[0,1]},z:[[1,20,20,520,560],[0,540,20,440,560]],v:3},
+    {w:820,h:420,r:[[200,150],[430,150]],e:[[0,1]],lan:[[0,90,330],[0,310,330],[1,680,150]],X:{0:1},M:[1],S:{1:[0,1]},z:[[1,20,30,410,370],[0,430,30,370,370]],v:0}];
+  const P=plan(p),O=oblika(p,L),F=O.lan.map(()=>P.lan()),pid=p.pick([1,10]),a1=p.pick([1,10,20]),A=[0,a1,a1+p.pick([1,10])],sm={};let q=0;
+  Object.entries(O.S).forEach(([k,[i,j]])=>{[F[i],F[j]]=P.par();sm[k]=Net(F[i].base,23)});
+  const G=omr(p,{...P,lan:()=>F[q++]},O),rs=G.rs,st=p.int(0,1)?p.pick([...new Set(Object.values(O.X))]):0;
+  // območje povezave: tisto, v katerem je usmerjevalnik, ki ni ABR; med dvema ABR je area 0
+  const na=(i,f)=>f.k==='lan'?O.X[i]||0:O.X[i]||O.X[f.so[0]]||0,abr=k=>O.M.filter(i=>G.D[i].ifs.some(f=>na(i,f)===k)),za=k=>inn([...new Set(O.S[k].map(q=>rs[O.lan[q][0]]))]);
+  O.M.forEach(i=>{G.nodes[i].sub=['ABR']});
+  const topo=G.topo({zones:O.z.map(([k,x,y,w,h])=>({x,y,w,h,label:`area ${A[k]}${k&&k===st?' (stub)':''}`}))}),T=[];
+  if(p.addr)rs.forEach((d,i)=>T.push(addrTask(d,adrIf(G,i))));
+  rs.forEach((d,i)=>{const I=G.D[i].ifs,l=I.filter(f=>f.k==='lan'),m=O.M.includes(i),K=Object.keys(O.S).map(Number).filter(k=>m&&abr(k).includes(i)),vS=st&&(O.X[i]===st||m&&abr(st).includes(i));
+    T.push({dev:d,title:(m?'ABR ':'OSPF na ')+d,req:`${i||p.addr?'':NOADDR+' '}Na ${d} zaženi OSPF ${pid} in z nadomestnimi maskami oglašuj vsa njegova omrežja v ${m?'pravih območjih':'območju'} s slike.${l.length?l.length>1?' LAN vmesnika naj bosta pasivna.':' LAN vmesnik naj bo pasiven.':''}${K.map(k=>` LAN-a za ${za(k)} v area 0 oglašuj kot en sam povzetek (najmanjši, ki pokrije oba).`).join('')}${vS?` Območje ${A[st]} je stub.`:''}`,steps:[
+      [R(d,'c'),`Zaženi OSPF ${pid}.`,`router ospf ${pid}`],...I.map(f=>[R(d,'router'),`Oglašuj ${f.n.cidr} v area ${A[na(i,f)]}.`,[`network ${f.n.addr} ${f.n.wild} area ${A[na(i,f)]}`,`network ${f.ip} 0.0.0.0 area ${A[na(i,f)]}`]]),
+      ...l.map(f=>[R(d,'router'),`${SH(f.i)} naj bo pasiven.`,`passive-interface ${f.i}`]),...K.map(k=>[R(d,'router'),`Povzetek ${sm[k].cidr} za area ${A[k]}.`,`area ${A[k]} range ${sm[k].addr} ${sm[k].mask}`]),
+      ...(vS?[[R(d,'router'),`Območje ${A[st]} nastavi kot stub.`,`area ${A[st]} stub`]]:[])]})});
+  const bf=bfdDel(p,rs.map((d,i)=>[d,G.D[i].ifs.filter(f=>f.k==='r').map(f=>f.i)])),V=rs[O.v];T.push(...bf.T);
+  T.push({dev:V,title:'Preveri',req:`Na ${V} se vrni v privilegirani način in prikaži OSPF poti (${O.M.includes(O.v)?'povzetek kaže na Null0, da ne nastane zanka':O.X[O.v]?'poti iz drugih območij imajo oznako O IA':'povzetek je oznaka O IA'})${bf.hard?', nato še sosede BFD':''}.`,steps:[[R(V,'c'),'Vrni se v privilegirani način.','end'],[R(V),'Prikaži OSPF poti.','show ip route ospf'],...bf.show(V)]});
+  return{topo,tasks:T,hard:`OSPF ${pid}: omrežja v območjih s slike, LAN-i pasivni. ${Object.keys(O.S).map(k=>{const m=abr(+k).map(i=>rs[i]);return`${inn(m)} ${m.length>1?'sta':'je'} ABR in LAN-a za ${za(k)} v area 0 ${m.length>1?'oglašata':'oglaša'} kot en povzetek.`}).join(' ')}${st?` Območje ${A[st]} je stub.`:''}${bf.hard}`};
 }},
 
 /* ---------- IPsec čez GRE ---------- */

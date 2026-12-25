@@ -23,7 +23,7 @@ sta spet taka kot pred njim.
 - **Packet Tracer** – naključna naloga za postavitev omrežja v Packet Tracerju po kategorijah (usmerjanje, stikala, storitve, varnost, WAN, IPv6): slika, modeli, kabli, zahteve, preverjanje in rešitev; možnost tiskanja.
 - **Scenariji** – 20 tem (statične poti, OSPF, OSPF z več območji, EIGRP, redistribucija OSPF ↔ EIGRP, BGP, VLAN, med-VLAN, EtherChannel, STP, VTP v3 in MST, HSRP, NAT, ACL, DHCP, GRE, IPsec čez GRE, varnost L2, upravljanje (NTP, syslog, AAA), IPv6).
   Vsaka druga »Nova topologija« je za vsako temo in kombinacijo izsek prave topologije SloSkills 2027 (oznaka »SloSkills 2027«; izbira »Samo topologija SloSkills 2027« velja za vse).
-  Vsakič nova topologija z drugimi imeni, vmesniki in naslovi; na koncu je rešitev po napravah.
+  Vsakič nova topologija z drugimi imeni, vmesniki in naslovi, vsaka tema ima več oblik omrežja (trikotnik, zvezda, obroč, dva ponudnika …); na koncu je rešitev po napravah.
   Izbereš lahko več tem hkrati (npr. BGP + GRE): dobiš eno omrežje, v katerem so teme povezane med seboj.
   Naslovi so v tabeli, na sliki so samo naprave, vrata in povezave (kot na tekmovanju; lahko izklopiš, v načinu Vodeno so naslovi tudi na sliki). Topologija, navodila in terminal so hkrati na zaslonu.
   **Vodeno**: za temo, ki je še ne poznaš – razlaga, nato ukaz za ukazom: kaj vpišeš, zakaj in od kod je vrednost; po vsakem koraku se izpiše, kaj se je v omrežju spremenilo. Na sliki je obkroženo, kje kateri protokol teče.
@@ -66,7 +66,7 @@ Nato odpri http://127.0.0.1:8080
 
 ## Testi
 
-- Z Node.js: `npm test` (vsi testi hkrati; posamezno `node test/odgovori.test.js`, `node test/mreza.test.js`, `node test/splet.test.js`, `node test/vodeno.test.js`, `node test/dopol.test.js`, `node test/pregled.test.js`, `node test/branje.test.js` in `node test/reset.test.js`).
+- Z Node.js: `npm test` (vsi testi hkrati; posamezno `node test/odgovori.test.js`, `node test/mreza.test.js`, `node test/splet.test.js`, `node test/vodeno.test.js`, `node test/dopol.test.js`, `node test/pregled.test.js`, `node test/branje.test.js`, `node test/reset.test.js` in `node test/oblike.test.js`).
 - Brez Node.js, v brskalniku: zaženi strežnik (zgoraj) in odpri http://127.0.0.1:8080/test/brskalnik.html –
   rezultat je na strani in v `window.TEST_RESULT`.
 - Diagrami scenarijev (prekrivanje oznak, oznaka čez ikono ali črto, oznaka izven slike) – v odprti aplikaciji v konzoli:
