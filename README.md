@@ -37,6 +37,8 @@ sta spet taka kot pred njim.
   z razlago, kje in zakaj se uporabljajo, slediš poti paketa po korakih in prekineš povezavo ali napravo.
 - **Beri izpise** (Show → Beri izpise) – 34 vrst izpisov `show`: klikni del izpisa za razlago, presodi, ali je izpis v redu, najdi vrstico in vzrok,
   preberi podatek ali ugotovi, kateri ukaz je bil vnesen med dvema izpisoma.
+- **Ponastavi** – 47 primerov, ko je nekaj narobe nastavljeno ali se naprava drži starega stanja (`clear`, `reload`, `write erase`, `no …`):
+  kaj ukaz naredi, kaj za hip pade, kako preveriš; vsak primer vadiš v terminalu, »Mešana vaja« pokaže samo opis težave.
 - **Kako deluje** – 24 animiranih razlag (naslovi, statične poti, OSPF, OSPF key chain, BFD, EIGRP, redistribucija, BGP, VLAN, VTP, STP/MST,
   EtherChannel, med-VLAN, HSRP, VRRP, NAT, ACL, DHCP, DHCP snooping, GRE/IPsec, IPv6, varnost L2, NTP, SSH): po scenah se vidijo paketi,
   tabele naprav in stanja povezav, vsak ukaz je razložen in pokaže svojo sceno. Gumb »Kako deluje?« v vaji odpre
@@ -64,7 +66,7 @@ Nato odpri http://127.0.0.1:8080
 
 ## Testi
 
-- Z Node.js: `npm test` (vsi testi hkrati; posamezno `node test/odgovori.test.js`, `node test/mreza.test.js`, `node test/splet.test.js`, `node test/vodeno.test.js`, `node test/dopol.test.js`, `node test/pregled.test.js` in `node test/branje.test.js`).
+- Z Node.js: `npm test` (vsi testi hkrati; posamezno `node test/odgovori.test.js`, `node test/mreza.test.js`, `node test/splet.test.js`, `node test/vodeno.test.js`, `node test/dopol.test.js`, `node test/pregled.test.js`, `node test/branje.test.js` in `node test/reset.test.js`).
 - Brez Node.js, v brskalniku: zaženi strežnik (zgoraj) in odpri http://127.0.0.1:8080/test/brskalnik.html –
   rezultat je na strani in v `window.TEST_RESULT`.
 - Diagrami scenarijev (prekrivanje oznak, oznaka čez ikono ali črto, oznaka izven slike) – v odprti aplikaciji v konzoli:
@@ -86,6 +88,7 @@ poljuben vrstni red ukazov ter scenarije z več semeni.
   `data-razlage.js` – razlage ukazov; `data-prip.js` – poglavja Priprave 2027; `data-anim.js` – animacije »Kako deluje«;
   `pregled.js` – Topologija 2027 z naslovi, plastmi in potjo paketa;
   `branje.js`, `data-branje.js`, `data-branje-leks.js` – učenje branja izpisov;
+  `reset.js`, `data-reset.js` – ponastavitev in brisanje;
   `data-ukazi.js` – dodatni ukazi zbirke, ki jih ni v vajah; `data-kratice.js` – kratice.
 
 Podrobnosti formata vaj in pravila so v `CLAUDE.md`.
