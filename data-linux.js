@@ -3,6 +3,14 @@
 const H=h=>'root@'+h+':~#';
 const F=f=>f+' ›';
 const V='service_vault@lin-node2:~$';
+// naloga Linux 3 (Zabbix): S24 = sekcija po črki s pole, ZB = polje v spletnem vmesniku, ostalo = enakovredni zapisi istega ukaza
+const N1=H('lin-node1'),SN=F('/etc/snmp/snmpd.conf'),ZB=p=>F('Zabbix › Create host › '+p);
+const S24=(k,...L)=>L.map(s=>{s.k=k;return s});
+const perm=L=>L.length<2?L:L.flatMap((x,i)=>perm([...L.slice(0,i),...L.slice(i+1)]).map(r=>x+' '+r));
+const slike=x=>[`localhost/${x}:latest`,`localhost/${x}`,`${x}:latest`,x]; // podman kratko ime najprej poišče med lokalnimi slikami
+const zagon=(x,o)=>slike(x).flatMap(i=>['--restart always','--restart=always'].map(r=>`podman run -d ${o} ${r} ${i}`));
+const rootDb=q=>['-uroot','-u root'].map(u=>`podman exec zabbix-db mysql ${u} -p'Root@2027'${q}`);
+const snmp=(c,oid)=>['-v2c','-v 2c'].flatMap(v=>[oid,'.'+oid].map(o=>`${c} ${v} -c 'creditbank' 10.1.40.111 ${o}`));
 window.TRACKS=window.TRACKS||[];
 window.TRACKS.push({id:'lin',name:'Linux (Debian 13)',mode:'sh',labs:[
 
@@ -283,37 +291,132 @@ steps:[
 [H('lin-node1'),'Prikaži stanje domene.','realm list']
 ]},
 
-{id:'l24-zabbix',title:'2024 · Zabbix v Podmanu (še ni preizkušeno)',dev:['lin-node1 .111'],
-theory:['NALOGA ŠE NI KONČANA – ukazi so pripravljeni po navodilih naloge (uradni Zabbix zabojniki), v šoli še niso preizkušeni.','Slike so na ISO 3rd_party: mysql, zabbix-java-gateway, zabbix-server-mysql, zabbix-web-nginx-mysql → kopiraj v /var/zabbix/ in uvozi s podman load. Točna imena in oznake preveri s podman images.','Omrežje zabbix-net: 172.20.0.0/16, naslovi zabojnikov iz 172.20.240.0/20.','Vrstni red zagona: mysql-server → zabbix-java-gateway → zabbix-server-mysql → zabbix-web-nginx-mysql. Spletni vmesnik: http://10.1.40.111 (Admin / zabbix).','h) SNMP: v spletnem vmesniku Data collection → Hosts → Create host, vmesnik SNMP (na nadzorovanem strežniku mora teči snmpd).'],
-ref:`mkdir -p /mnt/3rd
+{id:'l24-zabbix',title:'2024 · Zabbix v Podmanu in SNMP',dev:['lin-node1 .111'],
+theory:['Po zapisku za nalogo Linux 3 (Zabbix na lin-node1). Zapisek še ni bil preizkušen na čistem VM-ju: imena arhivov in slik na ISO 3rd_party preveri s find in podman images.','Kje se uporablja: Zabbix nadzira strežnike in omrežno opremo (dosegljivost, obremenjenost). Štirje zabojniki: baza MySQL, Java gateway (nadzor aplikacij Java), strežnik (zbira podatke) in spletni vmesnik.','Vrstni red: ISO → Podman → slike → omrežje → MySQL → Java gateway → strežnik → splet → preverjanje → SNMP → gostitelj v vmesniku.','Gesla in skupnost v vaji so izmišljeni (Root@2027, Zabbix@2027, creditbank). Na tekmovanju vpiši vrednosti s pole, naslov pa tisti, ki ga ima tvoj VM (na poli 2024 ima lin-node1 10.1.30.11, v šoli 10.1.40.111).','Brez interneta nikoli podman pull. Če slika manjka, je na ISO. Če zabojnik že obstaja, ga zaženi s podman start IME, ne ustvarjaj ga znova.','Baza se napolni samo enkrat, na EN način: samodejno ob prvem zagonu zabbix-server ali ročno pred njim (schema.sql → images.sql → data.sql, natanko v tem vrstnem redu, iste različice kot slika). Ročni uvoz je na plonk listku.','Če zabbix-server v dnevniku javi napako 1419 (log_bin_trust_function_creators), uporabnik zabbix ne sme ustvariti prožilcev: pomaga ročni uvoz kot root. Dokumentacija Zabbix za slike MySQL na koncu ukaza dodaja še --character-set-server=utf8mb4 --collation-server=utf8mb4_bin (vaja sprejme oboje).','--restart always po ponovnem zagonu strežnika deluje samo, če je vklopljen podman-restart: systemctl enable podman-restart.service.','Koda HTTP 200 ni dovolj: na strani mora biti prijavni obrazec Zabbix, brez napake baze.','SNMP ne dela? Preveri po vrsti: ss -lunp (posluša na 161), skupnost, view .1 (sicer vidiš samo systemonly), požarni zid (UDP 161) in pot iz zabbix-net do 10.1.40.111. Na splet mora biti odprt tudi TCP 8080.'],
+ref:`# a) ISO 3rd_party
+lsblk -o NAME,TYPE,SIZE,MOUNTPOINT
+mkdir -p /mnt/3rd
+mount /dev/sr1 /mnt/3rd
+findmnt /mnt/3rd
+# /etc/fstab
+/dev/sr1 /mnt/3rd iso9660 ro,nofail 0 0
 mount -a
-apt install -y podman
+# b) Podman (paketi iz lokalnega ISO)
+apt install podman snmpd snmp
+find /mnt/3rd -type f
 mkdir -p /var/zabbix
 cp /mnt/3rd/*.tar /var/zabbix/
+# c) slike (uvozi in označi vse štiri)
 podman load -i /var/zabbix/mysql.tar
 podman load -i /var/zabbix/zabbix-java-gateway.tar
 podman load -i /var/zabbix/zabbix-server-mysql.tar
 podman load -i /var/zabbix/zabbix-web-nginx-mysql.tar
 podman images
-podman network create --subnet 172.20.0.0/16 --ip-range 172.20.240.0/20 zabbix-net
-podman ps`,
-verify:['podman ps','curl -I http://localhost'],
+podman tag docker.io/library/mysql:8.4 localhost/mysql:latest
+podman tag docker.io/zabbix/zabbix-java-gateway:latest localhost/zabbix-java-gateway:latest
+podman tag docker.io/zabbix/zabbix-server-mysql:latest localhost/zabbix-server-mysql:latest
+podman tag docker.io/zabbix/zabbix-web-nginx-mysql:latest localhost/zabbix-web-nginx-mysql:latest
+# d) omrežje
+podman network create --subnet 172.20.0.0/16 --ip-range 172.20.240.0/20 --gateway 172.20.0.1 zabbix-net
+podman network inspect zabbix-net
+# e) zabojniki po vrsti
+mkdir -p /var/zabbix/mysql84
+podman run -d --name zabbix-db --network zabbix-net -e MYSQL_DATABASE=zabbix -e MYSQL_USER=zabbix -e MYSQL_ROOT_PASSWORD='Root@2027' -e MYSQL_PASSWORD='Zabbix@2027' -v /var/zabbix/mysql84:/var/lib/mysql:Z --restart always localhost/mysql:latest
+podman exec zabbix-db mysql -uroot -p'Root@2027' -e "SELECT 1;"
+podman logs --tail 50 zabbix-db
+podman run -d --name zabbix-java-gateway --network zabbix-net --restart always localhost/zabbix-java-gateway:latest
+# samo pri ročnem uvozu baze (sicer jo napolni zabbix-server)
+mkdir -p /var/zabbix/sql
+podman exec -i zabbix-db mysql -uroot -p'Root@2027' zabbix < /var/zabbix/sql/schema.sql
+podman exec -i zabbix-db mysql -uroot -p'Root@2027' zabbix < /var/zabbix/sql/images.sql
+podman exec -i zabbix-db mysql -uroot -p'Root@2027' zabbix < /var/zabbix/sql/data.sql
+# strežnik in splet
+podman run -d --name zabbix-server --network zabbix-net -e DB_SERVER_HOST=zabbix-db -e MYSQL_DATABASE=zabbix -e MYSQL_USER=zabbix -e MYSQL_PASSWORD='Zabbix@2027' -e ZBX_DB_NAME=zabbix -e ZBX_JAVAGATEWAY=zabbix-java-gateway -p 10051:10051 --restart always localhost/zabbix-server-mysql:latest
+podman run -d --name zabbix-web --network zabbix-net -e ZBX_SERVER_HOST=zabbix-server -e DB_SERVER_HOST=zabbix-db -e MYSQL_DATABASE=zabbix -e MYSQL_USER=zabbix -e MYSQL_PASSWORD='Zabbix@2027' -e PHP_TZ=Europe/Ljubljana -p 8080:8080 --restart always localhost/zabbix-web-nginx-mysql:latest
+systemctl enable podman-restart.service
+# f) preverjanje
+podman ps
+podman logs --tail 50 zabbix-server
+podman exec zabbix-db mysql -uroot -p'Root@2027' zabbix -e "SELECT COUNT(*) FROM users; SELECT COUNT(*) FROM images; SELECT VERSION();"
+curl -fsS --max-time 10 http://127.0.0.1:8080/ | grep -Ei 'Username|Password|Sign in'
+# g) SNMP
+cp /etc/snmp/snmpd.conf /etc/snmp/snmpd.conf.before-task3
+# /etc/snmp/snmpd.conf
+agentaddress udp:161,udp6:161
+com2sec readonly default creditbank
+com2sec6 readonly default creditbank
+group readonly v1 readonly
+group readonly v2c readonly
+view all included .1
+access readonly "" any noauth exact all none none
+includeAllDisks 0%
+systemctl enable --now snmpd
+systemctl restart snmpd
+systemctl is-active snmpd
+snmpget -v2c -c 'creditbank' 10.1.40.111 1.3.6.1.2.1.1.5.0
+snmpwalk -v2c -c 'creditbank' 10.1.40.111 1.3.6.1.2.1.25.2.3.1.1 | head -n 10
+# Zabbix v brskalniku: Hosts → Create host (lin-node1, Linux servers, SNMP 10.1.40.111:161, SNMPv2, creditbank, Linux by SNMP)`,
+verify:['podman ps','podman network inspect zabbix-net','findmnt /mnt/3rd','systemctl is-active snmpd',"snmpget -v2c -c 'creditbank' 10.1.40.111 1.3.6.1.2.1.1.5.0","ss -lunp | grep ':161'"],
+vm:[['ISO v ESXi',['Edit settings → CD/DVD Drive 2 → Datastore ISO file → 3rd_party; obkljukaj Connect in Connect at power on.','V VM-ju z lsblk preveri, da se je pojavil sr1. Šele nato priklopi.']],
+['Prijava v Zabbix',['Z drugega računalnika odpri http://10.1.40.111:8080/ (vpiši naslov svojega VM-ja).','Prijavi se kot Admin (privzeto geslo je zabbix) in preveri, da se odpre Dashboard brez napake baze.']],
+['Gostitelj prek SNMP',['Data collection → Hosts → Create host.','Host name: lin-node1, Host groups: Linux servers (če je ni, jo ustvari).','Interfaces → Add → SNMP: naslov VM-ja, vrata 161, SNMPv2, ista skupnost kot v snmpd.conf.','Templates: izberi »Linux by SNMP« in shrani (Add).','Počakaj, da oznaka SNMP pri gostitelju postane zelena, nato v Monitoring → Latest data preveri, da prihajajo vrednosti.']]],
 steps:[
-[H('lin-node1'),'Ustvari mapo /mnt/3rd.','mkdir -p /mnt/3rd'],
-[F('/etc/fstab'),'Trajno priklopi /dev/sr1 (ISO 3rd_party) na /mnt/3rd samo za branje, nofail.','/dev/sr1 /mnt/3rd iso9660 defaults,ro,nofail 0 0',null,'txt'],
-[H('lin-node1'),'Priklopi vse iz fstab.','mount -a'],
-[H('lin-node1'),'Namesti Podman.',['apt install -y podman','apt install podman']],
-[H('lin-node1'),'Ustvari mapo /var/zabbix.','mkdir -p /var/zabbix'],
-[H('lin-node1'),'Kopiraj vse .tar slike z /mnt/3rd v /var/zabbix/.','cp /mnt/3rd/*.tar /var/zabbix/'],
-[H('lin-node1'),'Uvozi sliko /var/zabbix/mysql.tar.','podman load -i /var/zabbix/mysql.tar','Enako še za zabbix-java-gateway.tar, zabbix-server-mysql.tar in zabbix-web-nginx-mysql.tar.'],
-[H('lin-node1'),'Prikaži uvožene slike (imena in oznake).','podman images'],
-[H('lin-node1'),'Ustvari omrežje zabbix-net 172.20.0.0/16 z obsegom 172.20.240.0/20.','podman network create --subnet 172.20.0.0/16 --ip-range 172.20.240.0/20 zabbix-net'],
-[H('lin-node1'),'Zaženi mysql-server (mysql:8.0) v zabbix-net: baza zabbix, uporabnik zabbix/zabbix_pwd, root geslo root_pwd.','podman run -d --name mysql-server --network zabbix-net -e MYSQL_DATABASE=zabbix -e MYSQL_USER=zabbix -e MYSQL_PASSWORD=zabbix_pwd -e MYSQL_ROOT_PASSWORD=root_pwd mysql:8.0'],
-[H('lin-node1'),'Zaženi zabbix-java-gateway v zabbix-net.','podman run -d --name zabbix-java-gateway --network zabbix-net zabbix/zabbix-java-gateway:latest'],
-[H('lin-node1'),'Zaženi zabbix-server-mysql v zabbix-net: baza na mysql-server, java gateway zabbix-java-gateway, vrata 10051.','podman run -d --name zabbix-server-mysql --network zabbix-net -e DB_SERVER_HOST=mysql-server -e MYSQL_DATABASE=zabbix -e MYSQL_USER=zabbix -e MYSQL_PASSWORD=zabbix_pwd -e ZBX_JAVAGATEWAY=zabbix-java-gateway -p 10051:10051 zabbix/zabbix-server-mysql:latest'],
-[H('lin-node1'),'Zaženi zabbix-web-nginx-mysql v zabbix-net: strežnik zabbix-server-mysql, baza na mysql-server, vrata 80 → 8080.','podman run -d --name zabbix-web-nginx-mysql --network zabbix-net -e ZBX_SERVER_HOST=zabbix-server-mysql -e DB_SERVER_HOST=mysql-server -e MYSQL_DATABASE=zabbix -e MYSQL_USER=zabbix -e MYSQL_PASSWORD=zabbix_pwd -p 80:8080 zabbix/zabbix-web-nginx-mysql:latest'],
-[H('lin-node1'),'Prikaži delujoče zabojnike.','podman ps'],
-[H('lin-node1'),'Preveri spletni vmesnik na http://localhost.','curl -I http://localhost']
+...S24('a) ISO',
+[N1,'Izpiši naprave s stolpci NAME, TYPE, SIZE in MOUNTPOINT ter poišči drugi pogon CD (sr1).',['lsblk -o NAME,TYPE,SIZE,MOUNTPOINT','lsblk']],
+[N1,'Ustvari mapo /mnt/3rd.',['mkdir -p /mnt/3rd','mkdir /mnt/3rd']],
+[N1,'Priklopi /dev/sr1 na /mnt/3rd.',['mount /dev/sr1 /mnt/3rd','mount -t iso9660 /dev/sr1 /mnt/3rd']],
+[N1,'Preveri, ali je /mnt/3rd priklopljen.','findmnt /mnt/3rd'],
+[F('/etc/fstab'),'Zagotovi trajni priklop: /dev/sr1 na /mnt/3rd, iso9660, samo branje, zagon ne odpove brez ISO, 0 0.',['/dev/sr1 /mnt/3rd iso9660 ro,nofail 0 0','/dev/sr1 /mnt/3rd iso9660 defaults,ro,nofail 0 0','/dev/sr1 /mnt/3rd iso9660 nofail,ro 0 0'],null,'txt'],
+[N1,'Priklopi vse iz fstab in s tem preveri vrstico.','mount -a']),
+...S24('b) Podman',
+[N1,'Iz lokalnega repozitorija namesti Podman, strežnik SNMP in orodja SNMP (podman, snmpd, snmp).',perm(['podman','snmpd','snmp']).flatMap(p=>['apt install '+p,'apt install -y '+p])],
+[N1,'Poišči vse datoteke na /mnt/3rd (kje so arhivi slik).','find /mnt/3rd -type f'],
+[N1,'Ustvari mapo /var/zabbix.',['mkdir -p /var/zabbix','mkdir /var/zabbix']],
+[N1,'Kopiraj vse štiri arhive (.tar) z /mnt/3rd v /var/zabbix/.',['cp /mnt/3rd/*.tar /var/zabbix/','cp /mnt/3rd/*.tar /var/zabbix']]),
+...S24('c) Slike',
+...['mysql','zabbix-java-gateway','zabbix-server-mysql','zabbix-web-nginx-mysql'].map(x=>[N1,`Uvozi sliko iz /var/zabbix/${x}.tar.`,[`podman load -i /var/zabbix/${x}.tar`,`podman load --input /var/zabbix/${x}.tar`,`podman load < /var/zabbix/${x}.tar`]]),
+[N1,'Prikaži uvožene slike (imena in oznake).',['podman images','podman image ls','podman image list']],
+...[['library/mysql:8.4','mysql'],['zabbix/zabbix-java-gateway:latest','zabbix-java-gateway'],['zabbix/zabbix-server-mysql:latest','zabbix-server-mysql'],['zabbix/zabbix-web-nginx-mysql:latest','zabbix-web-nginx-mysql']].map(([a,b])=>[N1,`Sliko docker.io/${a} označi kot localhost/${b}:latest.`,['docker.io/'+a,a.replace('library/','')].flatMap(x=>slike(b).map(y=>`podman tag ${x} ${y}`))])),
+...S24('d) Omrežje',
+[N1,'Ustvari omrežje zabbix-net: podomrežje 172.20.0.0/16, naslovi zabojnikov 172.20.240.0/20, prehod 172.20.0.1.','podman network create --subnet 172.20.0.0/16 --ip-range 172.20.240.0/20 --gateway 172.20.0.1 zabbix-net'],
+[N1,'Preveri podrobnosti omrežja zabbix-net.','podman network inspect zabbix-net']),
+...S24('e) Zabojniki',
+[N1,'Ustvari mapo za podatke baze /var/zabbix/mysql84.',['mkdir -p /var/zabbix/mysql84','mkdir /var/zabbix/mysql84']],
+[N1,'1. Zaženi MySQL v ozadju: ime zabbix-db, omrežje zabbix-net, baza zabbix, uporabnik zabbix, geslo root Root@2027, geslo uporabnika Zabbix@2027, mapa /var/zabbix/mysql84 → /var/lib/mysql (:Z), vedno znova zaženi, slika localhost/mysql:latest.',zagon('mysql',"--name zabbix-db --network zabbix-net -e MYSQL_DATABASE=zabbix -e MYSQL_USER=zabbix -e MYSQL_ROOT_PASSWORD='Root@2027' -e MYSQL_PASSWORD='Zabbix@2027' -v /var/zabbix/mysql84:/var/lib/mysql:Z").flatMap(a=>[a,a.replace(':Z ',' ')]).flatMap(a=>[a,a+' --character-set-server=utf8mb4 --collation-server=utf8mb4_bin'])],
+[N1,'V zabojniku zabbix-db kot root (geslo Root@2027) izvedi SELECT 1; in s tem preveri, da baza odgovarja.',['SELECT 1;','SELECT 1','select 1;','select 1'].flatMap(q=>rootDb(` -e "${q}"`))],
+[N1,'Prikaži zadnjih 50 vrstic dnevnika zabojnika zabbix-db.',['podman logs --tail 50 zabbix-db','podman logs --tail=50 zabbix-db']],
+[N1,'2. Zaženi Java gateway v ozadju: ime zabbix-java-gateway, omrežje zabbix-net, vedno znova zaženi, slika localhost/zabbix-java-gateway:latest.',zagon('zabbix-java-gateway','--name zabbix-java-gateway --network zabbix-net')],
+[N1,'3. Zaženi strežnik v ozadju: ime zabbix-server, omrežje zabbix-net, strežnik baze zabbix-db, baza zabbix (tudi ZBX_DB_NAME), uporabnik zabbix, geslo Zabbix@2027, Java gateway zabbix-java-gateway, vrata 10051, vedno znova zaženi, slika localhost/zabbix-server-mysql:latest.',zagon('zabbix-server-mysql',"--name zabbix-server --network zabbix-net -e DB_SERVER_HOST=zabbix-db -e MYSQL_DATABASE=zabbix -e MYSQL_USER=zabbix -e MYSQL_PASSWORD='Zabbix@2027' -e ZBX_DB_NAME=zabbix -e ZBX_JAVAGATEWAY=zabbix-java-gateway -p 10051:10051").flatMap(a=>[a,a.replace(' -e ZBX_DB_NAME=zabbix','')])],
+[N1,'4. Zaženi spletni vmesnik v ozadju: ime zabbix-web, omrežje zabbix-net, strežnik Zabbix zabbix-server, strežnik baze zabbix-db, baza zabbix, uporabnik zabbix, geslo Zabbix@2027, časovni pas Europe/Ljubljana, vrata 8080 → 8080, vedno znova zaženi, slika localhost/zabbix-web-nginx-mysql:latest.',zagon('zabbix-web-nginx-mysql',"--name zabbix-web --network zabbix-net -e ZBX_SERVER_HOST=zabbix-server -e DB_SERVER_HOST=zabbix-db -e MYSQL_DATABASE=zabbix -e MYSQL_USER=zabbix -e MYSQL_PASSWORD='Zabbix@2027' -e PHP_TZ=Europe/Ljubljana -p 8080:8080")]),
+...S24('f) Preverjanje',
+[N1,'Preveri, ali tečejo vsi štirje zabojniki.',['podman ps','podman container ls']],
+[N1,'Prikaži zadnjih 50 vrstic dnevnika zabojnika zabbix-server.',['podman logs --tail 50 zabbix-server','podman logs --tail=50 zabbix-server']],
+[N1,'V bazi zabbix (root, geslo Root@2027) preštej vrstice tabel users in images ter izpiši različico: SELECT COUNT(*) FROM users; SELECT COUNT(*) FROM images; SELECT VERSION();',rootDb(' zabbix -e "SELECT COUNT(*) FROM users; SELECT COUNT(*) FROM images; SELECT VERSION();"')],
+[N1,'S curl (-fsS, največ 10 s) odpri http://127.0.0.1:8080/ in z grep -Ei poišči Username|Password|Sign in.',['127.0.0.1','localhost'].flatMap(h=>['/',''].map(p=>`curl -fsS --max-time 10 http://${h}:8080${p} | grep -Ei 'Username|Password|Sign in'`))]),
+...S24('g) SNMP',
+[N1,'Naredi varnostno kopijo /etc/snmp/snmpd.conf z imenom snmpd.conf.before-task3 v isti mapi.','cp /etc/snmp/snmpd.conf /etc/snmp/snmpd.conf.before-task3'],
+[SN,'Poslušaj na UDP 161 za IPv4 in IPv6.',['agentaddress udp:161,udp6:161','agentAddress udp:161,udp6:161'],null,'txt'],
+[SN,'Skupnost creditbank od koderkoli (default) poveži z varnostnim imenom readonly (IPv4).','com2sec readonly default creditbank',null,'txt'],
+[SN,'Enako naredi za IPv6.','com2sec6 readonly default creditbank',null,'txt'],
+[SN,'V skupino readonly dodaj varnostno ime readonly za SNMP v1.','group readonly v1 readonly',null,'txt'],
+[SN,'V skupino readonly dodaj varnostno ime readonly za SNMP v2c.','group readonly v2c readonly',null,'txt'],
+[SN,'Ustvari pogled all, ki vključuje celotno drevo (.1).','view all included .1',null,'txt'],
+[SN,'Skupini readonly dovoli branje pogleda all: kontekst "", model any, raven noauth, ujemanje exact, brez pisanja in obvestil (none none).','access readonly "" any noauth exact all none none',null,'txt'],
+[SN,'Vključi vse diske, prag 0 %.',['includeAllDisks 0%','includeALLDisks 0%'],null,'txt'],
+[N1,'Omogoči in takoj zaženi snmpd.','systemctl enable --now snmpd'],
+[N1,'Ponovno zaženi snmpd, da prebere nove nastavitve.','systemctl restart snmpd'],
+[N1,'Preveri, ali je snmpd aktiven.',['systemctl is-active snmpd','systemctl status snmpd']],
+[N1,'S SNMP v2c in skupnostjo creditbank preberi ime sistema (1.3.6.1.2.1.1.5.0) z 10.1.40.111. Pričakuj lin-node1.',snmp('snmpget','1.3.6.1.2.1.1.5.0')],
+[N1,'S snmpwalk preberi vejo 1.3.6.1.2.1.25.2.3.1.1 z 10.1.40.111 (v2c, creditbank) in izpiši prvih 10 vrstic.',snmp('snmpwalk','1.3.6.1.2.1.25.2.3.1.1').flatMap(a=>[a+' | head -n 10',a+' | head'])]),
+...S24('g) Gostitelj',
+[ZB('Host name'),'V brskalniku odpri Hosts → Create host in vpiši ime gostitelja (enako, kot ga vrne snmpget).','lin-node1',null,'txt'],
+[ZB('Host groups'),'Vpiši skupino za strežnike Linux.','Linux servers',null,'txt'],
+[ZB('Interfaces › Add'),'Izberi vrsto vmesnika za nadzor brez agenta.','SNMP',null,'txt'],
+[ZB('IP address'),'Vpiši naslov strežnika lin-node1.','10.1.40.111',null,'txt'],
+[ZB('Port'),'Vpiši vrata SNMP.','161',null,'txt'],
+[ZB('SNMP version'),'Izberi različico, ki uporablja skupnost in podpira hitro branje (bulk).',['SNMPv2','SNMPv2c'],null,'txt'],
+[ZB('SNMP community'),'Vpiši skupnost iz snmpd.conf.','creditbank',null,'txt'],
+[ZB('Templates'),'Izberi predlogo za Linux prek SNMP.','Linux by SNMP',null,'txt'])
 ]},
 
 

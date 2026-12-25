@@ -44,7 +44,7 @@ function tokQ(raw,ci){ // presledki, narekovaji, oklepaji
   const T=[];let i=0,n=raw.length;
   while(i<n){while(i<n&&/\s/.test(raw[i]))i++;if(i>=n)break;const a=i;let s='',open=false,q=false;
     while(i<n&&!/\s/.test(raw[i])){const c=raw[i];
-      if(c==='"'||c==="'"){q=true;const e=raw.indexOf(c,i+1);if(e<0){s+=raw.slice(i+1);i=n;open=true;break}s+=raw.slice(i+1,e);i=e+1}
+      if(c==='"'||c==="'"){if(i===a)q=true;/* -p'geslo' in -pgeslo sta isto */const e=raw.indexOf(c,i+1);if(e<0){s+=raw.slice(i+1);i=n;open=true;break}s+=raw.slice(i+1,e);i=e+1}
       else if(c==='('){let d=0,j=i;for(;j<n;j++){if(raw[j]==='(')d++;else if(raw[j]===')'){d--;if(!d)break}}
         if(j>=n){s+=raw.slice(i).replace(/\s+/g,' ');i=n;open=true;break}s+=raw.slice(i,j+1).replace(/\s+/g,' ');i=j+1}
       else{s+=c;i++}}
@@ -420,6 +420,7 @@ function mergeData(L,R){
   if(both('ssk-ukazi'))out['ssk-ukazi']=JSON.stringify({...(J(R['ssk-ukazi'])||{}),...(J(L['ssk-ukazi'])||{})});
   per('ssk-scen-vod',(a,b)=>a||b);per('ssk-scen-dop',(a,b)=>Math.max(a,b));
   per('ssk-show',(a,b)=>Math.max(a,b));per('ssk-show-kviz',(a,b)=>Math.max(a,b));per('ssk-show-branje',(a,b)=>Math.max(a,b));per('ssk-ponastavi',(a,b)=>Math.max(a,b));
+  per('ssk-vm',(a,b)=>({...b,...a}));
   per('ssk-nevem',(a,b)=>Math.abs(a)>=Math.abs(b)?a:b);
   per('ssk-naloga',(a,b)=>{const o={...b};Object.keys(a).forEach(d=>{const x=a[d],y=b[d];o[d]=!y||(x.done&&!y.done)||x.ok?x:y});return o});
   // Packet Tracer: pri vsaki nalogi velja novejša sprememba (m); izbrisana (x) izgubi tudi shranjeno vsebino
@@ -880,8 +881,8 @@ function cmdCat(){
 function sekcije(SS){const L=[];SS.forEach((s,i)=>{const x=L[L.length-1];if(x&&x.k===s.k)x.n++;else L.push({k:s.k,a:i,n:1})});return L.length>1&&L.every(x=>x.k)?L:null}
 // označene sekcije konfiguracije 2027 (»sek:vaja|ime«) in točke navodil (»nal:4a«): [{key, ime, kje, href, ukazi: ključi zbirke}]
 function markedSek(N=store.get('nevem',{})){
-  const T=(window.TRACKS||[]).find(t=>t.id==='t26'),on=k=>N[k]>0,L=[];
-  if(T)T.labs.forEach(l=>(sekcije(l.steps)||[]).forEach(x=>{const key=`sek:${l.id}|${x.k}`;if(on(key))L.push({key,ime:x.k,kje:l.dev[0],href:l.id,ukazi:[...new Set(l.steps.slice(x.a,x.a+x.n).map((_,i)=>x.a+i).filter(i=>/^(do )?show /.test(ansOf(l.steps[i]))||!EX_NAV.test(ansOf(l.steps[i]))).map(i=>cmdKey(l.steps,i,'ios')))]})}));
+  const on=k=>N[k]>0,L=[];
+  (window.TRACKS||[]).forEach(t=>t.labs.forEach(l=>(sekcije(l.steps)||[]).forEach(x=>{const key=`sek:${l.id}|${x.k}`;if(on(key))L.push({key,ime:x.k,kje:l.dev[0],href:l.id,ukazi:[...new Set(l.steps.slice(x.a,x.a+x.n).map((_,i)=>x.a+i).filter(i=>/^(do )?show /.test(ansOf(l.steps[i]))||!EX_NAV.test(ansOf(l.steps[i]))).map(i=>cmdKey(l.steps,i,l.mode||t.mode)))]})})));
   if(window.NALOGA)window.NALOGA.tocke.forEach(t=>{const key='nal:'+t.id;if(!on(key))return;const S=new Set();nalogaDevs(t.id).forEach(d=>{const X=nalogaDev(d),nd=nalogaNeed(d,t.id),st=needSteps(X.M,nd);X.M.items.filter(it=>st.includes(it.s)).forEach(it=>S.add(cmdKey(X.steps,it.i,'ios')))});
     L.push({key,ime:`${t.id} ${t.h}`,kje:'navodila',href:'n-'+t.id,ukazi:[...S]})});
   return L}
@@ -1356,6 +1357,13 @@ let SEKGO=null; // sekcija, na katero skoči naslednja odprta vaja
 function progOf(id){const x=store.get('prog',{})[id],n=LABS[id].steps.length;if(!x)return{p:0,d:0,r:0};const c=x.cur||{done:[],res:[]},pc=v=>Math.min(100,Math.round(100*v/n)),ok=Math.max(x.best||0,c.done.filter(i=>c.res[i]).length);
   const d=Math.max(ok,x.at||0,c.done.length),r=Math.min(d-ok,x.cur?(c.bad||[]).length:x.bad||0); // r = ukazi, ki res niso šli
   return{p:pc(ok),d:pc(d),r:pc(d)-pc(d-r)}}
+// koraki v grafičnem vmesniku za vajo na virtualki: l.vm = [[naslov, [korak…]]]; odkljukano je v store 'vm' {vaja:{'del.korak':1|0}}
+function vmHtml(l){const V=store.get('vm',{})[l.id]||{},n=l.vm.reduce((a,x)=>a+x[1].length,0),d=Object.values(V).filter(Boolean).length;
+  return`<details class="ref vm"${store.get('vm-odprt',true)?' open':''}><summary>Na virtualki: koraki v grafičnem vmesniku <span class="note">${d} / ${n}</span></summary>${l.vm.map(([h,K],i)=>`<h3>${esc(h)}</h3><ul>${K.map((t,j)=>`<li><label><input type="checkbox" data-vm="${i}.${j}"${V[i+'.'+j]?' checked':''}><span>${esc(t)}</span></label></li>`).join('')}</ul>`).join('')}<div class="cbar"><button type="button" class="ghost" data-vmr>Počisti kljukice</button></div></details>`}
+function vmVezi(main,l){const D=$('.vm',main);if(!D)return;const zapisi=o=>{const P=store.get('vm',{});P[l.id]=o;store.set('vm',P);$('summary .note',D).textContent=`${Object.values(o).filter(Boolean).length} / ${D.querySelectorAll('[data-vm]').length}`};
+  D.addEventListener('toggle',()=>store.set('vm-odprt',D.open));
+  D.addEventListener('change',e=>{const k=e.target.dataset.vm;if(k)zapisi({...store.get('vm',{})[l.id],[k]:e.target.checked?1:0})});
+  $('[data-vmr]',D).onclick=()=>{const o={};D.querySelectorAll('[data-vm]').forEach(x=>{x.checked=false;o[x.dataset.vm]=0});zapisi(o)}}
 function viewLab(main,id){
   const l=LABS[id],t=l.track;store.set('last-'+t.id,id);if(t.id==='t26')store.set('t26-nacin','dev');
   main.innerHTML=`<section class="band lab"><aside class="side">${t.id==='t26'?nacin('dev'):''}<h2>${esc(t.name)}</h2>${t.id==='t26'?`<details class="ref stema"${store.get('stema',true)?' open':''}><summary>Skoči na temo</summary><select aria-label="Tema"><option value="">izberi temo …</option>${[['Naloga 2024',k=>!window.DODATNO.sek.includes(k)],['Dodatno',k=>window.DODATNO.sek.includes(k)]].map(([h,f])=>`<optgroup label="${h}">${[...temeT26()].filter(([k])=>f(k)).map(([k,L])=>`<option value="${esc(k)}">${esc(k)} (${L.length})</option>`).join('')}</optgroup>`).join('')}</select><div class="stdev"></div></details>`:''}<nav class="labs"></nav></aside>
@@ -1364,6 +1372,7 @@ function viewLab(main,id){
     ${l.tbl?`<details class="ref tbl" open><summary>${esc(l.tblTitle||'Tabela naslovov')}</summary><div class="scroll">${tblHtml(l.tbl)}</div></details>`:''}
     <details class="ref"><summary>Teorija</summary><ul>${l.theory.map(x=>`<li>${esc(x)}</li>`).join('')}</ul></details>
     <details class="ref"><summary>Celotna konfiguracija (plonk listek)</summary><div class="cbar"><button type="button" class="ghost" id="cp">Kopiraj</button></div><pre><code>${esc(l.ref)}</code></pre></details>
+    ${l.vm?vmHtml(l):''}
     ${l.verify.length?`<div class="ver"><h3>Preveri z</h3><p>${l.verify.map(v=>`<code>${esc(v)}</code>`).join(' ')}</p></div>`:''}
    </article></section>`;
   renderSide=()=>{const nav=$('.labs',main);if(!nav)return;const DL=t.labs.findIndex(x=>jeDod(x.id));nav.innerHTML=t.labs.map((x,i)=>{const p=progOf(x.id);return`${DL>0&&!i?'<b class="nsk">Naloga 2024</b>':''}${i===DL?'<b class="nsk">Dodatno</b>':''}<a href="#${x.id}" class="${x.id===id?'on':''}"><span>${esc(x.title)}</span><i style="--p:${p.p}%;--y:${p.d-p.r}%;--d:${p.d}%" title="Opravljeno ${p.d} %: zeleno brez napak in pomoči ${p.p} %, rumeno s pomočjo ali po napaki ${p.d-p.r-p.p} %, rdeče ni šlo ${p.r} %"></i></a>`}).join('')};
@@ -1377,6 +1386,7 @@ function viewLab(main,id){
     D.addEventListener('toggle',()=>store.set('stema',D.open));
     sel.value=SEKGO||store.get('stema-k','');if(sel.selectedIndex<0)sel.value='';risi();
     if(SEKGO){const k=SEKGO;SEKGO=null;tr.skok(k)}}
+  vmVezi(main,l);
   $('#cp').onclick=async e=>{try{await navigator.clipboard.writeText(l.ref);e.target.textContent='Kopirano'}catch(err){e.target.textContent='Označi in kopiraj ročno'}};
   if(window.innerWidth>900)tr.focus();
 }
@@ -1688,7 +1698,9 @@ function vajaSeli(o,steps){
   else if((o.best||0)>=k)N.cur={done:old.slice(),res:steps.map((_,i)=>old.includes(i)?1:0),bad:[]};
   else if((o.at||0)>=k)N.at=n;
   return N}
-function vajeSeli(){const P=store.get('prog',{});let c=false;BFD_VAJE.forEach(id=>{const l=LABS[id];if(!l||!P[id])return;const o=vajaSeli(P[id],l.steps);if(o!==P[id]){P[id]=o;c=true}});if(c)store.set('prog',P)}
+function vajeSeli(){const P=store.get('prog',{});let c=false;
+  if(P['l24-zabbix']&&P['l24-zabbix'].n===15){delete P['l24-zabbix'];c=true} // vaja je na novo napisana (v87), stari koraki ne veljajo
+  BFD_VAJE.forEach(id=>{const l=LABS[id];if(!l||!P[id])return;const o=vajaSeli(P[id],l.steps);if(o!==P[id]){P[id]=o;c=true}});if(c)store.set('prog',P)}
 function viewNaloga(main,pid){
   nalogaSeli();
   const N=window.NALOGA,T=N.tocke;store.set('t26-nacin','nav');

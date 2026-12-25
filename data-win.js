@@ -1,8 +1,145 @@
 /* Modul B – Windows Server 2025. PowerShell: parametri v poljubnem vrstnem redu, velikost črk ni pomembna. */
 (function(){
 const P=h=>'['+h+'] PS C:\\>';
+// naloga 2024: PF = polje v grafičnem vmesniku, S24 = sekcija po točki s pole, kopija = enakovredni zapisi kopiranja
+const WS=P,A1=P('WIN-AD01'),A2=P('WIN-AD02'),RT=P('WIN-ROOTCA'),SB=P('WIN-SUBCA'),W11=P('WIN-W11CL'),PF=p=>p+' ›';
+const S24=(k,...L)=>L.map(s=>{s.k=k;return s});
+const kopija=(a,B)=>['Copy-Item','copy','cp'].flatMap(c=>B.map(b=>`${c} ${a} ${b}`));
 window.TRACKS=window.TRACKS||[];
 window.TRACKS.push({id:'win',name:'Windows Server',mode:'ps',labs:[
+
+/* ---------- Naloga 2024 (Windows): domena creditbank.local, po uporabnikovem zapisku; grafični koraki so v vm (seznam za virtualko) ---------- */
+{id:'w24-ad',title:'2024 · AD, DNS in GPO',dev:['WIN-AD01 10.1.40.10','WIN-AD02 .11','WIN-W11CL'],
+theory:['Večino te naloge narediš v grafičnem vmesniku. Tukaj vadiš imena, vrednosti in ukaze za preverjanje, klikanje pa po seznamu »Na virtualki« spodaj.','Vrstni red celotne naloge: čisti posnetki (snapshot) → AD01 → DNS in objekti AD → AD02 → osnovni GPO → pki.creditbank.com in CRLCA → ROOTCA → SUBCA → predloge in spletni certifikat → autoenrollment → odjemalec.','WIN-AD02 mora imeti pred vključitvijo v domeno za DNS naslov AD01. Šele po povišanju velja: vsak DC najprej sebe, nato drugega. Vsi ostali imajo oba DC-ja.','OU-jev Users in Computers ne ustvarjaj v korenu domene (tam sta že vgrajena vsebnika), ampak pod OU CreditBank. Računalnike iz vsebnika Computers premakni v OU, sicer GPO nanje ne velja.','Politika gesel domene velja samo, če je v Default Domain Policy na korenu domene, ne v GPO na OU.','LAPS: najprej nastavi Backup directory = Active Directory; dokler je izklopljen, se druge nastavitve LAPS ne upoštevajo.','Zapis pki mora biti v coni creditbank.com. Vzdevek samo v creditbank.local je napačen.','Kloniraj samo čisto sliko, nikoli že povišanega DC-ja. Podvojen SID ali ponesrečeno povišanje rešiš z vrnitvijo na posnetek.','Aging: zapisek ima 14 dni za No-refresh in 14 dni za Refresh. Splošna vaja »DNS: cone, zapisi, aging« ima 7 + 7 (skupaj 14) – drži se tega, kar piše na poli.'],
+ref:`# po povišanju WIN-AD01
+dcdiag /q
+net share
+# DNS (grafično: cone 10.1.30, 10.1.40, 10.1.50 in creditbank.com, CNAME pki)
+nslookup pki.creditbank.com
+nslookup -type=srv _ldap._tcp.dc._msdcs.creditbank.local
+# po povišanju WIN-AD02
+repadmin /replsummary
+# GPO in LAPS
+Update-LapsADSchema
+net accounts /domain
+gpupdate /force
+gpresult /h C:\\r.html`,
+verify:['dcdiag /q','repadmin /replsummary','net accounts /domain','gpresult /h C:\\r.html'],
+vm:[
+['1. WIN-AD01',['Začni s čistim posnetkom. Nastavi ime WIN-AD01, statični IP, DNS nase in časovni pas UTC+1.','Server Manager → Add Roles and Features → AD DS in DNS → Promote: nov gozd creditbank.local, NetBIOS CREDITBANK, funkcijska raven privzeta. Geslo DSRM si zapiši.','Event Viewer → Windows Logs → Security → Properties → Maximum log size 4194304 KB.','ADUC: ustvari adm.jnovak in ga dodaj v Domain Admins. Od tu naprej delaj z njim.','Ponastavi geslo vgrajenega Administratorja domene.','ADAC (dsac.exe) → domena → Enable Recycle Bin (tega ni mogoče razveljaviti).']],
+['2. DNS',['Reverse Lookup Zones → New Zone: Primary, v AD, na vse DC-je v gozdu, samo varne posodobitve. Trikrat: 10.1.30, 10.1.40, 10.1.50.','Na vsaki coni Properties → General → Aging: No-refresh 14 dni, Refresh 14 dni.','Strežnik DNS → Properties → Advanced → Enable automatic scavenging, 14 dni.','Nova cona naprej creditbank.com in v njej CNAME pki → win-crlca.creditbank.local.']],
+['3. Struktura AD',['OU CreditBank, pod njim Administrators, Computers, Groups, Servers, Service accounts, Users; pod Servers še Windows, Linux in PKI.','Uporabniki janez.novak, miha.novak, tina.vodopivec, lara.pirih v OU Users, »User must change password at next logon«.','Premakni objekte na svoje mesto: adm.jnovak v Administrators, SUBCA in CRLCA v Servers\\PKI, odjemalec v Computers. DC-ja ostaneta v Domain Controllers.','V Groups ustvari globalno varnostno skupino »PKI – Web servers«, dodaj WIN-CRLCA$ in CRLCA ponovno zaženi.']],
+['4. WIN-AD02',['Klon čiste slike, ime WIN-AD02, DNS = AD01, nato vključi v domeno.','AD DS in DNS → Promote: dodatni DC z DNS in Global Catalog.','Popravi DNS na obeh DC-jih (najprej sebe, nato drugega) in nastavi dnevnik Security na 4194304 KB.']],
+['5. GPO',['Default Domain Policy → Password Policy: največ 180 dni, najmanj 1 dan, dolžina 12, kompleksnost.','Default Domain Policy → Account Lockout: 5 poskusov, zaklep 30 min, števec 30 min.','GPO za LAPS na OU Computers (Administrative Templates → System → LAPS): Backup directory = Active Directory, dolžina 14, vsi znaki, 30 dni, šifriranje, zgodovina 3.','GPO za požarni zid na OU Computers: vsi trije profili On, Inbound Block, Outbound Allow, Apply local firewall rules = No.','GPO za RDP na OU CreditBank in Domain Controllers: Allow users to connect remotely = Enabled, Require NLA = Enabled.','V GPMC pri vsakem GPO izklopi neuporabljeni del (GPO Status).']]],
+steps:[
+...S24('1 AD',
+[PF('AD DS › Root domain name'),'Vpiši ime nove korenske domene s pole 2024.','creditbank.local',null,'txt'],
+[PF('AD DS › NetBIOS domain name'),'Vpiši ime NetBIOS domene.','CREDITBANK',null,'txt'],
+[PF('Event Viewer › Security › Maximum log size (KB)'),'Nastavi največjo velikost dnevnika Security na 4 GB (vpiši v KB).','4194304','4 × 1024 × 1024.','txt'],
+[A1,'Preveri domenski krmilnik; izpišejo naj se samo napake.','dcdiag /q'],
+[A1,'Preveri, ali sta deljeni mapi SYSVOL in NETLOGON.',['net share','Get-SmbShare']]),
+...S24('2 DNS',
+[PF('DNS › Reverse zone › Network ID'),'Vpiši ID omrežja obratne cone za 10.1.30.0/24.','10.1.30',null,'txt'],
+[PF('DNS › Reverse zone › Network ID'),'Vpiši ID omrežja obratne cone za 10.1.40.0/24.','10.1.40',null,'txt'],
+[PF('DNS › Reverse zone › Network ID'),'Vpiši ID omrežja obratne cone za 10.1.50.0/24.','10.1.50',null,'txt'],
+[PF('DNS › Forward zone › Zone name'),'Vpiši ime cone, v kateri bo zapis za splet PKI.','creditbank.com',null,'txt'],
+[PF('DNS › New Alias (CNAME) › Alias name'),'Vpiši vzdevek za splet PKI.','pki',null,'txt'],
+[PF('DNS › New Alias (CNAME) › FQDN for target host'),'Vpiši polno ime strežnika, na katerega kaže vzdevek (WIN-CRLCA).',['win-crlca.creditbank.local','win-crlca.creditbank.local.','WIN-CRLCA.creditbank.local'],null,'txt'],
+[W11,'Z odjemalca preveri ime pki.creditbank.com.',['nslookup pki.creditbank.com','Resolve-DnsName pki.creditbank.com']],
+[W11,'Z odjemalca preveri zapis SRV _ldap._tcp.dc._msdcs.creditbank.local (našteti mora vse DC-je).',['nslookup -type=srv _ldap._tcp.dc._msdcs.creditbank.local','Resolve-DnsName _ldap._tcp.dc._msdcs.creditbank.local -Type SRV']]),
+...S24('4 WIN-AD02',
+[PF('WIN-AD02 › IPv4 › Preferred DNS'),'Pred vključitvijo v domeno: vpiši prednostni DNS za WIN-AD02.','10.1.40.10',null,'txt'],
+[PF('WIN-AD02 › IPv4 › Preferred DNS'),'Po povišanju v DC: vpiši prednostni DNS za WIN-AD02.','10.1.40.11',null,'txt'],
+[PF('WIN-AD01 › IPv4 › Alternate DNS'),'Po povišanju AD02: vpiši nadomestni DNS za WIN-AD01.','10.1.40.11',null,'txt'],
+[A2,'Prikaži povzetek replikacije med DC-jema.','repadmin /replsummary']),
+...S24('5 GPO',
+[A1,'Pripravi shemo AD za Windows LAPS.','Update-LapsADSchema'],
+[A1,'Preveri politiko gesel in zaklepa za domeno.','net accounts /domain'],
+[W11,'Na odjemalcu takoj uveljavi vse politike.','gpupdate /force'],
+[W11,'Poročilo o veljavnih politikah zapiši v C:\\r.html.','gpresult /h C:\\r.html'])
+]},
+
+{id:'w24-pki',title:'2024 · PKI: ROOTCA, SUBCA in CRLCA',dev:['WIN-CRLCA .14','WIN-ROOTCA .12','WIN-SUBCA .13','WIN-AD01'],
+theory:['Najprej pripravi DNS pki.creditbank.com in splet na CRLCA (točka 9), šele nato namesti CA: naslovi CRL in AIA se zapišejo v certifikat ob izdaji in jih pozneje ne moreš popraviti.','CAPolicy.inf mora biti v C:\\Windows PRED namestitvijo AD CS (prebere se samo takrat). Shranjena mora biti kot ANSI, z ravnimi narekovaji in brez končnice .txt.','ROOTCA ni v domeni in je na koncu izklopljen. Ime CA se po namestitvi ne da spremeniti: napačno ime pomeni vrnitev na posnetek.','Veljavnost 5 let nastavi na ROOTCA, preden izda certifikat za SUBCA.','Naslov HTTP je za odjemalce (Include in CDP), naslov UNC \\\\WIN-CRLCA\\CRL za objavo (Publish). Osnovni in delta CRL nikoli v isto datoteko.','Skupina Cert Publishers in račun WIN-SUBCA$ potrebujeta Modify v deljenju IN v NTFS, ker velja strožja pravica.','Napake spleta: 401 = anonimni dostop ali pravice; 403.14 = Directory Browsing je izklopljen; 403.4 = zahtevan SSL; 500.19 = slab ali neberljiv web.config.','Napake CA: 0x80092013 = naslov CRL ni dosegljiv (certifikat ni pokvarjen); 0x8007139f = baza CA že ima certifikat, vrni se na posnetek.','certutil -dspublish objavi root v AD, za zaupanje na odjemalcih pa dodaj še GPO (Trusted Root Certification Authorities).','Ni certifikata? Po vrsti: povezava GPO in OU → predloga objavljena → pravici Enroll in Autoenroll → zaupanje v root → dnevnik CertificateServicesClient-Lifecycle.'],
+ref:`# WIN-CRLCA
+Copy-Item C:\\SloSkills\\web.config C:\\CRL
+# WIN-ROOTCA
+certutil -setreg CA\\ValidityPeriod "Years"
+certutil -setreg CA\\ValidityPeriodUnits 5
+certutil -setreg CA\\CRLPeriod "Months"
+certutil -setreg CA\\CRLPeriodUnits 6
+certutil -setreg CA\\CRLDeltaPeriodUnits 0
+Restart-Service certsvc
+# CDP: http://pki.creditbank.com/crl/root.crl   AIA: http://pki.creditbank.com/crl/root.crt
+# WIN-AD01
+certutil -dspublish -f C:\\root.cer RootCA
+# WIN-SUBCA
+Copy-Item C:\\SloSkills\\CAPolicy.inf C:\\Windows
+certutil -installcert C:\\subca.cer
+Start-Service certsvc
+certutil -setreg CA\\CRLPeriod "Weeks"
+certutil -setreg CA\\CRLPeriodUnits 1
+certutil -setreg CA\\CRLDeltaPeriod "Days"
+certutil -setreg CA\\CRLDeltaPeriodUnits 1
+Restart-Service certsvc
+# CDP: http://pki.creditbank.com/crl/sub.crl in subdelta.crl   AIA: http://pki.creditbank.com/crl/sub.crt
+# objava: \\\\WIN-CRLCA\\CRL\\sub.crl in \\\\WIN-CRLCA\\CRL\\subdelta.crl
+certutil -crl
+certutil -verify -urlfetch C:\\subca.cer
+pkiview.msc
+# odjemalec
+gpupdate /force
+certlm.msc
+certmgr.msc`,
+verify:['pkiview.msc','certutil -verify -urlfetch C:\\subca.cer','certlm.msc','certmgr.msc'],
+vm:[
+['9. WIN-CRLCA (najprej)',['Vključi v domeno, namesti IIS, ustvari C:\\CRL.','Deli mapo kot CRL. V deljenju in NTFS: Cert Publishers in WIN-SUBCA$ = Modify, SYSTEM in Administrators = Full control, lokalna IIS_IUSRS = Read & execute. V NTFS izklopi dedovanje.','IIS → Default Web Site → Add Virtual Directory: alias crl, pot C:\\CRL.','Na crl vklopi Directory Browsing, Anonymous Authentication in Request Filtering → Allow double escaping (ali kopiraj web.config).','Z drugega računalnika odpri http://pki.creditbank.com/crl/.']],
+['7. WIN-ROOTCA',['Pusti ga v delovni skupini. AD CS → Certification Authority → Standalone → Root CA.','RSA Microsoft Software KSP, 4096, SHA256, ime CREDITBANK-ROOT-CA, veljavnost 12 let.','Properties → Extensions: naslov root.crl z Include in CDP in naslov root.crt z Include in AIA.','certlm.msc: izvozi certifikat brez zasebnega ključa (Base-64) v C:\\root.cer. CRL je v C:\\Windows\\System32\\CertSrv\\CertEnroll.','Na CRLCA v C:\\CRL kopiraj root.crl in root.crt.','GPO na korenu domene (PKI - Root CA trust): uvozi root v Trusted Root Certification Authorities.']],
+['8. WIN-SUBCA',['Vključi v domeno, kopiraj CAPolicy.inf, nato AD CS → Enterprise → Subordinate CA, KSP, 4096, SHA256, ime CREDITBANK-ENTERPRISE-CA, zahtevek v C:\\subca.req.','Na ROOTCA: Submit new request → Pending Requests → Issue, izvozi certifikat (DER) in ga prenesi na SUBCA.','Extensions: sub.crl in subdelta.crl (HTTP, Include in CDP), sub.crl in subdelta.crl (UNC, Publish), sub.crt (AIA).','Publish New CRL in Delta CRL; v C:\\CRL na CRLCA mora biti pet datotek: root.crl, root.crt, sub.crl, sub.crt, subdelta.crl.','Izklopi ROOTCA.']],
+['10. Predloge in GPO',['Podvoji 4 predloge (User, Workstation, Web, Domain Controller Authentication). Najprej Compatibility: Windows 10 / Server 2016, nato 1 leto, obnova 6 tednov, RSA 2048, SHA256, KSP, brez objave v AD.','Creditbank User: ime CN, dodatno UPN; Domain Users: Read, Enroll, Autoenroll; ključ se ne izvaža.','Creditbank Workstation: ime DNS, dodatno DNS; Domain Users in Domain Computers: Read, Enroll, Autoenroll.','Creditbank Web: ime v zahtevku, ključ se lahko izvozi; skupina »PKI – Web servers«: Read, Enroll, Autoenroll.','Creditbank Domain Controller Authentication: ime None, dodatno DNS; Domain Controllers: Read, Enroll, Autoenroll.','Objavi vse štiri (Certificate Template to Issue), vgrajene predloge odstrani.','Na CRLCA zahtevaj certifikat Web (CN in DNS pki.creditbank.com), v IIS dodaj vezavo HTTPS 443. HTTP pusti za CRL.','Trije GPO za Auto-Enrollment (Enabled, obe kljukici): DC na Domain Controllers, računalniki in strežniki na CreditBank, uporabniki na koren domene. Neuporabljeni del izklopi.','Prijavi se kot vsak od štirih uporabnikov in v certmgr.msc preveri certifikat; računalnik preveri v certlm.msc kot adm.jnovak.']]],
+steps:[
+...S24('9 CRLCA',
+[PF('IIS › Add Virtual Directory › Alias'),'Vpiši vzdevek navidezne mape za CRL.','crl',null,'txt'],
+[PF('IIS › Add Virtual Directory › Physical path'),'Vpiši mapo, na katero kaže.','C:\\CRL',null,'txt'],
+[WS('WIN-CRLCA'),'Kopiraj C:\\SloSkills\\web.config v C:\\CRL.',kopija('C:\\SloSkills\\web.config',['C:\\CRL','C:\\CRL\\','C:\\CRL\\web.config'])],
+[PF('Brskalnik na WIN-W11CL'),'Vpiši naslov, s katerim preveriš mapo CRL (prek pki.creditbank.com).',['http://pki.creditbank.com/crl/','http://pki.creditbank.com/crl'],null,'txt']),
+...S24('7 ROOTCA',
+[PF('AD CS › CA name'),'Vpiši ime korenskega CA s pole.','CREDITBANK-ROOT-CA',null,'txt'],
+[RT,'Enota veljavnosti izdanih certifikatov naj bodo leta (Years).','certutil -setreg CA\\ValidityPeriod "Years"'],
+[RT,'Izdani certifikati naj veljajo 5 enot.','certutil -setreg CA\\ValidityPeriodUnits 5'],
+[RT,'Enota obdobja CRL naj bodo meseci (Months).','certutil -setreg CA\\CRLPeriod "Months"'],
+[RT,'CRL naj se izda na pol leta (6 enot).','certutil -setreg CA\\CRLPeriodUnits 6'],
+[RT,'Izklopi delta CRL.','certutil -setreg CA\\CRLDeltaPeriodUnits 0'],
+[RT,'Ponovno zaženi storitev CA (certsvc).',['Restart-Service certsvc','net stop certsvc && net start certsvc']],
+[PF('ROOTCA › Extensions › CDP'),'Vpiši naslov HTTP za CRL korenskega CA (root.crl).','http://pki.creditbank.com/crl/root.crl',null,'txt'],
+[PF('ROOTCA › Extensions › AIA'),'Vpiši naslov HTTP za certifikat korenskega CA (root.crt).','http://pki.creditbank.com/crl/root.crt',null,'txt'],
+[A1,'Na WIN-AD01 objavi C:\\root.cer v AD kot korenski CA.','certutil -dspublish -f C:\\root.cer RootCA']),
+...S24('8 SUBCA',
+[SB,'Pred namestitvijo AD CS kopiraj C:\\SloSkills\\CAPolicy.inf v C:\\Windows.',kopija('C:\\SloSkills\\CAPolicy.inf',['C:\\Windows','C:\\Windows\\','C:\\Windows\\CAPolicy.inf'])],
+[PF('AD CS › CA name'),'Vpiši ime podrejenega CA s pole.','CREDITBANK-ENTERPRISE-CA',null,'txt'],
+[SB,'Namesti izdani certifikat C:\\subca.cer.','certutil -installcert C:\\subca.cer'],
+[SB,'Zaženi storitev CA (certsvc).',['Start-Service certsvc','net start certsvc']],
+[SB,'Enota obdobja CRL naj bodo tedni (Weeks).','certutil -setreg CA\\CRLPeriod "Weeks"'],
+[SB,'CRL naj se izda vsak teden (1 enota).','certutil -setreg CA\\CRLPeriodUnits 1'],
+[SB,'Enota obdobja delta CRL naj bodo dnevi (Days).','certutil -setreg CA\\CRLDeltaPeriod "Days"'],
+[SB,'Delta CRL naj se izda vsak dan (1 enota).','certutil -setreg CA\\CRLDeltaPeriodUnits 1'],
+[SB,'Ponovno zaženi storitev CA (certsvc).',['Restart-Service certsvc','net stop certsvc && net start certsvc']],
+[PF('SUBCA › Extensions › CDP (Include in CDP)'),'Vpiši naslov HTTP za CRL podrejenega CA (sub.crl).','http://pki.creditbank.com/crl/sub.crl',null,'txt'],
+[PF('SUBCA › Extensions › CDP (Include in CDP)'),'Vpiši naslov HTTP za delta CRL (subdelta.crl).','http://pki.creditbank.com/crl/subdelta.crl',null,'txt'],
+[PF('SUBCA › Extensions › CDP (Publish CRLs)'),'Vpiši pot UNC, kamor CA sam objavlja sub.crl (deljenje CRL na WIN-CRLCA).','\\\\WIN-CRLCA\\CRL\\sub.crl',null,'txt'],
+[PF('SUBCA › Extensions › CDP (Publish Delta CRLs)'),'Vpiši pot UNC za subdelta.crl.','\\\\WIN-CRLCA\\CRL\\subdelta.crl',null,'txt'],
+[PF('SUBCA › Extensions › AIA'),'Vpiši naslov HTTP za certifikat podrejenega CA (sub.crt).','http://pki.creditbank.com/crl/sub.crt',null,'txt'],
+[SB,'Objavi nov CRL in delta CRL.','certutil -crl'],
+[SB,'Preveri certifikat C:\\subca.cer skupaj z vsemi naslovi CRL in AIA.','certutil -verify -urlfetch C:\\subca.cer'],
+[SB,'Odpri konzolo za pregled stanja PKI.','pkiview.msc']),
+...S24('10 Certifikati',
+[PF('Zahtevek › Subject › Full DN'),'Vpiši ime (CN) spletnega certifikata za pki.creditbank.com.','CN=pki.creditbank.com',null,'txt'],
+[PF('Zahtevek › Alternative name › DNS'),'Vpiši ime DNS (SAN) za isti certifikat.','pki.creditbank.com',null,'txt'],
+[W11,'Na odjemalcu uveljavi GPO za samodejno izdajo.','gpupdate /force'],
+[W11,'Odpri certifikate računalnika.','certlm.msc'],
+[W11,'Odpri certifikate prijavljenega uporabnika.','certmgr.msc'],
+[PF('Brskalnik na WIN-W11CL'),'Vpiši naslov, s katerim preveriš spletni certifikat (HTTPS).',['https://pki.creditbank.com/','https://pki.creditbank.com'],null,'txt'])
+]},
 
 {id:'w-base',title:'Osnovna nastavitev strežnika',dev:['DC01 10.1.40.10','DC02 .11','ROOTCA .12','SUBCA .13','CRLCA .14'],
 theory:['Najprej ime, statični IP, DNS in časovni pas – šele nato vloge.','DC naj ima za primarni DNS sebe, za sekundarnega drugi DC. Ostali strežniki oba DC-ja.','sconfig je hiter meni za vse to, PowerShell je hitrejši za ponavljanje.'],

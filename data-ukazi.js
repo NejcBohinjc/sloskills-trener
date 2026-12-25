@@ -196,6 +196,13 @@ window.UKAZI=[
 ['Uveljavi spremembe pravic.','FLUSH PRIVILEGES;','MariaDB [(none)]>','sql'],
 ['Prikaži vse baze.','SHOW DATABASES;','MariaDB [(none)]>','sql'],
 ['Izpiši uporabnike baze (stolpca user,host iz mysql.user).','SELECT user,host FROM mysql.user;','MariaDB [(none)]>','sql']]},
+{t:'l24-zabbix',m:'sh',p:'root@lin-node1:~#',L:[
+['Ustvari mapo /var/zabbix/sql za datoteke ročnega uvoza.','mkdir -p /var/zabbix/sql'],
+['Ročni uvoz 1: v bazo zabbix (zabojnik zabbix-db, root, geslo Root@2027) uvozi /var/zabbix/sql/schema.sql.',"podman exec -i zabbix-db mysql -uroot -p'Root@2027' zabbix < /var/zabbix/sql/schema.sql"],
+['Ročni uvoz 2: v bazo zabbix (zabojnik zabbix-db, root, geslo Root@2027) uvozi /var/zabbix/sql/images.sql.',"podman exec -i zabbix-db mysql -uroot -p'Root@2027' zabbix < /var/zabbix/sql/images.sql"],
+['Ročni uvoz 3: v bazo zabbix (zabojnik zabbix-db, root, geslo Root@2027) uvozi /var/zabbix/sql/data.sql.',"podman exec -i zabbix-db mysql -uroot -p'Root@2027' zabbix < /var/zabbix/sql/data.sql"],
+['Poskrbi, da se zabojniki z --restart always zaženejo tudi po ponovnem zagonu strežnika.','systemctl enable podman-restart.service'],
+['Preveri, ali kdo posluša na UDP 161.',"ss -lunp | grep ':161'"]]},
 {t:'l-docker',m:'sh',p:'root@lin-zbx01:~#',L:[
 ['Prikaži podrobnosti omrežja zabbix-net.','docker network inspect zabbix-net'],
 ['V nastavitvah agenta Zabbix nastavi ime strežnika (Hostname) lin-db01.','Hostname=lin-db01','/etc/zabbix/zabbix_agentd.conf ›','txt']]},
