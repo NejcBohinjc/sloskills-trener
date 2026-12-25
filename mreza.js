@@ -27,7 +27,7 @@ function mrRazcleni(d,porti){
       D.ifs.set(k,{n:f,k,dev:D.id,adm:lg?!(v&&f==='Vlan1'):D.sw,ospf:{},ospf6:{},v6:[],hs:{},vr:{},raw:[],hsv:1,all:null,nat1:1})}return D.ifs.get(k)};D.ifc=ifc;
   porti.forEach(p=>ifc(p));if(D.sw)ifc('Vlan1');
   const vl=s=>{const R=[];s.split(',').forEach(p=>{const[a,b]=p.split('-').map(Number);for(let i=a;i<=(b||a);i++)R.push(i)});return R},T=c=>c.split(/\s+/);
-  D.L.forEach(({c,x})=>{const top=x[0]||'',lc=c.toLowerCase();let m;
+  D.L.forEach(({c,x,z})=>{const top=x[0]||'',lc=c.toLowerCase();let m;
     if(/^interface /.test(lc)){simClani(lc).forEach(q=>ifc(q.replace(/^interface /,'')));return}
     if(/^interface /.test(top)){simClani(top).forEach(q=>{const I=ifc(q.replace(/^interface /i,''));I.raw.push(c);
         if(m=/^ip address (\d\S+) (\d\S+)( secondary)?$/i.exec(c)){if(!m[3]){I.ip=m[1];I.l=mrL(m[2])}else(I.sec=I.sec||[]).push([m[1],mrL(m[2])])}
@@ -50,7 +50,7 @@ function mrRazcleni(d,porti){
         else if(m=/^switchport port-security(?: (.+))?/.exec(lc)){I.ps=I.ps||{max:1,vio:'Shutdown'};if(!m[1])I.ps.on=1;let z;if(z=/^maximum (\d+)/.exec(m[1]||''))I.ps.max=+z[1];if(z=/^violation (\w)(\w+)/.exec(m[1]||''))I.ps.vio=z[1].toUpperCase()+z[2];if(/sticky/.test(m[1]||''))I.ps.st=1}
         else if(m=/^storm-control (broadcast|multicast|unicast) level (\S+)/.exec(lc))(I.sc=I.sc||{})[m[1]]=m[2];else if(m=/^storm-control action (\S+)/.exec(lc))I.sca=m[1];else if(lc==='ip dhcp snooping trust')I.trust=1;else if(m=/^ip dhcp snooping limit rate (\d+)/.exec(lc))I.rate=m[1];else if(lc==='ip arp inspection trust')I.dtr=1;
         else if(m=/^vrf forwarding (\S+)/i.exec(c))I.vrf=m[1];else if(lc==='no cdp enable')I.nocdp=1;else if(lc==='lacp rate fast')I.fast=1});return}
-    if(/^router ospf /.test(top)||/^ipv6 router ospf /.test(top)){const six=/^ipv6/.test(top),P=(six?D.ospf6:D.ospf)[T(top).pop()]=(six?D.ospf6:D.ospf)[T(top).pop()]||mrOspfP();mrOspfU(P,c,lc);return}
+    if(/^router ospf /.test(top)||/^ipv6 router ospf /.test(top)){const six=/^ipv6/.test(top),P=(six?D.ospf6:D.ospf)[T(top).pop()]=(six?D.ospf6:D.ospf)[T(top).pop()]||mrOspfP();mrOspfU(P,c,lc);if(z)P.zrid=z;return}
     if(m=/^(?:ipv6 )?router ospf (\S+)/.exec(lc)){const o=/^ipv6/.test(lc)?D.ospf6:D.ospf;o[m[1]]=o[m[1]]||mrOspfP();return}
     if(m=/^router eigrp (\S+)/i.exec(c)){if(!D.eigrp.some(e=>e.ime.toLowerCase()===m[1].toLowerCase()))D.eigrp.push({ime:m[1],named:!/^\d+$/.test(m[1]),as:/^\d+$/.test(m[1])?+m[1]:null,nets:[],pas:{},npas:{},pd:false,red:[],sum:{},rid:null});return}
     if(/^router eigrp /.test(top)){const E=D.eigrp.find(e=>e.ime.toLowerCase()===top.slice(13));if(!E)return;let i;const af=x.find(y=>/^af-interface /.test(y));
@@ -186,7 +186,7 @@ const mrBw=i=>i.bw||(/^Tunnel/.test(i.n)?100:/^Loop/.test(i.n)?8e6:/^Fast/.test(
 /* OSPF (fam 4) in OSPFv3 (fam 6): sosedstva, SPF po območjih, povzetki ABR, zunanje poti */
 function mrOspf(N,fam,prej){
   const D=N.D,ids=Object.keys(D),F={i:{},nb:{},r:[],ext:[],p:{}},six=fam===6,cfg=d=>six?D[d].ospf6:D[d].ospf;
-  const rid=(d,P)=>{if(P.rid)return P.rid;const A=[...D[d].ifs.values()].filter(i=>i.ip&&i.lin),L=A.filter(i=>/^Loop/.test(i.n)),X=(L.length?L:A).map(i=>i.ip).sort((a,b)=>mrN(b)-mrN(a));return X[0]||null};
+  const rid=(d,P)=>{if(P.zrid||P.rid)return P.zrid||P.rid;const A=[...D[d].ifs.values()].filter(i=>i.ip&&i.lin),L=A.filter(i=>/^Loop/.test(i.n)),X=(L.length?L:A).map(i=>i.ip).sort((a,b)=>mrN(b)-mrN(a));return X[0]||null};
   ids.forEach(d=>{F.i[d]=[];F.nb[d]=[];Object.entries(cfg(d)).forEach(([pid,P])=>{const r=rid(d,P);F.p[d+'/'+pid]={rid:r,P,pid};if(!r)return;
     D[d].ifs.forEach(i=>{let a=null;if(six){if(i.v6.length&&i.ospf6[pid]!==undefined&&(D[d].rout6||1))a=i.ospf6[pid]}else if(i.ip&&!i.vrf){if(i.ospf[pid]!==undefined)a=i.ospf[pid];else{const n=P.nets.filter(([q,w])=>mrW(i.ip,q,w)).sort((x,y)=>mrN(x[1])-mrN(y[1]))[0];if(n)a=n[2]}}
       if(a===null||!i.lin||F.i[d].some(x=>x.i===i))return;if(/\./.test(a))a=String(mrN(a));const lo=/^Loop/.test(i.n),tu=/^Tunnel/.test(i.n),bw=mrBw(i),cost=i.o_cost||(lo?1:Math.max(1,Math.floor(P.ref*1000/bw)));
@@ -479,7 +479,7 @@ function mrShow(N,d,S,O){
     if(/summary/.test(S))return`Flags:  D - down        P - bundled in port-channel\n        I - stand-alone s - suspended\n        H - Hot-standby (LACP only)\n        R - Layer3      S - Layer2\n        U - in use      f - failed to allocate aggregator\n\n        M - not in use, minimum links not met\n        u - unsuitable for bundling\n        w - waiting to be aggregated\n        d - default port\n\nNumber of channel-groups in use: ${G.length}\nNumber of aggregators:           ${G.length}\n\nGroup  Port-channel  Protocol    Ports\n------+-------------+-----------+-----------------------------------------------\n${G.map(g=>{const p=D.ifs.get('port-channel'+g),C=cl(g).map(i=>`${kr(i.n)}(${i.bun?'P':!i.up?'D':i.cm==='on'?'D':'I'})`),o=[];while(C.length)o.push(C.splice(0,3).join('    '));return`${mrP(g,7)}${mrP(`Po${g}(${p.l3p?'R':'S'}${p.up?'U':'D'})`,16)}${mrP(pr(cl(g)[0].cm),10)}${o.join('\n'+' '.repeat(33))}`}).join('\n')}`;
     return`                Channel-group listing:\n                ----------------------\n${G.map(g=>{const p=D.ifs.get('port-channel'+g);return`\nGroup: ${g}\n----------\nGroup state = ${p.l3p?'L3':'L2'}\nPorts: ${cl(g).length}   Maxports = 16\nPort-channels: 1 Max Port-channels = 16\nProtocol:   ${pr(cl(g)[0].cm)}${/port-channel|detail/.test(S)?`\nPort-channel: Po${g}\nPort state          = Port-channel ${p.up?'Ag-Inuse':'Ag-Not-Inuse'}\nPorts in the Port-channel:${cl(g).map(i=>`\n  ${kr(i.n)}   ${mrP(i.cm,10)}${i.bun?'bundled':'not bundled'}`).join('')}`:''}`}).join('\n')}`}
   /* --- varnost L2 --- */
-  if(m=/^port-security(?: (.+))?$/.exec(S)){const P=I.filter(i=>i.ps&&i.ps.on),n=i=>i.up?1:0,q=/^interface (\S+)/.exec(m[1]||'');if(q){const i=ena(q[1]);if(!i)return'%';const s=i.ps||{max:1,vio:'Shutdown'};return`Port Security              : ${s.on?'Enabled':'Disabled'}\nPort Status                : ${!s.on?'Secure-down':i.up?'Secure-up':'Secure-down'}\nViolation Mode             : ${s.vio}\nAging Time                 : 0 mins\nAging Type                 : Absolute\nMaximum MAC Addresses      : ${s.max}\nTotal MAC Addresses        : ${s.on?n(i):0}\nConfigured MAC Addresses   : 0\nSticky MAC Addresses       : ${s.st&&i.up?1:0}\nLast Source Address:Vlan   : ${i.up&&s.on?mrMac((N.peer(d,i.n)||['x'])[0])+':'+(i.acc||1):'0000.0000.0000:0'}\nSecurity Violation Count   : 0`}
+  if(m=/^port-security(?: (.+))?$/.exec(S)){const P=I.filter(i=>i.ps&&i.ps.on),n=i=>i.up?1:0,q=/^interface (\S+)/.exec(m[1]||'');if(q){const i=ena(q[1]);if(!i)return'%';const s=i.ps||{max:1,vio:'Shutdown'};return`Port Security              : ${s.on?'Enabled':'Disabled'}\nPort Status                : ${!s.on?'Secure-down':i.errd?'Secure-shutdown':i.up?'Secure-up':'Secure-down'}\nViolation Mode             : ${s.vio}\nAging Time                 : 0 mins\nAging Type                 : Absolute\nMaximum MAC Addresses      : ${s.max}\nTotal MAC Addresses        : ${s.on?n(i):0}\nConfigured MAC Addresses   : 0\nSticky MAC Addresses       : ${s.st&&i.up?1:0}\nLast Source Address:Vlan   : ${i.up&&s.on?mrMac((N.peer(d,i.n)||['x'])[0])+':'+(i.acc||1):'0000.0000.0000:0'}\nSecurity Violation Count   : ${i.errd&&s.on?1:0}`}
     if(/address/.test(m[1]||''))return`               Secure Mac Address Table\n-----------------------------------------------------------------------------\nVlan    Mac Address       Type                          Ports   Remaining Age\n----    -----------       ----                          -----   -------------\n${P.filter(i=>i.up).map(i=>`${mrQ(i.acc||1,4)}    ${mrMac((N.peer(d,i.n)||['x'])[0])}    ${mrP(i.ps.st?'SecureSticky':'SecureDynamic',30)}${mrP(kr(i.n),12)}-`).join('\n')}\n-----------------------------------------------------------------------------`;
     return`Secure Port  MaxSecureAddr  CurrentAddr  SecurityViolation  Security Action\n                (Count)       (Count)          (Count)\n---------------------------------------------------------------------------\n${P.map(i=>`${mrQ(kr(i.n),11)}${mrQ(i.ps.max,15)}${mrQ(n(i),13)}${mrQ(0,19)}${mrQ(i.ps.vio,17)}`).join('\n')}\n---------------------------------------------------------------------------\nTotal Addresses in System (excluding one mac per port)     : 0\nMax Addresses limit in System (excluding one mac per port) : 4096`}
   if(m=/^ip dhcp snooping(?: (.+))?$/.exec(S)){const B=N.najem().filter(x=>D.snoop.on&&x.poti.some(p=>p[0]===d));if(/^binding/.test(m[1]||''))return`MacAddress          IpAddress        Lease(sec)  Type           VLAN  Interface\n------------------  ---------------  ----------  -------------  ----  --------------------\n${B.map(b=>{const p=b.poti.find(q=>q[0]===d),i=N.I(d,p[1]);return`${mrMac(b.k.id).replace(/\./g,'').toUpperCase().match(/../g).join(':')}   ${mrP(b.ip,17)}${mrP(85000+mrH(b.ip,1300),12)} dhcp-snooping  ${mrQ(i.acc||1,4)}   ${i.n}`}).join('\n')}\nTotal number of bindings: ${B.length}`;if(/database|statistics/.test(m[1]||''))return/stat/.test(m[1])?` Packets Forwarded                                     = ${D.snoop.on?mrH(d,40)+8:0}\n Packets Dropped                                       = 0\n Packets Dropped From untrusted ports                  = 0`:'Agent URL :\nWrite delay Timer : 300 seconds\nAbort Timer : 300 seconds\n\nAgent Running : No';
@@ -517,6 +517,7 @@ function mrShow(N,d,S,O){
   if(/^ipv6 neighbors/.test(S))return'IPv6 Address                              Age Link-layer Addr State Interface'+I.filter(i=>i.v6.length&&i.lin&&!/^Loop/.test(i.n)).flatMap(i=>N.seg(d,i).filter(s=>s.i&&s.i.v6.length).map(s=>`\n${mrP(mrLL(s.d+s.i.n),43)}${mrQ(mrH(s.d,9),2)} ${mrMac(s.d+s.i.n)}  STALE ${kr(i.n)}`)).join('');
   if(/^ipv6 protocols/.test(S))return`IPv6 Routing Protocol is "connected"\nIPv6 Routing Protocol is "ND"${D.st6.length?'\nIPv6 Routing Protocol is "static"':''}${Object.keys(D.ospf6).map(p=>`\nIPv6 Routing Protocol is "ospf ${p}"\n  Router ID ${(N.o6.p[d+'/'+p]||{}).rid||'0.0.0.0'}\n  Interfaces (Area 0):${(N.o6.i[d]||[]).map(x=>'\n    '+x.i.n).join('')}`).join('')}`;
   if(/^ipv6 dhcp/.test(S))return`This device's DHCPv6 unique identifier(DUID): 00030001${mrMac(d).replace(/\./g,'').toUpperCase()}`;if(/^ipv6/.test(S))return'';
+  if(/^reload/.test(S))return'No reload is scheduled.';
   /* --- QoS, požarni zid, NetFlow, DMVPN --- */
   if(/^policy-map|^class-map|^zone|^flow|^dmvpn|^ip nhrp|^monitor|^udld|^radius|^time-range|^parameter-map/.test(S)){const k=S.split(' ')[0].replace(/^ip$/,'ip nhrp');return D.L.filter(e=>e.c.toLowerCase().startsWith(k)||(e.x[0]||'').startsWith(k)).map(e=>'  '.repeat(e.x.length)+e.c).join('\n')}
   return null}
@@ -529,11 +530,14 @@ function mrUkaz(N,d,raw,O){
   if(!k)return{k:'bad',t:"% Invalid input detected at '^' marker."};const c=k.txt.replace(/(interface) ([a-z-]+) (\d\S*)/i,(x,a,b,n)=>ifAlias(b.toLowerCase())||/^g$/i.test(b)?`${a} ${mrIf(b+n)}`:x),lc=c.toLowerCase(),A=lc.split(' ');
   if(A[0]==='ping'||A[0]==='traceroute')return{k:'out',t:mrPing(N,d,A),key:c};
   if(A[0]!=='show')return null;if(k.v===2)return{k:'bad',t:'% Incomplete command.'};
-  if(!O.run)O.run=mrRun(N,d);let o=mrShow(N,d,lc.slice(5).trim(),O);if(o==='%')return{k:'bad',t:'% Invalid input detected – vmesnika na napravi ni.'};if(o===null)o='';o=o.replace(/^\n+/,'').replace(/[ \t]+$/gm,'');
+  if(!O.run)O.run=mrRun(N,d);let o=mrShow(N,d,lc.slice(5).trim(),O);if(o==='%')return{k:'bad',t:'% Invalid input detected – vmesnika na napravi ni.'};if(o===null)o='';{const D=N.D[d];if(D.iz&&D.iz[lc]!==undefined)o=D.iz[lc]; // iz = pripravljen izpis primera v zavihku Ponastavi
+    if(D.br){if(D.br.shr&&/^show startup-config/.test(lc))o=D.br.shr.length?mrRun({D:{[d]:{...D,L:mrKfg(D.br.shr)}}},d).replace(/^Building configuration\.\.\.\s*Current configuration : (\d+) bytes/,'Using $1 out of 33554432 bytes'):'startup-config is not present';o=mrPoClear(c,o,D.br)}}o=o.replace(/^\n+/,'').replace(/[ \t]+$/gm,'');
   if(pipe!==null){o=showPipe(o,pipe);if(o===null)return{k:'bad',t:'% Invalid input detected – za | uporabi include, exclude, begin, section ali count.'}}
   return{k:'out',t:o,key:c}}
 // running-config iz ukazov naprave
-function mrRun(N,d){const L=N.D[d].L.filter(e=>!e.p&&e.c[0]!=='%'&&!/^crypto key generate/i.test(e.c)).map(e=>({s:['','',e.c],ctx:e.x.join('>'),...(e.o?{path:[...e.x,e.c.toLowerCase()].join('>')}:{})}));if(!L.some(it=>/^hostname /i.test(it.s[2])))L.unshift({s:['','','hostname '+N.D[d].ime],ctx:''});return runText(runTree(L))}
+// »no …«, ki je samo odstranil ukaz, v running-config ne ostane; ostane tam, kjer je privzeto vklopljeno
+const mrBrisan=e=>/^no (ip route|router|vlan|interface|network|(ip )?access-list|ip dhcp (pool|excluded-address)|ip nat inside source|address-family|standby|channel-group|neighbor|\d+)\b/i.test(e.c)||!!e.s&&/^no (?!shutdown|switchport|ip (redirects|unreachables|proxy-arp|domain|http|routing|split-horizon|next-hop-self)|cdp|lldp|auto-summary|negotiation|logging|service|bgp default|passive-interface|exec|spanning-tree|login|keepalive|snmp)/i.test(e.c);
+function mrRun(N,d){const L=N.D[d].L.filter(e=>!e.p&&e.c[0]!=='%'&&!mrBrisan(e)&&!/^crypto key generate/i.test(e.c)).map(e=>({s:['','',e.c],ctx:e.x.join('>'),...(e.o?{path:[...e.x,e.c.toLowerCase()].join('>')}:{})}));if(!L.some(it=>/^hostname /i.test(it.s[2])))L.unshift({s:['','','hostname '+N.D[d].ime],ctx:''});return runText(runTree(L))}
 function mrPing(N,d,A){
   const six=A.some(x=>/:/.test(x)),D=N.D[d];let dst=A.find(x=>/^\d+\.\d+\.\d+\.\d+$/.test(x)||/:/.test(x)),i=A.indexOf('source'),src=null;if(i>0){const y=A[i+1]||'';src=/^\d/.test(y)?y:(N.I(d,mrIf(y))||{}).ip||null;if(dst===y)dst=A.slice(i+2).find(x=>/^\d+\./.test(x))}
   if(!dst){const n=A.slice(1).find(x=>!/^(ip|ipv6)$/.test(x))||'',e=Object.keys(N.D).find(x=>x.toLowerCase()===n);return n?`Translating "${n}"...domain server (255.255.255.255)\n% Unrecognized host or address, or protocol not running.`:'% Incomplete command.'}
@@ -561,7 +565,7 @@ function mrOmrezje(net){return mrDodatki(mrNaredi(net))}
 const mrIzM=(M,ima)=>{const D=new Set(M.items.filter(it=>!ima||ima(it)));M.items.forEach(it=>{if(it.path&&[...D].some(x=>x.ctx===it.path||x.ctx.startsWith(it.path+'>')))D.add(it)});
   return M.items.filter(it=>D.has(it)).map(it=>({r:ansOf(it.s),c:ansOf(it.s),x:it.ctx?it.ctx.split('>'):[],...(it.path?{o:1}:{})}))};
 // zapisi → konfiguracija naprave, kot ostane po »no« in zamenjanih vrednostih
-const mrKfg=log=>simOstane(mrErr(log)).map(e=>({c:e.c,x:e.x[0]==='#'?[]:e.x.map(y=>y.toLowerCase()),...(e.o?{o:1}:{}),...(e.x[0]==='#'?{p:1}:{})}));
+const mrKfg=log=>simOstane(mrErr(log)).map(e=>({c:e.c,x:e.x[0]==='#'?[]:e.x.map(y=>y.toLowerCase()),...(e.o?{o:1}:{}),...(e.z?{z:e.z}:{}),...(e.s?{s:1}:{}),...(e.x[0]==='#'?{p:1}:{})}));
 // ukazi po vrsti, kot bi jih vtipkal na koncu obstoječe konfiguracije
 function mrVpisi(log,L){const s=simNova('r');s.log=log.slice();s.lvl='config';L.forEach(a=>simVnos(s,a));return s.log}
 const mrPolna=(steps)=>mrIzM(examModel(steps));
@@ -627,7 +631,7 @@ function mrMut(dev,mut){let L=mrIzM(nalogaDev(dev).M,it=>it.ctx!=='#'&&!!it.pid&
   return mrRazsiri(L.concat(D))}
 // sporočila, ki jih naprava izpiše ob nastavitvenih ukazih
 function mrOdziv(raw,ime){
-  const t=raw.trim().replace(/^do\s+/i,'').replace(/\s+/g,' ');let k=null;for(const T of [...iosTrees('exec'),...iosTrees('config'),...iosTrees('config-if')]){const r=iosKanon(T,t);if(r&&(!k||r.v>k.v))k=r}const c=k?k.txt:t,l=c.toLowerCase();let m;
+  const t=raw.trim().replace(/^do\s+/i,'').replace(/\s+/g,' ');let k=null;for(const T of [...iosTrees('exec'),...iosTrees('config'),...iosTrees('config-if')]){const r=iosKanon(T,t);if(r&&(!k||r.v>k.v))k=r}const c=k?k.txt:t,l=c.toLowerCase();let m;const R=mrOdzivR(l,c);if(R!==null)return R;
   if(/^write( memory)?$|^copy running-config startup-config/.test(l))return'Building configuration...\n[OK]';
   if(/^configure terminal$/.test(l))return'Enter configuration commands, one per line.  End with CNTL/Z.';
   if(/^crypto key generate rsa/.test(l)){const b=(/modulus (\d+)/.exec(l)||[,2048])[1];return`The name for the keys will be: ${ime}.skills.local\n\n% The key modulus size is ${b} bits\n% Generating ${b} bit RSA keys, keys will be non-exportable...\n[OK] (elapsed time was 1 seconds)`}
@@ -637,6 +641,100 @@ function mrOdziv(raw,ime){
   if(m=/^channel-group (\d+)/.exec(l))return`Creating a port-channel interface Port-channel ${m[1]}`;
   if(/^spanning-tree portfast( edge)?$/.test(l))return'%Warning: portfast should only be enabled on ports connected to a single\n host. Connecting hubs, concentrators, switches, bridges, etc... to this\n interface  when portfast is enabled, can cause temporary bridging loops.\n Use with CAUTION';
   return''}
+
+/* ---------- ponastavitev in brisanje: clear, reload, write erase … kot na pravi napravi ---------- */
+// polna oblika ukaza privilegiranega načina (»do« ni obvezen); null = takega ukaza ni ali ni dokončan
+function mrPolni(raw,kfg){const t=raw.trim().replace(/^do\s+/i,'').replace(/\s+/g,' ');if(!t)return null;let k=null;for(const T of iosTrees(kfg?'config':'exec')){const r=iosKanon(T,t);if(r&&(!k||r.v>k.v))k=r}return k&&k.v!==2?k.txt:null}
+// ukazi za vzdrževanje, ki nastavitev ne spreminjajo (v vajah niso napaka): vrne polno obliko ali null
+const MR_UPR=/^(clear|reload|erase|delete|debug|undebug|write|copy|configure replace)\b/;
+function mrUpr(raw,poziv){if(/^\s*(do\s+)?u all\s*$/i.test(raw))raw=raw.replace(/u all/i,'undebug all');if(!/^(do\s+)?(cl|rel|er|del|deb|u|wr|cop|conf)/i.test(raw.trim())||(/\(/.test(poziv||'')&&!/^\s*do\s/i.test(raw)))return null;const c=mrPolni(raw);return c&&MR_UPR.test(c.toLowerCase())?c:null}
+// v nastavitvenem načinu manjka »do«: clear, reload … tam ne obstajajo
+function mrBrezDo(raw,poziv){if(!/\(/.test(poziv)||/^\s*do\s/i.test(raw)||!mrUpr(raw,'#'))return false;const c=/\((.*?)\)/.exec(poziv)[1];return![ctxOf(`X(${c})#`,'ios'),'config'].some(x=>iosTrees(x).some(T=>iosKanon(T,raw.trim())))}
+/* Vprašanja pred izvedbo: null ali [{p: besedilo pred vprašanjem, q: vprašanje, t: 'n' (privzeto ne) | 'yn' (yes ali no) | 'c' ([confirm] = Enter) | 'f' (ime datoteke), k: 'save'}].
+   mod = running-config ni shranjen (reload zato najprej vpraša za shranjevanje) */
+function mrVpr(raw,poziv,mod){
+  const kfg=/\(/.test(poziv)&&!/^\s*do\s/i.test(raw);let m;
+  if(kfg){const c=/^\s*cr/i.test(raw)?(mrPolni(raw,1)||'').toLowerCase():'';return/^crypto key zeroize rsa/.test(c)?[{p:'% All RSA keys will be removed.\n% All router certs issued using these keys will also be removed.',q:'Do you really want to remove these keys? [yes/no]: ',t:'yn'}]:null}
+  const c=(mrUpr(raw,poziv)||'').toLowerCase();if(!c)return null;
+  if(m=/^clear (ip|ipv6) ospf (?:(\d+) )?process$/.exec(c)||/^clear (ospfv3) (?:(\d+) )?process$/.exec(c)){const o=m[1]==='ospfv3'?'OSPFv3':'OSPF';return[{q:m[2]?`Reset ${o} process ${m[2]}? [no]: `:`Reset ALL ${o} processes? [no]: `,t:'n'}]}
+  if(/^clear logging$/.test(c))return[{q:'Clear logging buffer [confirm]',t:'c'}];
+  if(m=/^clear counters ?(.*)$/.exec(c))return[{q:`Clear "show interface" counters on ${m[1]?'this interface':'all interfaces'} [confirm]`,t:'c'}];
+  if(/^clear line \S/.test(c))return[{q:'[confirm]',t:'c'}];
+  if(/^(write erase|erase (startup-config|nvram:.*))$/.test(c))return[{q:'Erasing the nvram filesystem will remove all configuration files! Continue? [confirm]',t:'c'}];
+  if(m=/^delete (flash|bootflash):\/?(\S+)$/.exec(c))return[{q:`Delete filename [${m[2]}]? `,t:'f'},{q:`Delete ${m[1]}:/${m[2]}? [confirm]`,t:'c'}];
+  if(/^copy startup-config running-config$/.test(c))return[{q:'Destination filename [running-config]? ',t:'f'}];
+  if(/^configure replace \S+( list)?$/.test(c))return[{p:'This will apply all necessary additions and deletions\nto replace the current running configuration with the\ncontents of the specified configuration file, which is\nassumed to be a complete configuration, not a partial\nconfiguration.',q:'Enter Y if you are sure you want to proceed. ? [no]: ',t:'n'}];
+  if(/^reload cancel$/.test(c))return null;
+  if(m=/^reload\b(?: (in|at) (\S+))?/.exec(c))return[...(mod?[{q:'System configuration has been modified. Save? [yes/no]: ',t:'yn',k:'save'}]:[]),{p:m[1]==='in'?`Reload scheduled in ${/:/.test(m[2])?m[2].replace(':',' hours and ')+' minutes':m[2]+' minutes'} by console\nReload reason: Reload Command`:m[1]?`Reload scheduled for ${m[2]}:00 by console\nReload reason: Reload Command`:'',q:'Proceed with reload? [confirm]',t:'c'}];
+  return null}
+// shranjena in trenutna konfiguracija naprave v simulatorju se razlikujeta
+const mrNeshr=s=>{const a=s.log,b=s.shr||[],k=e=>e.x.join('>')+'|'+e.c;return a.length!==b.length||a.some((e,i)=>k(e)!==k(b[i]))};
+// kaj clear pobriše iz izpisov show; velja do naslednjega nastavitvenega ukaza ali pinga (s.br)
+const MR_BR=[[/^clear ip nat translation/,'nat'],[/^clear (arp-cache|ip arp \d)/,'arp'],[/^clear mac address-table dynamic/,'mac'],[/^clear logging/,'log'],[/^clear ip dhcp binding/,'dhcp'],[/^clear ip route/,'pot'],[/^clear ip dhcp conflict/,'konf'],[/^clear ip dhcp snooping binding/,'snoop'],[/^clear (ip )?access-list counters/,'acl'],[/^clear counters/,'stevci'],[/^clear port-security (all|dynamic|sticky)/,'psec'],[/^clear (crypto (session|ikev2 sa|sa))/,'sa'],[/^clear ip bgp \S+$/,'bgp'],[/^clear ip eigrp (\d+ )?neighbors(?!.*soft)/,'eigrp'],[/^clear (ip|ipv6) ospf (\d+ )?process/,'ospf']];
+// učinek ukaza privilegiranega načina na stanje naprave s (simNova): log = tekoča, shr = shranjena konfiguracija, vd = vlan.dat izbrisan
+function mrUcinek(s,uk){const c=uk.toLowerCase(),b=MR_BR.find(([re])=>re.test(c)),kx=e=>e.x.join('>').toLowerCase()+'|'+e.c.toLowerCase(),brezZ=L=>L.map(e=>{if(!e.z)return e;const{z,...o}=e;return o});let m;
+  if(b)s.br={...(s.br||{}),[b[1]]:(/ (\d+(?:\.\d+){3})$/.exec(c)||[,1])[1]};
+  // OSPF: nov router-id, ki je čakal (z = še veljavni stari ID), velja po ponovnem zagonu procesa
+  if(m=/^clear (ip ospf|ipv6 ospf|ospfv3) (?:(\d+) )?process$/.exec(c)){const g=(m[1]==='ip ospf'?'':'ipv6 ')+'router ospf ';s.log=s.log.map(e=>e.z&&(e.x[0]||'').toLowerCase().startsWith(g)&&(!m[2]||e.x[0].toLowerCase()===g+m[2])?brezZ([e])[0]:e)}
+  else if(/^write( memory)?$|^copy running-config startup-config$/.test(c))s.shr=s.log.slice();
+  else if(/^(write erase|erase (startup-config|nvram:.*))$/.test(c))s.shr=[];
+  else if(/^delete (\/force )?(flash|bootflash):\/?vlan\.dat$/.test(c))s.vd=1;
+  else if(/^configure replace nvram:/.test(c)){if((s.shr||[]).length)s.log=brezZ(s.shr)}
+  else if(/^copy startup-config running-config$/.test(c)){const I=new Set(simOstane(s.log).map(kx));s.log=s.log.concat((s.shr||[]).filter(e=>!I.has(kx(e))&&!/^no shutdown$/i.test(e.c)))} // samo združi: kar je odveč (tudi shutdown), ostane
+  else if(m=/^reload (?:in|at) (\S+)/.exec(c))s.rel=/:/.test(m[1])?m[1].replace(':',' hours and ')+' minutes':m[1]+' minutes';
+  else if(/^reload cancel$/.test(c))s.rel=null;
+  else if(/^reload$/.test(c)){const V=s.vd?[]:s.log.filter(e=>/^(vlan \d|vtp )/i.test(e.x[0]||e.c)),I=new Set((s.shr||[]).map(kx)); // VLAN-i in VTP so v vlan.dat, ne v startup-config
+    s.log=brezZ(V.filter(e=>!I.has(kx(e))).concat(s.shr||[]));s.vd=0;s.br=s.rel=null;s.lvl='exec';s.path=[];const h=s.log.filter(e=>/^hostname \S/i.test(e.c)).pop();s.name=h?h.c.split(' ')[1]:s.ime0||s.name}}
+// sporočila o sosedstvih ob clear: A = mreža pred ukazom, B = po njem
+function mrSosedi(A,B,d,c){let m;const O=[],par=(X,Y,dol,gor)=>{X.forEach(n=>O.push(dol(n)));Y.forEach(n=>O.push(gor(n)))};
+  if(m=/^clear (ip ospf|ipv6 ospf|ospfv3) (?:(\d+) )?process$/.exec(c)){const f=m[1]==='ip ospf'?'ospf':'o6',v=f==='o6'?'v3':'',g=N=>((N[f].nb||{})[d]||[]).filter(n=>/^FULL|^2WAY/.test(n.st)&&(!m[2]||n.x.pid===m[2])),t=(n,z)=>`%OSPF${v}-5-ADJCHG: Process ${n.x.pid},${v?' IPv6,':''} Nbr ${n.y.rid} on ${n.x.i.n} from ${z}`;
+    par(g(A),g(B),n=>t(n,'FULL to DOWN, Neighbor Down: Interface down or detached'),n=>t(n,'LOADING to FULL, Loading Done'))}
+  else if(m=/^clear ip eigrp (?:(\d+) )?neighbors(?: (\S+))?$/.exec(c)){const g=N=>((N.eigrp.nb||{})[d]||[]).filter(n=>(!m[1]||String(n.x.E.as)===m[1])&&(!m[2]||n.y.i.ip===m[2]||n.x.i.n.toLowerCase()===m[2])),t=(n,z)=>`%DUAL-5-NBRCHANGE: EIGRP-IPv4 ${n.x.E.as}: Neighbor ${n.y.i.ip} (${n.x.i.n}) is ${z}`;if(m[2]!=='soft')par(g(A),g(B),n=>t(n,'down: manually cleared'),n=>t(n,'up: new adjacency'))}
+  else if(m=/^clear ip bgp (\S+)$/.exec(c)){const g=N=>((N.bgp.s||{})[d]||[]).filter(n=>n.st==='E'&&(m[1]==='*'||n.ip===m[1]||String(n.as)===m[1]||m[1]==='external'&&!n.ibgp));par(g(A),g(B),n=>`%BGP-5-NBR_RESET: Neighbor ${n.ip} reset (User reset)\n%BGP-5-ADJCHANGE: neighbor ${n.ip} Down User reset`,n=>`%BGP-5-ADJCHANGE: neighbor ${n.ip} Up`)}
+  return O.join('\n')}
+// izvede ukaz v simulatorju; mreza() = omrežje iz trenutnih dnevnikov. Vrne {r: rezultat simVnos, t: sporočilo naprave, z: router-id, ki še velja}
+function mrIzvedi(s,raw,dev,mreza){const n=s.log.length,L=s.log,pr=simPoziv(s),uk=(mrUpr(raw,pr)||'').toLowerCase(),sos=/^clear (ip (ospf|eigrp|bgp)|ipv6 ospf|ospfv3) /.test(uk),mr=()=>{try{return mreza()}catch(e){console.error(e);return null}},A=sos?mr():null,r=simVnos(s,raw);let t=r.t||'',z;
+  if(A){const B=mr();if(B)t=mrSosedi(A,B,dev,uk)}
+  if(r.k==='cmd'&&!r.t&&s.log===L&&L.length===n+1){const e=L[n],m=/^(no )?router-id(?: (\S+))?/i.exec(e.c),p=/^(ipv6 )?router ospf (\S+)/i.exec(e.x[0]||'');
+    if(m&&p){s.log=L.slice(0,n);const N=mr();s.log=L;const F=N&&(p[1]?N.o6:N.ospf),q=F&&F.p[dev+'/'+p[2]],st=q&&q.rid;
+      // proces s sosedi obdrži stari ID do clear ip ospf process ali ponovnega zagona naprave
+      if(st&&(F.nb[dev]||[]).some(y=>y.x.pid===p[2])&&st!==(m[1]?null:m[2])){z=st;mrStariId(s,z);t=`% OSPF${p[1]?'v3':''}: Reload or use "clear ip${p[1]?'v6':''} ospf process" command, for this to take effect`}}}
+  if(r.k==='show'?!/^\s*(do\s+)?s/i.test(raw):r.k==='cmd'&&!uk&&!r.t)s.br=null; // promet in nove nastavitve tabele znova napolnijo
+  if(/^(configure replace nvram:|copy startup-config )/.test(uk)&&!(s.shr||[]).length)t='%Error opening nvram:startup-config (No such file or directory)';
+  const vd=/^\s*vtp do/i.test(raw)&&L.slice(0,n).filter(e=>/^vtp domain /i.test(e.c)).pop(); // stara domena v sporočilu
+  if(!t&&r.k!=='empty'&&r.k!=='show')t=mrOdziv(raw,s.name);return{r,z,t:vd?t.replace('from NULL','from '+vd.c.split(' ')[2]):t}}
+const mrStariId=(s,z)=>{s.log=[...s.log.slice(0,-1),{...s.log[s.log.length-1],z}]};
+// znova izvede zapisane ukaze [[poziv, ukaz, router-id, ki je takrat še veljal]]
+const mrPonovi=(s,Z)=>Z.forEach(([,raw,z])=>{simVnos(s,raw);if(z)mrStariId(s,z)});
+// kaj je naprava s ravnokar pobrisala (za mrPoClear)
+const mrBr=s=>({...(s.br||{}),rel:s.rel,shr:s.shr||[]});
+// izpis show takoj po clear: tabela je prazna oziroma števci so na nič
+function mrPoClear(key,t,b){const k=key.toLowerCase(),L=t.split('\n'),brez=re=>L.filter(l=>!re.test(l)).join('\n');
+  if(b.nat&&/^show ip nat translations/.test(k)){const o=L.filter((l,i)=>!i||/ ---\s+---\s*$/.test(l));return o.concat('Total number of translations: '+(o.length-1)).join('\n')}
+  if(b.nat&&/^show ip nat statistics/.test(k))return t.replace(/^Total active translations: \d+ \((\d+) static, \d+ dynamic; \d+ extended\)/m,'Total active translations: $1 ($1 static, 0 dynamic; $1 extended)').replace(/refcount \d+/g,'refcount 0');
+  if(b.arp&&/^show (ip )?arp/.test(k))return L.filter(l=>!/^Internet/.test(l)||/^Internet\s+\S+\s+-\s/.test(l)||b.arp!==1&&l.split(/\s+/)[1]!==b.arp).join('\n');
+  if(b.pot&&/^show ip route/.test(k))return t.replace(/, \d\d:\d\d:\d\d,/g,', 00:00:06,');
+  if(b.mac&&/^show mac address-table/.test(k))return brez(/\bDYNAMIC\b/).replace(/(Total Mac Addresses for this criterion: )\d+/,(x,a)=>a+L.filter(l=>/\bSTATIC\b/.test(l)).length);
+  if(b.log&&/^show logging/.test(k)){const i=L.findIndex(l=>/^Log Buffer/.test(l));return i<0?t:L.slice(0,i+1).join('\n')}
+  if(b.dhcp&&/^show ip dhcp binding/.test(k))return brez(b.dhcp===1?/^\d.*Automatic/:new RegExp('^'+b.dhcp.replace(/\./g,'\\.')+' '));if(b.konf&&/^show ip dhcp conflict/.test(k))return L[0];
+  if(b.snoop&&/^show ip dhcp snooping binding/.test(k))return brez(/dhcp-snooping/).replace(/bindings: \d+/,'bindings: 0');
+  if(b.rel&&/^show reload/.test(k))return`Reload scheduled in ${b.rel} by console\nReload reason: Reload Command`;
+  if(b.acl&&/^show (ip )?access-lists/.test(k))return t.replace(/ \(\d+ match(es)?\)/g,'');
+  if(b.psec&&/^show port-security address/.test(k))return brez(/Secure(Dynamic|Sticky)/);if(b.psec&&/^show port-security$/.test(k))return t.replace(/^(\s+[A-Z][a-z]\d\S*\s+\d+\s+)\d+/gm,(x,a)=>a+0);
+  if(b.stevci&&/^show interfaces/.test(k))return t.replace(/\b\d+ packets (input|output), \d+ bytes/g,'0 packets $1, 0 bytes').replace(/Last clearing of "show interface" counters \S+/g,'Last clearing of "show interface" counters 00:00:05');
+  // sosedstva so se pravkar vzpostavila znova: čas teče od začetka
+  if(b.eigrp&&/^show ip eigrp neighbors/.test(k)||b.bgp&&/^show (ip bgp|bgp ipv4 unicast) summary/.test(k))return t.replace(/\b\d\d:\d\d:\d\d\b/g,'00:00:14');
+  if(b.ospf&&/^show ip(v6)? ospf$/.test(k))return t.replace(/Time elapsed: \S+/,'Time elapsed: 00:00:21');
+  return t}
+// sporočila naprave ob teh ukazih (l = polni ukaz z malimi črkami); null = ukaz ni od tu
+function mrOdzivR(l,c){let m;
+  if(/^reload$/.test(l))return'%SYS-5-RELOAD: Reload requested by console. Reload Reason: Reload Command.\n… naprava se znova zažene (nekaj minut) …\n\nPress RETURN to get started!';
+  if(/^reload cancel$/.test(l))return'***\n*** --- SHUTDOWN ABORTED ---\n***';if(/^reload /.test(l))return'';
+  if(/^(write erase|erase (startup-config|nvram:.*))$/.test(l))return'[OK]\nErase of nvram: complete\n%SYS-7-NV_BLOCK_INIT: Initialized the geometry of nvram';
+  if(/^copy startup-config running-config$/.test(l))return'5259 bytes copied in 0.428 secs';if(/^configure replace /.test(l))return'Total number of passes: 1\nRollback Done';
+  if(/^clear line /.test(l))return' [OK]';if(/^undebug all$/.test(l))return'All possible debugging has been turned off';
+  if(m=/^default interface (?!range)(\S+)$/i.exec(c))return`Interface ${mrIf(m[1])} set to default configuration`;
+  return null}
 
 
 /* Območja protokolov na sliki (vodeni način): iz rešitev vseh naprav ugotovi, kje kateri protokol teče.
