@@ -78,7 +78,7 @@ const PLASTI=[
  zakaj:()=>'OSPF in EIGRP se med seboj ne razumeta. Brez prenosa poti DSW ne bi vedel za podružnice, podružnici pa ne za omrežja v centrali.',
  vr:(N,d)=>{const O=Object.values(N.D[d].ospf)[0],E=N.D[d].eigrp[0];return O&&E&&O.red.length?['EIGRP → OSPF (E2)','OSPF → EIGRP (EX)']:[]}},
 {id:'gre',ime:'GRE in IPsec',p:['gre'],tu:1,
- kje:()=>'Štirje tuneli: vsak HQ do vsake podružnice. Na sliki so narisani naravnost, v resnici pa gre vsak paket **čez ponudnika**, med javnima naslovoma na Gi0/1/0.',
+ kje:()=>'Štirje tuneli: vsak HQ do vsake podružnice. Na sliki so narisani kot neposredna povezava, v resnici pa gre vsak paket **čez ponudnika**, med javnima naslovoma na Gi0/1/0.',
  zakaj:()=>'Ponudnik zasebnih naslovov 10.x ne pozna. **GRE** paket zavije v novo glavo z javnima naslovoma, zato ga ponudnik zna dostaviti in po tunelu lahko teče EIGRP. **IPsec** ga še zašifrira, da ga na poti nihče ne prebere.',
  vr:(N,d)=>mrIfs(N.D[d],i=>/^Tunnel/.test(i.n)).map(i=>`${mrKr(i.n)} → ${i.dst}`).concat(N.D[d].cry.ips.size?['IPsec: IKEv2, ključ PSK']:[])},
 {id:'bgp',ime:'BGP',p:['bgp'],
@@ -284,7 +284,6 @@ function view(main,o){
     if(!anim||mir()||L.length<2){na(...zad);return}const d=L.slice(1).map((b,i)=>Math.hypot(b[0]-L[i][0],b[1]-L[i][1])),sk=d.reduce((a,b)=>a+b,0),t0=performance.now(),cas=Math.min(1600,450+sk*2);
     const f=t=>{if(my!==tok||!c.isConnected)return;let u=Math.min(1,(t-t0)/cas)*sk,i=0;while(i<d.length-1&&u>d[i]){u-=d[i];i++}const q=d[i]?u/d[i]:1;na(L[i][0]+(L[i+1][0]-L[i][0])*q,L[i][1]+(L[i+1][1]-L[i][1])*q);if(t-t0<cas)requestAnimationFrame(f)};na(...L[0]);requestAnimationFrame(f)}
   const gumbi=()=>`<div class="seg" role="group" aria-label="Kaj pokažem"><button type="button" class="${S.nac==='plasti'?'on':''}" data-n="plasti">Plasti</button><button type="button" class="${S.nac==='pot'?'on':''}" data-n="pot">Pot paketa</button></div>`;
-  const kjeT=p=>{const X=obm().filter(z=>PL(p).p.includes(z.p));return X.length?`<p class="note">${[...new Set(X.flatMap(z=>z.L.map(i=>TT().links[i]).filter(l=>osnova().D[l.a]).map(l=>l.a+' – '+l.b).concat(z.N)))].length} ${'mest na sliki je označenih'}</p>`:''};
   function plastiHtml(){const B=barve(S.pl);
     return`${gumbi()}<div class="pgch" role="group" aria-label="Prikaz"><button type="button" class="chip${S.ip?' on':''}" data-v="ip" aria-pressed="${S.ip}">Naslovi IP</button><button type="button" class="chip${S.ip6?' on':''}" data-v="ip6" aria-pressed="${S.ip6}">IPv6</button><button type="button" class="chip${S.tab?' on':''}" data-v="tab" aria-pressed="${S.tab}">Tabela VLAN</button></div>
      <p class="pgna">Kje se kaj uporablja <button type="button" class="ghost" data-a="brez"${S.pl.length?'':' disabled'}>Počisti</button></p>

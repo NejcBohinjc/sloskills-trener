@@ -48,6 +48,8 @@ if(moj()){V.forEach(v=>C.forEach(c=>{if(v.id===c.id)return;const r=pot(N,v.id,c.
  const cez=(v,c,odp,L,ne)=>{const r=P.sled(P.mrezaBrez(odp),v,c),D=r.K.map(k=>k.d);ok(`${v} → ${c} brez ${odp||'odpovedi'}: ${D.join(' > ')}`,r.ok&&L.every(d=>D.includes(d))&&!D.includes(ne));return r};
  const g=cez('PC-110','PC-PE','',['ASW-02','DSW-01','RTR-ISP','RTR-BR-01','ASW-BR-01']);ok('tunel nima zunanje glave',JSON.stringify(g.K).includes('zunanja glava')&&/IPsec/.test(JSON.stringify(g.K)));
  cez('PC-110','PC-PE','RTR-HQ-01',['RTR-HQ-02','RTR-ISP'],'RTR-HQ-01');cez('PC-110','8.8.8.8','DSW-01',['ASW-03','DSW-02'],'DSW-01');cez('PC-110','PC-110B','DSW-01|DSW-02',['ASW-02','ASW-03'],'DSW-01');
+ // zaprta vrata STP: vsaka instanca MST gre po svoji poti
+ cez('PC-110','PC-110B','',['DSW-01','DSW-02']);cez('PC-MGMT','8.8.8.8','',['ASW-03','DSW-02'],'ASW-02');cez('PC-MGMT','8.8.8.8','ASW-01|ASW-03',['ASW-02','DSW-01','DSW-02'],'ASW-03');
  ok('NAT na poti v internet',/203\.0\.113\.[26]/.test(JSON.stringify(cez('PC-120','8.8.8.8','',[]).K)));cez('PC-PE','RTR-BR-02#Loopback1','',['RTR-HQ-01','RTR-BR-02'])}
 
 // 6) odpovedi: vsaka povezava in naprava; pot je veljavna ali pove, zakaj ne gre; spremembe so opisane

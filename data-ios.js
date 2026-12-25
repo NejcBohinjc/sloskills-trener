@@ -3692,6 +3692,10 @@ advertise|Advertise this range (default)
 cost|User specified metric for this range
 not-advertise|DoNotAdvertise this range
 ${CR}
+@area <0-4294967295> default-cost
+<0-16777215>|Stub's advertised external route metric
+@area <0-4294967295> default-cost <0-16777215>
+${CR}
 @area <0-4294967295> stub
 no-ext-capability|Do not send domain specific capabilities into stub area
 no-summary|Do not send summary LSA into stub area

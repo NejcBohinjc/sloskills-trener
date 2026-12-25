@@ -1067,6 +1067,17 @@ window.TEME24=[
  ['d-eb','EIGRP in BGP','eigrpstub variance eigrpauth eigrptim bgpibgp bgpfilter bgpvarno bgplp bgpprep bfdbgp','d-ospf'],
  ['d-dhcp','DHCP','dhcp dhcprez dhcpopt','varn'],
  ['d-nap','Odpravljanje napak','napospf napmtu napbfd napnat1 naptrunk naperr naphsrp naptun napbgp nappot napeigrp napssh','d-dhcp']];
+// oznaka »2024«: natanko ta zahteva je bila na poli SloSkills 2024 (sklop A, preverjeno po točkah besedila). Brez oznake = tega na poli ni bilo,
+// tudi če je tehnologija bila (OSPF je bil, stub območje pa ne). Nova kartica dobi oznako samo, če jo pola zahteva.
+window.NA24={
+ kart:('ime user vty con cas motd lo0 urgent urgentuser aaa '+ // 1a–1i, 1e zahteva AAA
+  'vtp vtpprim vtpcli vlan access trunk po10 po1 potrunk mst root '+ // 2b–2f, 6d
+  'iprouting svi svi6 ra hsrp hsrpmd5 vrrp routed linkvlan linksvi hqlink wanip '+ // 3a–3g
+  'ospfif ospfproc ospflo ospfkey ospfauth bgp eigrp eigrppas summary redist bw bfd bfdvsi bfdshow '+ // 4a–4e, 5b, 6f
+  'gre ikeprop ikekey ikeprof ipsec '+ // 5a, 5b
+  'edge storm template rootguard snoop snoop82 snoopshow relay ntp ntpmaster show').split(' '), // 6a–6e
+ // teme scenarijev, katerih osrednja zahteva je bila na poli
+ scen:'ospf ospfarea eigrp redist bgp gre ipsec vlan etherchannel hsrp vtpmst l2sec ipv6 mgmt'.split(' ')};
 // tehnologije, ki jih na poli 2024 ni bilo (preverjeno v besedilu pole, sklopa A in B): kartice, scenariji, vaje in sekcije konfiguracije 2027 – povsod v skupini »Dodatno«
 window.DODATNO={
  // teme kartic: [id, ime, kartice]; v igri se vsaka izbere posebej
