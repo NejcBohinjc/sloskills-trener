@@ -92,8 +92,8 @@ window.UKAZI=[
 ['V EIGRP uvozi statične poti; metriko že določa default-metric.','redistribute static','Router(config-router)#',null,'router eigrp 100'],
  ['V EIGRP uvozi statične poti z metriko 10000 100 255 1 1500.','redistribute static metric 10000 100 255 1 1500','Router(config-router)#',null,'router eigrp 100'],
  ['V OSPF uvozi statične poti skupaj s podomrežji.','redistribute static subnets','Router(config-router)#',null,'router ospf 1'],
- ['V imenovani EIGRP (topology base) uvozi statične poti; metriko že določa default-metric.','redistribute static','Router(config-router-af-topology)#',null,'router eigrp WAN'],
- ['V imenovani EIGRP (topology base) uvozi statične poti z metriko 100000 10 255 1 1500.','redistribute static metric 100000 10 255 1 1500','Router(config-router-af-topology)#',null,'router eigrp WAN']]},
+ ['V imenovani EIGRP uvozi statične poti; metriko že določa default-metric.','redistribute static','Router(config-router-af-topology)#',null,'router eigrp WAN'],
+ ['V imenovani EIGRP uvozi statične poti z metriko 100000 10 255 1 1500.','redistribute static metric 100000 10 255 1 1500','Router(config-router-af-topology)#',null,'router eigrp WAN']]},
 {t:'NTP in upravljanje',m:'ios',p:'Switch(config)#',L:[
 ['Nastavi SNMP skupnost SkillsRO samo za branje (RO), dostop omeji z ACL MGMT-SSH.','snmp-server community SkillsRO RO MGMT-SSH'],
 ['Ustvari SNMPv3 uporabnika zabbix v skupini ADMINS: auth sha in priv aes 128, obe gesli Skills@2027.','snmp-server user zabbix ADMINS v3 auth sha Skills@2027 priv aes 128 Skills@2027'],

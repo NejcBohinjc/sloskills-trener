@@ -38,7 +38,7 @@ function base(b){
    .g(`Nastavi zgoščeno enable geslo ${PW}.`,`enable secret ${PW}`)
    .g('Šifriraj vsa gesla v konfiguraciji.','service password-encryption')
    .g('Nastavi domeno skills.local.',['ip domain name skills.local','ip domain-name skills.local'])
-   .g(`Ustvari uporabnika netadmin s privilege 15 in zgoščenim geslom ${PW}.`,`username netadmin privilege 15 secret ${PW}`)
+   .g(`Ustvari uporabnika netadmin s privilegijem 15 in zgoščenim geslom ${PW}.`,`username netadmin privilege 15 secret ${PW}`)
    .k('SSH').g('Ustvari RSA ključ dolžine 2048 bitov.',['crypto key generate rsa modulus 2048','crypto key generate rsa general-keys modulus 2048'])
    .g('Dovoli samo SSH verzije 2.','ip ssh version 2')
    .k('Čas in dnevnik').g('Nastavi časovni pas CET (+1).',['clock timezone CET 1 0','clock timezone CET 1'])
@@ -60,7 +60,7 @@ function trunk(b,i,to,extra){b.o('if',`Odpri ${SH(i)} (proti ${to}).`,`interface
   .s('Nastavi trunk način.','switchport mode trunk').s('Nastavi native VLAN 999.','switchport trunk native vlan 999').s(`Dovoli samo VLAN-e ${ALLOW}.`,`switchport trunk allowed vlan ${ALLOW}`);
   (extra||[]).forEach(([t,a])=>b.s(t,a));return b}
 function users(b){
-  b.k('Uporabniška vrata');VLANS.forEach(([v],k)=>b.o('if',`Odpri Gi1/0/${10+k}.`,`interface GigabitEthernet1/0/${10+k}`).s('Nastavi access način.','switchport mode access').s(`Dodeli vrata VLAN-u ${v}.`,`switchport access vlan ${v}`));
+  b.k('Uporabniška vrata');VLANS.forEach(([v],k)=>b.o('if',`Odpri Gi1/0/${10+k}.`,`interface GigabitEthernet1/0/${10+k}`).s('Nastavi vrata kot dostopna.','switchport mode access').s(`Dodeli vrata VLAN-u ${v}.`,`switchport access vlan ${v}`));
   b.k('Zaščita vrat').o('if-range','Odpri vsa uporabniška vrata Gi1/0/10–13.','interface range GigabitEthernet1/0/10-13').s('Opiši vrata: UPORABNIK PC.','description UPORABNIK PC')
    .s('Vklopi PortFast.',['spanning-tree portfast','spanning-tree portfast edge']).s('Vklopi BPDU Guard.','spanning-tree bpduguard enable')
    .s('Vklopi port security.','switchport port-security').s('Ob kršitvi ugasni vrata.','switchport port-security violation shutdown')
@@ -77,7 +77,7 @@ const keychain=b=>b.o('keychain','Ustvari key chain OSPF.','key chain OSPF').o('
 const lo0=(b,d)=>b.k('Loopback').o('if','Ustvari Loopback0.','interface Loopback0').s(`Nastavi naslov ${LO[d]}/32.`,`ip address ${LO[d]} 255.255.255.255`);
 function ospfLink(b,i,ip,to){return b.o('if',`Odpri ${SH(i)} (proti ${to}).`,`interface ${i}`).s(`Opiši vrata: ${to}.`,`description ${to}`)
   .s(`Nastavi naslov ${ip}/30.`,`ip address ${ip} 255.255.255.252`).s('Vključi ga v OSPF 1, area 0.','ip ospf 1 area 0').s('Nastavi tip točka-točka.','ip ospf network point-to-point')
-  .s('Zaščiti sosedstvo s key chain OSPF.','ip ospf authentication key-chain OSPF').s('Nastavi BFD: interval 300 ms, min_rx 300 ms, večkratnik 3.','bfd interval 300 min_rx 300 multiplier 3').s('Uporabi BFD za OSPF.','ip ospf bfd').s('Prižgi.','no shutdown')}
+  .s('Zaščiti sosedstvo s key chain OSPF.','ip ospf authentication key-chain OSPF').s('Nastavi BFD: pošiljanje in sprejem vsakih 300 ms, večkratnik 3.','bfd interval 300 min_rx 300 multiplier 3').s('Uporabi BFD za OSPF.','ip ospf bfd').s('Prižgi.','no shutdown')}
 function ospfProc(b,d,ifs,extra){b.k('OSPF').o('router','Zaženi OSPF proces 1.','router ospf 1').s(`Nastavi router-id ${LO[d]}.`,`router-id ${LO[d]}`).s('Vse vmesnike nastavi kot privzeto pasivne.','passive-interface default');
   ifs.forEach(i=>b.s(`Dovoli sosedstvo na ${SH(i)}.`,`no passive-interface ${i}`));(extra||[]).forEach(([t,a])=>b.s(t,a));return b}
 function ike(b){
@@ -86,7 +86,7 @@ function ike(b){
    .o('ikev2-keyring','Ustvari keyring IKEv2_KEYRING.','crypto ikev2 keyring IKEv2_KEYRING').o('ikev2-keyring-peer','Dodaj peer ANY.','peer ANY').s('Velja za vse naslove.','address 0.0.0.0 0.0.0.0').s(`Skupni ključ ${KEY}.`,`pre-shared-key ${KEY}`)
    .o('ikev2-profile','Ustvari IKEv2 profil IKEv2_PROFILE_INET.','crypto ikev2 profile IKEv2_PROFILE_INET').s('Ujemaj katerikoli oddaljeni naslov.','match identity remote address 0.0.0.0')
    .s('Oddaljena stran se overi s PSK.','authentication remote pre-share').s('Lokalna stran se overi s PSK.','authentication local pre-share').s('Uporabi keyring IKEv2_KEYRING.','keyring local IKEv2_KEYRING')
-   .o('!cfg-crypto-trans','Ustvari transform-set TRANSFORM_SET (esp-aes 256, esp-sha-hmac).','crypto ipsec transform-set TRANSFORM_SET esp-aes 256 esp-sha-hmac')
+   .o('!cfg-crypto-trans','Ustvari transform-set TRANSFORM_SET (AES 256, SHA-HMAC).','crypto ipsec transform-set TRANSFORM_SET esp-aes 256 esp-sha-hmac')
    .o('!ipsec-profile','Ustvari IPsec profil IPSEC_PROFILE_INET.','crypto ipsec profile IPSEC_PROFILE_INET').s('Uporabi transform-set.','set transform-set TRANSFORM_SET').s('Uporabi IKEv2 profil.','set ikev2-profile IKEv2_PROFILE_INET');
   return b}
 function tunnel(b,tu,ip,dst,to,bw){b.o('if',`Ustvari ${tu} (proti ${to}).`,`interface ${tu}`).s(`Opiši: ${to}.`,`description ${to}`).s(`Nastavi naslov ${ip}/30.`,`ip address ${ip} 255.255.255.252`);
@@ -98,7 +98,7 @@ function eigrp(b,nets,tus,hq){
   b.o('router-af-interface','Odpri privzete nastavitve vmesnikov.','af-interface default').s('Vsi vmesniki naj bodo pasivni.','passive-interface').x('router-af','Zapusti nastavitve vmesnika.','exit-af-interface');
   tus.forEach(t=>{b.o('router-af-interface',`Odpri ${t}.`,`af-interface ${t}`).s('Dovoli sosedstvo.','no passive-interface');
     if(hq)b.s('Oglašuj povzetek 10.1.0.0/18 (VLAN-i CL).','summary-address 10.1.0.0 255.255.192.0');b.x('router-af','Zapusti nastavitve vmesnika.','exit-af-interface')});
-  if(hq)b.o('router-af-topology','Odpri topology base.','topology base').s('Uvozi OSPF 1 z metriko 100000 10 255 1 1500.','redistribute ospf 1 metric 100000 10 255 1 1500').x('router-af','Zapusti topology base.','exit-af-topology');
+  if(hq)b.o('router-af-topology','Odpri osnovno topologijo.','topology base').s('Uvozi OSPF 1 z metriko 100000 10 255 1 1500.','redistribute ospf 1 metric 100000 10 255 1 1500').x('router-af','Zapusti topology base.','exit-af-topology');
   return b.x('router','Zapusti address-family.','exit-address-family')}
 const tbl=rows=>[['Vmesnik','Naslov','Proti / namen'],...rows];
 
@@ -114,17 +114,17 @@ function dev(id,d,sw,title,theory,rows,build,verify){
 // osnove (enako na vseh napravah)
 {const b=B('ASW-01');base(b);save(b);
  labs.push({id:'t26-osnove',title:'Osnove – vse naprave',dev:['vseh 10 naprav'],theory:['Te ukaze vtipkaš na vsaki napravi modula A (ASW-01/02/03, DSW-01/02, RTR-HQ-01/02, RTR-BR-01/02, ASW-BR-01) takoj za hostname. RTR-ISP je ponudnikov in ga ne nastavljaš.',
-  'Vrstni red: ime → domena → uporabnik → RSA ključ (potrebuje ime in domeno) → SSH → linije.','Geslo za vse: '+PW+'. Domena skills.local. Uporabnik netadmin (privilege 15).'],
+  'Vrstni red: ime → domena → uporabnik → RSA ključ (potrebuje ime in domeno) → SSH → linije.','Geslo za vse: '+PW+'. Domena skills.local. Uporabnik netadmin (privilegij 15).'],
   ref:refOf(b.E),verify:['show running-config','show ip ssh','show clock detail','show users'],steps:stepsOf(b.E)})}
 
 
-function routedLink(b,i,ip,to){return b.o('if',`Odpri ${SH(i)} (proti ${to}).`,`interface ${i}`).s(`Opiši vrata: ${to}.`,`description ${to}`).s('Spremeni v L3 (routed) vrata.','no switchport')
-  .s(`Nastavi naslov ${ip}/30.`,`ip address ${ip} 255.255.255.252`).s('Vključi ga v OSPF 1, area 0.','ip ospf 1 area 0').s('Nastavi tip točka-točka.','ip ospf network point-to-point').s('Zaščiti sosedstvo s key chain OSPF.','ip ospf authentication key-chain OSPF').s('Nastavi BFD: interval 300 ms, min_rx 300 ms, večkratnik 3.','bfd interval 300 min_rx 300 multiplier 3').s('Uporabi BFD za OSPF.','ip ospf bfd').s('Prižgi.','no shutdown')}
+function routedLink(b,i,ip,to){return b.o('if',`Odpri ${SH(i)} (proti ${to}).`,`interface ${i}`).s(`Opiši vrata: ${to}.`,`description ${to}`).s('Spremeni v L3 vrata.','no switchport')
+  .s(`Nastavi naslov ${ip}/30.`,`ip address ${ip} 255.255.255.252`).s('Vključi ga v OSPF 1, area 0.','ip ospf 1 area 0').s('Nastavi tip točka-točka.','ip ospf network point-to-point').s('Zaščiti sosedstvo s key chain OSPF.','ip ospf authentication key-chain OSPF').s('Nastavi BFD: pošiljanje in sprejem vsakih 300 ms, večkratnik 3.','bfd interval 300 min_rx 300 multiplier 3').s('Uporabi BFD za OSPF.','ip ospf bfd').s('Prižgi.','no shutdown')}
 function svis(b,d){const h=d==='DSW-01'?2:3,h6=d==='DSW-01'?1:2;
   VLANS.forEach(([v])=>{const n=(v-100),act=(v<=120)===(d==='DSW-01');
     b.o('if',`Odpri SVI za VLAN ${v}.`,`interface Vlan${v}`).s(`Nastavi naslov 10.1.${n}.${h}/24.`,`ip address 10.1.${n}.${h} 255.255.255.0`).s(`Nastavi IPv6 naslov 2001:db8:1:${v}::${h6}/64.`,`ipv6 address 2001:db8:1:${v}::${h6}/64`);
     if(d==='DSW-02')b.s('Prepreči pošiljanje RA (RA pošilja samo DSW-01).','ipv6 nd ra suppress all');
-    b.s('Nastavi HSRP verzijo 2.','standby version 2').s(`Navidezni naslov 10.1.${n}.1 (skupina ${v}).`,`standby ${v} ip 10.1.${n}.1`).s(`Prioriteta ${act?110:100} (${act?'aktiven':'rezerva'}).`,`standby ${v} priority ${act?110:100}`).s('Vklopi preempt.',`standby ${v} preempt`)
+    b.s('Nastavi HSRP verzijo 2.','standby version 2').s(`Navidezni naslov 10.1.${n}.1 (skupina ${v}).`,`standby ${v} ip 10.1.${n}.1`).s(`Prioriteta ${act?110:100} (${act?'aktiven':'rezerva'}).`,`standby ${v} priority ${act?110:100}`).s('Po izpadu naj spet prevzame vlogo aktivnega.',`standby ${v} preempt`)
      .s(`Zaščiti HSRP z MD5 ključem ${KEY}.`,`standby ${v} authentication md5 key-string ${KEY}`);
     if(v<=120)b.s('Posreduj DHCP na 10.1.250.10.','ip helper-address 10.1.250.10').s('Posreduj DHCP na 10.1.250.20.','ip helper-address 10.1.250.20');
     b.s('Vključi SVI v OSPF 1, area 0.','ip ospf 1 area 0').s('Prižgi.','no shutdown')});return b}
@@ -220,7 +220,7 @@ dev('t26-aswbr','ASW-BR-01',true,'ASW-BR-01 – stikalo PE-01',['Samostojno stik
  [['Gi1/0/1','trunk (VLAN 100)','RTR-BR-01 Gi0/0/1'],['Gi1/0/10–13','access VLAN 100','zaposleni']],
  b=>{b.k('VLAN').o('vlan','Ustvari VLAN 100.','vlan 100').s('Poimenuj ga Zaposleni_PE.','name Zaposleni_PE')
   .k('Trunk').o('if','Odpri Gi1/0/1 (proti RTR-BR-01).','interface GigabitEthernet1/0/1').s('Opiši vrata: RTR-BR-01.','description RTR-BR-01').s('Nastavi trunk način.','switchport mode trunk').s('Dovoli samo VLAN 100.','switchport trunk allowed vlan 100')
-  .k('Uporabniška vrata').o('if-range','Odpri Gi1/0/10–13.','interface range GigabitEthernet1/0/10-13').s('Opiši vrata: UPORABNIK PC.','description UPORABNIK PC').s('Nastavi access način.','switchport mode access').s('Dodeli vrata VLAN-u 100.','switchport access vlan 100')
+  .k('Uporabniška vrata').o('if-range','Odpri Gi1/0/10–13.','interface range GigabitEthernet1/0/10-13').s('Opiši vrata: UPORABNIK PC.','description UPORABNIK PC').s('Nastavi vrata kot dostopna.','switchport mode access').s('Dodeli vrata VLAN-u 100.','switchport access vlan 100')
   .s('Vklopi PortFast.',['spanning-tree portfast','spanning-tree portfast edge']).s('Vklopi BPDU Guard.','spanning-tree bpduguard enable');ntpCli(b)},
  ['show vlan brief','show interfaces trunk']);
 br('RTR-BR-02');

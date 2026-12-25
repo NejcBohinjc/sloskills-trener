@@ -5,8 +5,8 @@
 (function(){
 const kr=i=>i.replace('GigabitEthernet','Gi');
 const OPIS=[
- [/^show running-config \| section (.+)$/,m=>`Prikaži del tekoče konfiguracije, ki se začne z »${m[1]}« (section).`],
- [/^show running-config \| include (.+)$/,m=>`Prikaži samo vrstice tekoče konfiguracije, v katerih je »${m[1]}« (include).`],
+ [/^show running-config \| section (.+)$/,m=>`Prikaži del tekoče konfiguracije, ki se začne z »${m[1]}«.`],
+ [/^show running-config \| include (.+)$/,m=>`Prikaži samo vrstice tekoče konfiguracije, v katerih je »${m[1]}«.`],
  [/^show running-config interface (\S+)$/,m=>`Prikaži tekočo konfiguracijo vmesnika ${kr(m[1])}.`],
  [/^show derived-config interface (\S+)$/,m=>`Prikaži končno konfiguracijo vmesnika ${kr(m[1])}, skupaj s predlogo (derived-config).`],
  [/^show running-config$/,()=>'Prikaži tekočo konfiguracijo.'],

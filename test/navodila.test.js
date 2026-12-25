@@ -28,6 +28,12 @@ L.forEach(([I,sd,z],n)=>{if(n%DELOV!==DEL)return;for(const addr of [true,false])
   const B=W.SCEN_HARD(sc,out,{osn:false}),st=d=>d.steps.map(a0);ok(`${kje}: osn`,!B.osn.length&&B.devs.length&&B.devs.every(d=>d.pre.length&&d.steps.length&&examModel(d.steps).items.length));
   if(!I.includes('mgmt'))B.devs.forEach(d=>ok(`${kje}: ${d.dev} osnovne nastavitve ostanejo`,!st(d).some(c=>/^(hostname|enable secret|crypto key generate|username netadmin)/.test(c))))}});
 
+/* 1b) navodila ne vsebujejo namigov: ključnih besed ukazov v oklepaju, »z ukazom …« in filtrov izpisa */
+const NAMIG=/\((section|include|access|preempt|inside|outside|overload|match-all|police|inspect|log|sticky|extendable|trap|master|login|routed|track|host|isolated|ip ospf|topology base|show [^)]*|line [a-z]+ \d[^)]*|ukaz [^)]*|root primary[^)]*|[^)]*(root|loop|source) guard)\)|ukazom? network|\bVklopi preempt|\bOb kršitvi (restrict|protect|shutdown)|topology base|access način|min_rx/i;
+if(DEL===0){const cist=(n,t)=>ok(`${n}: namig v navodilu »${t}«`,!NAMIG.test(String(t||'')));
+  ids.forEach(id=>{for(let s=1;s<=10;s++)for(const z of [false,true]){const p=W.SCEN_P(seeded(s),true);p.t27=z;p.dod={vsi:s%2===0};const sc=W.SCEN_ID(id),out=W.SCEN_GEN(sc,p);cist(id,W.SCEN_HARD(sc,out).goal);out.tasks.forEach(t=>{cist(id,t.req);t.steps.forEach(x=>cist(id,x[1]))})}});
+  W.CARDS.forEach(c=>{for(let s=1;s<=3;s++){const g=c.gen(W.SCEN_P(seeded(s),true));cist(c.id,g.req);g.steps.forEach(x=>cist(c.id,x[1]))}})}
+
 /* 2) namigi: po poljubno mnogo klikih ne izdajo vrednosti ali cele ključne besede, ki je uporabnik še ni vtipkal */
 const PR={ios:'R1',ps:'PS C:\\>',sh:'root@x:~#'},vidno=(t,w)=>new RegExp(`(?<![\\w.:/-])${w.replace(/[.*+?^${}()|[\]\\/-]/g,'\\$&')}(?![\\w:/-]|\\.\\w)`,'i').test(t.replace(/»\?« opiše kot »[^«]*«/g,'')),U=new Map();
 W.TRACKS.forEach(t=>t.labs.forEach(l=>l.steps.forEach((s,i)=>{const m=s[4]||l.mode||t.mode;if(U.has(m+a0(s)))return;U.set(m+a0(s),[s,m,l.steps,i])})));
