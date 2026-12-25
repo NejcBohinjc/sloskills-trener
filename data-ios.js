@@ -5266,6 +5266,522 @@ ${CR}`
 };
 for(const k in MORE)window.IOSHELP[k]=(window.IOSHELP[k]||'')+'\n'+MORE[k];
 for(const k in NOVO)window.IOSHELP[k]=(window.IOSHELP[k]||'')+'\n'+NOVO[k];
+// ponastavitev in brisanje (zavihek Ponastavi): clear, reload, erase, delete, configure replace, default interface
+const VSEM=p=>`@${p}\naddress|address keyword\ninterface|interface keyword\n${CR}\n@${p} address\nH.H.H|48 bit mac address\n@${p} address H.H.H\ninterface|interface keyword\nvlan|VLAN keyword\n${CR}\n@${p} interface\n${IF}\n@${p} interface <if>\nvlan|VLAN keyword\n${CR}\n`;
+const RST_BGP=t=>`@clear ip bgp ${t}
+in|Soft reconfig inbound update
+out|Soft reconfig outbound update
+soft|Soft reconfig inbound and outbound updates
+${CR}
+@clear ip bgp ${t} soft
+in|Soft reconfig inbound update
+out|Soft reconfig outbound update
+${CR}
+@clear ip bgp ${t} in
+prefix-filter|Push out prefix-list ORF and do inbound soft reconfig
+${CR}
+@clear ip bgp ${t} out
+${CR}
+`;
+const RST_OSPF=(p,v)=>`@${p}
+<1-65535>|${v} process ID number
+counters|${v} counters
+force-spf|Run SPF for ${v} process
+process|Reset ${v} process
+redistribution|Clear ${v} route redistribution
+traffic|Clear ${v} traffic counters
+@${p} <1-65535>
+counters|${v} counters
+force-spf|Run SPF for ${v} process
+process|Reset ${v} process
+redistribution|Clear ${v} route redistribution
+traffic|Clear ${v} traffic counters
+`+['','<1-65535> '].flatMap(n=>['counters','force-spf','process','redistribution','traffic'].map(k=>`@${p} ${n}${k}\n${CR}\n`)).join('');
+const PONAST={
+exec:`@clear
+aaa|Clear AAA values
+access-list|Clear access list statistical information
+arp-cache|Clear the entire ARP cache
+cdp|Reset cdp information
+counters|Clear counters on one or all interfaces
+crypto|Encryption subsystem
+errdisable|Clear error-disabled state
+interface|Clear the hardware logic on an interface
+ip|IP
+ipv6|IPv6
+lacp|Clear LACP protocol information
+line|Reset a terminal line
+lldp|Clear lldp information
+logging|Clear logging buffer
+mac|MAC forwarding table
+ospfv3|OSPFv3 clear commands
+port-security|Clear secure addresses
+spanning-tree|Clear spanning-tree counters
+vtp|Clear VTP items
+@clear aaa
+local|Clear AAA Local method options
+@clear aaa local
+user|Clear AAA Local user
+@clear aaa local user
+fail-attempts|Clear failed attempts of local users
+lockout|Clear lockout status of local users
+${['fail-attempts','lockout'].map(k=>`@clear aaa local user ${k}
+all|Clear all users
+username|Clear a specific user
+@clear aaa local user ${k} all
+${CR}
+@clear aaa local user ${k} username
+WORD|User name
+@clear aaa local user ${k} username WORD
+${CR}
+`).join('')}@clear access-list
+counters|Clear access list counters
+@clear access-list counters
+<1-199>|Access list number
+<1300-2699>|Access list number (expanded range)
+WORD|Access list name
+${CR}
+@clear access-list counters <1-199>
+${CR}
+@clear access-list counters <1300-2699>
+${CR}
+@clear access-list counters WORD
+${CR}
+@clear arp-cache
+A.B.C.D|IP address of ARP entry
+interface|Clear the entire ARP cache on the interface
+vrf|Clear the ARP cache of the VRF
+${CR}
+@clear arp-cache A.B.C.D
+${CR}
+@clear arp-cache interface
+${IF}
+@clear arp-cache interface <if>
+${CR}
+@clear cdp
+counters|Clear cdp counters
+table|Clear cdp table
+@clear cdp counters
+${CR}
+@clear cdp table
+${CR}
+@clear lldp
+counters|Clear lldp counters
+table|Clear lldp table
+@clear lldp counters
+${CR}
+@clear lldp table
+${CR}
+@clear lacp
+counters|Clear LACP traffic counters
+@clear lacp counters
+${CR}
+@clear counters
+${IF}
+${CR}
+@clear counters <if>
+${CR}
+@clear crypto
+ikev2|Clear IKEv2 SAs
+isakmp|Flush the ISAKMP database
+sa|Clear all crypto SAs
+session|Clear crypto sessions (tunnels)
+@clear crypto ikev2
+sa|Clear IKEv2 SAs
+stats|Clear IKEv2 statistics
+@clear crypto ikev2 sa
+fvrf|Clear IKEv2 SAs in a front-door VRF
+local|Clear IKEv2 SAs matching the local address
+remote|Clear IKEv2 SAs matching the remote address
+${CR}
+@clear crypto ikev2 sa remote
+A.B.C.D|IPv4 address of remote peer
+X:X:X:X::X|IPv6 address of remote peer
+@clear crypto ikev2 sa remote A.B.C.D
+${CR}
+@clear crypto ikev2 sa local
+A.B.C.D|IPv4 local address
+@clear crypto ikev2 sa local A.B.C.D
+${CR}
+@clear crypto ikev2 stats
+${CR}
+@clear crypto isakmp
+<0-32766>|connection id of SA
+${CR}
+@clear crypto isakmp <0-32766>
+${CR}
+@clear crypto sa
+counters|Reset the SA counters
+map|Clear all SAs for a given crypto map
+peer|Clear all SAs for a given crypto peer
+spi|Clear SA by SPI
+vrf|VRF Routing/Forwarding instance
+${CR}
+@clear crypto sa counters
+${CR}
+@clear crypto sa peer
+A.B.C.D|IP address of peer
+@clear crypto sa peer A.B.C.D
+${CR}
+@clear crypto session
+fvrf|Front-door VRF
+ivrf|Inside VRF
+local|Clear crypto sessions for a local crypto endpoint
+remote|Clear crypto sessions for a remote IKE peer
+${CR}
+@clear crypto session remote
+A.B.C.D|IPv4 address of remote peer
+@clear crypto session remote A.B.C.D
+port|Remote port
+${CR}
+@clear crypto session local
+A.B.C.D|IPv4 local address
+@clear crypto session local A.B.C.D
+${CR}
+@clear errdisable
+interface|Interface keyword
+@clear errdisable interface
+${IF}
+@clear errdisable interface <if>
+vlan|Per-VLAN error-disabled state
+@clear errdisable interface <if> vlan
+WORD|VLAN list
+${CR}
+@clear errdisable interface <if> vlan WORD
+${CR}
+@clear interface
+${IF}
+@clear interface <if>
+${CR}
+@clear ip
+access-list|Clear access list statistical information
+arp|Clear ARP entries
+bgp|Clear BGP connections
+dhcp|Delete items from the DHCP database
+eigrp|Clear IP-EIGRP
+nat|Clear NAT
+ospf|OSPF clear commands
+prefix-list|Clear prefix-list counters
+route|Delete route table entries
+traffic|Clear IP traffic statistics
+@clear ip access-list
+counters|Clear access list counters
+=clear ip access-list counters|clear access-list counters
+@clear ip arp
+A.B.C.D|IP address of ARP entry
+inspection|ARP inspection
+@clear ip arp A.B.C.D
+${CR}
+@clear ip arp inspection
+log|Clear ARP inspection log buffer
+statistics|Clear ARP inspection statistics
+@clear ip arp inspection log
+${CR}
+@clear ip arp inspection statistics
+vlan|Select VLAN(s)
+${CR}
+@clear ip bgp
+*|Clear all peers
+<1-4294967295>|Clear peers with the AS number
+A.B.C.D|BGP neighbor address to clear
+X:X:X:X::X|BGP neighbor address to clear
+all|Clear all address families
+external|Clear all external peers
+peer-group|Clear all members of peer-group
+${['*','<1-4294967295>','A.B.C.D','external'].map(RST_BGP).join('')}@clear ip dhcp
+binding|DHCP address bindings
+conflict|DHCP address conflicts
+server|Miscellaneous DHCP server information
+snooping|DHCP snooping
+@clear ip dhcp binding
+*|Clear all automatic bindings
+A.B.C.D|Clear a specific binding
+vrf|DHCP vrf bindings
+@clear ip dhcp binding *
+${CR}
+@clear ip dhcp binding A.B.C.D
+${CR}
+@clear ip dhcp conflict
+*|Clear all address conflicts
+A.B.C.D|Clear a specific conflict
+vrf|DHCP vrf conflicts
+@clear ip dhcp conflict *
+${CR}
+@clear ip dhcp conflict A.B.C.D
+${CR}
+@clear ip dhcp server
+statistics|Clear DHCP server statistics
+@clear ip dhcp server statistics
+${CR}
+@clear ip dhcp snooping
+binding|DHCP snooping bindings
+database|DHCP snooping database agent
+statistics|DHCP snooping statistics
+@clear ip dhcp snooping statistics
+${CR}
+@clear ip dhcp snooping database
+statistics|DHCP snooping database agent statistics
+@clear ip dhcp snooping database statistics
+${CR}
+@clear ip dhcp snooping binding
+*|Clear all DHCP snooping binding entries
+A.B.C.D|IP address of the binding entry
+interface|Binding entries on the interface
+vlan|Binding entries in the VLAN
+@clear ip dhcp snooping binding *
+${CR}
+@clear ip dhcp snooping binding A.B.C.D
+${CR}
+@clear ip dhcp snooping binding interface
+${IF}
+@clear ip dhcp snooping binding interface <if>
+${CR}
+@clear ip dhcp snooping binding vlan
+<1-4094>|VLAN number
+@clear ip dhcp snooping binding vlan <1-4094>
+${CR}
+@clear ip eigrp
+<1-65535>|Autonomous System
+neighbors|Clear IP-EIGRP neighbors
+vrf|Select a VPN Routing/Forwarding instance
+@clear ip eigrp <1-65535>
+neighbors|Clear IP-EIGRP neighbors
+=clear ip eigrp <1-65535> neighbors|clear ip eigrp neighbors
+@clear ip eigrp neighbors
+A.B.C.D|IP-EIGRP neighbor address
+${IF}
+soft|Resync with peers without adjacency reset
+${CR}
+@clear ip eigrp neighbors A.B.C.D
+soft|Resync with peer without adjacency reset
+${CR}
+@clear ip eigrp neighbors A.B.C.D soft
+${CR}
+@clear ip eigrp neighbors <if>
+soft|Resync with peers without adjacency reset
+${CR}
+@clear ip eigrp neighbors <if> soft
+${CR}
+@clear ip eigrp neighbors soft
+${CR}
+@clear ip nat
+statistics|Clear translation statistics
+translation|Clear dynamic translation
+@clear ip nat statistics
+${CR}
+@clear ip nat translation
+*|Delete all dynamic translations
+inside|Inside addresses (and ports)
+outside|Outside addresses (and ports)
+tcp|Transmission Control Protocol
+udp|User Datagram Protocol
+vrf|Clear entries of VRF instance
+@clear ip nat translation *
+${CR}
+@clear ip nat translation inside
+A.B.C.D|Inside global IP address
+@clear ip nat translation inside A.B.C.D
+A.B.C.D|Inside local IP address
+@clear ip nat translation inside A.B.C.D A.B.C.D
+forced|Delete the translation even if it is in use
+outside|Outside addresses (and ports)
+${CR}
+@clear ip nat translation inside A.B.C.D A.B.C.D forced
+${CR}
+${RST_OSPF('clear ip ospf','OSPF')}@clear ip prefix-list
+WORD|Name of a prefix list
+${CR}
+@clear ip prefix-list WORD
+${CR}
+@clear ip route
+*|Delete all routes
+A.B.C.D|Destination network route to delete
+vrf|Clear routes for a VPN Routing/Forwarding instance
+@clear ip route *
+${CR}
+@clear ip route A.B.C.D
+A.B.C.D|Destination network mask
+${CR}
+@clear ip route A.B.C.D A.B.C.D
+${CR}
+@clear ip traffic
+${CR}
+@clear ipv6
+eigrp|Clear IPv6-EIGRP
+neighbors|Clear IPv6 neighbors
+ospf|Clear OSPF database
+route|Clear IPv6 routes
+@clear ipv6 eigrp
+neighbors|Clear IPv6-EIGRP neighbors
+@clear ipv6 eigrp neighbors
+${CR}
+@clear ipv6 neighbors
+${CR}
+${RST_OSPF('clear ipv6 ospf','OSPF')}@clear ipv6 route
+*|Clear all IPv6 routes
+X:X:X:X::X/<0-128>|IPv6 prefix
+@clear ipv6 route *
+${CR}
+@clear ipv6 route X:X:X:X::X/<0-128>
+${CR}
+${RST_OSPF('clear ospfv3','OSPFv3')}@clear line
+<0-530>|Line number
+console|Primary terminal line
+vty|Virtual terminal
+@clear line <0-530>
+${CR}
+@clear line console
+<0-0>|Line number
+@clear line console <0-0>
+${CR}
+@clear line vty
+<0-31>|Line number
+@clear line vty <0-31>
+${CR}
+@clear logging
+${CR}
+@clear mac
+address-table|MAC forwarding table
+@clear mac address-table
+dynamic|dynamic entry type
+notification|Clear MAC notification global counters
+@clear mac address-table dynamic
+address|address keyword
+interface|interface keyword
+vlan|VLAN keyword
+${CR}
+@clear mac address-table dynamic address
+H.H.H|48 bit mac address
+@clear mac address-table dynamic address H.H.H
+${CR}
+@clear mac address-table dynamic interface
+${IF}
+@clear mac address-table dynamic interface <if>
+${CR}
+@clear mac address-table dynamic vlan
+<1-4094>|VLAN id
+@clear mac address-table dynamic vlan <1-4094>
+${CR}
+@clear port-security
+all|Clear all secure MAC addresses
+configured|Clear configured secure MAC addresses
+dynamic|Clear dynamic secure MAC addresses
+sticky|Clear sticky secure MAC addresses
+${['all','configured','dynamic','sticky'].map(k=>VSEM('clear port-security '+k)).join('')}@clear spanning-tree
+counters|Clear spanning-tree counters
+detected-protocols|Restart the protocol migration process
+@clear spanning-tree counters
+interface|Interface
+${CR}
+@clear spanning-tree detected-protocols
+interface|Interface
+${CR}
+@clear spanning-tree detected-protocols interface
+${IF}
+@clear spanning-tree detected-protocols interface <if>
+${CR}
+@clear vtp
+counters|Clear VTP counters
+@clear vtp counters
+${CR}
+@reload
+LINE|Reason for reload
+at|Reload at a specific time/date
+cancel|Cancel pending reload
+in|Reload after a time interval
+${CR}
+@reload in
+<1-34560>|Delay before reload (mmm)
+hh:mm|Delay before reload (hh:mm)
+@reload in <1-34560>
+LINE|Reason for reload
+${CR}
+@reload in hh:mm
+LINE|Reason for reload
+${CR}
+@reload at
+hh:mm|Time to reload (hh:mm)
+@reload at hh:mm
+LINE|Reason for reload
+${CR}
+@reload cancel
+${CR}
+@erase
+flash:|Filesystem to be erased
+nvram:|Filesystem to be erased
+startup-config|Erase contents of configuration memory
+@erase nvram:
+${CR}
+@erase startup-config
+${CR}
+@write erase
+${CR}
+@write memory
+${CR}
+@delete
+/force|Force delete
+/recursive|Recursive delete
+bootflash:|File to be deleted
+flash:|File to be deleted
+nvram:|File to be deleted
+@delete flash:
+${CR}
+@delete bootflash:
+${CR}
+@delete /force
+bootflash:|File to be deleted
+flash:|File to be deleted
+nvram:|File to be deleted
+@delete /force flash:
+${CR}
+@copy startup-config
+flash:|Copy to flash: file system
+ftp:|Copy to ftp: file system
+running-config|Update (merge with) current system configuration
+scp:|Copy to scp: file system
+tftp:|Copy to tftp: file system
+@copy startup-config running-config
+${CR}
+@configure replace
+bootflash:|URL of config file that will replace running-config
+flash:|URL of config file that will replace running-config
+nvram:|URL of config file that will replace running-config
+tftp:|URL of config file that will replace running-config
+${['nvram:','flash:','bootflash:'].map(k=>`@configure replace ${k}
+force|Forcibly replace without prompting for input
+ignore-case|Ignore case when comparing configuration
+list|List the command changes on each pass
+nolock|Do not lock the configuration
+revert|Parameters for reverting the configuration
+time|Time to abort if rollback is not complete
+${CR}
+@configure replace ${k} force
+${CR}
+@configure replace ${k} list
+force|Forcibly replace without prompting for input
+${CR}
+`).join('')}@undebug all
+${CR}
+@show
+reload|Scheduled reload information
+@show reload
+${CR}`,
+config:`@default
+hostname|Set system's network name
+interface|Select an interface to configure
+ip|Global IP configuration subcommands
+router|Enable a routing process
+vlan|Vlan commands
+=default interface|interface
+@crypto key zeroize
+ec|Remove EC keys
+rsa|Remove RSA keys
+@crypto key zeroize rsa
+WORD|Label of the keypair to remove
+${CR}
+@crypto key zeroize rsa WORD
+${CR}`};
+for(const k in PONAST)window.IOSHELP[k]=(window.IOSHELP[k]||'')+'\n'+PONAST[k];
 // številke vmesnikov (»interface vlan ?«)
 window.IOSIF={'Auto-Template':'<1-999>|Auto-Template interface number',FastEthernet:'<0-9>|FastEthernet interface number',GigabitEthernet:'<0-9>|GigabitEthernet interface number',TenGigabitEthernet:'<0-9>|TenGigabitEthernet interface number',
   Loopback:'<0-2147483647>|Loopback interface number',Null:'<0-0>|Null interface number','Port-channel':'<1-128>|Port-channel interface number',Tunnel:'<0-2147483647>|Tunnel interface number',Vlan:'<1-4094>|Vlan interface number'};
