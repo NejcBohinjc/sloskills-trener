@@ -419,7 +419,10 @@ label.chk{cursor:pointer}label.chk:hover{background:color-mix(in srgb,var(--slat
 .chk input[type=text],.chk select{font:inherit;font-size:15px;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:3px 8px}
 @media(forced-colors:active){.chk input[type=checkbox]{appearance:auto}}
 /* Ponastavi: primeri (reset.js) in vprašanja naprave v terminalu (Vprasanja) */
-.pon-p{margin-top:8px}
+.pon-p{margin-top:8px;scroll-margin-top:calc(var(--hh,94px) + 10px)}
+.pon-p pre{overflow-x:auto}
+.pon-p .pon-k{white-space:pre-wrap;overflow-wrap:anywhere}
+.pon-k .pr{color:var(--mut)}
 .pon-p>summary small{display:block;font-weight:400;margin:2px 0 0 18px}
 .pon-p>summary .sb{margin-left:8px}
 .pon-ok{color:var(--ok);margin-left:8px}

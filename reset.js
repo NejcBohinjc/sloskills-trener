@@ -42,10 +42,10 @@ function viewPonastavi(main,id,O){
   const gl=x=>{const L=x.kor.map((k,i)=>ponUkaz(x,i)).filter(c=>x.m||!/^(configure terminal|end|show |interface (?!range)|router |address-family|ip access-list|crypto ikev2 keyring|peer |ipv6 router )/.test(c)),c=L.filter(y=>/^(clear|no (?!shutdown)|reload|write erase|default|configure replace|undebug|crypto key zeroize)/.test(y));return(x.m?L.slice(0,-1):c.length?c:L).slice(0,3)};
   const koda=x=>{if(x.m)return x.kor.map(k=>`<span class="pr">${esc(k[0])}</span> <b>${esc([].concat(k[2])[0])}</b>`).join('\n');
     return x.vsi||(x.vsi=ponPotek(x)),x.vsi.V.map(v=>v.c?`<span class="pr">${esc(v.p)}</span> <b>${esc(v.c)}</b>`:`${esc(v.t)}${v.o?`<b>${v.t.endsWith(' ')?'':' '}${esc(v.o)}</b>`:''}`).join('\n')};
-  const telo=x=>`<pre class="pcode"><code>${koda(x)}</code></pre>
+  const telo=x=>`<pre class="pon-k"><code>${koda(x)}</code></pre>
     ${x.nev?`<div class="pasti"><b>Pozor.</b> ${fm(x.nev)}</div>`:''}
     <dl class="pon-dl"><dt>Kaj naredi</dt><dd>${fm(x.kaj)}</dd><dt>Kaj za hip pade</dt><dd>${fm(x.pade)}</dd><dt>Preveri</dt><dd><code>${esc(ponUkaz(x,x.kor.length-1))}</code> – ${fm(x.gled)}</dd><dt>Zakaj</dt><dd>${fm(x.zak)}</dd></dl>
-    ${x.vsi&&x.vsi.iz?`<details class="pon-iz"><summary>Izpis po popravku</summary><pre class="pcode"><code>${esc(x.vsi.iz.trim())}</code></pre></details>`:''}
+    ${x.vsi&&x.vsi.iz?`<details class="pon-iz"><summary>Izpis po popravku</summary><pre><code>${esc(x.vsi.iz.trim())}</code></pre></details>`:''}
     <p class="lnav wrap"><button type="button" class="btn" data-vadi="${x.id}">Vadi v terminalu</button></p>`;
   function seznam(odpri){
     main.innerHTML=`<section class="band ukz pon"><h1>Ponastavi in izbriši</h1>

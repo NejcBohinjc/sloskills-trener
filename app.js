@@ -712,7 +712,7 @@ const SIM_ODPRI=[[/^interface range /,'config-if-range'],[/^interface \S+\.\d+$/
  [/^class-map \S/,'config-cmap'],[/^policy-map \S/,'config-pmap'],[/^class \S/,'config-pmap-c','config-pmap'],[/^police \S/,'config-pmap-c-police','config-pmap-c'],[/^vrf definition \S/,'config-vrf'],[/^address-family \S/,'config-vrf-af','config-vrf'],[/^ipv6 dhcp pool \S/,'config-dhcpv6'],[/^radius server \S/,'config-radius-server'],[/^zone security \S/,'config-sec-zone'],[/^zone-pair security \S/,'config-sec-zone-pair'],[/^time-range \S/,'config-time-range'],[/^ipv6 nd raguard policy \S/,'config-nd-raguard'],[/^flow exporter \S/,'config-flow-exporter'],[/^flow monitor \S/,'config-flow-monitor']];
 // stanje naprave: {lvl, path:[{k, m}], name, log:[{r vtipkano, c polno, x kontekst, o odpiralec}]}
 function simNova(t){return{lvl:'exec',path:[],name:t==='r'?'Router':'Switch',ime0:t==='r'?'Router':'Switch',log:[],zg:[]}}
-const simPoziv=s=>s.lvl==='exec'?s.name+'#':s.name+(s.path.length?`(${s.path[s.path.length-1].m})#`:'(config)#');
+function simPoziv(s){return s.lvl==='exec'?s.name+'#':s.name+(s.path.length?`(${s.path[s.path.length-1].m})#`:'(config)#')} // function (ne const), ker jo uporabljata tudi mreza.js in reset.js
 const simHint=s=>s.path.length?rHintOf(s.path[0].k):null;
 // obdela vtipkan ukaz; o pravilnosti ne pove ničesar. Vrne {k:'empty'|'nav'|'show'|'cmd'}
 function simVnos(s,raw){

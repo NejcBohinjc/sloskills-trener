@@ -9,6 +9,10 @@ const W=ctx.window,A=ctx.API,fails=[];let checks=0;const ok=(n,a)=>{checks++;if(
 const T0=read('test/odgovori.test.js'),ci=T0.indexOf('function covers('),covers=new Function('aliasOf',T0.slice(ci,T0.indexOf('\nlet steps=0',ci))+';return covers')(A.aliasOf); // isto pravilo kot v odgovori.test.js
 const odg=s=>[].concat(s[2]),a0=s=>odg(s)[0].trim(),{P,L}=W.PONASTAVI,LABS={};W.TRACKS.forEach(t=>t.labs.forEach(l=>{LABS[l.id]=l}));
 
+/* 0) app.js je v bloku {…}: const od tam v mreza.js in reset.js v brskalniku ni viden (tu bi delal) */
+{const K=new Set();app.split('\n').filter(l=>/^(const|let) /.test(l)).forEach(l=>{for(const m of l.matchAll(/(?:^(?:const|let) |,)([A-Za-z_$][\w$]*)=/g))K.add(m[1])});
+ for(const f of ['mreza.js','reset.js']){const s=read(f).replace(/\/\/ .*$/gm,'').replace(/'(?:[^'\\\n]|\\.)*'/g,"''");[...K].filter(n=>!/^(\$|esc|store)$/.test(n)||f==='mreza.js').forEach(n=>ok(`${f}: ${n} je v app.js const, v brskalniku ni viden`,!new RegExp(`(?<![\\w$.])${n.replace(/\$/g,'\\$')}\\(`).test(s)||new RegExp(`(function|const|let|var|,)\\s*${n.replace(/\$/g,'\\$')}\\b`).test(s)))}}
+
 /* 1) podatki in ukazi: vsak odgovor je sprejet, med tipkanjem ni rdeč, »?« ga ponudi, ima razlago, temo in mesto v zbirki ukazov */
 ok('enolični id-ji',new Set(L.map(x=>x.id)).size===L.length);P.forEach(p=>ok('prazno področje '+p,L.some(x=>x.t===p)));
 const kat=new Set(A.cmdCat().map(x=>x.key));
