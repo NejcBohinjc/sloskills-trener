@@ -396,7 +396,7 @@ function mergeData(L,R){
   if(both('ssk-dnevnik'))out['ssk-dnevnik']=JSON.stringify(dnevMerge(J(L['ssk-dnevnik'])||{},J(R['ssk-dnevnik'])||{}));
   if(both('ssk-ukazi'))out['ssk-ukazi']=JSON.stringify({...(J(R['ssk-ukazi'])||{}),...(J(L['ssk-ukazi'])||{})});
   per('ssk-scen-vod',(a,b)=>a||b);per('ssk-scen-dop',(a,b)=>Math.max(a,b));
-  per('ssk-show',(a,b)=>Math.max(a,b));per('ssk-show-kviz',(a,b)=>Math.max(a,b));
+  per('ssk-show',(a,b)=>Math.max(a,b));per('ssk-show-kviz',(a,b)=>Math.max(a,b));per('ssk-show-branje',(a,b)=>Math.max(a,b));
   per('ssk-nevem',(a,b)=>Math.abs(a)>=Math.abs(b)?a:b);
   per('ssk-naloga',(a,b)=>{const o={...b};Object.keys(a).forEach(d=>{const x=a[d],y=b[d];o[d]=!y||(x.done&&!y.done)||x.ok?x:y});return o});
   // Packet Tracer: pri vsaki nalogi velja novejša sprememba (m); izbrisana (x) izgubi tudi shranjeno vsebino
@@ -1649,7 +1649,7 @@ function ShowTerm(host,dev,run,onHelp){
   host.addEventListener('click',e=>{if(e.target.closest('.sout')||String(getSelection()))return;inp.focus({preventScroll:true})});
   return{focus:()=>inp.focus({preventScroll:true}),say:h=>{msg.innerHTML=h},lock:()=>{$('.line',host).hidden=true}};
 }
-const showSeg=x=>`<div class="seg" role="group" aria-label="Način"><a href="#show" class="${x==='v'?'on':''}">Vadba ukazov</a><a href="#show-napake" class="${x==='k'?'on':''}">Najdi napako</a></div>`;
+const showSeg=x=>`<div class="seg" role="group" aria-label="Način"><a href="#show" class="${x==='v'?'on':''}">Vadba ukazov</a><a href="#show-branje" class="${x==='b'?'on':''}">Beri izpise</a><a href="#show-napake" class="${x==='k'?'on':''}">Najdi napako</a></div>`;
 // show na v celoti nastavljeni napravi 2027 (mut = spremembe, glej data-show.js): najprej napisani izpisi, ostalo sestavi mreža
 function showVse(raw,outs,run,dev,mut){const r=showExec(raw,outs,run);if(r.k==='out'||r.k==='empty'||/^conf/i.test(raw.trim()))return r;
   const n=mrIzpis('show|'+dev+'|'+JSON.stringify(mut||''),()=>mr27(dev,mrMut(dev,mut)),dev,raw);return n.k==='out'?n:r.k==='na'?n:r}
@@ -2518,6 +2518,7 @@ function route(){
   else if(h==='kratice')viewKratice(main);
   else if(h==='show')viewShow(main);
   else if(h==='show-napake'){tab='show';viewShowQ(main)}
+  else if(h==='show-branje'){tab='show';viewBranje(main,{$,esc,store,seeded,ndot,tblHtml,showSeg,scenSVG,recordStat,classify,cmdKey,dnevDejavnost,PRAZNO})}
   else if(h==='iskanje')viewSearch(main);
   else{tab='topologija';viewTopo(main)}
   document.querySelectorAll('.tabs a').forEach(a=>a.classList.toggle('on',a.getAttribute('href')==='#'+tab));
