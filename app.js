@@ -1371,12 +1371,13 @@ const asZn=(cx,y,t)=>{const w=t.length*8.7+14;return`<rect x="${(cx-w/2).toFixed
 // dodatne vrstice naprave (Lo0, vloga, AS …): mesto vsake vrstice glede na napravo; y = vrh vrstice, h = višina
 function subVrste(d){const y0=d.t==='r'?38:d.t==='pc'?26:d.t==='cloud'?28:36,S=(d.sub||[]).map(t=>({t,as:jeAS(t),h:jeAS(t)?24:14})),H=S.reduce((a,x)=>a+x.h,0),p=d.subPos||'b',st=p==='r'?1:p==='l'?-1:0;
   let y=p==='t'?-27-H:st?-H/2:y0+4;S.forEach(x=>{x.y=y;y+=x.h;x.w=x.as?x.t.length*8.7+14:x.t.length*7.3+4;x.cx=st*((x.as?35:30)+x.w/2);x.st=st});return S}
-// izseki topologije 2027 (T.t27): veliko oblik, zato vsaka oznaka povezave sama poišče prosto mesto ob svoji črti – čim bližje svoji napravi (vmesnik)
+// izseki topologije 2027 (T.t27) in skice z T.razp: veliko oblik, zato vsaka oznaka povezave sama poišče prosto mesto ob svoji črti – čim bližje svoji napravi (vmesnik)
 // ali sredini (omrežje), brez prekrivanja z ikonami, črtami in drugimi oznakami. Širine besedil so ocenjene navzgor.
 function razpOznake(T){
   const N=Object.fromEntries(T.nodes.map(n=>[n.id,n])),box=(cx,cy,w,h)=>({x:cx-w/2,y:cy-h/2,w,h}),I=[],C=[],O=[];
   T.nodes.forEach(d=>{const y0=d.t==='r'?38:d.t==='pc'?26:d.t==='cloud'?28:36;I.push(box(d.x,d.y,d.t==='cloud'?56:d.t==='r'?48:44,d.t==='cloud'?42:d.t==='r'?48:44),box(d.x,d.y+y0-4.5,d.id.length*8.9+4,17));
     subVrste(d).forEach(x=>I.push(box(d.x+x.cx,d.y+x.y+x.h/2,x.w,x.h+2)))});
+  (T.zones||[]).forEach(z=>z.label&&I.push({x:z.x+6,y:z.y+5,w:z.label.length*8.7+16,h:22})); // imena okvirjev
   T.links.forEach((L,q)=>{const A=N[L.a],B=N[L.b],n=L.n||1,v=Math.abs(B.x-A.x)<Math.abs(B.y-A.y);for(let i=0;i<n;i++){const o=(i-(n-1)/2)*6;C.push([A.x+(v?o:0),A.y+(v?0:o),B.x+(v?o:0),B.y+(v?0:o),q])}});
   const pre=(a,b,m)=>Math.max(0,Math.min(a.x+a.w,b.x+b.w)-Math.max(a.x,b.x)+m)*Math.max(0,Math.min(a.y+a.h,b.y+b.h)-Math.max(a.y,b.y)+m);
   const seka=(c,b)=>{let s=0,e=1;const dx=c[2]-c[0],dy=c[3]-c[1];for(const[p,q]of[[-dx,c[0]-b.x+1],[dx,b.x+b.w+1-c[0]],[-dy,c[1]-b.y+1],[dy,b.y+b.h+1-c[1]]]){if(!p){if(q<0)return false}else if(p<0)s=Math.max(s,q/p);else e=Math.min(e,q/p);if(s>e)return false}return true};
@@ -1414,7 +1415,7 @@ function scenSVG(T){
   T.nodes.forEach(d=>{const y0=d.t==='r'?38:d.t==='pc'?26:d.t==='cloud'?28:36;
     const sub=subVrste(d).map(x=>x.as?asZn(x.cx,x.y+1.5,x.t):`<text x="${30*x.st}" y="${x.y+11}" class="ds" text-anchor="${x.st>0?'start':x.st<0?'end':'middle'}">${esc(x.t)}</text>`).join('');
     s+=`<g class="sdev" data-sim="${esc(d.id)}" transform="translate(${d.x},${d.y})">${icon2(d.t)}<text y="${y0}" class="dl">${esc(d.id)}</text>${sub}</g>`});
-  return s+(T.t27?razpOznake(T):L2)+'</svg>';
+  return s+(T.t27||T.razp?razpOznake(T):L2)+'</svg>';
 }
 // območja protokolov na sliki (vodeno): črtkana obroba okoli povezav (elipsa) ali naprave (krog), kjer protokol teče, z imenom na povezavi
 // R = izbor iz mrObmocja (z barvo b); vsak klic nariše na novo
