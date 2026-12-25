@@ -65,7 +65,7 @@ D('eigrp-sosedi','RTR-HQ-01','EIGRP drži stare podatke ali želiš preveriti, a
  gled:'Stolpec Uptime se začne znova. Če soseda ni nazaj, napaka ni v starem stanju: preveri AS, omrežja, avtentikacijo in passive-interface.',
  zak:'Nastavitve EIGRP praviloma veljajo takoj, zato je clear namenjen preverjanju, ne uveljavljanju.'});
 D('bgp-soft','RTR-HQ-01','Pri BGP je spremenjen filter (prefix-list, route-map), oglašene poti pa so še stare.',
- 'Na RTR-HQ-01 (AS 65001) manjka filter proti ponudniku 203.0.113.1. Dodaj prefix-list JAVNI za odhodne poti in jih pošlji znova, ne da bi prekinil sejo. Preveri povzetek BGP.',{ist:1,
+ 'Na RTR-HQ-01 (AS 65001) manjka filter proti ponudniku 203.0.113.1. Dodaj prefix-list JAVNI za odhodne poti in jih pošlji znova, seja naj pri tem ostane vzpostavljena. Preveri povzetek BGP.',{ist:1,
  mut:[['router bgp 65001','neighbor 203.0.113.1 prefix-list JAVNI out',null]],
  kor:K('RTR-HQ-01',['c','Odpri BGP za AS 65001.','router bgp 65001'],['r','Za soseda 203.0.113.1 dodaj odhodni prefix-list JAVNI.','neighbor 203.0.113.1 prefix-list JAVNI out'],['#','Sosedu 203.0.113.1 znova pošlji poti brez prekinitve seje.',['clear ip bgp 203.0.113.1 soft out','clear ip bgp 203.0.113.1 out','clear ip bgp 203.0.113.1 soft','clear ip bgp * soft out','clear ip bgp * out','clear ip bgp * soft']],['#','Preveri povzetek BGP.','show ip bgp summary']),
  kaj:'Znova uporabi filtre in pošlje (out) ali znova zahteva (in) poti. Brez out in in naredi oboje.',
@@ -191,7 +191,7 @@ D('vlan','DSW-01','V bazi je odvečen VLAN.',
  kor:K('DSW-01',['c','Izbriši VLAN 150.','no vlan 150'],['#','Preveri seznam VLAN-ov.','show vlan brief']),
  kaj:'Izbriše VLAN iz baze; strežnik VTP izbris pošlje tudi vsem odjemalcem v domeni.',
  pade:'Vsa vrata, ki so v tem VLAN-u: ostanejo v njem, a ne delajo, dokler VLAN-a ne ustvariš znova ali vrat ne prestaviš.',
- gled:'VLAN 150 ni več na seznamu. Vrata brez obstoječega VLAN-a manjkajo v izpisu – to je znak, da si izbrisal preveč.',
+ gled:'VLAN 150 ni več na seznamu. Vrata brez obstoječega VLAN-a manjkajo v izpisu – to je znak, da je izbrisanega preveč.',
  zak:'VLAN-i so shranjeni v datoteki vlan.dat, ne v startup-config, zato jih write erase ne izbriše.',
  nev:'Na strežniku VTP no vlan izbriše VLAN na vseh stikalih hkrati.'});
 D('vtp','ASW-03','Rabljeno stikalo z višjo revizijo VTP bi ob priklopu prepisalo VLAN-e v omrežju.',
@@ -265,14 +265,14 @@ D('zaklenjen','RTR-HQ-01','Lokalni uporabnik je zaklenjen zaradi preveč napačn
 
 /* ---------- konfiguracija in cela naprava ---------- */
 t=P[5];
-D('vmesnik','ASW-02','Na vmesniku je preveč napačnih nastavitev, da bi jih brisal eno po eno.',
+D('vmesnik','ASW-02','Na vmesniku je preveč napačnih nastavitev za brisanje eno po eno.',
  'Na ASW-02 vrni vmesnik GigabitEthernet1/0/12 na tovarniške nastavitve z enim ukazom in preveri njegovo konfiguracijo.',{
  kor:K('ASW-02',['c','Vrni GigabitEthernet1/0/12 na privzete nastavitve.','default interface GigabitEthernet1/0/12'],['#','Preveri konfiguracijo vmesnika GigabitEthernet1/0/12.','show running-config interface GigabitEthernet1/0/12']),
  kaj:'Z vmesnika izbriše vse ukaze. Za več vmesnikov: default interface range GigabitEthernet1/0/12-13.',
  pade:'Vse, kar teče čez ta vmesnik.',
  gled:'Pod interface ni nobenega ukaza več.',
  zak:'Hitreje in zanesljiveje kot no pred vsakim ukazom, ker ničesar ne spregledaš.',
- nev:'Izgubiš tudi pravilne nastavitve (VLAN, naslov, trunk). Na oddaljeni napravi ne ponastavi vmesnika, čez katerega si prijavljen.'});
+ nev:'Izgubiš tudi pravilne nastavitve (VLAN, naslov, trunk). Na oddaljeni napravi ne ponastavi vmesnika, čez katerega teče tvoja prijava.'});
 D('blok','RTR-BR-01','Cel blok (bazen DHCP, seznam ACL, usmerjevalni proces) je napačen.',
  'Na RTR-BR-01 izbriši odvečni bazen DHCP z imenom TEST in preveri bazene DHCP.',{
  dod:['ip dhcp pool TEST','network 10.10.99.0 255.255.255.0','default-router 10.10.99.1'],
@@ -303,7 +303,7 @@ D('acl-stevci','RTR-HQ-01','Preveriti želiš, ali ACL prav zdaj zadene promet.'
  kaj:'Izbriše številke matches ob vrsticah ACL.',pade:'Nič; pravila ostanejo ista.',
  gled:'Po clear pošlji testni promet: številka se pojavi pri vrstici, ki ga je zadela.',
  zak:'Tako hitro ugotoviš, katera vrstica prepusti ali ustavi promet.'});
-D('dnevnik','RTR-HQ-01','V dnevniku je preveč starih sporočil, da bi našel nova.',
+D('dnevnik','RTR-HQ-01','V dnevniku je preveč starih sporočil, nova se med njimi izgubijo.',
  'Na RTR-HQ-01 izprazni dnevnik v pomnilniku in ga preveri.',{
  kor:K('RTR-HQ-01',['#','Izprazni dnevnik v pomnilniku naprave.','clear logging'],['#','Preveri dnevnik.','show logging']),
  kaj:'Izbriše sporočila v pomnilniku naprave. Tista na strežniku syslog ostanejo.',pade:'Nič.',
@@ -325,11 +325,11 @@ D('razveljavi','RTR-HQ-01','Zadnje spremembe so pokvarile omrežje, shranjena ko
  pade:'Samo to, kar se razlikuje.',
  gled:'GigabitEthernet0/0/0 je spet up/up. Rollback Done pomeni, da je zamenjava uspela.',
  zak:'copy startup-config running-config konfiguraciji samo združi: vpiše shranjene ukaze, odvečnih pa ne odstrani. Ukaz shutdown bi zato ostal, ker v shranjeni konfiguraciji ne piše no shutdown.',
- nev:'Izgubiš vse, česar še nisi shranil, tudi dobre spremembe. Najprej poglej razliko s show archive config differences nvram:startup-config system:running-config.'});
-D('varovalka','RTR-HQ-01','Spreminjaš oddaljeno napravo in se lahko sam odrežeš.',
+ nev:'Izgubiš vse neshranjeno, tudi dobre spremembe. Najprej poglej razliko s show archive config differences nvram:startup-config system:running-config.'});
+D('varovalka','RTR-HQ-01','Spreminjaš oddaljeno napravo in lahko izgubiš povezavo z njo.',
  'Na RTR-HQ-01 shrani konfiguracijo in načrtuj ponovni zagon čez 10 minut. Ko spremembe delajo, zagon prekliči in preveri, da ni načrtovan noben.',{ist:1,
  kor:K('RTR-HQ-01',['#','Shrani konfiguracijo.',['write memory','copy running-config startup-config','write']],['#','Načrtuj ponovni zagon čez 10 minut.','reload in 10'],['#','Prekliči načrtovani ponovni zagon.','reload cancel'],['#','Preveri, ali je načrtovan ponovni zagon.','show reload']),
- kaj:'Naprava se čez 10 minut sama zažene s shranjeno konfiguracijo. Če se odrežeš, samo počakaš.',
+ kaj:'Naprava se čez 10 minut sama zažene s shranjeno konfiguracijo. Če izgubiš povezavo, samo počakaš.',
  pade:'Nič, če zagon pravočasno prekličeš.',
  gled:'No reload is scheduled. Šele zdaj znova shrani konfiguracijo.',
  zak:'Neshranjene spremembe ob zagonu izginejo – prav to tu izkoristiš. Med preizkušanjem zato ne shranjuj.',
@@ -341,7 +341,7 @@ D('izbris','ASW-03','Napravo moraš povsem izbrisati in začeti od začetka.',
  pade:'Vse. Naprava se zaganja nekaj minut in nima ne naslova ne gesel.',
  gled:'Ostanejo samo privzeti VLAN-i, ime v pozivu je spet Switch.',
  zak:'VLAN-i in VTP niso v startup-config, zato brez brisanja vlan.dat ostanejo. Na vprašanje Save? odgovori no: z yes se trenutna konfiguracija zapiše nazaj v ravno izbrisani NVRAM.',
- nev:'Na tekmovanju tega ne poženi, razen če naloga to izrecno zahteva. Konfiguracije ni mogoče vrniti, če je nisi prej kopiral drugam (copy running-config tftp:). Nikoli ne poženi format flash: ali delete flash:*.bin – brez sistema IOS se naprava ne zažene.'});
+ nev:'Na tekmovanju tega ne poženi, razen če naloga to izrecno zahteva. Konfiguracije ni mogoče vrniti, zato jo prej kopiraj drugam (copy running-config tftp:). Nikoli ne poženi format flash: ali delete flash:*.bin – brez sistema IOS se naprava ne zažene.'});
 
 /* ---------- Windows in Linux ---------- */
 t=P[6];
@@ -378,7 +378,7 @@ D('lin-dns','lin-proxy01','BIND odgovarja s starim zapisom iz druge domene.',
  'Na lin-proxy01 izprazni predpomnilnik BIND, znova naloži cone in preveri ime lin-db01.lab.local neposredno na strežniku 192.168.50.21.',{m:'sh',lab:'l-bind',
  kor:SH('lin-proxy01',['Izprazni predpomnilnik strežnika BIND.','rndc flush'],['Znova naloži nastavitve in cone.',['rndc reload','systemctl reload named']],['Pri strežniku 192.168.50.21 preveri ime lin-db01.lab.local.','dig @192.168.50.21 lin-db01.lab.local']),
  kaj:'flush pozabi zapomnjene odgovore drugih strežnikov, reload prebere spremenjene datoteke con.',pade:'Nič.',
- gled:'V ANSWER SECTION je novi naslov.',zak:'Če si popravil cono in odgovor ostaja star, nisi povečal serijske številke v zapisu SOA.'});
+ gled:'V ANSWER SECTION je novi naslov.',zak:'Če odgovor po popravku cone ostaja star, je treba povečati še serijsko številko v zapisu SOA.'});
 D('lin-omrezje','lin-db01','Linux drži star naslov IP ali star zapis ARP.',
  'Na lin-db01 pobriši tabelo sosedov, znova zaženi omrežje in na kratko preveri naslove.',{m:'sh',lab:'l-net',
  kor:SH('lin-db01',['Pobriši celotno tabelo sosedov (ARP).',['ip neigh flush all','ip neighbor flush all','ip n flush all']],['Znova zaženi omrežje.','systemctl restart networking'],['Na kratko preveri naslove vmesnikov.',['ip -br a','ip -br addr','ip -br address']]),

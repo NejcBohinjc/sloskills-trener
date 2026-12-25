@@ -39,7 +39,7 @@ function viewPonastavi(main,id,O){
   const isk=x=>(x.h+' '+x.nal+' '+x.t+' '+x.dev+' '+x.kaj+' '+(x.nev||'')+' '+x.kor.map(k=>[].concat(k[2]).join(' ')).join(' ')).toLowerCase(),izb=()=>{const v=q.trim().toLowerCase().split(/\s+/).filter(Boolean);return L.filter(x=>(!t||x.t===t)&&v.every(w=>isk(x).includes(w)))};
   const zn=x=>{const g=G()[x.id];return g===undefined?'':`<span class="pon-ok" title="${g?'Rešeno brez pomoči v mešani vaji':'Vadeno'}">${g?'✓':'·'}</span>`};
   // glavni ukazi primera (brez odpiranja načinov in show)
-  const gl=x=>{const L=x.kor.map((k,i)=>ponUkaz(x,i)).filter(c=>x.m||!/^(configure terminal|end|show |interface (?!range)|router |address-family|ip access-list|crypto ikev2 keyring|peer |ipv6 router )/.test(c)),c=L.filter(y=>/^(clear|no (?!shutdown)|reload|write erase|default|configure replace|undebug|crypto key zeroize)/.test(y));return(x.m?L.slice(0,-1):c.length?c:L).slice(0,3)};
+  const gl=x=>{const L=x.kor.map((k,i)=>ponUkaz(x,i)).filter(c=>x.m||!/^(configure terminal|end|show |interface (?!range)|router |address-family|ip access-list|crypto ikev2 keyring|peer |ipv6 router )/.test(c)),c=L.filter(y=>/^(clear|no (?!shutdown)|reload|write erase|delete|default|configure replace|undebug|crypto key zeroize)/.test(y));return(x.m?L.slice(0,-1):c.length?c:L).slice(0,3)};
   const koda=x=>{if(x.m)return x.kor.map(k=>`<span class="pr">${esc(k[0])}</span> <b>${esc([].concat(k[2])[0])}</b>`).join('\n');
     return x.vsi||(x.vsi=ponPotek(x)),x.vsi.V.map(v=>v.c?`<span class="pr">${esc(v.p)}</span> <b>${esc(v.c)}</b>`:`${esc(v.t)}${v.o?`<b>${v.t.endsWith(' ')?'':' '}${esc(v.o)}</b>`:''}`).join('\n')};
   const telo=x=>`<pre class="pon-k"><code>${koda(x)}</code></pre>
@@ -63,7 +63,7 @@ function viewPonastavi(main,id,O){
     $('#pq').oninput=e=>{q=e.target.value;draw()};
     $('#pmix').onclick=()=>mesano(izb());
     $('#pl').onclick=e=>{const b=e.target.closest('[data-vadi]');if(b)vadi(L.find(x=>x.id===b.dataset.vadi))};
-    if(odpri){const d=document.getElementById('r-'+odpri);if(d){d.open=true;odpr(d);d.scrollIntoView({block:'start'})}}
+    if(odpri){const d=document.getElementById('r-'+odpri);if(d){d.open=true;odpr(d);requestAnimationFrame(()=>d.scrollIntoView({block:'start'}))}}
   }
   const glava=(n,b)=>`<div class="gtop"><h1 class="utit">${n}</h1><button type="button" class="ghost" id="pend">${b}</button></div>`;
   const trener=(host,x,o)=>Trainer(host,{steps:x.kor.map(s=>({step:s,mode:x.m||'ios',lab:x.lab?O.LABS[x.lab]:undefined})),unit:'Ukaz',...(x.m?{}:ponOpts(x)),...o});
