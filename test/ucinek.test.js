@@ -4,9 +4,9 @@ const root=path.join(__dirname,'..'),read=f=>fs.readFileSync(path.join(root,f),'
 for(const f of ['data-cisco.js','data-win.js','data-linux.js','data-igra.js','data-t26.js','data-preveri.js','data-scen.js','data-mix.js','data-2027.js','data-dopol.js','data-razlage.js','data-ios.js','data-kratice.js','data-ukazi.js','data-naloga.js','data-show.js'])vm.runInContext(read(f),ctx);
 const app=read('app.js'),i=app.indexOf('/* ---------- normalizacija Cisco'),j=app.indexOf('/* ---------- trener',i);
 vm.runInContext(app.slice(i,j)+'\n'+read('mreza.js')+'\n'+read('ucinek.js')+'\nthis.API={cmdCat,routerHint,ansOf};',ctx);
-// konstante iz app.js v brskalniku drugim datotekam niso vidne (samo deklaracije function): v ucinek.js jih ne sme biti
-const zasebne=[...app.matchAll(/^(?:const|let) ([A-Za-z_$][\w$]*)/gm)].map(m=>m[1]).concat([...app.matchAll(/^const [^\n]*?[,;] ?([A-Za-z_$][\w$]*)=/gm)].map(m=>m[1])),koda=read('ucinek.js').replace(/\/\*[\s\S]*?\*\//g,''),svoje=x=>new RegExp('(?:const|let|,|\\(|function)\\s*'+x.replace('$','\\$')+'\\b').test(koda);
-const tuje=[...new Set(zasebne)].filter(x=>x.length>2&&new RegExp('(^|[^\\w.$])'+x.replace('$','\\$')+'\\s*[(\\[.]').test(koda)&&!svoje(x));if(tuje.length){console.log('✗ posledice: ucinek.js uporablja zasebne konstante app.js: '+tuje);process.exit(1)}
+// konstante iz app.js v brskalniku drugim datotekam niso vidne (samo deklaracije function): v ucinek.js in ucinek-sistem.js jih ne sme biti
+const zasebne=[...app.matchAll(/^(?:const|let) ([A-Za-z_$][\w$]*)/gm)].map(m=>m[1]).concat([...app.matchAll(/^const [^\n]*?[,;] ?([A-Za-z_$][\w$]*)=/gm)].map(m=>m[1])),koda=(read('ucinek.js')+read('ucinek-sistem.js')).replace(/\/\*[\s\S]*?\*\//g,''),svoje=x=>new RegExp('(?:const|let|,|\\(|function)\\s*'+x.replace('$','\\$')+'\\b').test(koda);
+const tuje=[...new Set(zasebne)].filter(x=>x.length>2&&new RegExp('(^|[^\\w.$])'+x.replace('$','\\$')+'\\s*[(\\[.]').test(koda)&&!svoje(x));if(tuje.length){console.log('✗ posledice: ucinek.js ali ucinek-sistem.js uporablja zasebne konstante app.js: '+tuje);process.exit(1)}
 const U=ctx.window.UCINEK,A=ctx.API,fails=[];let checks=0;const ok=(n,a)=>{checks++;if(!a)fails.push(n)};
 // [vtipkano, način, protokol, pravilno, 'da'|'ne'|null, del besedila]
 const cr='(config-router)#',ci='(config-if)#',cc='(config)#';
