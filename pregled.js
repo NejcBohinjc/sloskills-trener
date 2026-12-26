@@ -123,7 +123,7 @@ function kartica(N,d,S){
   if(S.ip)mrIfs(D,i=>i.ip&&(!/^(Gig|Fast|Ten)[^.]*$/.test(i.n)||(wan&&mrIf(wan.x[0])===i.n))).sort((a,b)=>/^Loop/.test(b.n)-/^Loop/.test(a.n)).forEach(i=>{const t=/^Tunnel/.test(i.n)&&TT().links.find(l=>l.tu&&((l.a===d&&l.x[0]===i.n)||(l.b===d&&l.y[0]===i.n)));
     R.push([`${mrKr(i.n)} ${i.ip}/${i.l}${t?' → '+(t.a===d?t.b:t.a).replace('RTR-',''):i.tag?' V'+i.tag:wan&&mrIf(wan.x[0])===i.n?' → ISP':''}`,null])});
   if(S.ip6)mrIfs(D,i=>i.v6.length).forEach(i=>i.v6.forEach(([a,l])=>R.push([`${mrKr(i.n)} ${a.toLowerCase()}/${l}`,null])));
-  S.pl.forEach(p=>PL(p).vr(N,d).forEach(t=>R.push([t,p])));
+  if(!S.brezVr)S.pl.forEach(p=>PL(p).vr(N,d).forEach(t=>R.push([t,p])));
   return R}
 function pcVlan(N,d){const K=N.K[d];if(!K||!K.p.length)return null;const q=N.peer(d,K.p[0]),i=q&&N.I(q[0],q[1]);return i?i.acc||1:null}
 // okvir oznake: x, y = levo zgoraj
@@ -168,9 +168,18 @@ function razporedi(N,S){
 function vlanTab(N){const d='DSW-01';return['VLAN            prehod (HSRP)  aktiven',...mrIfs(N.D[d],i=>/^Vlan/.test(i.n)&&i.ip).map(i=>{const v=vlO(i),f=hsrp(N,i)[0],a=N.fh.find(x=>f&&x.g===f.g&&x.st===0);return`${v} ${(N.D[d].vlan.get(v)||'').padEnd(11)} ${(f?f.G.ip:i.ip).padEnd(14)} ${a?a.d:'nobeden'}`})]}
 // barve plasti: vsaka vklopljena dobi najmanj uporabljeno od šestih
 const barve=L=>Object.fromEntries(L.map((p,i)=>[p,i%6+1]));
+// izrez slike (S.samo = naprave, ki ostanejo): iste lege kot na celi sliki, samo povezave med njimi, okvirja lokacij se skrčita; vrne [x, y, širina, višina]
+const LOK=d=>KJE[d][0]<4?0:/^RTR-ISP$/.test(d)?-1:d==='RTR-BR-02'?2:1;
+function izrezi(R,samo){
+  R.P=Object.fromEntries(Object.entries(R.P).filter(([d])=>samo.has(d)));R.C=R.C.filter(c=>samo.has(c.l.a)&&samo.has(c.l.b));const Q=new Set(R.C.map(c=>c.q));R.O=R.O.filter(o=>Q.has(o.q));R.tab=null;
+  R.pas.forEach(x=>{x.n=x.n.filter(d=>samo.has(d))});R.blk=R.blk.filter(b=>samo.has(b.d)&&samo.has(b.e));
+  const obs=B=>{const x=Math.min(...B.map(b=>b.x)),y=Math.min(...B.map(b=>b.y));return oki(x,y,Math.max(...B.map(b=>b.x+b.w))-x,Math.max(...B.map(b=>b.y+b.h))-y)},ok=d=>{const p=R.P[d];return[oki(p.x-32,p.y-32,64,64),p.k]},L=Object.keys(R.P);
+  const ob=i=>obs(L.filter(d=>LOK(d)===i).flatMap(ok).concat(R.O.filter(o=>{const l=R.C.find(c=>c.q===o.q).l;return LOK(l.a)===i&&LOK(l.b)===i})));
+  R.zone=R.zone.map((z,i)=>{if(!L.some(d=>LOK(d)===i))return null;const b=ob(i),v=L.some(d=>KJE[d][0]===0),h=L.some(d=>KJE[d][0]===3),x=i===2?z.x:Math.min(b.x-12,b.x+b.w-268),x2=i===1?z.x+z.w:b.x+b.w+12,y=i||v?z.y:b.y-76,y2=!i&&h?z.y+z.h:b.y+b.h+12;return{...z,x,y,w:x2-x,h:y2-y,xr:x2-12}}).filter(Boolean);
+  const v=obs([...L.flatMap(ok),...R.O,...R.zone,...R.C.flatMap(c=>c.p.map(([x,y])=>oki(x,y,0,0)))]);return[v.x-6,v.y-6,v.w+12,v.h+12]}
 function risi(N,S){
-  const R=razporedi(N,S),B=barve(S.pl),d=p=>'M'+p.map(q=>q[0].toFixed(1)+' '+q[1].toFixed(1)).join('L');let s=`<svg viewBox="0 0 ${W} ${Math.ceil(R.H)}" class="pgsvg" role="group" aria-label="Topologija 2027 z naslovi">`;
-  R.zone.forEach(z=>{const c=z.as,d=c||z.d;s+=`<rect class="loc" x="${z.x}" y="${z.y.toFixed(1)}" width="${z.w.toFixed(1)}" height="${z.h.toFixed(1)}" rx="10"/><text class="pgz" x="${d?W-20:z.x+12}" y="${(z.y+20).toFixed(1)}" text-anchor="${d?'end':'start'}">${esc(z.ime)}</text>${z.ime2?`<text class="pgz2" text-anchor="end" x="${W-20}" y="${z.y+38}">${esc(z.ime2)}</text>`:''}${c?as(W-52,z.y+(z.ime2?46:28),c):''}`});
+  const R=razporedi(N,S),VB=S.samo?izrezi(R,S.samo):[0,0,W,Math.ceil(R.H)],B=barve(S.pl),d=p=>'M'+p.map(q=>q[0].toFixed(1)+' '+q[1].toFixed(1)).join('L');let s=`<svg viewBox="${VB.map(x=>+x.toFixed(1)).join(' ')}" class="pgsvg" role="${S.tih?'img':'group'}" aria-label="Topologija 2027 z naslovi">`;
+  R.zone.forEach(z=>{const c=z.as,d=c||z.d;s+=`<rect class="loc" x="${z.x}" y="${z.y.toFixed(1)}" width="${z.w.toFixed(1)}" height="${z.h.toFixed(1)}" rx="10"/><text class="pgz" x="${d?z.xr||W-20:z.x+12}" y="${(z.y+20).toFixed(1)}" text-anchor="${d?'end':'start'}">${esc(z.ime)}</text>${z.ime2?`<text class="pgz2" text-anchor="end" x="${z.xr||W-20}" y="${z.y+38}">${esc(z.ime2)}</text>`:''}${c?as(z.xr?z.xr-42:W-52,z.y+(z.ime2?46:28),c):''}`});
   // plasti: barvni pas pod povezavo oziroma krog okoli naprave; več plasti na istem mestu = širši pasovi
   const st={};let bg=[];R.pas.forEach(({p,l,n})=>{l.forEach(q=>{const c=R.C.find(c=>c.q===q);if(!c)return;const k=st['l'+q]=(st['l'+q]||0)+1;bg.push([k,`<path class="pgp" style="--c:var(--ob${B[p]})" d="${d(c.p)}" stroke-width="${7+k*7+(c.l.n-1)*5}"/>`])});
     n.forEach(x=>{const k=st['n'+x]=(st['n'+x]||0)+1;bg.push([k,`<circle class="pgk" style="--c:var(--ob${B[p]})" cx="${R.P[x].x}" cy="${R.P[x].y}" r="${26+k*5}"/>`])})});
@@ -182,7 +191,7 @@ function risi(N,S){
   R.O.forEach(o=>{s+=`<text class="${o.c}" data-q="${o.q}" x="${(o.x+o.w/2).toFixed(1)}">${o.L.map((t,i)=>`<tspan x="${(o.x+o.w/2).toFixed(1)}" y="${(o.y+12+i*14).toFixed(1)}"${i?' class="ip"':''}>${esc(t)}</tspan>`).join('')}</text>`});
   if(R.tab)s+=`<g class="pgtab"><rect x="${R.tab.x.toFixed(1)}" y="${R.tab.y.toFixed(1)}" width="${R.tab.w.toFixed(1)}" height="${R.tab.h}" rx="6"/>${R.tab.L.map((t,i)=>`<text x="${(R.tab.x+9).toFixed(1)}" y="${(R.tab.y+17+i*VH).toFixed(1)}"${i?'':' class="gl"'}>${esc(t)}</text>`).join('')}</g>`;
   Object.entries(R.P).forEach(([id,p])=>{const k=p.k,sr=KJE[id][2]==='b',tx=sr?k.x+k.w/2:k.x+8,an=sr?' text-anchor="middle"':'',dn=S.odp===id;
-    s+=`<g class="pgd${dn?' dn':''}${S.izb===id?' izb':''}" data-d="${id}" tabindex="0" role="button" aria-label="${esc(id)}"><g transform="translate(${p.x},${p.y.toFixed(1)})">${icon2(p.t)}</g><rect class="pgkar" x="${k.x.toFixed(1)}" y="${k.y.toFixed(1)}" width="${k.w.toFixed(1)}" height="${k.h}" rx="6"/><text class="pgi" x="${tx.toFixed(1)}" y="${(k.y+15).toFixed(1)}"${an}>${esc(id)}</text>${k.L.map(([t,pl,c],i)=>c?as(k.x+k.w/2,k.y+22+i*VH,t):`<text class="pgr${pl?' pl':''}"${pl?` style="--c:var(--ob${B[pl]})"`:''} x="${tx.toFixed(1)}" y="${(k.y+15+(i+1)*VH).toFixed(1)}"${an}>${esc(t)}</text>`).join('')}${dn?`<path class="pgx" d="M${p.x-16} ${(p.y-16).toFixed(1)}l32 32M${p.x+16} ${(p.y-16).toFixed(1)}l-32 32"/>`:''}</g>`});
+    s+=`<g class="pgd${dn?' dn':''}${S.izb===id?' izb':''}" data-d="${id}"${S.tih?'':` tabindex="0" role="button" aria-label="${esc(id)}"`}><g transform="translate(${p.x},${p.y.toFixed(1)})">${icon2(p.t)}</g><rect class="pgkar" x="${k.x.toFixed(1)}" y="${k.y.toFixed(1)}" width="${k.w.toFixed(1)}" height="${k.h}" rx="6"/><text class="pgi" x="${tx.toFixed(1)}" y="${(k.y+15).toFixed(1)}"${an}>${esc(id)}</text>${k.L.map(([t,pl,c],i)=>c?as(k.x+k.w/2,k.y+22+i*VH,t):`<text class="pgr${pl?' pl':''}"${pl?` style="--c:var(--ob${B[pl]})"`:''} x="${tx.toFixed(1)}" y="${(k.y+15+(i+1)*VH).toFixed(1)}"${an}>${esc(t)}</text>`).join('')}${dn?`<path class="pgx" d="M${p.x-16} ${(p.y-16).toFixed(1)}l32 32M${p.x+16} ${(p.y-16).toFixed(1)}l-32 32"/>`:''}</g>`});
   R.blk.forEach(b=>{s+=`<g class="pgb" style="--c:var(--ob${B.stp})" transform="translate(${b.x.toFixed(1)},${b.y.toFixed(1)})"><circle r="10"/><path d="M-7 7L7 -7"/><text y="4">${b.i}</text><title>${esc(b.d)} ${esc(mrKr(b.p))}: zaprto za instanco ${b.i}</title></g>`});
   return{svg:s+'<g class="pgpk"></g></svg>',R}}
 
@@ -334,5 +343,15 @@ function view(main,o){
   const esk=e=>{if(!sek.isConnected){document.removeEventListener('keydown',esk);return}if(e.key==='Escape'&&sek.classList.contains('cel'))main.querySelector('[data-a="cel"]').click()};document.addEventListener('keydown',esk);
   main.addEventListener('change',e=>{const s=e.target.closest('[data-s]');if(!s)return;S[s.dataset.s]=s.value;if(S.vir===S.cilj)S.cilj=S.vir===NET?'PC-110':NET;S.k=0;vse(1);fok(`[data-s="${s.dataset.s}"]`)});
   S.izb=TT().nodes.some(n=>n.id===o.izb)?o.izb:null;S.cel=false;vse()}
-window.PREGLED={view,risi,razporedi,sled,mrezaBrez,osnova,spremembe,topo:TT,obm,PLASTI,VIR,CILJ,naslov};
+/* ---------- slika ob kartici (igra) ---------- */
+// protokol kartice iz njenih ukazov: na sliki je obarvano, kje teče. Vrednosti iz konfiguracije ob napravah ni (brezVr), izdale bi odgovor.
+const KPL=[['redist',/^redistribute /],['bgp',/\bbgp\b/],['ospf',/\bospf\b|\bbfd\b/],['eigrp',/\beigrp\b/],['hsrp',/^standby |show standby/],['gre',/tunnel|crypto (ikev2|ipsec)/i],['nat',/\bip nat\b/],['dhcp',/\bdhcp\b|helper-address/],['ntp',/\bntp\b/],['po',/channel-group|port-channel|etherchannel/i],['stp',/spanning-tree (mst|mode|vlan)|show spanning-tree/],['vtp',/\bvtp\b/],['psec',/port-security/],['vlan',/switchport (trunk|access|mode)|^vlan \d/]];
+const KSL=new Map(); // izrisane slike: enakih je veliko, izris traja desetinko sekunde
+function karticaPl(U,dev){const p=KPL.find(([,r])=>U.some(u=>r.test(u)));return p&&obm().some(o=>PL(p[0]).p.includes(o.p)&&(o.N.includes(dev)||o.L.some(i=>[TT().links[i].a,TT().links[i].b].includes(dev))))?PL(p[0]):null}
+// dev = naprava kartice (rdeča), U = njeni ukazi, cela = vsa topologija namesto naprave s sosedami
+function kartSlika(dev,U,cela){const p=karticaPl(U,dev),tu=!!(p&&p.tu)||U.some(u=>/tunnel/i.test(u)),samo=new Set([dev]);TT().links.forEach(l=>{if((!l.tu||tu)&&(l.a===dev||l.b===dev))samo.add(l.a).add(l.b)});
+  const kl=[dev,p&&p.id,tu,!!cela].join();if(!KSL.has(kl))KSL.set(kl,risi(osnova(),{ip:true,ip6:false,tab:!!cela,pl:p?[p.id]:[],odp:'',tu,izb:dev,brezVr:1,tih:1,samo:cela?null:samo}).svg);
+  return{svg:KSL.get(kl),plast:p&&p.ime,tu}}
+
+window.PREGLED={kartSlika,view,risi,razporedi,sled,mrezaBrez,osnova,spremembe,topo:TT,obm,PLASTI,VIR,CILJ,naslov};
 })();

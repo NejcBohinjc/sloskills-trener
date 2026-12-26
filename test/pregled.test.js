@@ -10,6 +10,14 @@ const [DEL,DELOV]=(process.argv[2]||'0/1').split('/').map(Number);let st=0;const
 const SMETI=/undefined|NaN|\[object|\bnull\b|Infinity/,S0={ip:true,ip6:false,tab:true,pl:[],odp:''},vsi=P.PLASTI.map(p=>p.id),stanje=o=>{const s={...S0,...o};s.tu=s.pl.some(p=>P.PLASTI.find(x=>x.id===p).tu);return s};
 const napisi=svg=>[...svg.matchAll(/>([^<>]+)</g)].map(m=>m[1]).join('\n'),ima=(t,a)=>new RegExp('(^|[^\\d.])'+a.replace(/[.\/]/g,'\\$&')+'(?![\\d.])','m').test(t);
 
+// 0) slika ob karticah igre: naprava kartice je rdeča, sosede so zraven, vse je znotraj izreza, vrednosti iz konfiguracije (odgovori) ni
+ok('igra ne pokaže topologije ob kartici',/id="ktopo"/.test(app)&&/PREGLED\.kartSlika\(d\.dev/.test(app));
+if(moj())W.CARDS.forEach(c=>{for(const z of [0,1]){const o=c.gen({pick:a=>a[z?a.length-1:0]}),U=o.steps.map(s=>[].concat(s[2])[0]);for(const cela of [false,true]){const t=P.kartSlika(o.dev,U,cela),n='kartica '+c.id+' '+o.dev+(cela?' (vse)':''),D=[...t.svg.matchAll(/data-d="([^"]+)"/g)].map(m=>m[1]);
+  ok(n+': naprava ni označena',t.svg.includes(`class="pgd izb" data-d="${o.dev}"`));ok(n+': smeti na sliki',!SMETI.test(t.svg));
+  ok(n+': manjkajo naprave',cela?D.length===P.topo().nodes.length:P.topo().links.every(l=>l.tu||(l.a!==o.dev&&l.b!==o.dev)||(D.includes(l.a)&&D.includes(l.b))));
+  ok(n+': slika izda nastavitve',!/sosedov:|stratum|bandwidth|vrh \(|povzetek|helper/.test(napisi(t.svg)));
+  const[x,y,w,h]=t.svg.match(/viewBox="([^"]+)"/)[1].split(' ').map(Number);ok(n+': napis zunaj izreza',[...t.svg.matchAll(/<(?:tspan|(?:rect|text) class="(?:pgkar|loc|asp|pgr|pgi|pgz)")[^>]* x="([-\d.]+)" y="([-\d.]+)"/g)].every(m=>+m[1]>=x&&+m[1]<=x+w&&+m[2]>=y&&+m[2]<=y+h))}}});
+
 // 1) priklop in podatki
 ok('index.html ne naloži pregled.js pred app.js',/pregled\.js[\s\S]*<script src="app\.js/.test(read('index.html')));
 ok('app.js nima poti #t26-topologija',/t26-topologija[\s\S]{0,60}PREGLED\.view/.test(app));

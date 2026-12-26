@@ -1465,14 +1465,21 @@ function viewGame(main){
     let k=sv?sv.k:0,cur=sv?sv.cur:null;if(sv)again=sv.again;else if(only)again=true; // samo označene ali zgrešene: ne šteje za najboljši izid
     delo({ime:'igro',start,shr:'Shranjena je, nadaljuješ jo z gumbom »Nadaljuj igro«.'});
     const keep=()=>gameSave({s,k,cur,again:!!again,deck:deck.map(d=>({id:d.c.id,dev:d.dev,req:d.req,steps:d.steps,pok:d.pok,res:d.res,b:d.b}))});
-    main.innerHTML=`<section class="band narrow"><div class="gtop"><div class="dots" aria-hidden="true">${deck.map(()=>'<i></i>').join('')}</div><button type="button" class="ghost" id="quit">Končaj</button></div>
-     <article class="kar" id="kar"></article><details class="ref"><summary>Plan naslovov</summary>${planHtml()}</details></section>`;
-    const niz=Niz($('#kar')),nazaj=()=>{k--;cur=null;if(!niz.ima(k))return card();dots();niz.odpri(k).nazaj()}; // po osvežitvi strani prejšnje kartice ni več v spominu: odpre se od začetka
+    main.innerHTML=`<section class="band scen-wrap xwork igk"><div class="scol"><div class="shead"><h1>Topologija</h1><button type="button" class="ghost" id="ktc" aria-pressed="false">Vsa topologija</button><button type="button" class="ghost" id="ktb">⛶ Celozaslonsko</button></div>
+      <div class="sscroll" id="ktopo"></div><p class="note" id="ktl"></p><details class="ref"><summary>Plan naslovov</summary>${planHtml()}</details></div>
+      <div class="sright"><div class="gtop"><div class="dots" aria-hidden="true">${deck.map(()=>'<i></i>').join('')}</div><button type="button" class="ghost" id="quit">Končaj</button></div><article class="kar" id="kar"></article></div></section>`;
+    // topologija ob kartici: naprava kartice s sosedami (pregled.js), na gumb vsa
+    const ukazi=d=>d.steps.map(x=>ansOf(x)),topo=()=>{const d=deck[Math.min(k,deck.length-1)],c=store.get('igra-topo',false),t=PREGLED.kartSlika(d.dev,ukazi(d),c),b=$('#ktc');$('#ktopo').innerHTML=t.svg;b.textContent=c?'Samo okolica':'Vsa topologija';b.setAttribute('aria-pressed',c);
+      $('#ktl').innerHTML=`Rdeče: naprava te kartice.${t.plast?` Obarvano: ${esc(t.plast)}.`:''}${t.tu?' Črtkano: tuneli.':''}`};
+    $('#ktc').onclick=()=>{store.set('igra-topo',!store.get('igra-topo',false));topo()};
+    const big=$('#topobig');$('#ktb').onclick=()=>{const d=deck[Math.min(k,deck.length-1)];$('#tbbody').innerHTML=PREGLED.kartSlika(d.dev,ukazi(d),true).svg;big.showModal()};$('#tbclose').onclick=()=>big.close();big.onclick=e=>{if(e.target===big)big.close()};
+    xwSee(main.querySelector('.xwork'));
+    const niz=Niz($('#kar')),nazaj=()=>{k--;cur=null;if(!niz.ima(k))return card();dots();topo();niz.odpri(k).nazaj()}; // po osvežitvi strani prejšnje kartice ni več v spominu: odpre se od začetka
     $('#quit').onclick=summary;
     const dots=()=>main.querySelectorAll('.dots i').forEach((d,i)=>{d.className=i===k?'cur':deck[i].res===null?'':deck[i].b?razB(deck[i].b):deck[i].res?'ok':'help'});
     function card(){
       if(k>=deck.length)return summary();
-      keep();dots();if(niz.ima(k))return niz.odpri(k).focus();const d=deck[k],tn=TM.find(t=>t[0]===d.c.tema)[1];
+      keep();dots();topo();if(niz.ima(k))return niz.odpri(k).focus();const d=deck[k],tn=TM.find(t=>t[0]===d.c.tema)[1];
       $('#kar').innerHTML=`<div class="khead"><span class="kdev">${esc(d.dev)}</span><span class="ktema">${esc(tn)}</span>${zn24(N24.has(d.c.id))}<span class="knum">${k+1} / ${deck.length}</span>${ndot('card:'+d.c.id,'ne znam')}</div>
        <h2>${esc(d.c.title)}</h2><p class="req">${esc(d.req)}</p>${kratBox(d.c.title+' '+d.req)}<div id="ktr"></div>`;
       const tr=Trainer($('#ktr'),{steps:d.steps.map(st=>({step:st,mode:'ios'})),unit:'Ukaz',free:true,pok:d.pok,cur,back:k?nazaj:null,onSave:c=>{cur=c;keep()},nextLabel:k+1<deck.length?'Naslednja kartica':'Rezultat',
