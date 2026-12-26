@@ -41,8 +41,11 @@ ids.forEach(id=>{for(const sd of [3,4])for(const z of [false,true]){const p=W.SC
 [...U.values()].forEach(([s,m],q)=>{if(q%DELOV!==DEL)return;const c=compile(s,m,s[0]),W1=c.src[0].split(/\s+/).filter(Boolean),opis=s[1];
   for(let k=0;k<W1.length;k++){const raw=W1.slice(0,k).join(' '),nm=Namigi();let zad='';if(k&&!/^(ok|done)$/.test(evaluate(raw,c,false).state))continue;
     for(let n=0;n<7;n++){const t=nm(1,raw,c,opis);ok(`${m} »${a0(s)}« po »${raw}«: prazen namig`,!!t&&!/undefined|NaN|null\b(?!0)/.test(t));
-      const brez=t.split(opis).join(''),q=(brez.match(/»([^«]*)«/)||[])[1]||'';ok(`${m} »${a0(s)}« po »${raw}« (${n+1}. klik) izda preveč: ${brez}`,!q||/^["(]/.test(q)||m==='sql'||q.split(' ').length<=(k?1:2)&&(W1.length<2||q!==W1.join(' ')));zad=brez}
+      const brez=t.split(opis).join(''),q=(brez.match(/»([^«]*)«/)||[])[1]||'';ok(`${m} »${a0(s)}« po »${raw}« (${n+1}. klik) izda preveč: ${brez}`,!q||/^["(]/.test(q)||m==='sql'||q.split(' ').length<=(k?1:2)&&q!==W1.join(' '));ok(`${m} »${a0(s)}« po »${raw}«: namig izda cel ukaz`,q!==c.src[0].trim());zad=brez}
     ok(`${m} »${a0(s)}« po »${raw}«: zadnji namig »${zad}«`,/Začne se z »|Naslednje: »|pritisni Enter/.test(zad))}});
+// dodatno besedilo koraka (četrti podatek) se izpiše ob namigu: ne sme biti ukaz (okrajšan ukaz se začne s »krajše: « in ga pokaže samo Rešitev)
+if(DEL===0)W.TRACKS.forEach(t=>t.labs.forEach(l=>l.steps.forEach(s=>{const x=s[3],w=a0(s).toLowerCase().split(/\s+/);if(!x||/^krajše: /.test(x))return;const y=' '+x.toLowerCase().replace(/[»«".,:]/g,' ').replace(/\s+/g,' ')+' ';
+  ok(`${l.id} »${a0(s)}«: besedilo ob namigu izda ukaz »${x}«`,!w.some((q,i)=>i&&/[a-z]/.test(w[i-1]+q)&&y.includes(` ${w[i-1]} ${q} `))&&!/^(int|sh|no|line|copy|conf|ping|ip) /i.test(x))})));
 if(DEL===0){const c=compile(['RTR-HQ-01(config-router)#','','neighbor 203.0.113.1 update-source GigabitEthernet0/1/0'],'ios','RTR-HQ-01(config-router)#'),nm=Namigi(),o='Kot izvor seje nastavi G0/1/0.',go=r=>nm(1,r,c,o);
   const eq=(n,a,b)=>ok(`${n}: dobil »${a}«, pričakoval »${b}«`,a===b);
   eq('prazno, 1. klik',go(''),o);eq('prazno, 2. klik',go(''),o+' Začne se z »neighbor«.');eq('prazno, 3. klik',go(''),o+' Začne se z »neighbor 203.0.113.1«.');eq('prazno, 9. klik',(go(''),go('')),o+' Začne se z »neighbor 203.0.113.1«.');

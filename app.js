@@ -112,8 +112,12 @@ function namigMesto(raw,c){
   if(!bad&&n&&!/\s$/.test(raw)&&S&&!cel(T[n-1].s,S[n-1])){k=n-1;zac=raw.slice(T[k].a,T[k].b)}
   if(S)L=S.slice(k);else if(r.next)L=[{s:String(r.next).split(' ')[0],kw:kwT(String(r.next).split(' ')[0])}];else if(!T.length){const w=c.src[si].split(/\s+/)[0];L=[{s:w,kw:kwT(w)}]}
   const m=zac?T[k].a:x?x.a:raw.length;return{prav:raw.slice(0,m).trim(),slaba:x?raw.slice(x.a,x.b):'',zac,konec:r.state==='done'||!!L&&!L.length&&!bad,k,L:L||[],odvec:bad&&!!S&&!S[r.fail]}}
+const KRAJSE=/^krajše: /; // četrti podatek koraka s tem začetkom je okrajšan ukaz: pokaže ga samo »Rešitev«, nikoli »Namig«
 function namigA(raw,c,vec){
-  const m=namigMesto(raw,c),x=m.L[0],W=c.src[0].split(/\s+/);
+  const m=namigMesto(raw,c),x=m.L[0],W=c.src[0].split(/\s+/),z0=raw.trim();
+  // ukaz iz ene same besede: pove samo začetek, sicer bi izdal cel ukaz
+  if(W.length<2&&!m.konec&&!m.odvec){const w=W[0],k=w.toLowerCase().startsWith(z0.toLowerCase())?z0.length:0,del=w.slice(0,Math.max(1,Math.min(w.length-1,k?k+1:Math.floor(w.length/2))));
+    return z0&&!k?`Beseda »${z0}« je napačna. Začne se z »${del}…«.`:k>=w.length-1?'Naslednje: »…« – manjka samo še zadnji znak.':`${k?'Naslednje:':'Začne se z'} »${del}…«.`}
   if(m.konec)return'Ukaz je videti pravilen – pritisni Enter.';
   if(m.slaba)return m.odvec?`Beseda »${m.slaba}« je odveč.`:`Beseda »${m.slaba}« je napačna${x?` – na tem mestu pričakujem »${x.s}«`:''}.`;
   if(!raw.trim())return`Začne se z »${W.slice(0,vec&&W.length>2?2:1).join(' ')}«.`;
@@ -1153,7 +1157,7 @@ function Trainer(host,opts){
   function hint(){
     const t0=tarca(),s=opts.steps[t0.i],C=comp(t0.i),raw=inp.value.trim()?inp.value:free?t0.za||'':'';st.P[t0.i]=(st.P[t0.i]||0)+1;st.zad={raw:t0.za,i:t0.i};
     const vidno=!free||opts.koraki&&t0.i===curIdx(),t=namigi(t0.i,raw,C,vidno?'':s.step[1]);
-    nam.daj(t0.i,`Namig${vNac(t0.i)}: ${esc(t)}${s.step[3]?' '+esc(s.step[3]):''}`);
+    nam.daj(t0.i,`Namig${vNac(t0.i)}: ${esc(t)}${s.step[3]&&!KRAJSE.test(s.step[3])?' '+esc(s.step[3]):''}`);
   }
   function help(){
     st.helped=true;
@@ -1167,7 +1171,7 @@ function Trainer(host,opts){
   function show(){const t0=tarca(),C=comp(t0.i);st.R[t0.i]=1;st.zad={raw:t0.za,i:t0.i};
     // način ukaza še ni odprt: v vrstico pride najprej ukaz, ki ga odpre
     const pot=free?prostPot(P,N,P.items[t0.i]):[];pot.forEach(x=>{if(x.it&&!ima(x.it))st.R[x.it.k]=1});
-    inp.value=pot.length?pot[0].c:(free&&P.items[t0.i].ctx==='#'&&N.lvl==='config'&&!/^do /i.test(C.src[0])?'do ':'')+C.src[0];paint();nam.daj(t0.i,`Rešitev${zaU(t0)}: ${pot.length?pot.map(x=>`<code>${esc(x.c)}</code>`).join(', ')+', nato ':''}<code>${esc(C.src[0])}</code>${C.src.length>1?' · tudi: '+C.src.slice(1).filter(x=>!/^do show/.test(x)).map(x=>`<code>${esc(x)}</code>`).join(' '):''}`);foc()}
+    inp.value=pot.length?pot[0].c:(free&&P.items[t0.i].ctx==='#'&&N.lvl==='config'&&!/^do /i.test(C.src[0])?'do ':'')+C.src[0];paint();nam.daj(t0.i,`Rešitev${zaU(t0)}: ${pot.length?pot.map(x=>`<code>${esc(x.c)}</code>`).join(', ')+', nato ':''}<code>${esc(C.src[0])}</code>${C.src.length>1?' · tudi: '+C.src.slice(1).filter(x=>!/^do show/.test(x)).slice(0,3).map(x=>`<code>${esc(x)}</code>`).join(' '):''}${KRAJSE.test(opts.steps[t0.i].step[3]||'')?' · '+esc(opts.steps[t0.i].step[3]):''}`);foc()}
   function finish(){
     inp.value='';paint();$('.tkrat',host).innerHTML='';
     if(SEK)sekPaint();else $('.bar i',host).style.width='100%';

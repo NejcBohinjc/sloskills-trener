@@ -49,7 +49,7 @@ function base(b){
    .k('Konzola in VTY').g('Nastavi sporočilo dneva »Samo za pooblascene« z ločilom #.','banner motd #Samo za pooblascene#')
    .o('line','Odpri konzolo.',['line console 0','line con 0']).s('Zahtevaj prijavo z lokalnim uporabnikom.','login local').s('Sporočila naj ne prekinjajo tipkanja.','logging synchronous')
    .o('line','Odpri VTY linije 0–4.','line vty 0 4').s('Zahtevaj prijavo z lokalnim uporabnikom.','login local').s('Dovoli samo SSH.','transport input ssh')
-   .o('line','Odpri ostale VTY linije.',['line vty 5 15','line vty 5 14'],'Stikala imajo 5 15, usmerjevalniki lahko 5 14 – preveri z line vty ?').s('Prepovej vse protokole.','transport input none');
+   .o('line','Odpri ostale VTY linije.',['line vty 5 15','line vty 5 14'],'Zadnja številka linije je na stikalu in usmerjevalniku lahko različna – preveri z ?.').s('Prepovej vse protokole.','transport input none');
   return b;
 }
 const hostname=(b,dev,sw)=>{b.k(null).g(`Poimenuj napravo ${dev}.`,`hostname ${dev}`);b.E[0].p=R(sw?'Switch':'Router','c');return b};
