@@ -1383,7 +1383,7 @@ function viewLab(main,id){
   renderSide();
   const i=t.labs.indexOf(l),nx=t.labs[i+1];
   // tabela ob terminalu (naslovi.js): vrednosti trenutne sekcije ter vmesniki in sosede naprave; vaje brez sekcij jo imajo eno za vse korake
-  const nt=$('.naslt',main),nasl=sek=>{if(t.id!=='t26'&&t.id!=='net')return;const h=NASLOVI.html(sek?l.steps.slice(sek.a,sek.a+sek.n):l.steps,t.id==='t26'&&l.dev.length===1?l.dev[0]:null,sek?sek.k:'Vrednosti v tej vaji');nt.hidden=!h;nt.parentNode.classList.toggle('zn',!!h&&nt.open);nt.lastElementChild.innerHTML=h};
+  const nt=$('.naslt',main),nasl=sek=>{const h=t.id!=='t26'&&t.id!=='net'?NASLOVI.vred(l.id,sek&&sek.k):NASLOVI.html(sek?l.steps.slice(sek.a,sek.a+sek.n):l.steps,t.id==='t26'&&l.dev.length===1?l.dev[0]:null,sek?sek.k:'Vrednosti v tej vaji');nt.hidden=!h;nt.parentNode.classList.toggle('zn',!!h&&nt.open);nt.lastElementChild.innerHTML=h};
   nt.addEventListener('toggle',()=>{store.set('naslt',nt.open);nt.parentNode.classList.toggle('zn',!nt.hidden&&nt.open)});nasl();
   const tr=Trainer($('#trn'),{onSek:nasl,steps:l.steps.map(s=>({step:s,lab:l,mode:s[4]||l.mode})),key:l.id,osnova:!/^(t26-|osnove$)/.test(l.id),next:nx?()=>{location.hash=nx.id}:null});
   if(t.id==='t26'){const D=$('.stema',main),sel=$('select',D),box=$('.stdev',D),TT=temeT26();

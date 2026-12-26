@@ -1,6 +1,6 @@
 /* Tabela »Naslovi in vrednosti« ob terminalu (Konfiguracija 2027 → Po napravah, vaje Cisco): sosed, moj naslov, kaj oglašujem, Loopback, AS, ključi …,
    da med vajo ni treba na topologijo. Nič ni napisano na roko: vrednosti so iz ukazov sekcije (izUkazov), vmesniki in sosede naprave iz topologije 2027 (naprava → PREGLED).
-   window.NASLOVI = {izUkazov(koraki) → [[oznaka, vrednost]], naprava(id) → {ip:[[vmesnik, naslov, sosed, njegov naslov]], l2:[[vrata, sosed, njegova vrata]]}|null, html(koraki, naprava, naslov)}.
+   window.NASLOVI = {vred(id vaje, sekcija) → HTML za Windows in Linux (data-vrednosti.js), izUkazov(koraki) → [[oznaka, vrednost]], naprava(id) → {ip:[[vmesnik, naslov, sosed, njegov naslov]], l2:[[vrata, sosed, njegova vrata]]}|null, html(koraki, naprava, naslov)}.
    Test: test/naslovi.test.js (vsak naslov iz ukazov je v tabeli). */
 (function(){
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -72,8 +72,8 @@ const P=[
 ['^crypto ikev2 profile (\\S+)',m=>['Profil IKEv2',m[1]]],['^crypto ipsec transform-set (\\S+)',m=>['Transform-set',m[1]]],['^crypto ipsec profile (\\S+)',m=>['Profil IPsec',m[1]]]
 ].map(([r,f])=>[new RegExp(r,'i'),f]);
 const VSE=/^(0\.0\.0\.0|255\.)/,jeW=/^0\.\d+\.\d+\.\d+$/;
-// naslovi v ukazu, ki jih je treba poznati (brez mask in »vsi naslovi«)
-const nasl=u=>(u.match(/\b\d+\.\d+\.\d+\.\d+\b/g)||[]).filter(a=>!VSE.test(a)&&!jeW.test(a));
+// naslovi v ukazu, ki jih je treba poznati (brez mask, »vsi naslovi« in daljših števil OID)
+const nasl=u=>(u.match(/(?<![\d.])\d+(?:\.\d+){3}(?!\.?\d)/g)||[]).filter(a=>!VSE.test(a)&&!jeW.test(a));
 /* koraki = [[poziv, naloga, odgovor|[odgovori]], …] */
 function izUkazov(K){
   const R=[],V=new Map();let vm='',nac='',vl=null;
@@ -109,5 +109,8 @@ function html(K,d,ime){
   if(D&&D.ip.length)h+=`<h3>Vmesniki ${esc(d)}</h3><table class="nav2t"><thead><tr><th>Vmesnik</th><th>Moj naslov</th><th>Sosed</th></tr></thead><tbody>${D.ip.map(([a,b,c,e])=>`<tr><td>${esc(a)}</td><td>${esc(b)}</td><td>${c?`<span>${esc(c)}</span>${esc(e)}`:''}</td></tr>`).join('')}</tbody></table>`;
   if(D&&D.l2.length)h+=`<h3>Povezave ${esc(d)}</h3><table class="nav2t"><thead><tr><th>Moja vrata</th><th>Sosed</th><th>Njegova vrata</th></tr></thead><tbody>${D.l2.map(r=>`<tr>${r.map((x,i)=>`<td>${i===1?`<span>${esc(x)}</span>`:esc(x)}</td>`).join('')}</tr>`).join('')}</tbody></table>`;
   return h}
-window.NASLOVI={izUkazov,naprava,html,nasl};
+// vaje Windows in Linux: pripravljene vrednosti (data-vrednosti.js); sek = ime trenutne sekcije ali undefined
+function vred(id,sek){const X=(window.VREDNOSTI||{})[id];if(!X)return'';const R=X.v.concat(sek&&X.s&&X.s[sek]||[]);
+  return(R.length?`<h3>${esc(sek||'Vrednosti v tej vaji')}</h3>${kv(R)}`:'')+(X.d.length?`<h3>Naprave</h3>${kv(X.d.map(d=>[d,window.VR_NAPRAVE[d]]))}`:'')}
+window.NASLOVI={vred,izUkazov,naprava,html,nasl};
 })();
