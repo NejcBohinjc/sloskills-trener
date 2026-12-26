@@ -2715,6 +2715,9 @@ document.addEventListener('click',e=>{const a=e.target.closest('a[href^="#"]');i
   const zav=!!a.closest('.tabs'),isti=zav&&a.classList.contains('on'),tu=a.getAttribute('href')===(location.hash||'#topologija'),D=DELO&&!DELO.konec()?DELO:null;
   if(D&&(isti||!D.shr&&D.vnos)&&!confirm(`Zapustim ${D.ime}${isti?' in grem na začetno stran':''}? ${D.shr||(D.vnos?'Napredek se ne shrani.':'Nič še ni vpisano.')}`)){e.preventDefault();return}
   if(!isti||!tu)return;e.preventDefault();const f=DELO&&DELO.start;DELO=null;if(f){f();window.scrollTo(0,0)}else route()});
+// ime zavihka v brskalniku: »Kako deluje – SloSkills trener«; na podstrani (vaja, razlaga, poglavje …) je spredaj še njeno ime
+function naslovZavihka(main,h){const a=$('.tabs a.on'),z=a?a.textContent.replace(/^\d/,'').trim()||a.title:'',e=LABS[h]||!/^(k|p|n|r)-/.test(h)?null:$('h1',main),p=LABS[h]?LABS[h].title:/^t26-topologija/.test(h)?'Topologija z naslovi':h==='show-napake'?'Najdi napako':h==='show-branje'?'Beri izpise':e?(h[0]==='n'?h.slice(2).replace(/\D+$/,''):'')+[...e.childNodes].filter(x=>x.nodeName!=='BUTTON').map(x=>x.textContent).join('').trim():'';
+  document.title=[...new Set([p,z,'SloSkills trener'])].filter(Boolean).join(' – ')}
 function route(){
   const D0=DELO;DELO=null;
   vajeSeli();
@@ -2747,6 +2750,7 @@ function route(){
   document.querySelectorAll('.tabs a').forEach(a=>a.classList.toggle('on',a.getAttribute('href')==='#'+tab));
   document.querySelectorAll('.tabs details.more').forEach(d=>{d.open=false;d.classList.toggle('on',!!d.querySelector('a.on'))});
   window.scrollTo(0,0);
+  naslovZavihka(main,h);
 }
 /* ---------- oznake stolpcev v tabelah .stack (ozek zaslon) ---------- */
 new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true});
