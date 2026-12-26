@@ -1103,7 +1103,7 @@ function Trainer(host,opts){
     // razlaga vtipkanega ukaza (ne izda, ali je pravilen); prazno polje = razlaga zadnjega oddanega
     let ex='';
     if(exOn()&&C){if(!raw.trim())ex=lastEx;else{const x=explainTyped((C.mode==='ios'&&brezDo(raw,poziv())?'do ':'')+raw,poziv(),C.mode);if(x)ex=exHtml(x)}
-      if(!ex&&!raw.trim())ex='Začni tipkati in tu se sproti izpiše, kaj ukaz pomeni. Razlago celotne teme odpre gumb »Kako deluje?«.'}
+      if(!ex&&!raw.trim())ex='Začni tipkati: tu se sproti izpiše, kaj ukaz pomeni.'}
     exBox.innerHTML=ex?'<span class="exi">ℹ</span> '+ex:'';exBox.hidden=!ex;
   }
   function addHist(cls,text,note,idx,pr=promptOf(idx!==undefined?idx:curIdx())){const d=document.createElement('div');d.className='hl '+cls;d.innerHTML=`<span class="pr">${esc(pr)}</span> <span>${esc(text)}</span>${note?` <em>${esc(note)}</em>`:''}`;if(idx!==undefined){const o=orig(idx);d.insertAdjacentHTML('beforeend',ndot('cmd:'+cmdKey(o.SS,o.i,o.m)))}hist.appendChild(d);while(hist.children.length>40)hist.firstChild.remove();hist.scrollTop=hist.scrollHeight;return d}
