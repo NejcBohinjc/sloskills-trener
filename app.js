@@ -707,7 +707,7 @@ const brezDo=(raw,pr)=>/\(config/.test(pr)&&/^(sh(o|ow)?|ping?|trac(e(r(o(u(te?)
 const PRAZNO='(ni izpisa – tega na napravi še ni)';
 // zapis v zgodovino terminala: ukaz, opomba in izpis
 // kar naprava izpiše po sprejetem ukazu: show in ping izpis, pri nastavitvenih ukazih sporočilo; doda se pod zadnjo vrstico zgodovine
-// izpis show, ping in »?«: pokaže se od začetka in ima prostor – razred izpis stisne navodila in razlago ob terminalu, dokler ne vpišeš ukaza, ki ni show, ali klikneš navodil
+// izpis show, ping in »?«: pokaže se od začetka in ima prostor – razred izpis stisne razlago ob terminalu (navodil naloge ne: ta se ne smejo premikati), dokler ne vpišeš ukaza, ki ni show, ali klikneš navodil
 const histNa=h=>{const d=h.lastElementChild;h.scrollTop=d&&d._izp?Math.max(0,d.offsetTop-4):h.scrollHeight};
 const izpisProc=h=>{for(const x of[h.closest('.tr'),h.closest('.xwork')])if(x)x.classList.remove('izpis')};
 function izpisNa(h){const d=h.lastElementChild;if(!d)return;d._izp=1;for(const x of[h.closest('.tr'),h.closest('.xwork')])if(x)x.classList.add('izpis');histNa(h);const k=h.closest('.xwork .kar');if(k)k.scrollTop=k.scrollHeight}
@@ -2191,7 +2191,7 @@ function viewScen(main){
        ${razHtml([...devs.map(d=>({ime:d.dev,op:d.res?`${uraF(ura.s(d.dev))} · ${d.res.done} / ${d.res.n} ukazov · napak ${d.res.err} · pomoči ${d.res.help}`:'ni rešeno',B:d.res?d.res.B:razPrazen(d.steps)})),...pv.map(d=>({ime:d.title,op:d.res?'':'ni rešeno',B:d.res?d.res.B:razPrazen(d.steps)}))])}
        <details class="ref"><summary>Rešitev – konfiguracija po napravah</summary>${devs.map(d=>`<h3>${esc(d.dev)}</h3><pre><code>${esc(cfgText(d.steps))}</code></pre>`).join('')}</details>
        <p class="lnav wrap"><button type="button" class="btn" id="snew2">Nova topologija</button><button type="button" class="ghost" id="sagain">Ista topologija znova</button><button type="button" class="ghost" id="sback2">Teme</button></p>`;
-      $('#snew2').onclick=()=>playHard(id);$('#sagain').onclick=()=>playHard(id,out);W.classList.add('izpis');$('#sback2').onclick=start;$('#snew2').focus({preventScroll:true});$('#kar').scrollTop=0;
+      $('#snew2').onclick=()=>playHard(id);$('#sagain').onclick=()=>playHard(id,out);$('#sback2').onclick=start;$('#snew2').focus({preventScroll:true});$('#kar').scrollTop=0;
     }
     card();
   }
