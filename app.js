@@ -945,9 +945,9 @@ const razN=B=>{const n={g:0,o:0,r:0,s:0};B.forEach(x=>n[x.c]++);return n},razP=B
 // barva cele naloge: vse v prvo = ok, vsaj polovica v prvo = help, manj = no, nič rešeno = ''
 const razB=B=>{const n=razN(B),v=B.length-n.s;return!v?'':n.g===B.length?'ok':n.g*2>=v?'help':'no'},razZ={'':'–',ok:'✓',help:'!',no:'✗'};
 const razTrak=B=>{const n=razN(B);return`<span class="rtr" role="img" aria-label="${RAZ_C.filter(([k])=>n[k]).map(([k,t])=>`${t}: ${n[k]}`).join(', ')}">${RAZ_C.map(([k,t])=>n[k]?`<i class="${k}" style="flex-grow:${n[k]}" title="${t}: ${n[k]}"></i>`:'').join('')}</span>`};
-const razVrsta=(ime,op,B,pik='')=>{const b=razB(B),L=['r','o'].flatMap(c=>B.filter(x=>x.c===c)),g=`<span class="st">${razZ[b]}</span><b>${esc(ime)}</b><span class="note">${esc(op)}</span><span class="rpc">${b?razP(B)+' %':''}</span>${razTrak(B)}`;
-  return`<li class="${b}">${L.length?`<details><summary>${g}</summary><ul class="rul">${L.map(x=>`<li class="${x.c}"><i></i><div><code>${esc(x.a)}</code> <span class="note">${esc(x.z)}</span></div>${x.k?ndot('cmd:'+x.k):''}</li>`).join('')}</ul></details>`:`<div class="rv">${g}</div>`}${pik}</li>`};
-// D = [{ime, op, B, pik}]: skupni trak z legendo, vrstica za vsako nalogo (klik pokaže ukaze, ki niso šli), pri več temah še po temah
+const razVrsta=(ime,op,B,pik='')=>{const b=razB(B),L=['r','o','s','g'].flatMap(c=>B.filter(x=>x.c===c)),g=`<span class="st">${razZ[b]}</span><b>${esc(ime)}</b><span class="note">${esc(op)}</span><span class="rpc">${b?razP(B)+' %':''}</span>${razTrak(B)}`;
+  return`<li class="${b}">${L.length?`<details><summary>${g}</summary><ul class="rul">${L.map(x=>`<li class="${x.c}"><i></i><div><code>${esc(x.a)}</code> <span class="note">${esc(x.z||(x.c==='g'?'v prvo':''))}</span></div>${x.k?ndot('cmd:'+x.k):''}</li>`).join('')}</ul></details>`:`<div class="rv">${g}</div>`}${pik}</li>`};
+// D = [{ime, op, B, pik}]: skupni trak z legendo, vrstica za vsako nalogo (klik pokaže vse ukaze: najprej tiste, ki niso šli, nato zelene), pri več temah še po temah
 function razHtml(D){const A=D.flatMap(d=>d.B),n=razN(A),T=new Map();A.forEach(x=>{if(x.t&&x.c!=='s')T.set(x.t,[...(T.get(x.t)||[]),x])});
   const te=[...T].sort((a,b)=>razP(a[1])-razP(b[1])||b[1].length-a[1].length);
   return`<div class="raz">${razTrak(A)}<p class="rleg">${RAZ_C.filter(([k])=>k!=='s'||n.s).map(([k,t])=>`<span class="${k}"><i></i><b>${n[k]}</b> ${t}</span>`).join('')}</p></div>
