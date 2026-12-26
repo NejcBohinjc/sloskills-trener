@@ -4,8 +4,8 @@ const fs=require('fs'),path=require('path'),vm=require('vm');
 const root=path.join(__dirname,'..'),read=f=>fs.readFileSync(path.join(root,f),'utf8'),ctx={window:{},console};vm.createContext(ctx);
 for(const f of ['data-cisco.js','data-win.js','data-linux.js','data-igra.js','data-t26.js','data-preveri.js','data-scen.js','data-mix.js','data-2027.js','data-dopol.js','data-razlage.js','data-ios.js','data-kratice.js','data-ukazi.js','data-naloga.js','data-show.js'])vm.runInContext(read(f),ctx,{filename:f});
 const app=read('app.js'),cut=(a,b)=>{const i=app.indexOf(a),j=app.indexOf(b,i);if(i<0||j<0)throw new Error('V app.js ne najdem: '+a);return app.slice(i,j)};
-vm.runInContext(cut('/* ---------- normalizacija Cisco','/* ---------- trener')+'\nthis.API={seeded,compile,evaluate,Namigi,namigMesto,rHintOf,examModel,aliasOf};',ctx,{filename:'app.js (izsek)'});
-const W=ctx.window,{seeded,compile,evaluate,Namigi,namigMesto,rHintOf,examModel}=ctx.API,[DEL,DELOV]=((process.argv||[])[2]||'0/1').split('/').map(Number),fails=new Set();let checks=0;
+vm.runInContext(cut('/* ---------- normalizacija Cisco','/* ---------- trener')+'\nthis.API={seeded,compile,evaluate,Namigi,namigMesto,rHintOf,examModel,aliasOf,TemeRed,temeNalog,examInput,ansOf};',ctx,{filename:'app.js (izsek)'});
+const W=ctx.window,{seeded,compile,evaluate,Namigi,namigMesto,rHintOf,examModel,TemeRed,temeNalog,examInput,ansOf}=ctx.API,[DEL,DELOV]=((process.argv||[])[2]||'0/1').split('/').map(Number),fails=new Set();let checks=0,vrstniRed=0;const VR=6;
 const ok=(n,a)=>{checks++;if(!a)fails.add(n)},a0=s=>[].concat(s[2])[0].trim(),ids=W.SCENS.map(s=>s.id);
 
 /* 1) navodila: vsaka vrstica ima znan ključ, vsak del je cel stavek, vse naprave so omenjene */
@@ -25,6 +25,15 @@ L.forEach(([I,sd,z],n)=>{if(n%DELOV!==DEL)return;for(const addr of [true,false])
     H.devs.forEach(d=>{let i='';d.steps.forEach(s=>{const c=a0(s),m=/^interface (\S+)/.exec(c);if(m)i=m[1];ok(`${kje}: ${d.dev} ${i} »${c}« pri izklopljenem naslavljanju`,!(/^ip address \d/.test(c)&&/^(Gig|Fast|Ten)[^.]*$|^Loopback0$/.test(i)))})})}
   nas.forEach(d=>ok(`${kje}: ${d} ni v točki o naslovih`,H.nasl.u.includes(d)));
   // brez osnovnih nastavitev: imena, SSH in gesel ni v korakih, so pa v pre
+  // vrstni red namigov: kdor začne temo in vpisuje, kar pove namig, jo dokonča, preden gre namig na drugo (začne lahko s katero koli)
+  if(vrstniRed++%VR===0)H.devs.forEach(d=>{const M=examModel(d.steps),R=TemeRed(M,d.steps,d.nal),G=temeNalog(d.steps,d.nal);ok(`${kje} ${d.dev}: nal`,d.nal.length===d.steps.length&&G.every(Boolean));
+    [null,...new Set(M.items.flatMap(it=>it.I.map(i=>G[i])))].forEach(zac=>{const S={lvl:'config',path:'',done:new Set(),name:d.dev},L=()=>M.items.filter(it=>!S.done.has(it));let t=null,n=0;
+      const vpis=it=>{(it.ctx&&it.ctx!=='#'?it.ctx.split('>'):[]).forEach((_,k,A)=>{const o=M.items.find(y=>y.path===A.slice(0,k+1).join('>'));if(o&&!(S.path+'>').startsWith(o.path+'>'))examInput(M,S,ansOf(o.s))});if(it.ctx==='#'){S.lvl='exec';S.path=''}const r=examInput(M,S,ansOf(it.s));if(r.it)t=R.po(r.it,t,L());if(it.ctx==='#')S.lvl='config';return r};
+      if(zac)vpis(M.items.find(it=>it.I.some(i=>G[i]===zac)&&(it.path||!it.ctx))||M.items.find(it=>it.I.some(i=>G[i]===zac)));if(zac&&!R.je(L().find(x=>R.je(x,t))||M.items[0],t))t=null;
+      while(L().length&&n++<400){const pot=S.path,ost=L(),it=R.nasl(ost,t,pot);if(!it){ok(`${kje} ${d.dev}: ni namiga`,false);break}
+        if(t&&ost.some(x=>R.je(x,t)))ok(`${kje} ${d.dev} (začetek ${zac}): namig »${ansOf(it.s)}« ni iz teme ${t}`,R.je(it,t));
+        const pred=S.done.size;vpis(it);if(S.done.size===pred){ok(`${kje} ${d.dev}: »${ansOf(it.s)}« se ne vpiše`,false);break}}
+      ok(`${kje} ${d.dev}: namigi pridejo do konca`,!L().length)})});
   const B=W.SCEN_HARD(sc,out,{osn:false}),st=d=>d.steps.map(a0);ok(`${kje}: osn`,!B.osn.length&&B.devs.length&&B.devs.every(d=>d.pre.length&&d.steps.length&&examModel(d.steps).items.length));
   if(!I.includes('mgmt'))B.devs.forEach(d=>ok(`${kje}: ${d.dev} osnovne nastavitve ostanejo`,!st(d).some(c=>/^(hostname|enable secret|crypto key generate|username netadmin)/.test(c))))}});
 

@@ -829,7 +829,7 @@ window.TOPO_TAB=T0=>{
 // navodila, ki naslove iščejo na sliki, naj jih iščejo v tabeli (imena, vrata, VLAN-i in območja so še vedno na sliki)
 window.TAB_TXT=t=>String(t||'').replace(/kot kaže slika/g,'po tabeli naslovov').replace(/(naslov[^.;:]{0,60}?) s slike/g,'$1 iz tabele').replace(/router-id s slike/g,'router-id iz tabele').replace(/vsa omrežja s slike/g,'vsa omrežja iz tabele').replace(/(z malimi črkami), kot na sliki/g,'$1, kot v tabeli');
 /* ---------- izpit (težki način): samo navodila, celotna konfiguracija vsake naprave ---------- */
-// SCEN_HARD(sc, out, {osn}) -> {goal, sec, data, osn, nasl, devs:[{dev, t, steps, pre}]}; koraki = ime + varnost (osn) + vse naloge naprave (brez preverjanja).
+// SCEN_HARD(sc, out, {osn}) -> {goal, sec, data, osn, nasl, devs:[{dev, t, steps, nal, pre}]}; nal = naslov naloge za vsak korak (za vrstni red namigov); koraki = ime + varnost (osn) + vse naloge naprave (brez preverjanja).
 // osn:false = ime, SSH, gesla in sporočilo dneva so že nastavljeni (pre = njihovi koraki, da jih show pokaže)
 const HARD_DATA=[['Domena','skills.local'],['Lokalni uporabnik','netadmin (privilegij 15)'],['Geslo uporabnika in enable','SuperGeslo@2027'],['Sporočilo dneva','Samo za pooblascene']];
 const HARD_OSN=['Vsako napravo poimenuj tako, kot je na sliki.','Omogoči samo varen oddaljen dostop prek SSH različice 2 (ključ RSA 2048 bitov). Domena je [[skills.local]].','Prijava prek SSH in konzole naj bo mogoča samo z lokalnim uporabnikom [[netadmin]] s polnimi pravicami (privilegij 15), prek SSH samo na prvih pet navideznih terminalnih povezav. Na ostalih (5–15) prepovej vse protokole.','Zaščiti privilegirani način in šifriraj vsa gesla. Geslo uporabnika in privilegiranega načina je [[SuperGeslo@2027]].','Pred prijavo naj se izpiše sporočilo dneva »Samo za pooblascene« (ločilo naj bo #).'];
@@ -871,7 +871,8 @@ window.SCEN_HARD=(sc,out,o={})=>{
   return{goal:out.hard||sc.desc,osn:osn?HARD_OSN:[],nasl:naslTocka(out),
     sec:'Vse naprave poimenuj kot na sliki in jih zavaruj: dostop samo prek SSH v2 z lokalnim uporabnikom na VTY 0–4 (tudi konzola), VTY 5–15 zaprte, zaščiten privilegirani način, šifrirana gesla, sporočilo dneva (ločilo #).',
     data:HARD_DATA,
-    devs:order.map(d=>({dev:d,t:types[d]||'r',...(osn?{}:{pre:secSteps(d)}),steps:[...(osn?secSteps(d):[]),...out.tasks.filter(t=>t.dev===d).flatMap(t=>t.steps)]}))
+    devs:order.map(d=>({dev:d,t:types[d]||'r',...(osn?{}:{pre:secSteps(d)}),steps:[...(osn?secSteps(d):[]),...out.tasks.filter(t=>t.dev===d).flatMap(t=>t.steps)],
+      nal:[...(osn?secSteps(d).map(()=>'Osnove'):[]),...out.tasks.filter(t=>t.dev===d).flatMap(t=>t.steps.map(()=>t.title))]}))
       .filter(d=>d.steps.some(s=>!/^(do )?(show|ping|traceroute|end|exit|conf)\b/.test([].concat(s[2])[0])))};
 };
 })();
