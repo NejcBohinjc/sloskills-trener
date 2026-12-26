@@ -109,3 +109,4 @@ Statična učna stran za SloveniaSkills IKT 2027 (Cisco, Windows Server 2025, De
 - Po spremembi `app.js` ali vaj zaženi `npm test` (ali `test/brskalnik.html`).
 - Ob spremembi JS datotek povečaj `?v=` v `index.html` (predpomnilnik brskalnika).
 - **Kako deluje / Nastavitev po vrsti** (`data-potek.js`, `POTEK`): vsaka tema ima vse ukaze v pravem vrstnem redu z razlago, preverjanje in pogoste napake. Nov ukaz v vaji dodaj tudi sem, novo temo še v `HOWS` (app.js). Pazi `test/potek.test.js`.
+- Štoparica (`Ura` v `app.js`, čisti del `uraNova`/`uraKorak`/`casShrani` ob dnevniku): kartice in dril merijo vsako kartico, Vaja v scenarijih vsako nalogo (rekord = sekund na ukaz), vaje vsako sekcijo (čas se nadaljuje čez več dni, `sloskills-ura`), Navodila 2027 vsako napravo; Izpit in Ekstremno odštevata (`meja`). Vodeno se namenoma ne meri. Rekordi so v `ssk-casi`, veljajo samo brez preskokov, namigov, ? in rešitev. Test: `test/ura.test.js`.
