@@ -6,7 +6,7 @@ Statična učna stran za SloveniaSkills IKT 2027 (Cisco, Windows Server 2025, De
 
 - `npm start` (ali `node server.js`) → http://127.0.0.1:8080 – strežnik posluša samo na 127.0.0.1.
 - Brez Node.js: zaženi strežnik (`python3 -m http.server 8080 --bind 127.0.0.1`) in odpri `/test/brskalnik.html` – isti testi v brskalniku.
-- `npm test` požene `test/vse.js`: vse teste hkrati v neodvisnih delih (`node test/odgovori.test.js 0/4`, `node test/mreza.test.js 0/4`; brez argumenta teče vse zaporedno). `odgovori.test.js` za vsak korak preveri, da je vsak odgovor sprejet in da noben začetek odgovora med tipkanjem ni rdeč. Kartice preveri s 60 naključnimi različicami, lekciji preveri odgovore, preveri še razlage in `?` (na vsaki besedi ponudi pravo nadaljevanje).
+- `npm test` požene `test/vse.js`: vse teste v neodvisnih delih, po dva hkrati (`node test/odgovori.test.js 0/4`, `node test/mreza.test.js 0/4`; brez argumenta teče vse zaporedno). `odgovori.test.js` za vsak korak preveri, da je vsak odgovor sprejet in da noben začetek odgovora med tipkanjem ni rdeč. Kartice preveri s 60 naključnimi različicami, lekciji preveri odgovore, preveri še razlage in `?` (na vsaki besedi ponudi pravo nadaljevanje).
 
 ## Kje so vaje
 
@@ -106,7 +106,8 @@ Statična učna stran za SloveniaSkills IKT 2027 (Cisco, Windows Server 2025, De
 ## Pravila
 
 - Ukazov v vajah ne spreminjaj brez dovoljenja uporabnika.
-- Po spremembi `app.js` ali vaj zaženi `npm test` (ali `test/brskalnik.html`).
+- Uporabnik med tvojim delom uporablja isti računalnik: ne obremeni procesorja. Med delom poženi samo teste, ki jih sprememba zadeva (`node test/<ime>.test.js`), cel `npm test` (2 procesa, najnižja prioriteta) največ enkrat pred objavo večje spremembe jedra ali vaj, nikoli dvakrat hkrati.
 - Ob spremembi JS datotek povečaj `?v=` v `index.html` (predpomnilnik brskalnika).
 - **Kako deluje / Nastavitev po vrsti** (`data-potek.js`, `POTEK`): vsaka tema ima vse ukaze v pravem vrstnem redu z razlago, preverjanje in pogoste napake. Nov ukaz v vaji dodaj tudi sem, novo temo še v `HOWS` (app.js). Pazi `test/potek.test.js`.
 - Štoparica (`Ura` v `app.js`, čisti del `uraNova`/`uraKorak`/`casShrani` ob dnevniku): kartice in dril merijo vsako kartico, Vaja v scenarijih vsako nalogo (rekord = sekund na ukaz), vaje vsako sekcijo (čas se nadaljuje čez več dni, `sloskills-ura`), Navodila 2027 vsako napravo; Izpit in Ekstremno odštevata (`meja`). Vodeno se namenoma ne meri. Rekordi so v `ssk-casi`, veljajo samo brez preskokov, namigov, ? in rešitev. Test: `test/ura.test.js`.
+- Posledica napačnega ukaza Cisco (`ucinek.js`): pod napako v terminalu in v rezultatu ekstremnega načina piše, ali bi naprava ukaz sprejela in kaj bi s tem pokvaril. Sprejem določajo seznami `data-ios.js`, besedilo pravila `R` (prvo, ki vrne besedilo). Nikoli ne napiši celega pravilnega ukaza; česar ne vemo zagotovo, ne trdi (null). Test: `test/ucinek.test.js`.

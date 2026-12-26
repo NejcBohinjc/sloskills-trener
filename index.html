@@ -12,7 +12,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;600&family=Source+Serif+4:opsz,wght@8..60,600&display=swap" rel="stylesheet">
 <!-- v glavi in brez defer: tema se nastavi pred prvim izrisom, da stran ne utripne -->
-<script src="tema.js?v=93"></script>
+<script src="tema.js?v=94"></script>
 <style>
 :root{color-scheme:light dark;
 --bg:light-dark(#fff,#10191e);--ink:light-dark(#121212,#e8eef1);--mut:light-dark(#4a5560,#9fb0ba);
@@ -231,13 +231,13 @@ svg.scen{max-height:calc(100vh - 170px);border:1px solid var(--line);border-radi
 .xwork .scol,.xwork .sright,.xwork .kar,.xwork #ktr,.xwork .tr{display:flex;flex-direction:column;min-height:0}
 .xwork .scol{position:static}.xwork .shead,.xwork .gtop{flex:none;min-height:40px;margin:0}.xwork .shead h1{font-size:clamp(20px,1.9vw,28px)}
 .xwork .sscroll{flex:1 1 0;min-height:170px;margin:8px 0 0;overflow:hidden}.xwork svg.scen{width:100%;height:100%;max-width:none;max-height:none;margin:0;display:block}
-.xwork .xgoal{flex:0 0 auto;max-height:46%;overflow-y:auto;margin:8px 0 0;padding:8px 14px}.xwork .xgoal.vec{max-height:78%;resize:vertical}
+.xwork .xgoal{flex:0 0 auto;max-height:36%;overflow-y:auto;margin:8px 0 0;padding:8px 14px}.xwork .xgoal.vec{max-height:78%;resize:vertical}
 .legw{display:contents}.vod .shead .ghost{padding-left:9px;padding-right:9px}.xwork .xleg{flex:0 1 auto;max-height:46%;overflow-y:auto;margin-top:8px}.xwork .xleg{display:flex;flex-wrap:wrap;gap:4px 28px;align-content:flex-start}.xwork .xleg>.ntab{flex:3 1 440px;margin:0}.xwork .xleg>.lgd{flex:1 1 260px}.xwork .xleg>.note{flex:1 0 100%;margin:0}.xwork .gtop .kdev:empty{display:none}.xwork .gtop .kdev{margin-right:auto}.xwork .xleg table,.xwork .xgoal table{margin:.3em 0;font-size:14px}.xwork .xleg td,.xwork .xleg th,.xwork .xgoal td,.xwork .xgoal th{padding:4px 8px}
 .xwork .kar{flex:1 1 0;margin:8px 0 0;padding:12px 16px;overflow-y:auto}.xwork .kar>*{flex:none}.xwork .kar h2{font-size:21px;margin:.35em 0 .15em}.xwork .req{font-size:16px;line-height:1.45;margin-bottom:.4em}.xwork .kar .krat{margin-bottom:8px}
-.xwork .kar>#ktr{flex:1 1 0;min-height:250px}.xwork .tr{flex:1 1 0}.xwork .tr>*{flex:none}.xwork .tr>.term{flex:1 1 0;min-height:230px;height:auto}.xwork .tr>details{max-height:55%;overflow-y:auto}.xwork .keys{margin-top:.35em}
+.xwork .kar>#ktr{flex:1 1 0;min-height:272px}.xwork .tr{flex:1 1 0}.xwork .tr>*{flex:none}.xwork .tr>.term{flex:1 1 0;min-height:252px;height:auto}.xwork .tr>details{max-height:55%;overflow-y:auto}.xwork .keys{margin-top:.35em}
 .hl:has(.ndot) .sout{margin-right:-28px}.xwork.izpis .xgoal{max-height:clamp(64px,14%,120px)}.xwork.izpis .tr>.term{min-height:380px}.xwork .tbtns{gap:5px}.xwork .tbtns button{padding-left:9px;padding-right:9px}}
 /* vodeno (scenariji): razlaga koraka, ukaz, od kod so vrednosti */
-.xwork .term{container-type:inline-size}.xwork .hl .sout{font-size:clamp(11.5px,2.08cqi,15px)}
+.xwork .term{container-type:inline-size}.xwork .msg{font-size:16px;line-height:1.4}.xwork .msg .uc{font-size:14px;line-height:1.4}.xwork .hl .sout{font-size:clamp(11.5px,2.08cqi,15px)}
 .vod .gtop .chk{margin-left:auto}.vod .tkrat,.vod .keys{display:none}.vod:not(.skrij) [data-a="hint"],.vod:not(.skrij) [data-a="show"]{display:none}.vod.skrij .task .vc{display:none}
 .vod .khead h2{margin:0;font-size:20px}.vzakaj{margin:.45em 0 .6em;font-size:15.5px;line-height:1.5}.vzakaj summary{cursor:pointer;color:var(--mut)}
 .kar .task:has(.vz){font:400 15.5px/1.5 Inter,sans-serif;margin:.2em 0 .6em}.task .vn,.task .vz,.task .vc{display:block}.task .vn{font-weight:600;font-size:16px}
@@ -408,7 +408,7 @@ dialog::backdrop{background:rgb(0 0 0/.5)}dialog h3{margin-top:1em}
 .task .src{display:block;font:500 13px Inter,sans-serif;color:var(--mut);margin-bottom:4px}
 .term{background:var(--tbg);color:var(--tink);border-radius:10px;padding:12px 16px;font-size:18px;border:1px solid var(--line);display:flex;flex-direction:column;height:clamp(300px,52vh,560px)}
 /* zgodovina se pomika, vnosna vrstica in sporočilo (namig, napaka) sta vedno vidna na dnu */
-.term>.hist{flex:1 1 0;min-height:5.5em;overflow-y:auto;position:relative}.term>.line,.term>.nam,.term>.msg,.term>.ex{flex:none}.term>.msg,.term>.ex{max-height:34%;overflow-y:auto}.term>.nam{max-height:62%;overflow-y:auto}.izpis .term>.hist{min-height:11em}.izpis .term>.ex{max-height:3.4em}.izpis .term>.msg:empty{min-height:0;margin:0}
+.term>.hist{flex:1 1 0;min-height:5.5em;overflow-y:auto;position:relative}.term>.line{flex:none}.term>.nam,.term>.msg,.term>.ex{flex:0 1 auto;min-height:1.7em;overflow-y:auto}.term>.msg{max-height:60%;flex-shrink:.5}.term>.ex{max-height:34%}.term>.nam{max-height:62%}.term:has(>.msg:not(:empty),>.nam:not([hidden]))>.hist{min-height:1.8em}.izpis .term>.hist{min-height:11em}.izpis .term>.ex{max-height:3.4em}.izpis .term>.msg:empty{min-height:0;margin:0}
 /* vaja in navodila: gumbi, naloga in terminal skupaj zasedejo en zaslon */
 @media(min-width:861px){.fit .tr{display:flex;flex-direction:column;height:calc(100vh - var(--hh,0px) - 16px);min-height:430px;max-height:1000px}.fit .tr>*{flex:none}.fit .tr>.term{flex:1 1 0;min-height:260px;height:auto}.fit .tr.izpis>.term{min-height:380px}.fit .task{min-height:0;margin:.2em 0 .4em}.fit .tr>details{max-height:45%;overflow-y:auto}}
 .nalg{display:grid;grid-template-columns:minmax(300px,1fr) minmax(0,1.9fr);gap:clamp(18px,2.4vw,36px);align-items:start}.nalg>*{min-width:0}@media(max-width:980px){.nalg{grid-template-columns:minmax(0,1fr)}}
@@ -429,6 +429,7 @@ dialog::backdrop{background:rgb(0 0 0/.5)}dialog h3{margin-top:1em}
 .ov .g{color:var(--tok)}.ov .r{color:var(--tbad);text-decoration:underline wavy;text-underline-offset:4px}
 .msg{min-height:1.7em;margin-top:6px;font-size:17px;line-height:1.5}
 .nam{margin-top:8px;padding:6px 10px;border-left:3px solid #e6c35c;color:#e6c35c;font-size:15px;line-height:1.4}.nam[hidden]{display:none}.nam code{background:#22323a;color:var(--tink)}
+.uc{display:block;margin-top:3px;font-size:15px;line-height:1.45}.msg .uc{color:var(--tink)}.uc b{font-weight:600}.simu .uc{font-size:14px;color:var(--mut)}
 .msg .g{color:var(--tok)}.msg .r{color:var(--tbad)}.msg .h{color:#e6c35c}
 .msg code{background:#22323a;color:var(--tink)}
 .msg .btn{background:var(--tok);color:#08140d}
@@ -517,32 +518,32 @@ label.chk{cursor:pointer}label.chk:hover{background:color-mix(in srgb,var(--slat
  <p id="pmsg" class="pmsg" aria-live="polite"></p>
  <p class="lnav"><span></span><button type="button" class="ghost" id="pclose">Zapri</button></p></dialog>
 <!-- ?v= ob vsaki spremembi poveča, da brskalnik ne uporabi stare različice iz predpomnilnika -->
-<script src="data-cisco.js?v=93"></script>
-<script src="data-win.js?v=93"></script>
-<script src="data-linux.js?v=93"></script>
-<script src="data-topo.js?v=93"></script>
-<script src="data-igra.js?v=93"></script>
-<script src="data-t26.js?v=93"></script>
-<script src="data-preveri.js?v=93"></script>
-<script src="data-scen.js?v=93"></script>
-<script src="data-mix.js?v=93"></script>
-<script src="data-2027.js?v=93"></script><script src="data-dopol.js?v=93"></script>
-<script src="data-vodeno.js?v=93"></script>
-<script src="data-prip.js?v=93"></script>
-<script src="data-ios.js?v=93"></script>
-<script src="data-anim.js?v=93"></script>
-<script src="data-potek.js?v=93"></script>
-<script src="data-razlage.js?v=93"></script>
-<script src="data-kratice.js?v=93"></script>
-<script src="data-ukazi.js?v=93"></script>
-<script src="data-naloga.js?v=93"></script>
-<script src="data-show.js?v=93"></script>
-<script src="data-reset.js?v=93"></script>
-<script src="mreza.js?v=93"></script>
-<script src="reset.js?v=93"></script>
-<script src="pregled.js?v=93"></script><script src="data-vrednosti.js?v=93"></script><script src="naslovi.js?v=93"></script>
-<script src="data-branje.js?v=93"></script><script src="data-branje-leks.js?v=93"></script>
-<script src="branje.js?v=93"></script>
-<script src="app.js?v=93"></script>
+<script src="data-cisco.js?v=94"></script>
+<script src="data-win.js?v=94"></script>
+<script src="data-linux.js?v=94"></script>
+<script src="data-topo.js?v=94"></script>
+<script src="data-igra.js?v=94"></script>
+<script src="data-t26.js?v=94"></script>
+<script src="data-preveri.js?v=94"></script>
+<script src="data-scen.js?v=94"></script>
+<script src="data-mix.js?v=94"></script>
+<script src="data-2027.js?v=94"></script><script src="data-dopol.js?v=94"></script>
+<script src="data-vodeno.js?v=94"></script>
+<script src="data-prip.js?v=94"></script>
+<script src="data-ios.js?v=94"></script>
+<script src="data-anim.js?v=94"></script>
+<script src="data-potek.js?v=94"></script>
+<script src="data-razlage.js?v=94"></script>
+<script src="data-kratice.js?v=94"></script>
+<script src="data-ukazi.js?v=94"></script>
+<script src="data-naloga.js?v=94"></script>
+<script src="data-show.js?v=94"></script>
+<script src="data-reset.js?v=94"></script>
+<script src="mreza.js?v=94"></script>
+<script src="reset.js?v=94"></script><script src="ucinek.js?v=94"></script>
+<script src="pregled.js?v=94"></script><script src="data-vrednosti.js?v=94"></script><script src="naslovi.js?v=94"></script>
+<script src="data-branje.js?v=94"></script><script src="data-branje-leks.js?v=94"></script>
+<script src="branje.js?v=94"></script>
+<script src="app.js?v=94"></script>
 </body>
 </html>
