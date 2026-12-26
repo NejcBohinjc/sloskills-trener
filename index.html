@@ -12,7 +12,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;600&family=Source+Serif+4:opsz,wght@8..60,600&display=swap" rel="stylesheet">
 <!-- v glavi in brez defer: tema se nastavi pred prvim izrisom, da stran ne utripne -->
-<script src="tema.js?v=90"></script>
+<script src="tema.js?v=91"></script>
 <style>
 :root{color-scheme:light dark;
 --bg:light-dark(#fff,#10191e);--ink:light-dark(#121212,#e8eef1);--mut:light-dark(#4a5560,#9fb0ba);
@@ -300,6 +300,9 @@ svg.scen .dl,svg.scen .ds,svg.scen .zl{paint-order:stroke;stroke:var(--bg);strok
 .obp{opacity:.1}.obp line{stroke:var(--c)}.obp circle{fill:var(--c)}.obo{fill:none;stroke:var(--c);stroke-width:2.2;stroke-dasharray:7 5}
 .obn{fill:var(--c);font:700 13.5px Inter,sans-serif;paint-order:stroke;stroke:var(--bg);stroke-width:5px;stroke-linejoin:round}.obm,.obn{transition:opacity .15s}.obm.bled,.obn.bled{opacity:.12}
 .vuvod .vkje{list-style:none;padding:0;margin:.4rem 0 1rem;display:grid;gap:.5rem}.vkje li{border-left:4px solid var(--c);padding:.1rem 0 .1rem .7rem;border-radius:2px}.vkje li b{color:var(--c)}.vkje li>span:last-child:not(.note){display:block}.vkje li:focus-visible{outline:2px solid var(--c);outline-offset:2px}
+/* vaja: naslovi in vrednosti ob terminalu (naslovi.js) */
+.naslt h3{font-size:15px;margin:12px 0 4px}.naslt h3:first-child{margin-top:4px}.naslt table{width:100%;border-collapse:collapse;font-size:13.5px}.naslt th{text-align:left;font-weight:500;color:var(--mut);padding:3px 8px 3px 0;vertical-align:top}.naslt td{font-family:"JetBrains Mono",monospace;font-size:12.5px;padding:3px 8px 3px 0;vertical-align:top;overflow-wrap:anywhere}.naslt tr+tr>*{border-top:1px solid var(--line)}.nav2t td span{display:block;font-family:Inter,sans-serif}.nav1 th{width:1%;white-space:nowrap;padding-right:14px}
+@media(min-width:1400px){.lab:has(.naslt:not([hidden])){max-width:1760px;padding-left:2vw;padding-right:2vw}.trnw.zn{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:22px;align-items:start}.trnw.zn>.naslt{position:sticky;top:calc(var(--hh,0px) + 8px);margin:0;max-height:calc(100vh - var(--hh,0px) - 16px);overflow-y:auto;scrollbar-width:thin}}
 /* igra s karticami: topologija ob kartici */
 .igk .pgsvg,#tbbody .pgsvg{min-width:0}.igk .pgd{cursor:default}.igk .shead .ghost{white-space:nowrap}.igk #ktl{margin:6px 0 0}.igk .scol>details{margin-top:6px}
 @media(min-width:981px){.igk .sscroll .pgsvg{height:100%}.igk .scol>details[open]{max-height:45%;overflow-y:auto}}@media(max-width:980px){.igk .sright{order:-1}}@media(max-width:700px){.igk .pgsvg{min-width:560px}}
@@ -513,32 +516,32 @@ label.chk{cursor:pointer}label.chk:hover{background:color-mix(in srgb,var(--slat
  <p id="pmsg" class="pmsg" aria-live="polite"></p>
  <p class="lnav"><span></span><button type="button" class="ghost" id="pclose">Zapri</button></p></dialog>
 <!-- ?v= ob vsaki spremembi poveča, da brskalnik ne uporabi stare različice iz predpomnilnika -->
-<script src="data-cisco.js?v=90"></script>
-<script src="data-win.js?v=90"></script>
-<script src="data-linux.js?v=90"></script>
-<script src="data-topo.js?v=90"></script>
-<script src="data-igra.js?v=90"></script>
-<script src="data-t26.js?v=90"></script>
-<script src="data-preveri.js?v=90"></script>
-<script src="data-scen.js?v=90"></script>
-<script src="data-mix.js?v=90"></script>
-<script src="data-2027.js?v=90"></script><script src="data-dopol.js?v=90"></script>
-<script src="data-vodeno.js?v=90"></script>
-<script src="data-prip.js?v=90"></script>
-<script src="data-ios.js?v=90"></script>
-<script src="data-anim.js?v=90"></script>
-<script src="data-potek.js?v=90"></script>
-<script src="data-razlage.js?v=90"></script>
-<script src="data-kratice.js?v=90"></script>
-<script src="data-ukazi.js?v=90"></script>
-<script src="data-naloga.js?v=90"></script>
-<script src="data-show.js?v=90"></script>
-<script src="data-reset.js?v=90"></script>
-<script src="mreza.js?v=90"></script>
-<script src="reset.js?v=90"></script>
-<script src="pregled.js?v=90"></script>
-<script src="data-branje.js?v=90"></script><script src="data-branje-leks.js?v=90"></script>
-<script src="branje.js?v=90"></script>
-<script src="app.js?v=90"></script>
+<script src="data-cisco.js?v=91"></script>
+<script src="data-win.js?v=91"></script>
+<script src="data-linux.js?v=91"></script>
+<script src="data-topo.js?v=91"></script>
+<script src="data-igra.js?v=91"></script>
+<script src="data-t26.js?v=91"></script>
+<script src="data-preveri.js?v=91"></script>
+<script src="data-scen.js?v=91"></script>
+<script src="data-mix.js?v=91"></script>
+<script src="data-2027.js?v=91"></script><script src="data-dopol.js?v=91"></script>
+<script src="data-vodeno.js?v=91"></script>
+<script src="data-prip.js?v=91"></script>
+<script src="data-ios.js?v=91"></script>
+<script src="data-anim.js?v=91"></script>
+<script src="data-potek.js?v=91"></script>
+<script src="data-razlage.js?v=91"></script>
+<script src="data-kratice.js?v=91"></script>
+<script src="data-ukazi.js?v=91"></script>
+<script src="data-naloga.js?v=91"></script>
+<script src="data-show.js?v=91"></script>
+<script src="data-reset.js?v=91"></script>
+<script src="mreza.js?v=91"></script>
+<script src="reset.js?v=91"></script>
+<script src="pregled.js?v=91"></script><script src="naslovi.js?v=91"></script>
+<script src="data-branje.js?v=91"></script><script src="data-branje-leks.js?v=91"></script>
+<script src="branje.js?v=91"></script>
+<script src="app.js?v=91"></script>
 </body>
 </html>

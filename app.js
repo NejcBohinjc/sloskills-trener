@@ -1043,7 +1043,7 @@ function Trainer(host,opts){
     msg.innerHTML=`<button type="button" class="btn" data-a="naprej">${y?`Nadaljuj: ${esc(y.k)} →`:'Nazaj'}</button> <button type="button" class="btn sec" data-a="resek">↺ Vadi ${esc(s.k)} znova</button>`;
     $('[data-a="naprej"]',host).focus({preventScroll:true})}
   if(SEK)$('.seks',host).addEventListener('click',e=>{const b=e.target.closest('[data-sek]');if(b)skok(+b.dataset.sek)});
-  function sekPaint(at){
+  function sekPaint(at){if(opts.onSek&&at!==undefined)opts.onSek(SEK.find(x=>at>=x.a&&at<x.a+x.n));
     const n=SS.length,k=st.done.size;let now=null;
     host.querySelectorAll('.sek').forEach((e,j)=>{const s=SEK[j];let d=0,g=0,r=0;for(let i=s.a;i<s.a+s.n;i++)if(st.done.has(i)){d++;if(st.res[i])g++;else if(st.bad.has(i))r++}
       const on=at!==undefined&&at>=s.a&&at<s.a+s.n;if(on)now={s,d};e.classList.toggle('on',on);e.classList.toggle('ok',d===s.n);const b=$('button',e);b.title=d===s.n?`${s.k}: opravljeno – pokaži ukaze`:`Skoči na ${s.k} (${d} / ${s.n})`;const w=$('i',e);w.style.width=d/s.n*100+'%';w.style.setProperty('--g',g/(d||1)*100+'%');w.style.setProperty('--y',(d-r)/(d||1)*100+'%')});
@@ -1372,7 +1372,7 @@ function viewLab(main,id){
   const l=LABS[id],t=l.track;store.set('last-'+t.id,id);if(t.id==='t26')store.set('t26-nacin','dev');
   main.innerHTML=`<section class="band lab"><aside class="side">${t.id==='t26'?nacin('dev'):''}<h2>${esc(t.name)}</h2>${t.id==='t26'?`<details class="ref stema"${store.get('stema',true)?' open':''}><summary>Skoči na temo</summary><select aria-label="Tema"><option value="">izberi temo …</option>${[['Naloga 2024',k=>!window.DODATNO.sek.includes(k)],['Dodatno',k=>window.DODATNO.sek.includes(k)]].map(([h,f])=>`<optgroup label="${h}">${[...temeT26()].filter(([k])=>f(k)).map(([k,L])=>`<option value="${esc(k)}">${esc(k)} (${L.length})</option>`).join('')}</optgroup>`).join('')}</select><div class="stdev"></div></details>`:''}<nav class="labs"></nav></aside>
    <article class="lmain fit"><h1>${esc(l.title)}</h1><p class="chips">${l.dev.map(d=>`<span class="chip dev">${esc(d)}</span>`).join('')}${t.id==='t26'?`<a class="chip" href="#t26-topologija${DEV[l.dev[0]]?'/'+l.dev[0]:''}">Topologija z naslovi →</a>`:''}</p>
-    <div id="trn"></div>
+    <div class="trnw"><div id="trn"></div><details class="ref naslt"${store.get('naslt',true)?' open':''} hidden><summary>Naslovi in vrednosti</summary><div class="scroll"></div></details></div>
     ${l.tbl?`<details class="ref tbl" open><summary>${esc(l.tblTitle||'Tabela naslovov')}</summary><div class="scroll">${tblHtml(l.tbl)}</div></details>`:''}
     <details class="ref"><summary>Teorija</summary><ul>${l.theory.map(x=>`<li>${esc(x)}</li>`).join('')}</ul></details>
     <details class="ref"><summary>Celotna konfiguracija (plonk listek)</summary><div class="cbar"><button type="button" class="ghost" id="cp">Kopiraj</button></div><pre><code>${esc(l.ref)}</code></pre></details>
@@ -1382,7 +1382,10 @@ function viewLab(main,id){
   renderSide=()=>{const nav=$('.labs',main);if(!nav)return;const DL=t.labs.findIndex(x=>jeDod(x.id));nav.innerHTML=t.labs.map((x,i)=>{const p=progOf(x.id);return`${DL>0&&!i?'<b class="nsk">Naloga 2024</b>':''}${i===DL?'<b class="nsk">Dodatno</b>':''}<a href="#${x.id}" class="${x.id===id?'on':''}"><span>${esc(x.title)}</span><i style="--p:${p.p}%;--y:${p.d-p.r}%;--d:${p.d}%" title="Opravljeno ${p.d} %: zeleno brez napak in pomoči ${p.p} %, rumeno s pomočjo ali po napaki ${p.d-p.r-p.p} %, rdeče ni šlo ${p.r} %"></i></a>`}).join('')};
   renderSide();
   const i=t.labs.indexOf(l),nx=t.labs[i+1];
-  const tr=Trainer($('#trn'),{steps:l.steps.map(s=>({step:s,lab:l,mode:s[4]||l.mode})),key:l.id,osnova:!/^(t26-|osnove$)/.test(l.id),next:nx?()=>{location.hash=nx.id}:null});
+  // tabela ob terminalu (naslovi.js): vrednosti trenutne sekcije ter vmesniki in sosede naprave; vaje brez sekcij jo imajo eno za vse korake
+  const nt=$('.naslt',main),nasl=sek=>{if(t.id!=='t26'&&t.id!=='net')return;const h=NASLOVI.html(sek?l.steps.slice(sek.a,sek.a+sek.n):l.steps,t.id==='t26'&&l.dev.length===1?l.dev[0]:null,sek?sek.k:'Vrednosti v tej vaji');nt.hidden=!h;nt.parentNode.classList.toggle('zn',!!h&&nt.open);nt.lastElementChild.innerHTML=h};
+  nt.addEventListener('toggle',()=>{store.set('naslt',nt.open);nt.parentNode.classList.toggle('zn',!nt.hidden&&nt.open)});nasl();
+  const tr=Trainer($('#trn'),{onSek:nasl,steps:l.steps.map(s=>({step:s,lab:l,mode:s[4]||l.mode})),key:l.id,osnova:!/^(t26-|osnove$)/.test(l.id),next:nx?()=>{location.hash=nx.id}:null});
   if(t.id==='t26'){const D=$('.stema',main),sel=$('select',D),box=$('.stdev',D),TT=temeT26();
     const risi=()=>{const k=sel.value;box.innerHTML=k?TT.get(k).map(x=>`<button type="button" class="chip${x.id===id?' on':''}" data-lab="${x.id}">${esc(x.dev)} <span class="note">${x.n}</span></button>`).join(''):''};
     sel.onchange=()=>{store.set('stema-k',sel.value);risi();if(sel.value&&TT.get(sel.value).some(x=>x.id===id))tr.skok(sel.value)};
