@@ -12,7 +12,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;600&family=Source+Serif+4:opsz,wght@8..60,600&display=swap" rel="stylesheet">
 <!-- v glavi in brez defer: tema se nastavi pred prvim izrisom, da stran ne utripne -->
-<script src="tema.js?v=97"></script>
+<script src="tema.js?v=98"></script>
 <style>
 :root{color-scheme:light dark;
 --bg:light-dark(#fff,#10191e);--ink:light-dark(#121212,#e8eef1);--mut:light-dark(#4a5560,#9fb0ba);
@@ -218,7 +218,7 @@ button.chip{cursor:pointer;font:inherit;font-size:13px}.hlink{display:inline-blo
 .scen-wrap{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:clamp(20px,3vw,40px);align-items:start;max-width:1440px}
 @media(max-width:980px){.scen-wrap{grid-template-columns:minmax(0,1fr)}}
 .scol{position:sticky;top:calc(var(--hh,120px) + 12px)}@media(max-width:980px){.scol{position:static}}
-.shead{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.shead h1{margin:0 auto 0 0;font-size:clamp(24px,3vw,34px)}
+.shead{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.shead h1{margin:0 auto 0 0;font-size:clamp(24px,3vw,34px)}.seg.ipst{align-items:center;margin:0}.ipst span{padding:0 4px 0 10px;color:var(--mut);font-size:13px}.ipst button{padding:5px 11px;border:0;border-radius:999px;background:none;color:var(--mut);font:inherit;font-size:14px;white-space:nowrap;cursor:pointer}.ipst button.on{background:var(--bg);color:var(--ink);font-weight:600;box-shadow:0 1px 3px rgb(0 0 0/.15)}
 .zn24{font-size:12px;font-weight:600;line-height:1.5;background:color-mix(in srgb,var(--ok) 18%,var(--bg));color:var(--ok);border-radius:999px;padding:0 8px;white-space:nowrap}
 .zn27{font-size:13px;font-weight:600;border:1px solid var(--accent,currentColor);color:var(--accent,inherit);border-radius:999px;padding:2px 10px;white-space:nowrap}
 svg.scen{max-height:calc(100vh - 170px);border:1px solid var(--line);border-radius:10px;margin:10px 0}
@@ -347,7 +347,7 @@ svg.scen .dl,svg.scen .ds,svg.scen .zl{paint-order:stroke;stroke:var(--bg);strok
 .ptreq li,.ptver li{margin:.35em 0}.ptwarn{background:var(--pan);border-left:4px solid #e6a23c;padding:8px 12px;border-radius:0 6px 6px 0}
 .ptsheet pre{background:var(--pan);border-radius:8px;padding:10px 14px;overflow-x:auto}.ptsheet pre code{background:none;padding:0}.pthb{display:flex;gap:8px;margin:6px 0}.pthb .ghost,.pth .ghost{font-size:13px;padding:3px 10px;min-height:30px}.pthb [aria-expanded=true]{background:var(--pan);opacity:1}.ptreq .pth{margin:6px 0 12px}.ptreq .pth .ndot{margin-right:4px}.ptreq .ptu{display:block;margin-top:4px}.ptreq .ptu[hidden]{display:none}.ptreq>li{margin-bottom:14px}
 #ptl+h2{margin-top:28px}.ptl{list-style:none;padding:0;margin:0 0 1em}.ptl li{display:flex;gap:12px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line)}.ptl .chk{flex:none}.ptn{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px;overflow-wrap:anywhere}.ptn a{font-weight:600}#ptnum,#ptnt{font:inherit;background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:6px;padding:2px 6px}
-@media print{header,footer,.shead button,.ptdone,#ptnew,#ptprint,#ptback{display:none!important}.ptpart{break-inside:auto}.ptsheet details.ref,.pthb,.pth{display:none!important}body{background:#fff;color:#000}}
+@media print{header,footer,.shead button,.ipst,.ptdone,#ptnew,#ptprint,#ptback{display:none!important}.ptpart{break-inside:auto}.ptsheet details.ref,.pthb,.pth{display:none!important}body{background:#fff;color:#000}}
 /* napredek */
 .hd .hdr{margin-left:auto;display:flex;gap:8px;flex:none}
 .rhd{display:flex;align-items:center;justify-content:space-between;gap:12px}.rhd h2{margin:0}#racun{width:min(420px,calc(100vw - 32px))}#racun .seg{display:flex;gap:6px;margin:14px 0 6px}#racun .seg .chip{flex:1}
@@ -518,32 +518,32 @@ label.chk{cursor:pointer}label.chk:hover{background:color-mix(in srgb,var(--slat
  <p id="pmsg" class="pmsg" aria-live="polite"></p>
  <p class="lnav"><span></span><button type="button" class="ghost" id="pclose">Zapri</button></p></dialog>
 <!-- ?v= ob vsaki spremembi poveča, da brskalnik ne uporabi stare različice iz predpomnilnika -->
-<script src="data-cisco.js?v=97"></script>
-<script src="data-win.js?v=97"></script>
-<script src="data-linux.js?v=97"></script>
-<script src="data-topo.js?v=97"></script>
-<script src="data-igra.js?v=97"></script>
-<script src="data-t26.js?v=97"></script>
-<script src="data-preveri.js?v=97"></script>
-<script src="data-scen.js?v=97"></script>
-<script src="data-mix.js?v=97"></script>
-<script src="data-2027.js?v=97"></script><script src="data-dopol.js?v=97"></script>
-<script src="data-vodeno.js?v=97"></script>
-<script src="data-prip.js?v=97"></script>
-<script src="data-ios.js?v=97"></script>
-<script src="data-anim.js?v=97"></script>
-<script src="data-potek.js?v=97"></script>
-<script src="data-razlage.js?v=97"></script>
-<script src="data-kratice.js?v=97"></script>
-<script src="data-ukazi.js?v=97"></script>
-<script src="data-naloga.js?v=97"></script>
-<script src="data-show.js?v=97"></script>
-<script src="data-reset.js?v=97"></script>
-<script src="mreza.js?v=97"></script>
-<script src="reset.js?v=97"></script><script src="ucinek.js?v=97"></script><script src="ucinek-sistem.js?v=97"></script>
-<script src="pregled.js?v=97"></script><script src="data-vrednosti.js?v=97"></script><script src="naslovi.js?v=97"></script>
-<script src="data-branje.js?v=97"></script><script src="data-branje-leks.js?v=97"></script>
-<script src="branje.js?v=97"></script>
-<script src="app.js?v=97"></script>
+<script src="data-cisco.js?v=98"></script>
+<script src="data-win.js?v=98"></script>
+<script src="data-linux.js?v=98"></script>
+<script src="data-topo.js?v=98"></script>
+<script src="data-igra.js?v=98"></script>
+<script src="data-t26.js?v=98"></script>
+<script src="data-preveri.js?v=98"></script>
+<script src="data-scen.js?v=98"></script>
+<script src="data-mix.js?v=98"></script>
+<script src="data-2027.js?v=98"></script><script src="data-dopol.js?v=98"></script>
+<script src="data-vodeno.js?v=98"></script>
+<script src="data-prip.js?v=98"></script>
+<script src="data-ios.js?v=98"></script>
+<script src="data-anim.js?v=98"></script>
+<script src="data-potek.js?v=98"></script>
+<script src="data-razlage.js?v=98"></script>
+<script src="data-kratice.js?v=98"></script>
+<script src="data-ukazi.js?v=98"></script>
+<script src="data-naloga.js?v=98"></script>
+<script src="data-show.js?v=98"></script>
+<script src="data-reset.js?v=98"></script>
+<script src="mreza.js?v=98"></script>
+<script src="reset.js?v=98"></script><script src="ucinek.js?v=98"></script><script src="ucinek-sistem.js?v=98"></script>
+<script src="pregled.js?v=98"></script><script src="data-vrednosti.js?v=98"></script><script src="naslovi.js?v=98"></script>
+<script src="data-branje.js?v=98"></script><script src="data-branje-leks.js?v=98"></script>
+<script src="branje.js?v=98"></script>
+<script src="app.js?v=98"></script>
 </body>
 </html>

@@ -1962,15 +1962,16 @@ const napOznaci=(W,D,d)=>{W.querySelectorAll('.sdev').forEach(g=>{g.classList.to
 const IZB_FIX={vodeno:{osn:false,takoj:true,pom:true},vaja:{osn:false,takoj:true},izpit:{},ekstrem:{st:false,takoj:false,pom:false}};
 const izbire=n=>({osn:store.get('scen-osn',true),st:store.get('scen-st',true),takoj:store.get('scen-takoj',true),pom:store.get('scen-pom',true),...IZB_FIX[n]});
 const izbRaz=o=>(o.st?'':' brezst')+(o.pom?'':' brezpom'); // razreda delovnega prostora: skrijeta števec ukazov, Namig in Rešitev
-// naslovi IP so na sliki ali v tabeli: izbira uporabnika (store 'scen-ip'), velja v vseh načinih in se lahko zamenja sredi vaje (gumb #sip).
+// naslovi IP so na sliki ali v tabeli: izbira uporabnika (store 'scen-ip'), velja v vseh načinih in se lahko zamenja sredi vaje (stikalo #sip).
 // Dokler ne izbere: v Vodeno na sliki, drugje v tabeli kot na tekmovanju. V Vodeno je tabela vedno (iz nje so razlage vrednosti).
 const ipNa=vod=>store.get('scen-ip',null)||(vod||!store.get('scen-tab',true)?'slika':'tabela');
 // Q = {TT, tt: {topo, tab} za prikaz, tx: popravi navodila}; slika() in leva() narišeta sliko in tabele, gumb() in vklopi(main, po) menjavo; besedilo z data-tx se ob menjavi popravi
 function naslovi(out,vod,oblika=t=>t){
   const TT=window.TOPO_TAB(out.topo),Q={TT},beri=()=>{const s=ipNa(vod)==='slika';Q.naSliki=s;Q.tt=s?{topo:out.topo,tab:vod?TT.tab:out.topo.tab||[]}:{topo:TT.topo,tab:TT.tab};Q.tx=t=>s&&!vod?t||'':window.TAB_TXT(t)};beri();
   Q.slika=()=>scenSVG(oblika(Q.tt.topo));Q.leva=()=>`<div class="sscroll">${Q.slika()}</div><div class="legw">${legHtml(Q.tt,out,Q.tx)}</div>`;
-  const napis=()=>Q.naSliki?'IP v tabelo':'IP na sliko';Q.gumb=()=>`<button type="button" class="ghost" id="sip" title="Naslovi IP so zdaj ${Q.naSliki?'na sliki':'v tabeli'}">${napis()}</button>`;
-  Q.vklopi=(main,po)=>{const b=$('#sip');b.onclick=()=>{store.set('scen-ip',Q.naSliki?'tabela':'slika');beri();main.querySelector('.sscroll').innerHTML=Q.slika();main.querySelector('.legw').innerHTML=legHtml(Q.tt,out,Q.tx);main.querySelectorAll('[data-tx]').forEach(e=>{e.textContent=Q.tx(e.dataset.tx)});b.textContent=napis();b.title=`Naslovi IP so zdaj ${Q.naSliki?'na sliki':'v tabeli'}`;if(po)po()}};
+  // stikalo z obema izbirama, trenutna je poudarjena
+  Q.gumb=()=>`<div class="seg ipst" id="sip" role="group" aria-label="Naslovi IP"><span>IP</span>${[['slika','Na sliki'],['tabela','V tabeli']].map(([v,t])=>{const on=(v==='slika')===Q.naSliki;return`<button type="button" data-ip="${v}" class="${on?'on':''}" aria-pressed="${on}">${t}</button>`}).join('')}</div>`;
+  Q.vklopi=(main,po)=>{const st=$('#sip'),B=[...st.querySelectorAll('[data-ip]')];B.forEach(b=>b.onclick=()=>{if((b.dataset.ip==='slika')===Q.naSliki)return;store.set('scen-ip',b.dataset.ip);beri();main.querySelector('.sscroll').innerHTML=Q.slika();main.querySelector('.legw').innerHTML=legHtml(Q.tt,out,Q.tx);main.querySelectorAll('[data-tx]').forEach(e=>{e.textContent=Q.tx(e.dataset.tx)});B.forEach(x=>{const on=x===b;x.classList.toggle('on',on);x.setAttribute('aria-pressed',on)});if(po)po()})};
   return Q}
 function viewScen(main){
   // id scenarija je tema ali več tem skupaj (»bgp+gre«, data-mix.js)
