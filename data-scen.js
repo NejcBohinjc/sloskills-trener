@@ -830,9 +830,9 @@ window.TOPO_TAB=T0=>{
 window.TAB_TXT=t=>String(t||'').replace(/kot kaže slika/g,'po tabeli naslovov').replace(/(naslov[^.;:]{0,60}?) s slike/g,'$1 iz tabele').replace(/router-id s slike/g,'router-id iz tabele').replace(/vsa omrežja s slike/g,'vsa omrežja iz tabele').replace(/(z malimi črkami), kot na sliki/g,'$1, kot v tabeli');
 /* ---------- izpit (težki način): samo navodila, celotna konfiguracija vsake naprave ---------- */
 // SCEN_HARD(sc, out, {osn}) -> {goal, sec, data, osn, nasl, devs:[{dev, t, steps, pre}]}; koraki = ime + varnost (osn) + vse naloge naprave (brez preverjanja).
-// osn:false = ime, SSH in gesla so že nastavljeni (pre = njihovi koraki, da jih show pokaže)
-const HARD_DATA=[['Domena','skills.local'],['Lokalni uporabnik','netadmin (privilegij 15)'],['Geslo uporabnika in enable','SuperGeslo@2027']];
-const HARD_OSN=['Vsako napravo poimenuj tako, kot je na sliki.','Omogoči samo varen oddaljen dostop prek SSH različice 2 (ključ RSA 2048 bitov). Domena je [[skills.local]].','Prijava prek SSH in konzole naj bo mogoča samo z lokalnim uporabnikom [[netadmin]] s polnimi pravicami (privilegij 15), prek SSH samo na prvih pet navideznih terminalnih povezav. Na ostalih (5–15) prepovej vse protokole.','Zaščiti privilegirani način in šifriraj vsa gesla. Geslo uporabnika in privilegiranega načina je [[SuperGeslo@2027]].'];
+// osn:false = ime, SSH, gesla in sporočilo dneva so že nastavljeni (pre = njihovi koraki, da jih show pokaže)
+const HARD_DATA=[['Domena','skills.local'],['Lokalni uporabnik','netadmin (privilegij 15)'],['Geslo uporabnika in enable','SuperGeslo@2027'],['Sporočilo dneva','Samo za pooblascene']];
+const HARD_OSN=['Vsako napravo poimenuj tako, kot je na sliki.','Omogoči samo varen oddaljen dostop prek SSH različice 2 (ključ RSA 2048 bitov). Domena je [[skills.local]].','Prijava prek SSH in konzole naj bo mogoča samo z lokalnim uporabnikom [[netadmin]] s polnimi pravicami (privilegij 15), prek SSH samo na prvih pet navideznih terminalnih povezav. Na ostalih (5–15) prepovej vse protokole.','Zaščiti privilegirani način in šifriraj vsa gesla. Geslo uporabnika in privilegiranega načina je [[SuperGeslo@2027]].','Pred prijavo naj se izpiše sporočilo dneva »Samo za pooblascene« (ločilo naj bo #).'];
 // razdelki so taki kot na poli 2024 (sklop A): [naslov, ključi točk po vrsti]
 const NAV_R=[['Osnovne nastavitve in upravljanje',['OSN']],['Osnovna povezljivost omrežnih naprav',['VTP','VLAN','EC','STP']],['Osnovna IP-povezljivost',['NASL','SVI','HSRP','IPV6','DHCP']],['Napredna IP-povezljivost in usmerjanje',['STAT','OSPF','EIGRP','BGP','RED','PBR']],['Zagotavljanje varne povezljivosti med lokacijami',['GRE','IPSEC']],['Varnost in upravljanje',['VRATA','L2SEC','NAT','ACL','UPR','DOD']]];
 const NAV_IME={VTP:'VTP',VLAN:'povezav in vrat na stikalih',EC:'EtherChannel',STP:'STP',SVI:'usmerjanja med VLAN-i',HSRP:'HSRP',IPV6:'IPv6',DHCP:'DHCP',STAT:'statičnih poti',OSPF:'OSPF',EIGRP:'EIGRP',BGP:'BGP',RED:'redistribucije',GRE:'tunelov',IPSEC:'IPsec',VRATA:'uporabniških vrat',L2SEC:'zaščite L2',NAT:'NAT',ACL:'ACL',UPR:'upravljanja'};
@@ -851,6 +851,7 @@ function secSteps(d){const c=R(d,'c');return[
   [c,'Zaščiti privilegirani način z zgoščenim geslom.','enable secret SuperGeslo@2027'],
   [c,'Šifriraj gesla v konfiguraciji.','service password-encryption'],
   [c,'Ustvari lokalnega uporabnika netadmin s privilegijem 15.','username netadmin privilege 15 secret SuperGeslo@2027'],
+  [c,'Nastavi sporočilo dneva »Samo za pooblascene« z ločilom #.',['banner motd #Samo za pooblascene#','banner motd # Samo za pooblascene #']],
   [c,'Ustvari RSA ključ 2048 za SSH.',['crypto key generate rsa modulus 2048','crypto key generate rsa general-keys modulus 2048']],
   [c,'Dovoli samo SSH verzijo 2.','ip ssh version 2'],
   [c,'Odpri prvih pet VTY linij (0–4).',['line vty 0 4','line vty 0 15']],
@@ -868,7 +869,7 @@ window.SCEN_HARD=(sc,out,o={})=>{
   const types={},osn=o.osn!==false;out.topo.nodes.forEach(n=>types[n.id]=n.t);
   const order=[...new Set(out.tasks.map(t=>t.dev))];
   return{goal:out.hard||sc.desc,osn:osn?HARD_OSN:[],nasl:naslTocka(out),
-    sec:'Vse naprave poimenuj kot na sliki in jih zavaruj: dostop samo prek SSH v2 z lokalnim uporabnikom na VTY 0–4 (tudi konzola), VTY 5–15 zaprte, zaščiten privilegirani način, šifrirana gesla.',
+    sec:'Vse naprave poimenuj kot na sliki in jih zavaruj: dostop samo prek SSH v2 z lokalnim uporabnikom na VTY 0–4 (tudi konzola), VTY 5–15 zaprte, zaščiten privilegirani način, šifrirana gesla, sporočilo dneva (ločilo #).',
     data:HARD_DATA,
     devs:order.map(d=>({dev:d,t:types[d]||'r',...(osn?{}:{pre:secSteps(d)}),steps:[...(osn?secSteps(d):[]),...out.tasks.filter(t=>t.dev===d).flatMap(t=>t.steps)]}))
       .filter(d=>d.steps.some(s=>!/^(do )?(show|ping|traceroute|end|exit|conf)\b/.test([].concat(s[2])[0])))};

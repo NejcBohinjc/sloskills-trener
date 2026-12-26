@@ -29,7 +29,7 @@ steps:[
 [R('DSW-01','c'),'Nastavi enable geslo SuperGeslo@2027 (hash, ne password).','enable secret SuperGeslo@2027'],
 [R('DSW-01','c'),'Šifriraj vsa gesla v konfiguraciji.','service password-encryption'],
 [R('DSW-01','c'),'Ustvari uporabnika netadmin s polnimi pravicami (privilegij 15) in geslom SuperGeslo@2027.','username netadmin privilege 15 secret SuperGeslo@2027'],
-[R('DSW-01','c'),'Nastavi sporočilo dneva »Samo za pooblascene« z ločilom #.','banner motd #Samo za pooblascene#'],
+[R('DSW-01','c'),'Nastavi sporočilo dneva »Samo za pooblascene« z ločilom #.',['banner motd #Samo za pooblascene#','banner motd # Samo za pooblascene #']],
 [R('DSW-01','c'),'Nastavi časovni pas CET (+1).',['clock timezone CET 1','clock timezone CET 1 0'],'Najprej ime pasu, nato zamik v urah.'],
 [R('DSW-01','c'),'Nastavi poletni čas CEST (zadnja nedelja marca 2:00 do zadnje nedelje oktobra 3:00).','clock summer-time CEST recurring last Sun Mar 2:00 last Sun Oct 3:00'],
 [R('DSW-01','c'),'Nastavi časovne žige za log zapise: datum, milisekunde, lokalni čas, časovni pas in leto.','service timestamps log datetime msec localtime show-timezone year'],

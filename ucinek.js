@@ -14,6 +14,12 @@ const SOS='sosedstvo se ne vzpostavi',ne=t=>({z:t});
 const zajem=(a,w,A,W)=>{if(!jeW(w)||!jeW(W))return-1;const m=obr(w),M=obr(W);if(pre(a,m)===pre(A,M))return 1;return MSK.get(m)<MSK.get(M)&&omr(A,m)===omr(a,m)?2:0};
 /* [način (ospf, bgp, eigrp, if …), vzorec polnega ukaza, (m = vtipkano, w = pravilno po istem vzorcu ali null, X = {c, w, raw, wr}) → besedilo | ne(besedilo) | null] */
 const R=[
+// sporočilo ob prijavi: prvi znak besedila je ločilo, dokler se ne ponovi, je vse del sporočila
+[/./,/^banner (motd|login|exec|incoming) (.+)$/,(m,w,X)=>{if(!w)return null;const b=(/^\s*\S+\s+\S+\s+(.+)$/.exec(X.raw.replace(/ banner (motd|login|exec|incoming) .*$/i,''))||[])[1]||'',z=b[0],i=b.indexOf(z,1);
+  if(m[1]!==w[1])return{motd:'Izpisal bi se kot sporočilo dneva, pred vsem drugim.',login:'To je sporočilo tik pred vnosom uporabniškega imena, ne sporočilo dneva.',exec:'To sporočilo se izpiše šele po prijavi, zato nepooblaščenih ne opozori vnaprej.',incoming:'To sporočilo je za povratne povezave na linije, pri navadni prijavi ga ne vidiš.'}[m[1]];
+  if(i<0)return/[\p{L}\d]/u.test(z)?`Manjka ločilo, zato naprava zanj vzame prvo črko »${z}«. Čaka, da jo znova vpišeš, in vsi naslednji ukazi postanejo del sporočila.`:`Manjka ločilo na koncu: naprava čaka na »${z}« in vse, kar vpišeš do takrat, postane del sporočila, ne ukaz.`;
+  if(/[\p{L}\d]/u.test(z))return`Naprava bi za ločilo vzela prvo črko »${z}«, zato bi bilo sporočilo odrezano.`;
+  const v=b.slice(1,i).trim(),V=(/^banner \S+ (.)(.*)\1$/i.exec(X.wr||'')||[])[2]||'';if(v===V)return z!=='#'?'Sporočilo bi bilo enako, ker je ločilo lahko kateri koli znak. Naloga pa zahteva drugo ločilo.':null;return`Ob prijavi bi se izpisalo »${v}«, naloga pa hoče drugo besedilo.`}],
 // usmerjanje: ID, zagon procesa
 [/bgp/,/^router-id/,()=>ne('V BGP samega router-id ni: manjka beseda, ki pove protokol. ID bi ostal tak, kot ga je naprava izbrala sama. V tej obliki velja ukaz samo pod OSPF.')],
 [/eigrp/,/^router-id/,()=>ne('V EIGRP samega router-id ni: manjka beseda, ki pove protokol. ID bi ostal tak, kot ga je naprava izbrala sama. V tej obliki velja ukaz samo pod OSPF.')],

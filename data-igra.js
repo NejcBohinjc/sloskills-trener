@@ -74,7 +74,7 @@ window.CARDS=[
   [R(d,'c'),'Nastavi časovne žige za debug zapise.','service timestamps debug datetime msec localtime show-timezone year']]}}},
 {id:'motd',tema:'osnove',title:'Sporočilo dneva in dnevnik',gen:p=>{const d=p.pick(ALL);return{dev:d,
  req:'Nastavi sporočilo dneva »Samo za pooblascene« (ločilo #), povečaj velikost dnevniških zapisov na 200 000 vrstic in izklopi DNS iskanje ob napačno vtipkanih ukazih.',
- steps:[[R(d,'c'),'Nastavi sporočilo dneva »Samo za pooblascene« z ločilom #.','banner motd #Samo za pooblascene#'],
+ steps:[[R(d,'c'),'Nastavi sporočilo dneva »Samo za pooblascene« z ločilom #.',['banner motd #Samo za pooblascene#','banner motd # Samo za pooblascene #']],
   [R(d,'c'),'Povečaj dnevnik na 200000 vrstic.','logging buffered 200000'],
   [R(d,'c'),'Izklopi DNS iskanje ob tipkarskih napakah.',['no ip domain-lookup','no ip domain lookup']]]}}},
 
