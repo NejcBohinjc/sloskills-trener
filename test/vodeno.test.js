@@ -21,7 +21,7 @@ L.forEach(([sid,sd,addr,t27],n)=>{if(n%DELOV!==DEL)return;const sc=W.SCEN_ID(sid
   const po=j=>{const G={};out.tasks.forEach((t,i)=>{const X=G[t.dev]=G[t.dev]||new Set();if(i<=j)t.steps.forEach((_,q)=>X.add(OD[i]+q))});return mrVodeno(out,K,TM,(d,it)=>it.I.some(q=>G[d].has(q)))};
   out.tasks.forEach((t,j)=>{const v=V.korak(t),N=po(j);ok(`${id}: naloga »${t.title}« nima razlage`,v);if(!v)return;lepo(id,v.z);lepo(id,v.g);
     if(v.c){const y=mrUkaz(N,t.dev,v.c,{});ok(`${id}: ${t.dev} ${v.c}: ${y&&y.t}`,y&&y.k==='out')}else ok(`${id}: »${t.title}« ne pokaže stanja`,t.steps.some(s=>/^(show|ping)/.test(a0(s))));
-    t.steps.forEach(s=>{const c=a0(s),x=V.ukaz(c,t.dev)||(explain(c,'ios')||{}).t,k=V.kje(c,t.dev,tab,out.topo);if(!vid.has(c)){vid.add(c);ok(`${id}: ukaz brez razlage: ${c}`,x);if(x)lepo(id,x)}
+    t.steps.forEach(s=>{const c=a0(s),x=V.ukaz(c,t.dev,t.title)||(explain(c,'ios')||{}).t,k=V.kje(c,t.dev,tab,out.topo);if(!vid.has(c)){vid.add(c);ok(`${id}: ukaz brez razlage: ${c}`,x);if(/TFTP/.test(t.title))ok(`${id}: razlaga NAT pri TFTP: ${c}`,!/NAT/.test(x));if(x)lepo(id,x)}
       k.forEach(y=>ok(`${id}: ${c}: ${y.v} = ${y.t}`,y.v&&y.t&&!/undefined|NaN|null/.test(y.v+y.t)));
       // vsak naslov v ukazu ima izvor (izjema: konec izključenega obsega DHCP, ki pri majhnem LAN-u pade iz omrežja)
       c.split(/\s+/).filter(z=>/^(\d{1,3}\.){3}\d{1,3}$/.test(z)&&!/^(0\.0\.0\.0|255\.255\.255\.255)$/.test(z)).forEach(z=>ok(`${id}: ${c}: od kod je ${z}?`,k.some(y=>y.v===z)||/excluded-address/.test(c)))});

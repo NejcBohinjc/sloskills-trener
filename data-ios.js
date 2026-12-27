@@ -1459,7 +1459,7 @@ min-bundle|Minimum number of ports to bundle in this port channel
 port-priority|LACP priority on this interface
 rate|Rate at which LACP packets are sent
 @standby
-<0-255>|group number
+<0-4095>|group number
 authentication|Authentication
 bfd|Enable HSRP BFD
 delay|HSRP initialisation delay
@@ -1476,7 +1476,7 @@ timers|Hello and hold timers
 track|Priority tracking
 use-bia|HSRP uses interface's burned in address
 version|HSRP version
-@standby <0-255>
+@standby <0-4095>
 authentication|Authentication
 follow|Name of HSRP group to follow
 ip|Enable HSRP IPv4 and set the virtual IP address
@@ -1489,22 +1489,22 @@ timers|Hello and hold timers
 track|Priority tracking
 @standby version
 <1-2>|Version
-@standby <0-255> authentication
+@standby <0-4095> authentication
 WORD|Plain text authentication string (8 chars max)
 md5|Use MD5 authentication
 text|Plain text authentication
-@standby <0-255> authentication md5
+@standby <0-4095> authentication md5
 key-chain|Set key chain
 key-string|Set key string
-@standby <0-255> priority
+@standby <0-4095> priority
 <0-255>|Priority value
-@standby <0-255> ip
+@standby <0-4095> ip
 A.B.C.D|Virtual IP address
 <cr>|<cr>
-@standby <0-255> preempt
+@standby <0-4095> preempt
 delay|Wait before preempting
 <cr>|<cr>
-@standby <0-255> track
+@standby <0-4095> track
 <1-1000>|Tracked object number
 @vrrp
 <1-255>|Group number
@@ -3600,29 +3600,29 @@ WORD|Template name
 @spanning-tree portfast edge
 trunk|Enable portfast edge on the interface even in trunk mode
 ${CR}
-@standby <0-255> authentication md5 key-string
+@standby <0-4095> authentication md5 key-string
 0|Specifies an UNENCRYPTED key string will follow
 7|Specifies a HIDDEN key string will follow
 WORD|Key string (64 chars max)
-@standby <0-255> authentication md5 key-string WORD
+@standby <0-4095> authentication md5 key-string WORD
 timeout|Set the key-string timeout
 ${CR}
-@standby <0-255> authentication md5 key-chain
+@standby <0-4095> authentication md5 key-chain
 WORD|Name of key-chain
-@standby <0-255> preempt delay
+@standby <0-4095> preempt delay
 minimum|Delay at least this long
 reload|Delay after reload
 sync|Wait for IP redundancy clients
-@standby <0-255> timers
+@standby <0-4095> timers
 <1-254>|Hello interval in seconds
 msec|Specify hello interval in milliseconds
-@standby <0-255> timers <1-254>
+@standby <0-4095> timers <1-254>
 <2-255>|Hold time in seconds
-@standby <0-255> track <1-1000>
+@standby <0-4095> track <1-1000>
 decrement|Priority decrement
 shutdown|Shutdown group
 ${CR}
-@standby <0-255> track <1-1000> decrement
+@standby <0-4095> track <1-1000> decrement
 <1-255>|Decrement value
 @storm-control broadcast level <0.00 - 100.00>
 <0.00 - 100.00>|Enter falling threshold
@@ -4554,17 +4554,17 @@ mapping|Set the private VLAN promiscuous mapping
 <2-4094>|Secondary normal range VLAN ID of the private VLAN host port association
 @switchport private-vlan host-association <2-4094> <2-4094>
 ${CR}
-@standby <0-255> preempt delay minimum
+@standby <0-4095> preempt delay minimum
 <0-3600>|Number of seconds for minimum delay
-@standby <0-255> preempt delay minimum <0-3600>
+@standby <0-4095> preempt delay minimum <0-3600>
 reload|Delay after reload
 sync|Wait for IP redundancy clients
 ${CR}
-@standby <0-255> ipv6
+@standby <0-4095> ipv6
 X:X:X:X::X|IPv6 link-local address
 X:X:X:X::X/<0-128>|IPv6 prefix
 autoconfig|Obtain address using autoconfiguration
-@standby <0-255> ipv6 autoconfig
+@standby <0-4095> ipv6 autoconfig
 ${CR}
 @ipv6
 dhcp|IPv6 DHCP interface subcommands
@@ -5738,6 +5738,15 @@ flash:|File to be deleted
 nvram:|File to be deleted
 @delete /force flash:
 ${CR}
+@copy tftp:
+bootflash:|Copy to bootflash: file system
+flash:|Copy to flash: file system
+nvram:|Copy to nvram: file system
+running-config|Update (merge with) current system configuration
+startup-config|Copy to startup configuration
+@copy tftp: flash:
+${CR}
+=copy tftp: bootflash:|copy tftp: flash:
 @copy startup-config
 flash:|Copy to flash: file system
 ftp:|Copy to ftp: file system
@@ -5776,7 +5785,7 @@ lockout|Show locked out AAA local users
 ${CR}
 @show reload
 ${CR}`,
-if:`@no standby <0-255>
+if:`@no standby <0-4095>
 authentication|Authentication
 ip|Enable HSRP IPv4 and set the virtual IP address
 preempt|Overthrow lower priority Active routers

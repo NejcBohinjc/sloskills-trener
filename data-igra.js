@@ -1090,7 +1090,7 @@ window.DODATNO={
   ['d-varn','Varnost dostopa','dai psec psticky prijava ipsg raguard izolacija radius dot1x'],
   ['d-fw','ACL in požarni zid','vtyacl aclseq aclgosti acl6 aclcas urpf zbfcone zbfpol zbfpar napacl'],
   ['d-upr','Upravljanje','exectime tftpkop tftpsrv storitve arhiv privileg netflow']],
- scen:'nat acl'.split(' '),
+ scen:'nat acl tftp'.split(' '),
  vaje:'nat acl l-bind l-proxy l-storage l-share l-tftp'.split(' '),
  sek:['NAT']};
 window.DODATNO.kart=window.DODATNO.teme.flatMap(t=>t[2].split(' '));

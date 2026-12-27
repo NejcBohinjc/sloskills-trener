@@ -65,12 +65,19 @@ l2sec:{p:'V notranje omrežje pride vsak, ki se priključi na vtičnico: lahko p
 mgmt:{p:'Ko gre kaj narobe, moraš vedeti, **kaj** se je zgodilo, **kdaj** in **kdo** je bil prijavljen. Brez točne ure in zbranih dnevnikov tega ne ugotoviš.',
  k:['**NTP** poskrbi, da imajo vse naprave isto uro – časi v dnevnikih se šele potem ujemajo.','**Syslog** sporočila vseh naprav zbira na enem strežniku, da ostanejo tudi, če naprava odpove.','**AAA** enotno določi, kako se preveri prijava in kaj sme uporabnik.'],
  b:[['stratum','oddaljenost od točne ure: 1 je najbližje, odjemalec ima za eno več kot strežnik'],['stopnja (trap)','0 emergencies … 7 debugging; pošlje izbrano in vse resnejše'],['AAA','avtentikacija (kdo si), avtorizacija (kaj smeš), beleženje (kaj si delal)']]},
+tftp:{p:'Ko stikalo odpove, novo dobiš v eni uri – nastavitev pa ne, če jih ni nikjer drugje. Zato naprave svojo konfiguracijo shranjujejo na **strežnik TFTP**, nove pa z njega dobijo osnovno.',
+ k:['Naprava je **odjemalec**: konfiguracijo pošlje strežniku na vrata UDP 69. Ukaz [[copy]] to naredi enkrat, **archive** pa sam, ob vsakem shranjevanju in v rednih presledkih.','TFTP nima ne uporabnika ne gesla in ničesar ne šifrira. Zato teče samo v notranjem omrežju, dostop pa omejiš z **ACL**.','Tudi usmerjevalnik je lahko **strežnik**: ponudi eno datoteko, npr. začetno konfiguracijo za nova stikala.','Naprava mora imeti pot do strežnika in strežnik **pot nazaj** do izvornega naslova. Izvor določiš sam, da je vedno isti.'],
+ b:[['tftp://naslov/ime','strežnik in datoteka na njem'],['$h','v poti ga naprava zamenja s svojim imenom'],['flash, bootflash','trajni pomnilnik naprave: na stikalu flash, na usmerjevalniku bootflash'],['UDP 69','vrata, na katerih posluša strežnik']]},
 vtpmst:{p:'Iste VLAN-e bi moral ročno ustvariti na vsakem stikalu. **VTP** jih razširi samodejno, **MST** pa poskrbi, da pri veliko VLAN-ih ni treba računati drevesa STP za vsakega posebej.',
  k:['Vsa stikala imajo isto **domeno, verzijo in geslo**. VLAN-e sme spreminjati samo **primarni strežnik** (VTP v3), ostali jih prejmejo.','MST več VLAN-ov združi v **instanco** z enim drevesom. Stikala z istim imenom, revizijo in razporeditvijo VLAN-ov so ena **regija**.','Vsaka instanca ima lahko svoj vrh, zato sta v uporabi obe povezavi navzgor.'],
  b:[['primarni strežnik','edini, ki sme spreminjati; vlogo prevzame z ukazom v privilegiranem načinu'],['instanca','skupina VLAN-ov z istim drevesom STP'],['regija','ime + revizija + razporeditev; vse troje mora biti enako']]}
 };
 const VMES='Pri vsakem vmesniku mora biti tvoj naslov in **up / up**. `Administratively down` pomeni pozabljen [[no shutdown]]; **down** ob pravilnem naslovu pomeni, da vmesnik na drugi strani še ni prižgan.'.replace(/`(.*?)`/,'**$1**');
 const KORAKI=[
+[/^Kopija konfiguracije/,{z:'Če {dev} odpove, moraš imeti kopijo konfiguracije drugje. Kopija na sami napravi tedaj ne pomaga, zato gre na strežnik: enkrat takoj, potem pa samodejno.',c:'show running-config | section archive',g:'V poti je naslov strežnika in **$h**, spodaj pa obe pravili: ob shranjevanju in po času. Po ukazu [[copy]] morajo biti klicaji in število prenesenih bajtov; pike pomenijo, da strežnik ne odgovarja.'}],
+[/^Strežnik TFTP/,{z:'Nova naprava je prazna. Osnovno konfiguracijo najhitreje dobi z naprave, ki že deluje. TFTP ne pozna gesla, zato z ACL poveš, kdo sme do datoteke.',c:'show running-config | include tftp',g:'Vrstica s pravo datoteko, na koncu številka ACL.'}],
+[/^Prenos datoteke/,{z:'{dev} je zdaj odjemalec: datoteko prenese z usmerjevalnika v svoj flash. Uspe samo, če ga ACL na strežniku dovoli.',c:'show running-config | include tftp',g:'Zgoraj po ukazu [[copy]] mora pisati **OK** in število bajtov. Vrstica spodaj je izvor prometa TFTP, če si ga na tej napravi že nastavil.'}],
+[/^Poti do Loopback0/,{z:'Usmerjevalniki pošiljajo z naslova Loopback0. Strežnik odgovori na ta naslov, {dev} pa ga ne pozna, ker ni na nobeni njegovi povezavi. Brez te poti gre kopija ven, potrditev pa ne pride nazaj.',c:'show ip route static',g:'Za vsak Loopback0 vrstica **S** z masko /32.'}],
 [/^Naslovi vmesnikov/,{z:'Vsak vmesnik najprej potrebuje naslov. Naslov in maska povesta, katero omrežje je na tem kablu – to omrežje se s tem samo zapiše v usmerjevalno tabelo. Brez tega korak naprej (sosedje, poti, tunel) ne more delovati.',c:'show ip interface brief',g:VMES}],
 [/^(Preveri)/,{z:'Konfiguracija brez preverjanja je samo upanje. Na tekmovanju te točke dobiš šele, ko **deluje**, zato po vsaki temi poglej stanje s [[show]].',g:'To je stanje omrežja, ki si ga postavil: če je tu vse, kot je opisano zgoraj, tema deluje.'}],
 [/^Rezervna privzeta pot/,{z:'Privzeta pot od ponudnika pride po BGP. Če BGP odpove, naj obstaja rezerva: ista pot, vpisana statično, a z **višjo AD**, zato čaka v ozadju (floating static).',c:'show running-config | include ip route',g:'V konfiguraciji je pot z 250 na koncu. V [[show ip route]] je **ne** vidiš, dokler je boljša pot iz BGP – to je prav.'}],
@@ -311,6 +318,17 @@ const UKAZI=[
 [/^ip arp inspection vlan/,'V teh VLAN-ih se vsako sporočilo ARP primerja s seznamom iz DHCP snooping.'],
 [/^ip arp inspection trust/,'Povezava proti omrežju: tam so naprave z ročnimi naslovi, ki jih na seznamu ni, zato se ne preverja.'],
 // upravljanje
+[/^ip tftp source-interface (\S+)/,'Vsi paketi TFTP iz {dev} imajo za izvor naslov vmesnika **$1**. Strežnik zato vedno vidi isti naslov, tudi če se pot spremeni.'],
+[/^archive$/,'Odpre nastavitve samodejnega arhiva. Sam še ne naredi nič, dokler ne poveš, kam in kdaj.'],
+[/^path tftp/,'Kam gre kopija: strežnik in ime datoteke. **$h** naprava zamenja s svojim imenom, zato je ukaz na vseh napravah enak, datoteke pa se ne prepišejo.'],
+[/^write-memory$/,'Kopija nastane ob vsakem shranjevanju konfiguracije, torej po vsaki potrjeni spremembi.'],
+[/^time-period (\d+)/,'Kopija nastane še vsakih **$1 minut**, tudi če nihče ne shrani.'],
+[/^copy running-config tftp/,'Ročna kopija, takoj. Najprej **kaj** (tekoča konfiguracija), nato **kam** (strežnik in ime datoteke). Ukaz je v privilegiranem načinu.'],
+[/^copy tftp/,'Obratna smer: najprej **od kod** (strežnik in datoteka), nato **kam** (flash te naprave). Ime ostane isto.'],
+[/^tftp-server /,'{dev} odslej sam odgovarja na zahteve TFTP, a samo za **to datoteko** in samo naslovom iz ACL na koncu.'],
+[/^show archive/,'Koliko kopij je že in kako se bo imenovala naslednja. Takoj po nastavitvi je še nič.'],
+[/^show running-config \| section archive/,'Samo del konfiguracije o arhivu: pot, shranjevanje in čas.'],
+[/^show running-config \| include tftp/,'Vse vrstice, v katerih je beseda tftp: izvor, pot arhiva in ponujena datoteka.'],
 [/^ntp master (\d+)/,'{dev} je vir ure s stratumom $1. Uporabiš, kadar ni dostopa do prave ure v internetu.'],
 [/^ntp server /,'Od tu {dev} jemlje čas. Naslov mora biti dosegljiv.'],
 [/^logging host /,'Kam se pošiljajo sporočila – strežnik syslog.'],
@@ -379,6 +397,7 @@ function kje(c,dev,tab,topo){
     if(H.length)return{t:`omrežje, v katerem ${H.length===1?'je':H.length===2?'sta':'so'} ${in_(H)}`,a};const v=X.find(r=>/^VLAN/.test(r.i));if(v)return{t:`omrežje ${v.i}`,a};
     return{t:N.length>1?`povezava ${N.join('–')}`:`omrežje na ${N[0]} ${X[0].i}`,a}};
   T.forEach((t,j)=>{const p=T[j-1]||'',nx=T[j+1]||'';let m;
+    if(m=/^tftp:\/\/([\d.]+)\//.exec(t)){const e=R4.find(r=>r.a===m[1]);if(e)add(m[1],host(e.d)?`naslov strežnika ${e.d}`:`${e.d}, ${e.i}`,[e.raw]);return}
     if(IP4.test(t)){
       if(/^255\./.test(t)){const l=dol(t);if(!/^255\.255\.255\.255$/.test(t))add(t,`maska /${l}${l>=24&&l<31?` (${vel(l)-2} ${l===30?'uporabna naslova':'uporabnih naslovov'})`:''}`);return}
       if(/^0\./.test(t)){if(t!=='0.0.0.0'){const l=32-Math.log2(n4(t)+1);add(t,`obrnjena maska /${l}: 255.255.255.255 − ${[24,16,8,0].map(b=>Math.floor((2**32-vel(l))/2**b)%256).join('.')}`)}return}
@@ -402,5 +421,6 @@ function kje(c,dev,tab,topo){
 const ANI={ospfarea:'ospf',ospfstub:'ospf',ipsec:'gre',mgmt:'ntp',vtpmst:'vtp'};
 window.VODENO={UVOD,KORAKI,UKAZI,kje,anim:id=>ANI[id]||id,
  korak:t=>{if(t.vod)return t.vod;const k=`${t.title} | ${t.steps.map(s=>[].concat(s[2])[0]).join(' | ')}`,r=KORAKI.find(x=>x[0].test(k));return r?{z:r[1].z.replace(/\{dev\}/g,t.dev),c:r[1].c,g:r[1].g.replace(/\{dev\}/g,t.dev)}:null},
- ukaz:(c,dev)=>{for(const[r,t]of UKAZI){const m=r.exec(c);if(m)return t.replace(/\$(\d)/g,(_,n)=>m[+n]||'').replace(/\{dev\}/g,dev)}return''}};
+ // ime = naslov naloge: isti ACL pri strežniku TFTP pomeni nekaj drugega kot pri NAT
+ ukaz:(c,dev,ime)=>{if(/TFTP/.test(ime||'')&&/^access-list \d+ permit /.test(c))return'Standardni ACL: do datoteke smejo samo naslovi iz tega omrežja. Vsi drugi so na koncu zavrnjeni samodejno.';for(const[r,t]of UKAZI){const m=r.exec(c);if(m)return t.replace(/\$(\d)/g,(_,n)=>m[+n]||'').replace(/\{dev\}/g,dev)}return''}};
 })();

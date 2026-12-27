@@ -1228,6 +1228,37 @@ tftp-server bootflash:zacetna.cfg 10 :: Samo ta datoteka, samo omrežju iz ACL 1
 ! Na strežnik ne pride nič :: Previsoka stopnja, napačen naslov ali ni poti do strežnika.
 `,'Dnevnik, SNMP in arhiv','Časovne oznake, syslog, SNMPv3, LLDP, arhiviranje konfiguracije in TFTP.');
 
+N('tftp',`
+@ Na vsaki napravi, ki naj ima varnostno kopijo. Strežnik TFTP je v omrežju za upravljanje; datoteko za nove naprave lahko ponudi tudi usmerjevalnik.
+= Preveri, da je strežnik dosegljiv | Ping z istim izvorom preveri tudi pot nazaj.
+> (config)#
+ip tftp source-interface Loopback0 :: Izvor prenosa. Na stikalu L2 je to SVI za upravljanje, npr. Vlan130.
+= Naredi prvo kopijo ročno | Takoj vidiš, ali prenos deluje.
+> #
+copy running-config tftp://10.1.30.50/DSW-01.cfg :: Najprej kaj, nato kam. Ker je celoten naslov v ukazu, naprava samo še potrdi.
+= Vklopi samodejni arhiv | Da kopija nikoli ni zastarela.
+> (config)#
+archive :: Odpre nastavitve arhiva.
+> (config-archive)#
+path tftp://10.1.30.50/$h :: Kam. $h je ime naprave.
+write-memory :: Ob vsakem shranjevanju konfiguracije.
+time-period 1440 :: Še vsakih 1440 minut (enkrat na dan).
++ Ponudi datoteko drugim napravam | Naprava postane strežnik TFTP za eno datoteko.
+> (config)#
+access-list 20 permit 10.1.30.0 0.0.0.255 :: Kdo sme. TFTP nima gesla, zato je ACL edina zaščita.
+tftp-server bootflash:zacetna.cfg 20 :: Datoteka in številka ACL.
++ Prenesi datoteko na novo napravo | Tu je naprava odjemalec.
+> #
+copy tftp://10.255.0.11/zacetna.cfg flash: :: Najprej od kod, nato kam. Ime ostane isto.
+? show running-config | section archive :: Pot, write-memory in time-period.
+? show archive :: Število kopij in ime naslednje.
+? show running-config | include tftp :: Izvor, pot in ponujena datoteka.
+? ping 10.1.30.50 source Loopback0 :: Klicaji: pot do strežnika in nazaj deluje.
+! Pri kopiranju so same pike, nato Timed out :: Strežnik ni dosegljiv ali nima poti nazaj do izvora. Preveri s ping … source.
+! Naprave si med sabo prepisujejo kopijo :: V poti manjka [[$h]], zato vse pišejo v isto datoteko.
+! Nova naprava datoteke ne dobi :: Njen naslov ni v omrežju iz ACL ali pa je ime datoteke napačno (velike in male črke štejejo).
+`);
+
 N('span',`
 @ SPAN na stikalu, kjer je opazovana naprava. NetFlow na robnem usmerjevalniku.
 = Zrcali promet za Wireshark (SPAN) | Izvor in cilj sta na istem stikalu, številka seje je ista.

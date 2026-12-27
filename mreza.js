@@ -355,7 +355,7 @@ function mrShow(N,d,S,O){
   if(/^crypto key/.test(S))return D.rsa?`% Key pair was generated at: ${cas('rsa')} ${D.tz||'UTC'}\nKey name: ${ime(d)}\nKey type: RSA KEYS\n Storage Device: private-config\n Usage: General Purpose Key\n Key is not exportable. Redundancy enabled.\n Key Data:\n  30820122 300D0609 2A864886 F70D0101 01050003 82010F00 3082010A 02820101`:'';
   if(/^logging/.test(S))return`Syslog logging: enabled (0 messages dropped, 3 messages rate-limited, 0 flushes, 0 overruns, xml disabled, filtering disabled)\n\n    Console logging: level debugging, 42 messages logged, xml disabled\n    Monitor logging: level debugging, 0 messages logged, xml disabled\n    Buffer logging:  level ${/^\d/.test(D.log.buf||'')?'debugging':D.log.buf||'debugging'}, 42 messages logged, xml disabled\n    Trap logging: level ${D.log.trap||'informational'}, 45 message lines logged${D.log.host?`\n        Logging to ${D.log.host}  (udp port 514, audit disabled,\n              link up),\n              12 message lines logged`:''}\n\nLog Buffer (${/^\d/.test(D.log.buf||'')?D.log.buf:4096} bytes):\n${I.filter(i=>i.lin&&!/^Loop/.test(i.n)).slice(0,6).map(i=>`*${mrDat().h}: %LINEPROTO-5-UPDOWN: Line protocol on Interface ${i.n}, changed state to up`).join('\n')}${(N.ospf.nb[d]||[]).map(n=>`\n*${mrDat().h}: %OSPF-5-ADJCHG: Process ${n.x.pid}, Nbr ${n.y.rid} on ${n.x.i.n} from LOADING to ${/^FULL/.test(n.st)?'FULL, Loading Done':'EXSTART'}`).join('')}`;
   if(/^snmp/.test(S))return D.g.some(c=>/^snmp-server/i.test(c))?`Chassis: FDO2${mrH(d,99999)}\n0 SNMP packets input\n0 SNMP packets output\nSNMP logging: disabled`:'%SNMP agent not enabled';
-  if(/^archive/.test(S))return'The maximum archive configurations allowed is 10.\nThere are currently 0 archive configurations saved.';
+  if(/^archive/.test(S)){const p=D.L.map(e=>/^path (\S+)$/i.exec(e.c)).filter(Boolean).pop();return p?`The maximum archive configurations allowed is 10.\nThere are currently 0 archive configurations saved.\nThe next archive file will be named ${p[1].replace(/\$h/gi,D.ime||d)}-<timestamp>-0`:'Archive feature not enabled'}
   if(/^tech-support/.test(S))return'------------------ show version ------------------\n\n'+mrShow(N,d,'version',O)+'\n\n------------------ show running-config ------------------\n\n'+O.run;
   if(/^key/.test(S)){const K=[...D.kc.values()];return K.map(k=>`Key-chain ${k.ime}:\n${Object.entries(k.k).map(([n,y])=>`    key ${n} -- text "${y.s||''}"\n        accept lifetime (always valid) - (always valid) [valid now]\n        send lifetime (always valid) - (always valid) [valid now]${y.a?`\n        cryptographic-algorithm: ${y.a}`:''}`).join('\n')}`).join('\n')}
   if(/^track/.test(S))return Object.entries(D.trk).map(([n,t])=>{const u=N.sled(d,n),y=/^interface/i.test(t);return`Track ${n}\n  ${y?`Interface ${mrIf(t.split(' ')[1])} line-protocol`:`IP SLA ${(/sla (\d+)/i.exec(t)||[])[1]} reachability`}\n  ${y?'Line protocol':'Reachability'} is ${u?'Up':'Down'}\n    1 change, last change ${cas('trk'+n)}${y?'':`\n  Latest operation return code: ${u?'OK':'Timeout'}`}${I.some(i=>Object.values(i.hs).some(g=>g.tr.some(z=>z[0]===n)))?`\n  Tracked by:\n${I.flatMap(i=>Object.entries(i.hs).filter(([,g])=>g.tr.some(z=>z[0]===n)).map(([g])=>`    HSRP ${i.n} ${g}`)).join('\n')}`:''}`}).join('\n');
@@ -651,6 +651,9 @@ function mrMut(dev,mut){let L=mrIzM(nalogaDev(dev).M,it=>it.ctx!=='#'&&!!it.pid&
 function mrOdziv(raw,ime){
   const t=raw.trim().replace(/^do\s+/i,'').replace(/\s+/g,' ');let k=null;for(const T of [...iosTrees('exec'),...iosTrees('config'),...iosTrees('config-if')]){const r=iosKanon(T,t);if(r&&(!k||r.v>k.v))k=r}const c=k?k.txt:t,l=c.toLowerCase();let m;const R=mrOdzivR(l,c);if(R!==null)return R;
   if(/^write( memory)?$|^copy running-config startup-config/.test(l))return'Building configuration...\n[OK]';
+  // kopiranje na TFTP in z njega: naprava izpiše, kaj je razumela, in koliko bajtov je prenesla
+  if(m=/^copy running-config tftp:\/\/([\w.-]+)\/(\S+)$/i.exec(c))return`Address or name of remote host [${m[1]}]?\nDestination filename [${m[2]}]?\n!!\n5259 bytes copied in 0.428 secs (12287 bytes/sec)`;
+  if(m=/^copy tftp:\/\/([\w.-]+)\/(\S+) (?:boot)?flash:(\S*)$/i.exec(c))return`Destination filename [${m[3]||m[2]}]?\nAccessing tftp://${m[1]}/${m[2]}...\nLoading ${m[2]} from ${m[1]}: !\n[OK - 1842 bytes]\n\n1842 bytes copied in 0.213 secs (8648 bytes/sec)`;
   if(/^configure terminal$/.test(l))return'Enter configuration commands, one per line.  End with CNTL/Z.';
   if(/^crypto key generate rsa/.test(l)){const b=(/modulus (\d+)/.exec(l)||[,2048])[1];return`The name for the keys will be: ${ime}.skills.local\n\n% The key modulus size is ${b} bits\n% Generating ${b} bit RSA keys, keys will be non-exportable...\n[OK] (elapsed time was 1 seconds)`}
   if(m=/^vtp domain (\S+)/i.exec(c))return`Changing VTP domain name from NULL to ${m[1]}`;if(m=/^vtp password (\S+)/i.exec(c))return`Setting device VTP password to ${m[1]}`;
@@ -791,7 +794,9 @@ var OBM_P={ // p → [teme uvoda, kako prepoznati nalogo (ukaz), zakaj ravno tam
  psec:[['l2sec'],/port-security|^switchport mode access|^spanning-tree (portfast|bpduguard)/i,'Na vratih proti uporabnikom, ker jim ne zaupamo.'],
  trust:[['l2sec'],/^ip (dhcp snooping|arp inspection)/i,'Na povezavi proti strežniku DHCP oziroma usmerjevalniku: samo od tam so dovoljeni odgovori DHCP.'],
  ntps:[['mgmt'],/^ntp (master|source)/i,'Vir točnega časa za vse ostale naprave.'],
- ntpc:[['mgmt'],/^(ntp server|logging|aaa|username)/i,'Upravljane naprave: uro vzamejo s strežnika NTP, sporočila pošiljajo na strežnik syslog.']};
+ ntpc:[['mgmt'],/^(ntp server|logging|aaa|username)/i,'Upravljane naprave: uro vzamejo s strežnika NTP, sporočila pošiljajo na strežnik syslog.'],
+ tftp:[['tftp'],/^(ip tftp|archive$|path tftp|copy running-config tftp)/i,'Vsaka naprava pošilja kopijo svoje konfiguracije na strežnik TFTP. Do njega mora imeti pot, strežnik pa pot nazaj.'],
+ tftps:[['tftp'],/^(tftp-server|copy tftp)/i,'Naprava, s katere druge prenesejo pripravljeno datoteko, npr. začetno konfiguracijo za novo stikalo.']};
 function mrObmocja(T,tab,K0,pre){
   // pre = že nastavljeni del omrežja (izsek topologije 2027): protokol teče tudi tam
   const K={...K0};(pre||[]).forEach(t=>{K[t.dev]=(K[t.dev]||[]).concat(mrPolna(t.steps))});
@@ -842,6 +847,8 @@ function mrObmocja(T,tab,K0,pre){
   dodaj('trust','zaupanja vredno',povez(L=>eden(L,(d,l)=>ukazi(d,l).some(c=>/^ip (dhcp snooping|arp inspection) trust/.test(c)))),[]);
   dodaj('ntps','NTP strežnik',[],naprave(d=>ima(d,/^ntp master/i)));
   dodaj('ntpc','NTP odjemalec',[],naprave(d=>ima(d,/^ntp server/i)));
+  dodaj('tftp','kopija na TFTP',[],naprave(d=>ima(d,/^path tftp/i)));
+  dodaj('tftps','TFTP strežnik',[],naprave(d=>ima(d,/^tftp-server/i)));
   return R}
 
 /* ---------- ping v vajah Windows in Linux ---------- */

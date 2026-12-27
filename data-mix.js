@@ -9,7 +9,7 @@
 (function(){
 const {NVD,R,n2ip,ip2n,Net,SH,lbl,names,vlans,RMOD,ifSteps,bfdDel}=window.SCEN_LIB;
 const IME={static:'Statične poti',ospf:'OSPF',ospfarea:'OSPF območja',ospfstub:'OSPF stub',eigrp:'EIGRP',redist:'Redistribucija',bgp:'BGP',gre:'GRE',ipsec:'IPsec',nat:'NAT',acl:'ACL',dhcp:'DHCP',ipv6:'IPv6',
-  vlan:'VLAN',intervlan:'Usmerjanje med VLAN-i',vtpmst:'VTP in MST',etherchannel:'EtherChannel',stp:'STP',l2sec:'Varnost L2',hsrp:'HSRP',mgmt:'NTP, syslog, AAA'};
+  vlan:'VLAN',intervlan:'Usmerjanje med VLAN-i',vtpmst:'VTP in MST',etherchannel:'EtherChannel',stp:'STP',l2sec:'Varnost L2',hsrp:'HSRP',mgmt:'NTP, syslog, AAA',tftp:'TFTP'};
 const oct=ip=>'.'+ip.split('.')[3],in_=(a,b)=>a.length>1?a.slice(0,-1).join(', ')+' '+(b||'in')+' '+a[a.length-1]:a[0]||'';
 
 // zapisovalec korakov: sam vodi poziv. o = ukaz, ki odpre način, s = ukaz v načinu, g = globalni ukaz (iz podnačina najprej exit)
@@ -27,11 +27,11 @@ function splet(ids,p){
   const h=x=>ids.includes(x),any=(...a)=>a.some(h);
   /* ---------- kaj topologija potrebuje ---------- */
   const L2=any('vlan','intervlan','vtpmst','etherchannel','stp','l2sec'),rt=any('static','ospf','ospfarea','ospfstub','eigrp','redist','bgp','gre','ipsec','nat','ipv6'),edge=rt||!L2;
-  const tun=any('gre','ipsec'),stb=h('ospfstub'),ospf=stb||any('ospf','ospfarea','redist'),eig=any('eigrp','redist'),bgp=h('bgp'),nat=h('nat'),hsrp=h('hsrp'),v6=h('ipv6'),acl=h('acl'),mg=h('mgmt');
-  const l3=L2&&(edge||any('intervlan','hsrp','acl','dhcp','mgmt')),dhcp=h('dhcp')||(h('l2sec')&&l3);
+  const tun=any('gre','ipsec'),stb=h('ospfstub'),ospf=stb||any('ospf','ospfarea','redist'),eig=any('eigrp','redist'),bgp=h('bgp'),nat=h('nat'),hsrp=h('hsrp'),v6=h('ipv6'),acl=h('acl'),mg=h('mgmt'),tf=h('tftp');
+  const l3=L2&&(edge||any('intervlan','hsrp','acl','dhcp','mgmt','tftp')),dhcp=h('dhcp')||(h('l2sec')&&l3);
   const e2=tun||eig,isp=bgp||tun||nat||stb||h('static')||h('ospf')||(!L2&&hsrp&&vNet),e2i=bgp||tun,dir=e2&&eig&&!tun,dvaI=e2&&e2i&&vIsp; // dir = zakupljena povezava med lokacijama
   const core=L2?(l3?'sw':''):(hsrp||ospf||h('static')||(v6&&!tun&&!dir)||((vNot||(!e2&&vD2))&&mal&&isp&&!eig))?'r':'',raz=core==='r'&&!hsrp&&!h('ospfarea')&&vJedri&&mal,nc=core?(hsrp||raz?2:1):0,routed=edge&&!!core;
-  const d2=L2&&(hsrp||any('etherchannel','stp','vtpmst')||(vD2&&mal)),srv=acl||mg||nat;
+  const d2=L2&&(hsrp||any('etherchannel','stp','vtpmst')||(vD2&&mal)),srv=acl||mg||nat||tf;
   const wan=!e2?'':eig?'eigrp':ospf?'ospf':'static',pub=bgp, // BGP oglaša samo javni blok: pri tunelu je na Loopback1 (izvor tunela), sicer je v tabeli s potjo v Null0
    named=eig&&!ospf&&!(routed||(isp&&!e2i))&&p.int(0,1)===1;
   const gl=!dhcp&&p.int(0,3)===0,extDhcp=h('l2sec')&&!l3;
@@ -123,7 +123,7 @@ function splet(ids,p){
       adr({dev:d,title:'Povezava proti '+E1,req:`Na ${d} vrata ${SH(up)} proti ${E1} spremeni v usmerjana (L3) in jim nastavi naslov s slike.${usesLo(d)?' Nastavi tudi Loopback0.':''}`,steps:q.L})}});
   if(core==='sw')H.push(NVD('SVI',`Na ${in_(C)} zagotovi usmerjanje med **VLAN-i**`,'Za vsak VLAN ustvari SVI z naslovom iz tabele.',routed&&`${C.length>1?'Povezavi':'Povezavo'} proti ${E1} nastavi kot usmerjana vrata (L3).`));
   // upravljalski naslovi stikal, ki ne usmerjajo
-  const mgSw=mg&&L2?sws.filter(d=>!C.includes(d)):[],mv=V[0];
+  const mgSw=(mg||tf)&&L2?sws.filter(d=>!C.includes(d)):[],mv=V[0];
   mgSw.forEach((d,i)=>{const a=mv.n.host(6+i);row(d,'VLAN '+mv.id,`${a}/${pr}`,'upravljanje');add(d,'Upravljalski naslov '+d,`Na ${d} nastavi upravljalski naslov na SVI za VLAN ${mv.id} iz tabele naslovov in privzeti prehod tega VLAN-a.`,pis(d).if('Vlan'+mv.id,`Odpri SVI za VLAN ${mv.id}.`).s(`Naslov ${a}/${pr}.`,`ip address ${a} ${mv.n.mask}`).s('Prižgi.','no shutdown').g(`Privzeti prehod ${gw(mv.n)}.`,`ip default-gateway ${gw(mv.n)}`))});
   // 3) HSRP
   const vip=[];
@@ -214,16 +214,22 @@ function splet(ids,p){
     H.push(NVD('ACL','Omeji promet s seznamom za nadzor dostopa (**ACL**)',`${od[0].toUpperCase()+od.slice(1)} prepreči dostop do SRV prek ${svc[0]} (tcp ${svc[1]}), ves ostali promet dovoli.`,`Uporabi razširjen ACL ${ext} čim bližje izvoru${na.length>1?', na obeh prehodih':''}.`))}
   // 13) upravljanje
   const mM=edge?E1:C[0],devs=[...(edge?[E1]:[]),...C,...(e2?[E2]:[]),...sws.filter(d=>!C.includes(d))];
-  if(mg){const st=p.pick([2,3,4]),lv=p.pick(['informational','warnings','notifications']),nt=d=>d===E2?t1:edge?(C.includes(d)?cn[C.indexOf(d)].host(1):routed?cn[0].host(1):''):rg(V[0].n,0);
+  const nt=d=>d===E2?t1:edge?(C.includes(d)?cn[C.indexOf(d)].host(1):routed?cn[0].host(1):''):rg(V[0].n,0);
+  if(mg){const st=p.pick([2,3,4]),lv=p.pick(['informational','warnings','notifications']);
     devs.forEach(d=>add(d,'Upravljanje '+d,`Na ${d} ${d===mM?`nastavi NTP strežnik s stratumom iz tabele`:`sinhroniziraj čas z ${mM}${d===E2?` (naslov na ${tun?'tunelu':'skupni povezavi'})`:C.includes(d)&&edge?' (naslov na skupni povezavi)':edge?` (naslov na povezavi proti ${C[0]})`:` (SVI v VLAN-u ${V[0].id})`}`}, pošiljaj syslog na SRV po tabeli in vklopi AAA z lokalno bazo za prijavo in EXEC.`,
       (d===mM?pis(d).s(`NTP strežnik stratum ${st}.`,`ntp master ${st}`):pis(d).s(`NTP strežnik ${nt(d)}.`,`ntp server ${nt(d)}`)).s(`Syslog ${srvIp}.`,`logging host ${srvIp}`).s(`Stopnja ${lv}.`,`logging trap ${lv}`).s('Vklopi AAA.','aaa new-model').s('Prijava z lokalno bazo.','aaa authentication login default local').s('EXEC z lokalno bazo.','aaa authorization exec default local')));
     par('NTP strežnik',`${mM}, stratum ${st}`);par('Syslog',`SRV, stopnja ${lv}`);H.push(NVD('UPR','Zagotovi enotno upravljanje naprav',`Strežnik **NTP** naj bo ${mM} (stratum ${st}), ostale naprave sinhroniziraj z njim.`,`Vse naprave naj pošiljajo **syslog** na SRV (stopnja ${lv}).`,'Na vseh napravah vklopi **AAA** z lokalno bazo.',mgSw.length&&`Na ${in_(mgSw)} nastavi upravljalski naslov v VLAN-u ${mv.id}.`))}
+  // 13b) TFTP: kopije na SRV (pri veliko temah samo prvi dve napravi), datoteko ponuja mM
+  let tfK=[];
+  if(tf){const TF=window.SCEN_LIB.tftpN(p),vm=d=>d===E1?usesLo(d)?'Loopback0':eC[0]||eL[0]:d===E2?fL:C.includes(d)?core==='sw'?'Vlan'+V[0].id:cL(C.indexOf(d))[hl(C.indexOf(d))[0]]:'Vlan'+mv.id,kl=mgSw[mgSw.length-1]||(mM!==C[0]&&C[0])||'',kdo=L2?`omrežju VLAN-a ${V[0].id}`:'omrežju, v katerem je SRV';
+    tfK=(ids.length>2?devs.slice(0,2):devs).map(d=>[d,vm(d)]);tfK.forEach(([d,i])=>T.push(TF.kop(d,i,srvIp,'SRV')));T.push(TF.srv(mM,srvN,kdo));if(kl)T.push(TF.pre(kl,nt(kl),mM));
+    par('Strežnik TFTP','SRV');par('Datoteka na '+mM,`bootflash:${TF.f}, ACL ${TF.a}`);H.push(...(mgSw.length&&!mg?[NVD('SVI','+',`Na ${in_(mgSw)} nastavi upravljalski naslov v VLAN-u ${mv.id}.`)]:[]),TF.hard('SRV',tfK,mM,kdo,kl))}
   // 14) preverjanje
   const S={},vid=(d,t,c)=>{(S[d]=S[d]||[]).push([t,c])};
   if(L2){if(h('vtpmst')){vid(A1,'stanje VTP','show vtp status');vid(A1,'MST','show spanning-tree mst')}else vid(A1,'povzetek VLAN-ov','show vlan brief');vid(A1,'trunk povezave','show interfaces trunk');if(h('etherchannel'))vid(D1,'povzetek EtherChannel','show etherchannel summary');if(h('stp')&&!mst)vid(D1,'vrh STP','show spanning-tree root');if(h('l2sec')){vid(A1,'DHCP snooping','show ip dhcp snooping');vid(A1,'port security','show port-security')}}
   if(hsrp)vid(C[0],'povzetek HSRP','show standby brief');
   if(ospf){vid(E1,'sosede OSPF','show ip ospf neighbor');vid(E1,'sosede BFD','show bfd neighbors')}if(stb)vid(cA?C[0]:E2,'poti OSPF','show ip route ospf');if(bgp)vid(E1,'povzetek BGP','show ip bgp summary');if(eig)vid(E1,'sosede EIGRP','show ip eigrp neighbors');if(h('ipsec'))vid(E1,'IKEv2 SA','show crypto ikev2 sa');
-  if(e2)vid(E2,'usmerjevalno tabelo','show ip route');else if(routed||rt)vid(E1,'usmerjevalno tabelo','show ip route');if(v6)vid(e2&&(tun||dir)?E2:C[0]||E1,'poti IPv6','show ipv6 route');if(dhcp)vid(dS,'najete naslove DHCP','show ip dhcp binding');if(nat)vid(E1,'prevode NAT','show ip nat translations');if(acl)vid(e2?E2:l3||core?C[0]:E1,'ACL','show access-lists');if(mg)vid(devs.find(d=>d!==mM)||mM,'stanje NTP','show ntp status');
+  if(e2)vid(E2,'usmerjevalno tabelo','show ip route');else if(routed||rt)vid(E1,'usmerjevalno tabelo','show ip route');if(v6)vid(e2&&(tun||dir)?E2:C[0]||E1,'poti IPv6','show ipv6 route');if(dhcp)vid(dS,'najete naslove DHCP','show ip dhcp binding');if(nat)vid(E1,'prevode NAT','show ip nat translations');if(acl)vid(e2?E2:l3||core?C[0]:E1,'ACL','show access-lists');if(mg)vid(devs.find(d=>d!==mM)||mM,'stanje NTP','show ntp status');if(tf)vid(tfK[tfK.length-1][0],'nastavitve arhiva (del konfiguracije, ki se začne z »archive«)','show running-config | section archive');
   devs.filter(d=>S[d]).forEach(d=>{const o=pis(d);S[d].forEach(([t,c])=>o.x(`Prikaži ${t}.`,c));add(d,'Preveri na '+d,`Na ${d} se vrni v privilegirani način in prikaži: ${S[d].map(x=>x[0]).join(', ')}.`,o)});
   /* ---------- slika ---------- */
   const top=isp&&e2,x1=300,x2=640,yE=top?200:90,yC=(edge?yE:-60)+(routed?160:0)||90,yc=edge?(routed?yE+160:yE):90,W=e2||(isp&&!e2)?800:600,N=[],K=[];

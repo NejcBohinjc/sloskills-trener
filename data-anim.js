@@ -680,6 +680,34 @@ cmds:[
 {c:'show ntp status',e:'Clock is synchronized, stratum.',s:2}]});
 
 /* ======================================================================= */
+A({id:'tftp',short:'TFTP',title:'TFTP – kopije konfiguracij na strežnik',desc:'Prenos v blokih, samodejni arhiv, naprava kot strežnik in omejitev z ACL.',ch:'varnost',
+intro:'Konfiguracija, ki je samo na napravi, izgine skupaj z njo. **TFTP** je najpreprostejši prenos datotek: brez prijave in brez šifriranja, zato ga uporabljaš samo v omrežju za upravljanje. Isti protokol novi napravi prinese osnovno konfiguracijo.',
+topo:{w:760,h:380,nodes:[{id:'HQ-01',t:'r',x:340,y:100,sub:['Lo0 10.255.0.11','bootflash:zacetna.cfg'],subPos:'t',tb:[60,-60]},{id:'DSW',t:'l3',x:340,y:270,sub:['Vlan130 10.1.30.2','Vlan110 10.1.10.2'],subPos:'b'},{id:'SRV',t:'srv',x:110,y:270,sub:['strežnik TFTP','10.1.30.50'],tb:[-90,-140]},{id:'ASW',t:'sw',x:600,y:200,sub:['novo stikalo','Vlan130 10.1.30.11'],subPos:'r'},{id:'PC',t:'pc',x:600,y:320,sub:'gost 10.1.10.50',subPos:'r'}],
+ links:[['HQ-01','DSW','10.0.1.0/30','Gi0/0/0 .1','Gi1/0/1 .2'],['SRV','DSW','VLAN 130','','Gi1/0/5'],['DSW','ASW','trunk','Gi1/0/3','Gi1/0/1'],['PC','DSW','VLAN 110','','Gi1/0/4']]},
+scenes:[
+{t:'Zahteva za zapis',p:`[[copy running-config tftp://10.1.30.50/HQ-01.cfg]]: HQ-01 strežniku na vrata **UDP 69** pošlje zahtevo za zapis (WRQ) z imenom datoteke. Izvor je Loopback0 ([[ip tftp source-interface Loopback0]]), zato mora omrežje poznati pot nazaj do 10.255.0.11.`,
+ hi:['HQ-01','SRV'],pk:[['HQ-01>DSW>SRV','WRQ HQ-01.cfg','ctl'],['SRV>DSW>HQ-01','ACK 0','ctl',1.3]]},
+{t:'Prenos po blokih',p:'Datoteka gre v blokih po 512 bajtov. Vsak blok strežnik potrdi, šele nato pride naslednji. Blok, krajši od 512 bajtov, pomeni konec. Na napravi vidiš **!** za prenesene bloke in **.** za čakanje brez odgovora.',
+ pk:[['HQ-01>DSW>SRV','blok 1','data'],['SRV>DSW>HQ-01','ACK 1','ctl',1.1],['HQ-01>DSW>SRV','blok 2 (zadnji)','data',2.2],['SRV>DSW>HQ-01','ACK 2','ctl',3.3]],tb:{SRV:['HQ-01.cfg']}},
+{t:'Samodejni arhiv',p:`Ročna kopija hitro zastari. V načinu [[archive]] poveš pot ([[path tftp://10.1.30.50/$h]]) in kdaj: [[write-memory]] ob vsakem shranjevanju, [[time-period 1440]] vsakih 1440 minut. **$h** naprava zamenja s svojim imenom.`,
+ pk:[['HQ-01>DSW>SRV','po write memory','data'],['HQ-01>DSW>SRV','po 1440 minutah','data',1.8]],tb:{SRV:['HQ-01.cfg','HQ-01-…-0','HQ-01-…-1']}},
+{t:'Naprava kot strežnik',p:`[[tftp-server bootflash:zacetna.cfg 20]]: HQ-01 ponudi eno samo datoteko. Novo stikalo jo prenese z [[copy tftp://10.255.0.11/zacetna.cfg flash:]] – zdaj je stikalo odjemalec in pošlje zahtevo za branje (RRQ).`,
+ hi:['HQ-01','ASW'],pk:[['ASW>DSW>HQ-01','RRQ zacetna.cfg','ctl'],['HQ-01>DSW>ASW','blok 1','data',1.4]],tb:{'HQ-01':['ACL 20:','permit 10.1.30.0/24']}},
+{t:'Kdo ne sme',p:`TFTP ne vpraša za geslo. Zato [[access-list 20 permit 10.1.30.0 0.0.0.255]] dovoli samo omrežje za upravljanje. Gost iz 10.1.10.0/24 pošlje enako zahtevo, a datoteke ne dobi.`,
+ pk:[['PC>DSW>HQ-01','RRQ zacetna.cfg','bad'],['HQ-01>DSW>PC','zavrnjeno','bad',1.4]],tb:{'HQ-01':['ACL 20:','permit 10.1.30.0/24','deny vse ostalo']}}],
+cmds:[
+{c:'ip tftp source-interface Loopback0',e:'Izvor vseh paketov TFTP te naprave.',s:0},
+{c:'copy running-config tftp://10.1.30.50/HQ-01.cfg',e:'Ročna kopija, takoj.',s:0},
+{c:'archive',e:'Odpre nastavitve samodejnega arhiva.',s:2},
+{c:'path tftp://10.1.30.50/$h',e:'Kam: strežnik in ime naprave.',s:2},
+{c:'write-memory',e:'Ob vsakem shranjevanju.',s:2},
+{c:'time-period 1440',e:'Še vsakih 1440 minut.',s:2},
+{c:'access-list 20 permit 10.1.30.0 0.0.0.255',e:'Kdo sme do datoteke.',s:4},
+{c:'tftp-server bootflash:zacetna.cfg 20',e:'Naprava ponudi datoteko naslovom iz ACL 20.',s:3},
+{c:'copy tftp://10.255.0.11/zacetna.cfg flash:',e:'Na novi napravi: prenos v flash.',s:3},
+{c:'show archive',e:'Shranjene kopije in ime naslednje.',s:2}]});
+
+/* ======================================================================= */
 A({id:'ssh',short:'SSH in dostop',title:'Varen dostop: SSH, uporabnik, linije',desc:'RSA ključ, SSH seja, login local, VTY linije, access-class.',ch:'osnove',
 intro:'Sodniki do vsake naprave dostopajo prek SSH z uporabnikom iz naloge. Če to ne dela, ne morejo preveriti ničesar. Poglejmo, kaj se zgodi ob prijavi.',
 topo:{w:720,h:300,nodes:[{id:'PC-MGMT',t:'pc',x:110,y:180,sub:'10.1.30.50'},{id:'DSW-01',t:'l3',x:420,y:180,sub:'skills.local',tb:[60,-150]},{id:'PC-GOST',t:'pc',x:110,y:60,sub:'10.1.20.10'}],

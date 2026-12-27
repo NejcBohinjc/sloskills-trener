@@ -162,12 +162,23 @@ function vpn(p,P,opis){
   return{L,X,tun,not,notT,addr,H:rs[0],vec:n>2,pod:rs.slice(1,n),topo:{w:O.w,h:O.h,razp:1,nodes,links}}}
 
 // gradniki za splet več tem (data-mix.js)
-window.SCEN_LIB={NVD,NVV,R,n2ip,ip2n,Net,SH,lbl,names,vlans,RMOD,ifSteps,bfdDel,okvir,inn};
+// naloge TFTP, skupne vsem trem generatorjem: kopija konfiguracije (arhiv in takoj), naprava kot strežnik, prenos z nje
+const tftpN=p=>{const n=p.pick([60,720,1440]),a=p.pick([10,20,30]),f=p.pick(['zacetna.cfg','osnova.cfg','stikala.cfg']),pis=window.SCEN_LIB.pis;return{n,a,f,
+  // i = vmesnik, ki je izvor prometa; ip, ime = strežnik na sliki
+  kop:(d,i,ip,ime)=>({dev:d,title:'Kopija konfiguracije na '+d,req:`Na ${d} za izvor prometa TFTP določi ${SH(i)}. Konfiguracijo samodejno arhiviraj na strežnik ${ime} v datoteko z imenom naprave: ob vsakem shranjevanju in vsakih ${n} minut. Nato jo takoj kopiraj še v datoteko ${d}.cfg na istem strežniku.`,
+    steps:pis(d).s(`Izvor prometa TFTP je ${SH(i)}.`,'ip tftp source-interface '+i).o('archive','Odpri nastavitve arhiva.','archive').s(`Shranjuj na ${ime}, ime datoteke je ime naprave.`,`path tftp://${ip}/$h`).s('Arhiviraj ob vsakem shranjevanju.','write-memory').s(`Arhiviraj vsakih ${n} minut.`,'time-period '+n).x(`Kopiraj konfiguracijo v ${d}.cfg.`,`copy running-config tftp://${ip}/${d}.cfg`).L}),
+  // N = omrežje, ki sme do datoteke; kdo = kako mu rečejo navodila
+  srv:(d,N,kdo)=>({dev:d,title:'Strežnik TFTP na '+d,req:`Na ${d} prek TFTP ponudi datoteko ${f} iz pomnilnika bootflash. Dostop s standardnim ACL ${a} dovoli samo ${kdo}.`,
+    steps:pis(d).s(`V ACL ${a} dovoli omrežje.`,`access-list ${a} permit ${N.addr} ${N.wild}`).s(`Ponudi datoteko ${f} prek TFTP, dostop omeji z ACL ${a}.`,[`tftp-server bootflash:${f} ${a}`,`tftp-server flash:${f} ${a}`]).L}),
+  pre:(d,ip,s)=>({dev:d,title:'Prenos datoteke na '+d,req:`Na ${d} prenesi datoteko ${f} s strežnika TFTP na ${s} v pomnilnik flash. Vir in cilj podaj v enem ukazu.`,steps:pis(d).x(`Prenesi ${f} z naprave ${s}.`,[`copy tftp://${ip}/${f} flash:`,`copy tftp://${ip}/${f} flash:${f}`,`copy tftp://${ip}/${f} bootflash:`,`copy tftp://${ip}/${f} bootflash:${f}`]).L}),
+  hard:(ime,L,d,kdo,c)=>NVD('TFTP','Konfiguracije naprav varno shranjuj na strežnik **TFTP**',`Strežnik je ${ime}. Nanj samodejno arhiviraj konfiguracijo ${inn(L.map(x=>`${x[0]} (izvor ${SH(x[1])})`))}.`,`Arhiviraj v datoteko z imenom naprave, ob vsakem shranjevanju in vsakih ${n} minut.`,'Kopiraj vsako od teh konfiguracij takoj še v datoteko z imenom naprave in končnico cfg.',`${d} naj prek TFTP ponuja datoteko ${f} iz bootflash; s standardnim ACL ${a} jo dovoli samo ${kdo}.`,c&&`Datoteko ${f} prenesi z ${d} v flash na ${c}.`)}};
+
+window.SCEN_LIB={tftpN,NVD,NVV,R,n2ip,ip2n,Net,SH,lbl,names,vlans,RMOD,ifSteps,bfdDel,okvir,inn};
 
 // delitev tem na izbiri scenarijev: [id, ime, opis, teme]; vsaka tema je v natanko eni skupini (test)
 window.SCEN_PODR=[['routing','Routing','usmerjevalniki',['static','ospf','ospfarea','ospfstub','eigrp','redist','bgp','gre','ipsec','nat','acl','dhcp','ipv6']],
  ['switching','Switching','stikala',['vlan','vtpmst','etherchannel','stp','l2sec']],
- ['oboje','Routing in switching','skupne teme',['intervlan','hsrp','mgmt']]];
+ ['oboje','Routing in switching','skupne teme',['intervlan','hsrp','mgmt','tftp']]];
 window.SCENS=[
 
 /* ---------- statično usmerjanje ---------- */
@@ -749,6 +760,25 @@ window.SCENS=[
   return{topo,tasks:T,hard:NVD('UPR','Zagotovi enotno upravljanje naprav',`Strežnik **NTP** naj bo ${R1} (stratum ${st}), z njim sinhroniziraj ${inn(od)}.`,`Vse naprave naj pošiljajo **syslog** na ${srv} (stopnja ${lv}).`,'Na vseh napravah vklopi **AAA** z lokalno bazo.',`Na ${inn(ZS)} nastavi upravljalski naslov na VLAN 1 in privzeti prehod ${R1}.`,C.length&&`Na ${inn(C.map(c=>c.d))} nastavi privzeto pot proti ${R1}.`)};
 }},
 
+/* ---------- TFTP ---------- */
+{id:'tftp',name:'TFTP: varnostne kopije',desc:'Konfiguracije usmerjevalnikov in stikal na strežnik TFTP (samodejno in ročno), usmerjevalnik kot strežnik TFTP za nove naprave.',gen:p=>{
+  // c = usmerjevalniki za R1, s = stikala (drugo je za prvim); strežnik je v LAN-u za R1
+  const P=plan(p),TF=tftpN(p),RR=names(p,3,'R'),SS=names(p,2,'S'),p1=rports(p),[nc,ns]=p.pick([[1,1],[2,1],[0,2],[1,2],[2,2]]);
+  const R1=RR[0],ln=P.lan(24),gw=ln.host(1),srv=ln.host(p.pick([50,100,200])),sws=p.pickN([2,5,10,11],2).map(x=>ln.host(x)),U=p.shuffle(SMOD[1].up),C=RR.slice(1,1+nc).map((d,i)=>({d,n:P.link(),a:p1[1+i],b:rports(p)[0],lo:P.lo(i+2)})),L32=ip=>Net(ip2n(ip),32);
+  const ZS=SS.slice(0,ns),zad=ZS[ns-1],topo={w:760+(ns>1?200:0),h:430,razp:1,nodes:[{id:R1,t:'r',x:360,y:110,sub:['ponuja '+TF.f],subPos:'t'},...C.map((c,i)=>({id:c.d,t:'r',x:i?100:640,y:110,sub:['Lo0',c.lo+'/32'],subPos:'t'})),...ZS.map((d,i)=>({id:d,t:'sw',x:360+i*330,y:300,sub:['VLAN 1 '+oct(sws[i])],subPos:i?'r':'b'})),{id:'SRV',t:'srv',x:110,y:300,sub:['TFTP',srv]}],
+   links:[...C.map(c=>({a:R1,b:c.d,la:lbl(c.a,c.n.host(1)),lb:lbl(c.b,c.n.host(2)),mid:c.n.cidr})),{a:R1,b:SS[0],la:lbl(p1[0],gw),lb:SH(U[0]),mid:ln.cidr},...(ns>1?[{a:SS[0],b:SS[1],la:SH(U[1]),lb:SH(U[0])}]:[]),{a:SS[0],b:'SRV'}],
+   legend:[['TFTP','Vrednost'],['Strežnik za kopije','SRV'],['Samodejna kopija',`ob shranjevanju in vsakih ${TF.n} minut`],['Datoteka na '+R1,`bootflash:${TF.f}, ACL ${TF.a}`]]};
+  const T=[],kdo='omrežju, v katerem je SRV',KO=[[R1,p1[0]],...C.map(c=>[c.d,'Loopback0']),...ZS.map(d=>[d,'Vlan1'])];
+  if(p.addr)T.push(addrTask(R1,[...C.map(c=>[c.a,c.n.host(1),c.n]),[p1[0],gw,ln]]),...C.map(c=>addrTask(c.d,[[c.b,c.n.host(2),c.n],['Loopback0',c.lo,L32(c.lo)]])));
+  if(nc)T.push({dev:R1,title:'Poti do Loopback0',req:`${p.addr?'':NOADDR+' '}Na ${R1} nastavi statično pot do Loopback0 naprav${nc>1?'':'e'} ${inn(C.map(c=>c.d))} (naslov naslednjega skoka), da strežnik lahko odgovori.`,steps:C.map(c=>[R(R1,'c'),`Pot do ${c.lo}/32 prek ${c.n.host(2)}.`,`ip route ${c.lo} 255.255.255.255 ${c.n.host(2)}`])});
+  C.forEach(c=>T.push({dev:c.d,title:'Privzeta pot na '+c.d,req:`Na ${c.d} nastavi privzeto pot proti ${R1}.`,steps:[[R(c.d,'c'),`Privzeta pot prek ${c.n.host(1)}.`,`ip route 0.0.0.0 0.0.0.0 ${c.n.host(1)}`]]}));
+  ZS.forEach((d,i)=>T.push({dev:d,title:'Upravljalski naslov '+d,req:`Na ${d} nastavi upravljalski naslov na VLAN 1 s slike in privzeti prehod ${R1}.`,steps:[[R(d,'c'),'Odpri VLAN 1.','interface Vlan1'],[R(d,'if'),`Naslov ${sws[i]}/24.`,`ip address ${sws[i]} 255.255.255.0`],[R(d,'if'),'Prižgi.','no shutdown'],[R(d,'if'),`Privzeti prehod ${gw}.`,`ip default-gateway ${gw}`]],obm:{ime:'upravljanje',L:[],N:[d]}}));
+  T.push(...KO.map(([d,i])=>TF.kop(d,i,srv,'SRV')),TF.srv(R1,ln,kdo),TF.pre(zad,gw,R1));
+  T.push({dev:R1,title:'Preveri strežnik',req:`Na ${R1} se vrni v privilegirani način in prikaži vrstice tekoče konfiguracije z besedo »tftp«.`,steps:[[R(R1,'c'),'Vrni se v privilegirani način.','end'],[R(R1),'Prikaži nastavitve TFTP.','show running-config | include tftp']]},
+    {dev:zad,title:'Preveri kopije',req:`Na ${zad} prikaži del tekoče konfiguracije, ki se začne z »archive«, in stanje arhiva.`,steps:[[R(zad),'Prikaži nastavitve arhiva.','show running-config | section archive'],[R(zad),'Prikaži stanje arhiva.','show archive']]});
+  return{topo,tasks:T,hard:NVV(NVD('STAT','Zagotovi, da vse naprave dosežejo strežnik SRV',C.length&&`Na ${inn(C.map(c=>c.d))} nastavi privzeto pot proti ${R1}, na ${R1} pa statično pot do Loopback0 ${C.length>1?'teh naprav':'te naprave'}.`,`Na ${inn(ZS)} nastavi upravljalski naslov na VLAN 1 in privzeti prehod ${R1}.`),TF.hard('SRV',KO,R1,kdo,zad))};
+}},
+
 /* ---------- VTP v3 in MST ---------- */
 {id:'vtpmst',name:'VTP v3 in MST',desc:'Primarni VTP strežnik razdeli VLAN-e in MST regijo, vrh drevesa po instancah; eno ali dve dostopni stikali.',gen:p=>{
   // stikali 0 in 1 sta jedro; pc = [stikalo, x, y]
@@ -834,8 +864,8 @@ window.TAB_TXT=t=>String(t||'').replace(/kot kaže slika/g,'po tabeli naslovov')
 const HARD_DATA=[['Domena','skills.local'],['Lokalni uporabnik','netadmin (privilegij 15)'],['Geslo uporabnika in enable','SuperGeslo@2027'],['Sporočilo dneva','Samo za pooblascene']];
 const HARD_OSN=['Vsako napravo poimenuj tako, kot je na sliki.','Omogoči samo varen oddaljen dostop prek SSH različice 2 (ključ RSA 2048 bitov). Domena je [[skills.local]].','Prijava prek SSH in konzole naj bo mogoča samo z lokalnim uporabnikom [[netadmin]] s polnimi pravicami (privilegij 15), prek SSH samo na prvih pet navideznih terminalnih povezav. Na ostalih (5–15) prepovej vse protokole.','Zaščiti privilegirani način in šifriraj vsa gesla. Geslo uporabnika in privilegiranega načina je [[SuperGeslo@2027]].','Pred prijavo naj se izpiše sporočilo dneva »Samo za pooblascene« (ločilo naj bo #).'];
 // razdelki so taki kot na poli 2024 (sklop A): [naslov, ključi točk po vrsti]
-const NAV_R=[['Osnovne nastavitve in upravljanje',['OSN']],['Osnovna povezljivost omrežnih naprav',['VTP','VLAN','EC','STP']],['Osnovna IP-povezljivost',['NASL','SVI','HSRP','IPV6','DHCP']],['Napredna IP-povezljivost in usmerjanje',['STAT','OSPF','EIGRP','BGP','RED','PBR']],['Zagotavljanje varne povezljivosti med lokacijami',['GRE','IPSEC']],['Varnost in upravljanje',['VRATA','L2SEC','NAT','ACL','UPR','DOD']]];
-const NAV_IME={VTP:'VTP',VLAN:'povezav in vrat na stikalih',EC:'EtherChannel',STP:'STP',SVI:'usmerjanja med VLAN-i',HSRP:'HSRP',IPV6:'IPv6',DHCP:'DHCP',STAT:'statičnih poti',OSPF:'OSPF',EIGRP:'EIGRP',BGP:'BGP',RED:'redistribucije',GRE:'tunelov',IPSEC:'IPsec',VRATA:'uporabniških vrat',L2SEC:'zaščite L2',NAT:'NAT',ACL:'ACL',UPR:'upravljanja'};
+const NAV_R=[['Osnovne nastavitve in upravljanje',['OSN']],['Osnovna povezljivost omrežnih naprav',['VTP','VLAN','EC','STP']],['Osnovna IP-povezljivost',['NASL','SVI','HSRP','IPV6','DHCP']],['Napredna IP-povezljivost in usmerjanje',['STAT','OSPF','EIGRP','BGP','RED','PBR']],['Zagotavljanje varne povezljivosti med lokacijami',['GRE','IPSEC']],['Varnost in upravljanje',['VRATA','L2SEC','NAT','ACL','UPR','TFTP','DOD']]];
+const NAV_IME={VTP:'VTP',VLAN:'povezav in vrat na stikalih',EC:'EtherChannel',STP:'STP',SVI:'usmerjanja med VLAN-i',HSRP:'HSRP',IPV6:'IPv6',DHCP:'DHCP',STAT:'statičnih poti',OSPF:'OSPF',EIGRP:'EIGRP',BGP:'BGP',RED:'redistribucije',GRE:'tunelov',IPSEC:'IPsec',VRATA:'uporabniških vrat',L2SEC:'zaščite L2',NAT:'NAT',ACL:'ACL',UPR:'upravljanja',TFTP:'TFTP'};
 /* NAVODILA(H) → [{h: naslov razdelka, k: ključi, L: [{u: besedilo točke, z: [zahteve]}]}]; razdelki brez točk odpadejo.
    Besedilo naloge, shranjene pred to obliko (Ekstremno v localStorage), se razdeli po stavkih. */
 window.NAVODILA=H=>{

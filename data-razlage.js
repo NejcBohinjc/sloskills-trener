@@ -113,6 +113,7 @@ ios:{
 'write-memory':'Arhiviraj ob vsakem ukazu write memory.',
 'time-period *':'Arhiviraj samodejno vsakih toliko minut.',
 'copy running-config *':'Kopiraj tekočo konfiguracijo na ta cilj, npr. tftp://strežnik/ime.cfg.',
+'copy * *':'Prenesi datoteko s strežnika TFTP v pomnilnik naprave: najprej vir, nato cilj. Prazen cilj (flash:) ohrani ime datoteke.',
 'tftp-server *':'Naprava sama deli to datoteko prek TFTP; številka na koncu je standardni ACL, kdo jo sme prenesti.',
 'login block-for *':'Zaščita pred ugibanjem gesel: po toliko napakah (attempts) v tem času (within) se prijava zapre za navedeno število sekund.',
 'login on-failure log':'Neuspešna prijava se zapiše v dnevnik.',

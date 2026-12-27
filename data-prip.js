@@ -744,7 +744,19 @@ koda:`ip access-list standard MGMT-SSH
 line vty 0 4
  access-class MGMT-SSH in`},
 {h:'Pasti',pasti:['DHCP snooping brez trust na uplinku = nihče več ne dobi naslova.','Storm control [[action trap]] pošlje dnevniški zapis/trap; [[action shutdown]] bi vrata ugasnil – naloga zahteva zapis.','access-class brez dovoljenja za tvoje omrežje te zaklene iz naprave – testiraj v novi seji.','NTP peer in server: Loopback druge naprave mora biti dosegljiv, sicer sinhronizacija ne uspe (stratum 16).']},
-{h:'Preveri',preveri:[['show ntp associations','* pred izbranim strežnikom, stratum 1/2'],['show ntp status','Clock is synchronized'],['show ip dhcp snooping','Vklopljeni VLAN-i, trusted vmesniki'],['show port-security interface g1/0/10','Port Security Enabled, Violation Mode Shutdown'],['show storm-control','Upper 50 %, Action trap'],['show derived-config interface g1/0/10','Nastavitve iz predloge']]}],
+{h:'Preveri',preveri:[['show ntp associations','* pred izbranim strežnikom, stratum 1/2'],['show ntp status','Clock is synchronized'],['show ip dhcp snooping','Vklopljeni VLAN-i, trusted vmesniki'],['show port-security interface g1/0/10','Port Security Enabled, Violation Mode Shutdown'],['show storm-control','Upper 50 %, Action trap'],['show derived-config interface g1/0/10','Nastavitve iz predloge']]},
+{h:'Dodatno: kopije na strežnik TFTP',p:`Na poli 2024 tega ni bilo, je pa pogosta zahteva upravljanja. Naprava konfiguracijo pošilja na strežnik TFTP: ročno s [[copy running-config]] in samodejno v načinu [[archive]]. V poti je **$h** ime naprave.
+
+Naprava je lahko tudi strežnik: [[tftp-server]] ponudi eno datoteko, ACL na koncu pove, kdo sme do nje. TFTP nima gesla in ne šifrira, zato naj ostane v omrežju MGMT.`,
+koda:`ip tftp source-interface Loopback0
+archive
+ path tftp://10.1.30.50/$h
+ write-memory
+ time-period 1440
+access-list 20 permit 10.1.30.0 0.0.0.255
+tftp-server bootflash:zacetna.cfg 20`,
+pasti:['Strežnik mora imeti pot nazaj do izvornega naslova (Loopback0), sicer prenos obstane.','Brez $h vse naprave pišejo v isto datoteko.'],
+preveri:[['show archive','Ime naslednje kopije'],['show running-config | include tftp','Izvor, pot in ponujena datoteka']]}],
 kviz:[
 ["Na katerih vratih nastaviš [[ip dhcp snooping trust]]?", ["Na uporabniških vratih", "Na uplinku proti distribuciji (proti DHCP strežniku/relayu)", "Na vseh trunkih in uporabniških vratih", "Samo na SVI"], 1, "Zaupaš le vratom, od koder pridejo pravi DHCP odgovori. Na uporabniških vratih bi zaupal lažnemu strežniku."],
 ["Zakaj [[no ip dhcp snooping information option]]?", ["Da izklopi snooping", "Ker stikalo sicer doda opcijo 82, ki jo DHCP strežnik za relayem pogosto zavrne", "Da poveča hitrost", "Da omogoči DHCPv6"], 1, "Opcija 82 z giaddr 0 povzroči, da relay ali strežnik zahtevo zavrže – odjemalci ne dobijo naslova."],
@@ -763,7 +775,7 @@ Interface                  Trusted    Allow option    Rate limit (pps)
 -----------------------    -------    ------------    ----------------
 GigabitEthernet1/0/10      no         no              unlimited`,
 ['VLAN 110 ni vklopljen','Uplink ni zaupanja vreden (ni na seznamu trusted) in opcija 82 je vklopljena','Rate limit je prenizek','Manjka port security'],1,'Uplink Gi1/0/1 ni trusted, zato stikalo zavrže DHCP odgovore. Poleg tega je opcija 82 vklopljena – za relay jo izklopi.']],
-dril:['edge','storm','template','snoop','relay','psec','ntp','ntpmaster','vtyacl']});
+dril:['edge','storm','template','snoop','relay','psec','ntp','ntpmaster','vtyacl','tftpkop','tftpsrv']});
 
 /* ======================================================================= */
 P({id:'preverjanje',title:'Preverjanje in odpravljanje napak',
