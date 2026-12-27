@@ -132,21 +132,25 @@ function Namigi(){const N=new Map();return(kljuc,raw,c,opis)=>{
 // vrstica z namigom ali rešitvijo: ostane, dokler ukaz, ki mu velja, ni vpisan (narejen(k)), tudi če vmes pišeš, vpišeš exit ali narediš napako
 function NamVrsta(host,narejen){const e=$('.nam',host);let k=null;const daj=(q,h)=>{k=h?q:null;e.innerHTML=h||'';e.hidden=!h};
   return{vzemi:()=>k===null?null:[k,e.innerHTML],daj,preveri:()=>{if(k!==null&&narejen(k))daj(null,'')},pocisti:()=>daj(null,'')}}
+// clock summer-time: naprava sprejme tudi polno ime dneva in meseca (Sunday, March) ter 02:00
+const URA_IME={sun:'sunday',mar:'march',oct:'october'};
+const uraBes=(t,s,zac)=>{const x=URA_IME[s];return x?t.length>3&&x.startsWith(t):/^\d:\d\d$/.test(s)&&(zac?('0'+s).startsWith(t):t==='0'+s)};
 function seqIos(T,S,partial){
-  const n=T.length;
+  const n=T.length,ura=S.length>5&&S[0].s==='clock';
   for(let k=0;k<n;k++){const t=T[k].s,s=S[k];const last=k===n-1;
     if(!s)return{fail:k};
     let ok;
     if(last&&partial)ok=s.cs&&T[k].o?s.cs.startsWith(T[k].o):s.s.startsWith(t);
     else if(s.kw)ok=s.s.startsWith(t)&&t.length>=(KWMIN[s.s]||Math.min(2,s.s.length));
     else ok=s.s===t;
+    if(!ok&&ura&&uraBes(t,s.s,last&&partial))ok=true;
     if(ok&&s.cs&&!partial&&T[k].o&&T[k].o!==s.cs)return{fail:k,cs:true};
     if(!ok&&k===n-1&&/^[a-z-]+$/.test(t)){const al=ifAlias(t);if(al&&s.s.startsWith(al)&&!/\d/.test(t))ok='wait'}
     if(!ok)return{fail:k};
     if(ok==='wait')return{fail:-1,next:s.s};
   }
   if(n<S.length)return{fail:-1,next:S[n].s};
-  if(partial){const s=S[n-1],t=T[n-1].s;const full=s.kw?(s.s.startsWith(t)&&t.length>=(KWMIN[s.s]||Math.min(2,s.s.length))):s.s===t;return{fail:-1,done:full,next:full?null:s.s}}
+  if(partial){const s=S[n-1],t=T[n-1].s;const full=s.kw?(s.s.startsWith(t)&&t.length>=(KWMIN[s.s]||Math.min(2,s.s.length))):s.s===t||ura&&uraBes(t,s.s);return{fail:-1,done:full,next:full?null:s.s}}
   return{fail:-1,done:true};
 }
 // enočrkovne okrajšave (sh ip int b, sw m a, | i): veljajo kot na napravi, če je beseda na tem mestu v seznamu IOS enolična
@@ -1309,14 +1313,16 @@ function Trainer(host,opts){
     if(!u){if(opts.back)opts.back();return}
     u.I=u.I.filter(i=>st.done.has(i));u.I.forEach(i=>{if(!u.skip)st.prv[i]={res:st.res[i]?1:0,bad:st.bad.has(i)};st.done.delete(i);st.bad.delete(i);st.res[i]=0});
     if(free){const it=P.items[u.I[0]];Object.assign(N,u.nav||{lvl:it.ctx==='#'?P.lvl:'config',path:it.ctx==='#'?'':it.ctx})}
-    histNazaj(hist,u.n);st.skipAll=0;st.zad=null;judged=null;lastEx='';if(u.I.length)st.g=G.findIndex(g=>g.some(i=>u.I.includes(i)));load();save();foc()}
+    histNazaj(hist,u.n);st.skipAll=0;st.zad=null;st.nz=0;judged=null;lastEx='';if(u.I.length)st.g=G.findIndex(g=>g.some(i=>u.I.includes(i)));load();save();foc()}
   const MD={};
   function pokazi(raw,i=curIdx()){const o=orig(i),Z=opts.src?o.SS:SS,z=opts.src?o.i:i;let d=devOf(Z[z]);if(/^(Router|Switch)$/.test(d))d=devOf(Z.find(x=>!/^(Router|Switch)/.test(x[0]))||Z[z]);
     const M=MD[d+(opts.src?z:'')]||(MD[d+(opts.src?z:'')]=stanjeModel(Z,d,k=>Z[k][4]||(opts.src?o.m:opts.steps[k].mode)));
     return stanjeShow(raw,d,M,it=>it.K.some(k=>opts.src?k<z:st.done.has(k)),/^(ASW|DSW|SW|S\d|D\d)/i.test(d)||(DEV[d]&&DEV[d].t!=='r'),{osnova:opts.osnova!==false,pok:opts.pok,mreza:opts.mreza&&(()=>opts.mreza(imaI))})}
   // ukaz za vzdrževanje (clear, reload, write …), ki ga naloga ne zahteva: ni napaka, razen če korak zahteva prav tak ukaz
   const vzdr=raw=>!free&&C.mode==='ios'&&!!mrUpr(raw,poziv())&&!mrUpr(ansOf(SS[curIdx()]),poziv());
-  function submit(){
+  // prvi napačen Enter ukaz samo zavrne, šele drugi zapored pokaže namig (zahteva uporabnika); stare napake pri istem ukazu ne štejejo
+  function submit(){if(!inp.value.trim())return;if(oddaj()!==true)st.nz=0;else if((st.nz=(st.nz||0)+1)>1&&!st.lep&&!host.closest('.brezpom'))hint()}
+  function oddaj(){
     // prosto: kateri koli še neopravljen ukaz v trenutnem ali nadrejenem načinu; po korakih: trenutni ukaz
     let r=null,f=null;
     if(free){const pr=poziv(),nav={...N};f=prostVnos(P,N,inp.value,ima);if(f.k==='empty')return;if(f.k==='ok'){const V=(f.its||[]).slice(1).map(it=>it.k),c=st.wrong||st.helped?0:1;V.forEach(k=>{st.done.add(k);st.res[k]=c;st.b[k]=st.b[k]||{c:c?'g':'o',z:c?'':'po napaki ali s pomočjo'}});pass('ok',f.it.k,pr,nav);if(V.length&&st.U.length)st.U[st.U.length-1].I.push(...V);return}
@@ -1338,7 +1344,7 @@ function Trainer(host,opts){
     term.classList.remove('err');void term.offsetWidth;term.classList.add('err');
     const at=r.state==='bad'&&r.T[r.fail]?inp.value.slice(r.T[r.fail].a,r.T[r.fail].b):'';
     msg.innerHTML=`<span class="r">${f&&(f.k==='red'||f.k==='bad'&&f.why)?'% '+zakajNe(f):r.state==='short'?'% Ukaz ni dokončan.':free&&uo&&uo.k==='da'&&!r.fail?'% Naprava ukaz pozna, naloga pa ga tu ne zahteva.':'% Napačen ukaz'+(at?` – napaka pri »${esc(at)}«`:'')+(r.cs?', velike in male črke štejejo':'')+'.'}</span>${uc}`;
-    if((st.N[st.zad.i]||0)+st.wrong>=2&&!host.closest('.brezpom'))hint();
+    return true;
   }
   // pravilen ukaz na napačnem mestu
   const zakajNe=f=>f.why==='pot'?'Ukaz ne ustreza nalogi.':f.k==='red'?P.red&&!/^shutdown$/i.test(ansOf(f.pred.s))?/^(no|default|crypto key zeroize) /i.test(ansOf(f.pred.s))&&f.it.ctx!=='#'?'Ukaz je pravilen, a najprej odstrani staro.':'Ukaz je pravilen, a prezgodaj: najprej popravi, kar je narobe.':/^shutdown$/i.test(ansOf(f.pred.s))?'Ukaz je pravilen, a vrata najprej ugasni.':'Ukaz je pravilen, a v ACL šteje vrstni red: pred to vrstico manjka še druga.':f.why==='exec'?'Najprej odpri konfiguracijski način.':`Ukaz je pravilen, a spada ${f.it.ctx?`pod ${esc(nacPot(P,f.it.ctx))}`:'v globalni konfiguracijski način'}.`;
@@ -1848,7 +1854,7 @@ function Exam(host,opts){
   function exBad(raw,uc){let b=null;M.items.forEach(it=>{if(st.done.has(it)||it.ctx!==st.path)return;const r=evaluate(raw,it.c,true);if((r.state==='bad'&&r.fail>0||r.state==='short')&&(!b||r.score>b.score))b=r});
     if(!b)return uc&&uc.k==='da'?'Naprava ukaz pozna, naloga pa ga tu ne zahteva.':'Napačen ukaz ali ga naloga ne zahteva.';if(b.state==='short')return'Ukaz ni dokončan.';const x=b.T[b.fail];return`Napačen ukaz – napaka pri »${raw.slice(x.a,x.b)}«${b.cs?', velike in male črke štejejo':''}.`}
   // od drugega napačnega Entra zapored se namig pokaže sam, vsak naslednji pove naslednjega (zahteva uporabnika); šteje kot pomoč
-  function submit(){const x=st.err;oddaj();if(st.err===x)st.nz=0;else if((st.nz=(st.nz||0)+1)>1&&!st.lep&&!st.end&&!host.closest('.brezpom'))hint()}
+  function submit(){if(!inp.value.trim())return;const x=st.err;oddaj();if(st.err===x)st.nz=0;else if((st.nz=(st.nz||0)+1)>1&&!st.lep&&!st.end&&!host.closest('.brezpom'))hint()}
   function oddaj(){
     if(JE_SHOW.test(inp.value)){const raw=inp.value,ima=it=>st.done.has(it)||!!(opts.ima&&opts.ima(it)),e=stanjeShow(raw,dev,M,ima,opts.t!=='r',{mreza:opts.mreza&&(()=>opts.mreza(mrIzM(M,ima)))});
       if(e.k==='out'){showHist(hist,prompt(),raw,e);inp.value='';judged=null;paint();term.classList.remove('err');msg.innerHTML=''}else msg.innerHTML=`<span class="${e.k==='na'?'h':'r'}">${esc(e.t)}</span>`;return}

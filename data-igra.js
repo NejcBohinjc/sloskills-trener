@@ -67,7 +67,7 @@ window.CARDS=[
   [R(d,'line'),'Vrni se v privilegirani način.','end'],
   [R(d),'Shrani konfiguracijo.',['write memory','copy running-config startup-config','write']]]}}},
 {id:'cas',tema:'osnove',title:'Čas in dnevniki',gen:p=>{const d=p.pick(ALL);return{dev:d,
- req:'Nastavi časovni pas CET/CEST za Ljubljano s poletnim časom. Pred log in debug zapise dodaj čas na milisekundo, lokalni čas s časovnim pasom in letom.',
+ req:'Nastavi časovni pas za Ljubljano: CET (+1) s poletnim časom CEST od zadnje nedelje marca ob 2:00 do zadnje nedelje oktobra ob 3:00. Pred log in debug zapise dodaj čas na milisekundo, lokalni čas s časovnim pasom in letom.',
  steps:[[R(d,'c'),'Nastavi časovni pas CET (+1).',['clock timezone CET 1','clock timezone CET 1 0']],
   [R(d,'c'),'Nastavi poletni čas CEST od zadnje nedelje marca ob 2:00 do zadnje nedelje oktobra ob 3:00.','clock summer-time CEST recurring last Sun Mar 2:00 last Sun Oct 3:00'],
   [R(d,'c'),'Nastavi časovne žige za log zapise.','service timestamps log datetime msec localtime show-timezone year'],
@@ -362,7 +362,7 @@ window.CARDS=[
   [R(d,'router-af-topology'),'Uvozi poti iz OSPF 1 z metriko 100000 10 255 1 1500.','redistribute ospf 1 metric 100000 10 255 1 1500']]}}},
 
 {id:'summary',tema:'usm',title:'Povzetek omrežij CL',gen:p=>{const d=p.pick(HQ),tu=p.pick(['Tunnel1','Tunnel2']);return{dev:d,
- req:`Na ${d} povzemi omrežja 10.1.[1-4]0.0/24 v eno pot z najboljšim ujemanjem, ki jo poslovni enoti vidita prek ${tu}.`,
+ req:`Na ${d} povzemi omrežja 10.1.[1-4]0.0/24 v eno pot z najboljšim ujemanjem, ki jo poslovni enoti vidita prek ${tu} (EIGRP WAN, AS 100).`,
  steps:[[R(d,'c'),'Odpri EIGRP WAN.','router eigrp WAN'],
   [R(d,'router'),'Odpri address-family IPv4 z AS 100.','address-family ipv4 unicast autonomous-system 100'],
   [R(d,'router-af'),`Odpri ${tu}.`,`af-interface ${tu}`],
@@ -452,7 +452,7 @@ window.CARDS=[
   [R(d,'ikev2-profile'),'Uporabi keyring IKEv2_KEYRING.','keyring local IKEv2_KEYRING']]}}},
 
 {id:'ipsec',tema:'wan',title:'IPsec profil na tunelu',gen:p=>{const t=p.pick(TU),side=p.pick([0,1]),d=side?t[2]:t[0],tu=side?t[3]:t[1];return{dev:d,
- req:`Ustvari transform-set TRANSFORM_SET (AES 256, SHA-HMAC) in IPsec profil IPSEC_PROFILE_INET ter z njim zaščiti ${tu}.`,
+ req:`Ustvari transform-set TRANSFORM_SET (AES 256, SHA-HMAC) in IPsec profil IPSEC_PROFILE_INET z IKEv2 profilom IKEv2_PROFILE_INET ter z njim zaščiti ${tu}.`,
  steps:[[R(d,'c'),'Ustvari transform-set TRANSFORM_SET z AES 256 in SHA-HMAC.','crypto ipsec transform-set TRANSFORM_SET esp-aes 256 esp-sha-hmac'],
   [R(d,'cfg-crypto-trans'),'Ustvari IPsec profil IPSEC_PROFILE_INET.','crypto ipsec profile IPSEC_PROFILE_INET'],
   [R(d,'ipsec-profile'),'Uporabi transform-set.','set transform-set TRANSFORM_SET'],
