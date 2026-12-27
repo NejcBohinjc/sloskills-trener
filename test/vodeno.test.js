@@ -2,7 +2,7 @@
 // Zagon: node test/vodeno.test.js [del/delov], npr. 0/2 – deli so neodvisni in lahko tečejo hkrati. Brez argumenta teče vse.
 const fs=require('fs'),path=require('path'),vm=require('vm');
 const root=path.join(__dirname,'..'),read=f=>fs.readFileSync(path.join(root,f),'utf8'),ctx={window:{}};vm.createContext(ctx);
-for(const f of ['data-cisco.js','data-win.js','data-linux.js','data-igra.js','data-t26.js','data-preveri.js','data-scen.js','data-mix.js','data-2027.js','data-dopol.js','data-vodeno.js','data-razlage.js','data-ios.js','data-kratice.js','data-ukazi.js','data-naloga.js','data-show.js','data-anim.js'])vm.runInContext(read(f),ctx,{filename:f});
+for(const f of ['data-potek.js','vrstni-red.js','data-cisco.js','data-win.js','data-linux.js','data-igra.js','data-t26.js','data-preveri.js','data-scen.js','data-mix.js','data-2027.js','data-dopol.js','data-vodeno.js','data-razlage.js','data-ios.js','data-kratice.js','data-ukazi.js','data-naloga.js','data-show.js','data-anim.js'])vm.runInContext(read(f),ctx,{filename:f});
 const app=read('app.js'),cut=(a,b)=>{const i=app.indexOf(a),j=app.indexOf(b,i);if(i<0||j<0)throw new Error('V app.js ne najdem: '+a);return app.slice(i,j)};
 vm.runInContext(cut('/* ---------- normalizacija Cisco','/* ---------- trener')+'\n'+cut('const ADDR=','\nfunction icon(')+'\n'+read('mreza.js')+'\nthis.API={seeded,examModel,mrScen,mrVodeno,mrKd,mrUkaz,mrObmocja,OBM_P,explain};',ctx,{filename:'app.js (izsek)'});
 const W=ctx.window,V=W.VODENO,{seeded,examModel,mrScen,mrVodeno,mrKd,mrUkaz,mrObmocja,OBM_P,explain}=ctx.API,[DEL,DELOV]=((process.argv||[])[2]||'0/1').split('/').map(Number),fails=[];let checks=0;

@@ -37,19 +37,19 @@ function base(b){
   b.k('Gesla in uporabnik').g('Izklopi DNS iskanje ob napačno vtipkanih ukazih.',['no ip domain lookup','no ip domain-lookup'])
    .g(`Nastavi zgoščeno enable geslo ${PW}.`,`enable secret ${PW}`)
    .g('Šifriraj vsa gesla v konfiguraciji.','service password-encryption')
-   .g('Nastavi domeno skills.local.',['ip domain name skills.local','ip domain-name skills.local'])
    .g(`Ustvari uporabnika netadmin s privilegijem 15 in zgoščenim geslom ${PW}.`,`username netadmin privilege 15 secret ${PW}`)
-   .k('SSH').g('Ustvari RSA ključ dolžine 2048 bitov.',['crypto key generate rsa modulus 2048','crypto key generate rsa general-keys modulus 2048'])
+   .k('SSH').g('Nastavi domeno skills.local.',['ip domain name skills.local','ip domain-name skills.local'])
+   .g('Ustvari RSA ključ dolžine 2048 bitov.',['crypto key generate rsa modulus 2048','crypto key generate rsa general-keys modulus 2048'])
    .g('Dovoli samo SSH verzije 2.','ip ssh version 2')
+   .k('Konzola in VTY').g('Nastavi sporočilo dneva »Samo za pooblascene« z ločilom #.',['banner motd #Samo za pooblascene#','banner motd # Samo za pooblascene #'])
+   .o('line','Odpri konzolo.',['line console 0','line con 0']).s('Zahtevaj prijavo z lokalnim uporabnikom.','login local').s('Sporočila naj ne prekinjajo tipkanja.','logging synchronous')
+   .o('line','Odpri VTY linije 0–4.','line vty 0 4').s('Zahtevaj prijavo z lokalnim uporabnikom.','login local').s('Dovoli samo SSH.','transport input ssh')
+   .o('line','Odpri ostale VTY linije.',['line vty 5 15','line vty 5 14'],'Zadnja številka linije je na stikalu in usmerjevalniku lahko različna – preveri z ?.').s('Prepovej vse protokole.','transport input none')
    .k('Čas in dnevnik').g('Nastavi časovni pas CET (+1).',['clock timezone CET 1 0','clock timezone CET 1'])
    .g('Nastavi poletni čas CEST (zadnja nedelja marca 2:00 – zadnja nedelja oktobra 3:00).','clock summer-time CEST recurring last Sun Mar 2:00 last Sun Oct 3:00')
    .g('Dodaj lokalni čas na milisekundo s časovnim pasom in letom pred log zapise.','service timestamps log datetime msec localtime show-timezone year')
    .g('Enako za debug zapise.','service timestamps debug datetime msec localtime show-timezone year')
-   .g('Povečaj dnevnik na 200000 vrstic.','logging buffered 200000')
-   .k('Konzola in VTY').g('Nastavi sporočilo dneva »Samo za pooblascene« z ločilom #.',['banner motd #Samo za pooblascene#','banner motd # Samo za pooblascene #'])
-   .o('line','Odpri konzolo.',['line console 0','line con 0']).s('Zahtevaj prijavo z lokalnim uporabnikom.','login local').s('Sporočila naj ne prekinjajo tipkanja.','logging synchronous')
-   .o('line','Odpri VTY linije 0–4.','line vty 0 4').s('Zahtevaj prijavo z lokalnim uporabnikom.','login local').s('Dovoli samo SSH.','transport input ssh')
-   .o('line','Odpri ostale VTY linije.',['line vty 5 15','line vty 5 14'],'Zadnja številka linije je na stikalu in usmerjevalniku lahko različna – preveri z ?.').s('Prepovej vse protokole.','transport input none');
+   .g('Povečaj dnevnik na 200000 vrstic.','logging buffered 200000');
   return b;
 }
 const hostname=(b,dev,sw)=>{b.k(null).g(`Poimenuj napravo ${dev}.`,`hostname ${dev}`);b.E[0].p=R(sw?'Switch':'Router','c');return b};
@@ -76,10 +76,15 @@ const ntpCli=b=>b.k('NTP').g('Dodaj prednostni NTP strežnik RTR-HQ-01.','ntp se
 const keychain=b=>b.o('keychain','Ustvari key chain OSPF.','key chain OSPF').o('keychain-key','Ustvari ključ 1.','key 1').s(`Nastavi ključ ${KEY}.`,`key-string ${KEY}`).s('Nastavi algoritem hmac-sha-512.','cryptographic-algorithm hmac-sha-512');
 const lo0=(b,d)=>b.k('Loopback').o('if','Ustvari Loopback0.','interface Loopback0').s(`Nastavi naslov ${LO[d]}/32.`,`ip address ${LO[d]} 255.255.255.255`);
 function ospfLink(b,i,ip,to){return b.o('if',`Odpri ${SH(i)} (proti ${to}).`,`interface ${i}`).s(`Opiši vrata: ${to}.`,`description ${to}`)
-  .s(`Nastavi naslov ${ip}/30.`,`ip address ${ip} 255.255.255.252`).s('Vključi ga v OSPF 1, area 0.','ip ospf 1 area 0').s('Nastavi tip točka-točka.','ip ospf network point-to-point')
-  .s('Zaščiti sosedstvo s key chain OSPF.','ip ospf authentication key-chain OSPF').s('Nastavi BFD: pošiljanje in sprejem vsakih 300 ms, večkratnik 3.','bfd interval 300 min_rx 300 multiplier 3').s('Uporabi BFD za OSPF.','ip ospf bfd').s('Prižgi.','no shutdown')}
-function ospfProc(b,d,ifs,extra){b.k('OSPF').o('router','Zaženi OSPF proces 1.','router ospf 1').s(`Nastavi router-id ${LO[d]}.`,`router-id ${LO[d]}`).s('Vse vmesnike nastavi kot privzeto pasivne.','passive-interface default');
-  ifs.forEach(i=>b.s(`Dovoli sosedstvo na ${SH(i)}.`,`no passive-interface ${i}`));(extra||[]).forEach(([t,a])=>b.s(t,a));return b}
+  .s(`Nastavi naslov ${ip}/30.`,`ip address ${ip} 255.255.255.252`).s('Prižgi.','no shutdown')}
+// OSPF po vrsti kot v Kako deluje: proces → vmesniki → privzeta pot → BFD → overjanje; dod = vmesniki brez sosedov (Loopback0, SVI)
+function ospfProc(b,d,ifs,dod,extra){b.k('OSPF').o('router','Zaženi OSPF proces 1.','router ospf 1').s(`Nastavi router-id ${LO[d]}.`,`router-id ${LO[d]}`).s('Vse vmesnike nastavi kot privzeto pasivne.','passive-interface default');
+  ifs.forEach(i=>b.s(`Dovoli sosedstvo na ${SH(i)}.`,`no passive-interface ${i}`));
+  ifs.forEach(i=>b.o('if',`Odpri ${SH(i)}.`,`interface ${i}`).s('Vključi ga v OSPF 1, area 0.','ip ospf 1 area 0').s('Nastavi tip točka-točka.','ip ospf network point-to-point'));
+  ['Loopback0',...(dod||[])].forEach(i=>b.o('if',`Odpri ${SH(i)}.`,`interface ${i}`).s('Vključi ga v OSPF 1, area 0.','ip ospf 1 area 0'));
+  if(extra)b.o('router','Znova odpri OSPF proces 1.','router ospf 1');(extra||[]).forEach(([t,a])=>b.s(t,a));
+  b.k('BFD');ifs.forEach(i=>b.o('if',`Odpri ${SH(i)}.`,`interface ${i}`).s('Nastavi BFD: pošiljanje in sprejem vsakih 300 ms, večkratnik 3.','bfd interval 300 min_rx 300 multiplier 3').s('Uporabi BFD za OSPF.','ip ospf bfd'));
+  b.k('Overjanje OSPF');keychain(b);ifs.forEach(i=>b.o('if',`Odpri ${SH(i)}.`,`interface ${i}`).s('Zaščiti sosedstvo s key chain OSPF.','ip ospf authentication key-chain OSPF'));return b}
 function ike(b){
   b.k('IPsec').o('ikev2-proposal','Ustvari IKEv2 proposal IKEv2_PROPOSAL.','crypto ikev2 proposal IKEv2_PROPOSAL').s('Šifriranje aes-cbc-256.','encryption aes-cbc-256').s('Integriteta sha256.','integrity sha256').s('DH skupina 14.','group 14')
    .o('ikev2-policy','Ustvari politiko IKEv2_POLICY.','crypto ikev2 policy IKEv2_POLICY').s('Uporabi proposal IKEv2_PROPOSAL.','proposal IKEv2_PROPOSAL')
@@ -89,37 +94,41 @@ function ike(b){
    .o('!cfg-crypto-trans','Ustvari transform-set TRANSFORM_SET (AES 256, SHA-HMAC).','crypto ipsec transform-set TRANSFORM_SET esp-aes 256 esp-sha-hmac')
    .o('!ipsec-profile','Ustvari IPsec profil IPSEC_PROFILE_INET.','crypto ipsec profile IPSEC_PROFILE_INET').s('Uporabi transform-set.','set transform-set TRANSFORM_SET').s('Uporabi IKEv2 profil.','set ikev2-profile IKEv2_PROFILE_INET');
   return b}
-function tunnel(b,tu,ip,dst,to,bw){b.o('if',`Ustvari ${tu} (proti ${to}).`,`interface ${tu}`).s(`Opiši: ${to}.`,`description ${to}`).s(`Nastavi naslov ${ip}/30.`,`ip address ${ip} 255.255.255.252`);
-  if(bw)b.s(`Nastavi pasovno širino ${bw} Kb (${bw===1024?'primarni':'rezervni'} tunel).`,`bandwidth ${bw}`);
-  return b.s('Izvor tunela je Gi0/1/0.','tunnel source GigabitEthernet0/1/0').s(`Cilj tunela ${dst}.`,`tunnel destination ${dst}`).s('Zaščiti tunel z IPsec profilom.','tunnel protection ipsec profile IPSEC_PROFILE_INET')}
-function eigrp(b,nets,tus,hq){
+function tunnel(b,tu,ip,dst,to){return b.o('if',`Ustvari ${tu} (proti ${to}).`,`interface ${tu}`).s(`Opiši: ${to}.`,`description ${to}`).s(`Nastavi naslov ${ip}/30.`,`ip address ${ip} 255.255.255.252`)
+  .s('Izvor tunela je Gi0/1/0.','tunnel source GigabitEthernet0/1/0').s(`Cilj tunela ${dst}.`,`tunnel destination ${dst}`)}
+const zasciti=(b,L)=>L.forEach(tu=>b.o('if',`Odpri ${tu}.`,`interface ${tu}`).s('Zaščiti tunel z IPsec profilom.','tunnel protection ipsec profile IPSEC_PROFILE_INET'));
+function eigrp(b,nets,tus,hq,bw){
   b.k('EIGRP').o('router','Zaženi EIGRP z imenom WAN.','router eigrp WAN').o('router-af','Odpri address-family IPv4 z AS 100.','address-family ipv4 unicast autonomous-system 100');
   nets.forEach(([n,w])=>b.s(`Oglašuj ${n}.`,`network ${n} ${w}`));
   b.o('router-af-interface','Odpri privzete nastavitve vmesnikov.','af-interface default').s('Vsi vmesniki naj bodo pasivni.','passive-interface').x('router-af','Zapusti nastavitve vmesnika.','exit-af-interface');
   tus.forEach(t=>{b.o('router-af-interface',`Odpri ${t}.`,`af-interface ${t}`).s('Dovoli sosedstvo.','no passive-interface');
     if(hq)b.s('Oglašuj povzetek 10.1.0.0/18 (VLAN-i CL).','summary-address 10.1.0.0 255.255.192.0');b.x('router-af','Zapusti nastavitve vmesnika.','exit-af-interface')});
-  if(hq)b.o('router-af-topology','Odpri osnovno topologijo.','topology base').s('Uvozi OSPF 1 z metriko 100000 10 255 1 1500.','redistribute ospf 1 metric 100000 10 255 1 1500').x('router-af','Zapusti topology base.','exit-af-topology');
-  return b.x('router','Zapusti address-family.','exit-address-family')}
+  b.x('router','Zapusti address-family.','exit-address-family');
+  (bw||[]).forEach(([tu,k])=>b.o('if',`Odpri ${tu}.`,`interface ${tu}`).s(`Nastavi pasovno širino ${k} Kb (${k===1024?'primarni':'rezervni'} tunel).`,`bandwidth ${k}`));
+  if(hq)b.k('Redistribucija').o('router','Odpri OSPF proces 1.','router ospf 1').s('Uvozi poti iz EIGRP 100 s podomrežji.','redistribute eigrp 100 subnets')
+   .o('router','Odpri EIGRP z imenom WAN.','router eigrp WAN').o('router-af','Odpri address-family IPv4 z AS 100.','address-family ipv4 unicast autonomous-system 100')
+   .o('router-af-topology','Odpri osnovno topologijo.','topology base').s('Uvozi OSPF 1 z metriko 100000 10 255 1 1500.','redistribute ospf 1 metric 100000 10 255 1 1500').x('router-af','Zapusti topology base.','exit-af-topology').x('router','Zapusti address-family.','exit-address-family');
+  return b}
 const tbl=rows=>[['Vmesnik','Naslov','Proti / namen'],...rows];
 
 /* ---------- naprave ---------- */
 const labs=[];
 function dev(id,d,sw,title,theory,rows,build,verify){
-  const b=hostname(B(d),d,sw);build(b);save(b);b.E[0].k=b.E[1].k; // ime naprave spada v prvo sekcijo
-  const bb=base(B(d));
+  const b=hostname(B(d),d,sw);build(b);save(b);b.E[0].k=b.E[1].k;b.E=window.VRSTNI.uredi(b.E); // ime naprave spada v prvo sekcijo
+  const bb=base(B(d));bb.E=window.VRSTNI.uredi(bb.E);
   labs.push({id,title,dev:[d],theory:['Najprej nastavi osnove (vaja »Osnove – vse naprave«); v plonk listku so na začetku.',...theory],tbl:tbl(rows),tblTitle:'Vmesniki in naslovi',
     ref:`hostname ${d}\n!\n`+refOf(bb.E)+'\n!\n'+refOf(b.E.slice(1)),verify,steps:stepsOf(b.E)});
 }
 
 // osnove (enako na vseh napravah)
-{const b=B('ASW-01');base(b);save(b);
+{const b=B('ASW-01');base(b);save(b);b.E=window.VRSTNI.uredi(b.E); // vrstni red iz Kako deluje (vrstni-red.js)
  labs.push({id:'t26-osnove',title:'Osnove – vse naprave',dev:['vseh 10 naprav'],theory:['Te ukaze vtipkaš na vsaki napravi modula A (ASW-01/02/03, DSW-01/02, RTR-HQ-01/02, RTR-BR-01/02, ASW-BR-01) takoj za hostname. RTR-ISP je ponudnikov in ga ne nastavljaš.',
-  'Vrstni red: ime → domena → uporabnik → RSA ključ (potrebuje ime in domeno) → SSH → linije.','Geslo za vse: '+PW+'. Domena skills.local. Uporabnik netadmin (privilegij 15).'],
+  'Vrstni red: ime → gesla → uporabnik → domena → RSA ključ (potrebuje ime in domeno) → SSH → linije VTY → konzola.','Geslo za vse: '+PW+'. Domena skills.local. Uporabnik netadmin (privilegij 15).'],
   ref:refOf(b.E),verify:['show running-config','show ip ssh','show clock detail','show users'],steps:stepsOf(b.E)})}
 
 
 function routedLink(b,i,ip,to){return b.o('if',`Odpri ${SH(i)} (proti ${to}).`,`interface ${i}`).s(`Opiši vrata: ${to}.`,`description ${to}`).s('Spremeni v L3 vrata.','no switchport')
-  .s(`Nastavi naslov ${ip}/30.`,`ip address ${ip} 255.255.255.252`).s('Vključi ga v OSPF 1, area 0.','ip ospf 1 area 0').s('Nastavi tip točka-točka.','ip ospf network point-to-point').s('Zaščiti sosedstvo s key chain OSPF.','ip ospf authentication key-chain OSPF').s('Nastavi BFD: pošiljanje in sprejem vsakih 300 ms, večkratnik 3.','bfd interval 300 min_rx 300 multiplier 3').s('Uporabi BFD za OSPF.','ip ospf bfd').s('Prižgi.','no shutdown')}
+  .s(`Nastavi naslov ${ip}/30.`,`ip address ${ip} 255.255.255.252`).s('Prižgi.','no shutdown')}
 function svis(b,d){const h=d==='DSW-01'?2:3,h6=d==='DSW-01'?1:2;
   VLANS.forEach(([v])=>{const n=(v-100),act=(v<=120)===(d==='DSW-01');
     b.o('if',`Odpri SVI za VLAN ${v}.`,`interface Vlan${v}`).s(`Nastavi naslov 10.1.${n}.${h}/24.`,`ip address 10.1.${n}.${h} 255.255.255.0`).s(`Nastavi IPv6 naslov 2001:db8:1:${v}::${h6}/64.`,`ipv6 address 2001:db8:1:${v}::${h6}/64`);
@@ -127,7 +136,7 @@ function svis(b,d){const h=d==='DSW-01'?2:3,h6=d==='DSW-01'?1:2;
     b.s('Nastavi HSRP verzijo 2.','standby version 2').s(`Navidezni naslov 10.1.${n}.1 (skupina ${v}).`,`standby ${v} ip 10.1.${n}.1`).s(`Prioriteta ${act?110:100} (${act?'aktiven':'rezerva'}).`,`standby ${v} priority ${act?110:100}`).s('Po izpadu naj spet prevzame vlogo aktivnega.',`standby ${v} preempt`)
      .s(`Zaščiti HSRP z MD5 ključem ${KEY}.`,`standby ${v} authentication md5 key-string ${KEY}`);
     if(v<=120)b.s('Posreduj DHCP na 10.1.250.10.','ip helper-address 10.1.250.10').s('Posreduj DHCP na 10.1.250.20.','ip helper-address 10.1.250.20');
-    b.s('Vključi SVI v OSPF 1, area 0.','ip ospf 1 area 0').s('Prižgi.','no shutdown')});return b}
+    b.s('Prižgi.','no shutdown')});return b}
 function dsw(d){const one=d==='DSW-01',a=one?1:2,o=3-a,[l1,l2]=L3.filter(x=>x[0]===d);
   dev(one?'t26-dsw01':'t26-dsw02',d,true,one?'DSW-01 – distribucija (VTP primary)':'DSW-02 – distribucija',[
     one?'VTP primary za VLAN-e in MST: šele ko je primary, lahko ustvari VLAN-e in MST regijo – zato najprej vtp primary (v privilegiranem načinu), nato VLAN-i.':'VTP odjemalec: VLAN-e in MST regijo dobi z DSW-01, zato jih tu ne ustvarjaš.',
@@ -145,10 +154,10 @@ function dsw(d){const one=d==='DSW-01',a=one?1:2,o=3-a,[l1,l2]=L3.filter(x=>x[0]
     b.k('MST').g(`Prioriteta 4096 za instanco ${a} (vrh).`,`spanning-tree mst ${a} priority 4096`).g(`Prioriteta 8192 za instanco ${o} (rezerva).`,`spanning-tree mst ${o} priority 8192`)
      .k('Usmerjanje').g('Vklopi IPv4 usmerjanje.','ip routing').g('Vklopi IPv6 usmerjanje.','ipv6 unicast-routing');
     b.k('EtherChannel').o('if-range',`Odpri Gi1/0/21–24 (proti ${one?'DSW-02':'DSW-01'}).`,'interface range GigabitEthernet1/0/21-24').s('Ugasni jih pred združevanjem.','shutdown').s('Dodaj jih v skupino 10, LACP aktivno.','channel-group 10 mode active').s('Pošiljaj LACP pakete vsako sekundo.','lacp rate fast','Kjer je podprto (3650 da, 2960 ne).').s('Prižgi jih.','no shutdown');
-    b.k('Trunk');trunk(b,'Port-channel10',one?'DSW-02':'DSW-01');trunk(b,'GigabitEthernet1/0/3',one?'ASW-02':'ASW-03',[['Prepreči, da bi stikalo za temi vrati postalo vrh drevesa.','spanning-tree guard root']]);
-    b.k('Povezave do HQ');keychain(b);routedLink(b,l1[1],l1[6],l1[2]);routedLink(b,l2[1],l2[6],l2[2]);
-    lo0(b,d).s('Vključi Loopback0 v OSPF 1, area 0.','ip ospf 1 area 0');b.k('SVI in HSRP');svis(b,d);
-    ospfProc(b,d,[l1[1],l2[1]]);ntpCli(b)},
+    trunk(b,'Port-channel10',one?'DSW-02':'DSW-01');b.k('Trunk');trunk(b,'GigabitEthernet1/0/3',one?'ASW-02':'ASW-03',[['Prepreči, da bi stikalo za temi vrati postalo vrh drevesa.','spanning-tree guard root']]);
+    b.k('Povezave do HQ');routedLink(b,l1[1],l1[6],l1[2]);routedLink(b,l2[1],l2[6],l2[2]);
+    lo0(b,d);b.k('SVI in HSRP');svis(b,d);
+    ospfProc(b,d,[l1[1],l2[1]],VLANS.map(([v])=>'Vlan'+v));ntpCli(b)},
    ['show vtp status','show spanning-tree mst','show etherchannel summary','show standby brief','show ip ospf neighbor','show bfd neighbors','show ip route ospf']);
 }
 dsw('DSW-01');dsw('DSW-02');
@@ -163,7 +172,7 @@ function asw(d){const n=+d.slice(-1),mid=n>1;
    [...up.map(([i,t])=>[SH(i),'trunk',t]),...(mid?[['Gi1/0/23–24','Po10 trunk',n===2?'ASW-03':'ASW-02']]:[]),['Gi1/0/10–13','access 110/120/130/140','uporabniki'],['Vlan130',`10.1.30.1${n}/24`,'upravljanje, prehod 10.1.30.1']],
    b=>{vtp(b,'client');
     if(mid){b.k('EtherChannel').o('if-range',`Odpri Gi1/0/23–24 (proti ${n===2?'ASW-03':'ASW-02'}).`,'interface range GigabitEthernet1/0/23-24').s('Ugasni ju pred združevanjem.','shutdown').s('Dodaj ju v skupino 10, LACP aktivno.','channel-group 10 mode active').s('Prižgi ju.','no shutdown');
-      b.k('Trunk');trunk(b,'Port-channel10',n===2?'ASW-03':'ASW-02')}
+      trunk(b,'Port-channel10',n===2?'ASW-03':'ASW-02')}
     b.k('Trunk');up.forEach(([i,t])=>trunk(b,i,t));users(b);snoop(b,[...up.map(x=>x[0]),...(mid?['Port-channel10']:[])]);mgmt(b,`10.1.30.1${n}`);ntpCli(b)},
    ['show vtp status','show interfaces trunk','show etherchannel summary','show port-security','show ip dhcp snooping']);
 }
@@ -177,18 +186,17 @@ function hq(d){const one=d==='RTR-HQ-01',links=L3.filter(x=>x[2]===d),[wan,isp]=
     'PAT za 10.0.0.0/8 na naslov Gi0/1/0. BGP AS 65001 proti ponudniku (AS 64496) oglašuje javni bazen 198.51.100.0/29 (pot na Null0, da je v tabeli).',
     `NTP: stratum 1 v paru z ${o}.`],
    [...links.map(l=>[SH(l[3]),l[5]+'/30',l[0]+' '+SH(l[1])]),['Gi0/1/0',wan+'/30',`RTR-ISP (${isp})`],...tus.map(t=>[t[1],t[5]+'/30',t[2]+' (GRE/IPsec)']),['Loopback0',LO[d]+'/32','router-id']],
-   b=>{b.k('Povezave do DSW');keychain(b);
-    links.forEach(l=>ospfLink(b,l[3],l[5],l[0]).s('Označi ga kot notranjega za NAT.','ip nat inside'));
-    b.k('Ponudnik').o('if','Odpri Gi0/1/0 (proti RTR-ISP).','interface GigabitEthernet0/1/0').s('Opiši vrata: RTR-ISP.','description RTR-ISP').s(`Nastavi naslov ${wan}/30.`,`ip address ${wan} 255.255.255.252`).s('Označi ga kot zunanjega za NAT.','ip nat outside').s('Prižgi.','no shutdown');
-    lo0(b,d).s('Vključi Loopback0 v OSPF 1, area 0.','ip ospf 1 area 0');
-    b.k('OSPF').g(`Privzeta pot proti ponudniku (${isp}).`,`ip route 0.0.0.0 0.0.0.0 ${isp}`);
-    ospfProc(b,d,links.map(l=>l[3]),[['Razširi privzeto pot v OSPF.','default-information originate'],['Uvozi poti iz EIGRP 100 s podomrežji.','redistribute eigrp 100 subnets']]);
-    b.k('NAT').o('std-nacl','Ustvari standardni ACL NAT-LAN.','ip access-list standard NAT-LAN').s('Dovoli 10.0.0.0/8.','permit 10.0.0.0 0.255.255.255')
+   b=>{b.k('Povezave do DSW');links.forEach(l=>ospfLink(b,l[3],l[5],l[0]));
+    b.k('Ponudnik').o('if','Odpri Gi0/1/0 (proti RTR-ISP).','interface GigabitEthernet0/1/0').s('Opiši vrata: RTR-ISP.','description RTR-ISP').s(`Nastavi naslov ${wan}/30.`,`ip address ${wan} 255.255.255.252`).s('Prižgi.','no shutdown')
+     .g(`Privzeta pot proti ponudniku (${isp}).`,`ip route 0.0.0.0 0.0.0.0 ${isp}`);
+    lo0(b,d);ospfProc(b,d,links.map(l=>l[3]),[],[['Razširi privzeto pot v OSPF.','default-information originate']]);
+    b.k('NAT');links.forEach(l=>b.o('if',`Odpri ${SH(l[3])}.`,`interface ${l[3]}`).s('Označi ga kot notranjega za NAT.','ip nat inside'));b.o('if','Odpri Gi0/1/0.','interface GigabitEthernet0/1/0').s('Označi ga kot zunanjega za NAT.','ip nat outside');
+    b.o('std-nacl','Ustvari standardni ACL NAT-LAN.','ip access-list standard NAT-LAN').s('Dovoli 10.0.0.0/8.','permit 10.0.0.0 0.255.255.255')
      .g('PAT na naslov Gi0/1/0.','ip nat inside source list NAT-LAN interface GigabitEthernet0/1/0 overload')
      .k('BGP').g('Pot za javni bazen na Null0 (da ga BGP lahko oglašuje).','ip route 198.51.100.0 255.255.255.248 Null0')
      .o('router','Zaženi BGP v AS 65001.','router bgp 65001').s(`Nastavi router-id ${LO[d]}.`,`bgp router-id ${LO[d]}`).s(`Dodaj soseda ${isp} v AS 64496.`,`neighbor ${isp} remote-as 64496`)
      .s('Seja gre s fizičnega vmesnika Gi0/1/0.',`neighbor ${isp} update-source GigabitEthernet0/1/0`).s('Oglašuj javni bazen 198.51.100.0/29.','network 198.51.100.0 mask 255.255.255.248');
-    ike(b);b.k('Tuneli');tus.forEach(t=>tunnel(b,t[1],t[5],ISP[t[2]][0],t[2]));
+    b.k('Tuneli');tus.forEach(t=>tunnel(b,t[1],t[5],ISP[t[2]][0],t[2]));ike(b);zasciti(b,tus.map(t=>t[1]));
     eigrp(b,tus.map(t=>[t[4],'0.0.0.3']),tus.map(t=>t[1]),true);
     b.k('NTP').g('NTP strežnik stratum 1.','ntp master 1').g('NTP pakete pošiljaj z Loopback0.','ntp source Loopback0').g(`${o} (${LO[o]}) je NTP par.`,`ntp peer ${LO[o]}`)},
    ['show ip ospf neighbor','show bfd neighbors','show ip eigrp neighbors','show ip bgp summary','show crypto ikev2 sa','show ip nat translations','show ip route']);
@@ -209,8 +217,8 @@ function br(d){const one=d==='RTR-BR-01',[wan,isp]=ISP[d],tus=TU.filter(x=>x[2]=
       .g('Izključi 10.10.100.1 – 10.10.100.10 iz deljenja.','ip dhcp excluded-address 10.10.100.1 10.10.100.10')
       .o('!dhcp-config','Ustvari DHCP bazen PE-100.','ip dhcp pool PE-100').s('Omrežje 10.10.100.0/24.','network 10.10.100.0 255.255.255.0').s('Privzeti prehod 10.10.100.1.','default-router 10.10.100.1')}
     else b.o('if','Ustvari Loopback1 (LAN PE-02).','interface Loopback1').s('Nastavi naslov 10.20.100.1/24.','ip address 10.20.100.1 255.255.255.0');
-    lo0(b,d);ike(b);b.k('Tuneli');tus.forEach(t=>tunnel(b,t[3],t[6],ISP[t[0]][0],t[0],t[0]==='RTR-HQ-01'?1024:512));
-    eigrp(b,[...tus.map(t=>[t[4],'0.0.0.3']),[one?'10.10.100.0':'10.20.100.0','0.0.0.255'],[LO[d],'0.0.0.0']],tus.map(t=>t[3]),false);
+    lo0(b,d);b.k('Tuneli');tus.forEach(t=>tunnel(b,t[3],t[6],ISP[t[0]][0],t[0]));ike(b);zasciti(b,tus.map(t=>t[3]));
+    eigrp(b,[...tus.map(t=>[t[4],'0.0.0.3']),[one?'10.10.100.0':'10.20.100.0','0.0.0.255'],[LO[d],'0.0.0.0']],tus.map(t=>t[3]),false,tus.map(t=>[t[3],t[0]==='RTR-HQ-01'?1024:512]));
     ntpCli(b)},
    ['show ip eigrp neighbors','show ip route eigrp','show crypto ipsec sa','show interfaces tunnel 1'].concat(one?['show ip dhcp binding']:[]));
 }

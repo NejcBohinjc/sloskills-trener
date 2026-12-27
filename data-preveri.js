@@ -70,6 +70,9 @@ const KARTICE={
  naperr:'show interfaces status',naphsrp:'show standby brief',napacl:'show access-lists',naptun:'show interfaces IF',napbgp:'show ip bgp summary',
  nappot:'show ip route static',nappat:'show ip nat statistics',napeigrp:'show ip protocols',napssh:'show ip ssh'};
 const prvi=s=>[].concat(s[2])[0],jeShow=s=>/^(do )?show /.test(prvi(s));
+// kartice in vaje Cisco v vrstnem redu iz Kako deluje (vrstni-red.js); Konfiguracijo 2027 uredi že data-t26.js
+window.CARDS.forEach(c=>{const gen=c.gen;c.gen=p=>{const o=gen(p);return{...o,steps:window.VRSTNI.uredi(o.steps)}}});
+window.TRACKS.forEach(t=>{if(t.id==='net')t.labs.forEach(l=>{if((l.mode||t.mode)==='ios')l.steps=window.VRSTNI.uredi(l.steps)})});
 window.CARDS.forEach(c=>{const u=KARTICE[c.id];if(!u)return;const gen=c.gen;
   c.gen=p=>{const o=gen(p),S=o.steps;if(S.some(jeShow))return o;
     const vm=S.map(s=>(/^interface (?!range)(\S+)/.exec(prvi(s))||[])[1]).filter(Boolean).pop()||'',rg=(S.map(s=>(/^interface range (\S+?)-\d+$/.exec(prvi(s))||[])[1]).filter(Boolean)[0])||vm;

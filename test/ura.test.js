@@ -1,7 +1,7 @@
 // Test štoparice (čisti del v app.js): merjenje, samodejna ustavitev, izpit, rekordi, združevanje naprav. Zagon: node test/ura.test.js
 const fs=require('fs'),path=require('path'),vm=require('vm');
 const root=path.join(__dirname,'..'),read=f=>fs.readFileSync(path.join(root,f),'utf8'),D={},ctx={window:{},console,store:{get:(k,d)=>k in D?JSON.parse(D[k]):d,set:(k,v)=>{D[k]=JSON.stringify(v)}}};vm.createContext(ctx);
-for(const f of ['data-cisco.js','data-win.js','data-linux.js','data-igra.js','data-t26.js','data-preveri.js','data-scen.js','data-mix.js','data-2027.js','data-dopol.js','data-razlage.js','data-ios.js','data-kratice.js','data-ukazi.js','data-naloga.js','data-show.js'])vm.runInContext(read(f),ctx);
+for(const f of ['data-potek.js','vrstni-red.js','data-cisco.js','data-win.js','data-linux.js','data-igra.js','data-t26.js','data-preveri.js','data-scen.js','data-mix.js','data-2027.js','data-dopol.js','data-razlage.js','data-ios.js','data-kratice.js','data-ukazi.js','data-naloga.js','data-show.js'])vm.runInContext(read(f),ctx);
 const app=read('app.js'),i=app.indexOf('/* ---------- normalizacija Cisco'),j=app.indexOf('/* ---------- trener',i);
 vm.runInContext(app.slice(i,j)+'\nthis.API={uraNova,uraKorak,uraVse,uraF,casSteje,casShrani,casIzid,mergeData};',ctx);
 const A=ctx.API,fails=[];let checks=0;const eq=(n,a,b)=>{checks++;if(JSON.stringify(a)!==JSON.stringify(b))fails.push(`${n}: dobil ${JSON.stringify(a)}, pričakoval ${JSON.stringify(b)}`)};

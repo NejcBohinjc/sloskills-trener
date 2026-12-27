@@ -1,7 +1,7 @@
 // Test posledic napačnega ukaza za Linux, PowerShell, SQL in nastavitvene datoteke (ucinek-sistem.js). Zagon: node test/ucinek-sistem.test.js [0/1 izpis]
 const fs=require('fs'),path=require('path'),vm=require('vm');
 const root=path.join(__dirname,'..'),read=f=>fs.readFileSync(path.join(root,f),'utf8'),ctx={window:{},console};vm.createContext(ctx);
-for(const f of ['data-cisco.js','data-win.js','data-linux.js','data-igra.js','data-t26.js','data-preveri.js','data-scen.js','data-mix.js','data-2027.js','data-dopol.js','data-razlage.js','data-ios.js','data-kratice.js','data-ukazi.js','data-naloga.js','data-show.js'])vm.runInContext(read(f),ctx);
+for(const f of ['data-potek.js','vrstni-red.js','data-cisco.js','data-win.js','data-linux.js','data-igra.js','data-t26.js','data-preveri.js','data-scen.js','data-mix.js','data-2027.js','data-dopol.js','data-razlage.js','data-ios.js','data-kratice.js','data-ukazi.js','data-naloga.js','data-show.js'])vm.runInContext(read(f),ctx);
 const app=read('app.js'),i=app.indexOf('/* ---------- normalizacija Cisco'),j=app.indexOf('/* ---------- trener',i);
 vm.runInContext(app.slice(i,j)+'\n'+read('ucinek-sistem.js')+'\nthis.API={compile,evaluate};',ctx);
 const U=ctx.window.UCINEK_S,{compile,evaluate}=ctx.API,fails=[];let checks=0;const ok=(n,a)=>{checks++;if(!a)fails.push(n)},izpis=process.argv[3];

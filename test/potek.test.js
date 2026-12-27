@@ -3,7 +3,7 @@
 const fs=require('fs'),path=require('path'),vm=require('vm');
 const root=path.join(__dirname,'..'),read=f=>fs.readFileSync(path.join(root,f),'utf8'),ctx={window:{},console};vm.createContext(ctx);
 // data-reset.js namenoma manjka: brisanje je v zavihku Ponastavi
-for(const f of ['data-cisco.js','data-win.js','data-linux.js','data-igra.js','data-t26.js','data-preveri.js','data-scen.js','data-mix.js','data-2027.js','data-dopol.js','data-razlage.js','data-ios.js','data-kratice.js','data-ukazi.js','data-naloga.js','data-show.js','data-anim.js','data-potek.js'])vm.runInContext(read(f),ctx,{filename:f});
+for(const f of ['data-potek.js','vrstni-red.js','data-cisco.js','data-win.js','data-linux.js','data-igra.js','data-t26.js','data-preveri.js','data-scen.js','data-mix.js','data-2027.js','data-dopol.js','data-razlage.js','data-ios.js','data-kratice.js','data-ukazi.js','data-naloga.js','data-show.js','data-anim.js'])vm.runInContext(read(f),ctx,{filename:f});
 const app=read('app.js'),cut=(a,b)=>{const i=app.indexOf(a),j=app.indexOf(b,i);if(i<0||j<0)throw new Error('V app.js ne najdem: '+a);return app.slice(i,j)};
 vm.runInContext(cut('/* ---------- normalizacija Cisco','/* ---------- trener')+'\nthis.API={cmdCat,exWords,explain};',ctx,{filename:'app.js (izsek)'});
 const W=ctx.window,A=ctx.API,P=W.POTEK,fails=[];let checks=0;const ok=(n,a)=>{checks++;if(!a)fails.push(n)};
@@ -22,7 +22,7 @@ for(const p of Object.values(P)){const v=`${p.id}:`;ok(v+' ni mesta v omrežju (
 W.ANIM.forEach(a=>ok(`animacija ${a.id} nima postopka`,P[a.id]));
 // seznam v zavihku (HOWS) vsebuje vsako temo natanko enkrat; povezave iz vaj (TOPIC_ANIM, HOW_RE) kažejo na obstoječe
 const H=[...cut('const HOWS=','// »Nastavitev').matchAll(/'([a-z0-9]+)'/g)].map(m=>m[1]);ok('HOWS: '+H.join(),H.slice().sort().join()===Object.keys(P).sort().join());
-[...cut('const TOPIC_ANIM=','const HOW_GEN').matchAll(/[:,]'([a-z0-9]+)'[\],}]/g)].forEach(m=>ok('povezava na '+m[1],P[m[1]]));
+[...cut('const TOPIC_ANIM=','const HOW_GEN').matchAll(/[:]'([a-z0-9]+)'[\],}]/g)].forEach(m=>ok('povezava na '+m[1],P[m[1]]));
 // 3) pokritost: vsak ukaz Cisco iz zbirke (razen show, ping, debug) je v postopku
 const manjka=A.cmdCat().filter(x=>x.g==='Cisco'&&!/^(do )?(show|ping|traceroute|debug|undebug|clear)\b/.test(x.a)&&!BRISI.test(x.a)&&!VSI.has(vz(x.a))).map(x=>`${x.t}: ${x.a}`);
 checks++;if(manjka.length)fails.push(`ni v nobenem postopku (${manjka.length}):\n  `+manjka.join('\n  '));

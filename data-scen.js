@@ -831,7 +831,7 @@ function sirRob(T){const N=Object.fromEntries(T.nodes.map(n=>[n.id,n]));let l=0,
 // nato ga data-dopol.js dopolni z ukazi, ki jih generator sam ne zahteva (v Packet Tracerju ne)
 // navodilo ne pove, da se je treba vrniti v privilegirani način (zahteva uporabnika: to je samoumevno)
 const brezPriv=o=>{o.tasks.forEach(t=>{t.req=t.req.replace(/ se vrni v privilegirani način(\. Prikaži|,| in) /,(_,x)=>x[0]==='.'?' prikaži ':' ')});return o};
-window.SCEN_GEN=(sc,p)=>{const ids=sc.id.split('+');let o;if(p.t27)o=window.SCEN_27(ids,p);else{o=sc.gen(p);if(p.rnd()<0.5)mirrorTopo(o.topo)}sirRob(o.topo);if(!p.addr)o.nn=1;return brezPriv(p.pt||!window.SCEN_DOP?o:window.SCEN_DOP(o,ids,p))};
+window.SCEN_GEN=(sc,p)=>{const ids=sc.id.split('+');let o;if(p.t27)o=window.SCEN_27(ids,p);else{o=sc.gen(p);if(p.rnd()<0.5)mirrorTopo(o.topo)}sirRob(o.topo);if(!p.addr)o.nn=1;o=brezPriv(p.pt||!window.SCEN_DOP?o:window.SCEN_DOP(o,ids,p));window.VRSTNI.naloge(o.tasks);return o}; // ukazi in naloge v vrstnem redu iz Kako deluje
 /* ---------- naslovi v tabeli namesto na sliki (kot na tekmovanju) ---------- */
 // TOPO_TAB(topo) -> {topo: slika brez naslovov IP, tab: [{dev, rows:[[vmesnik, naslov, povezano z]]}]}
 // oznaka vmesnika »G0/1 .5« + omrežje povezave → 10.0.0.5/30; Loopback0, RID in naslovi računalnikov so v node.sub
@@ -877,7 +877,7 @@ window.NAVODILA=H=>{
     const[u,...z]=m[2].split('|');let t=T.filter(x=>x.k===m[1]).pop();if(u!=='+'){if(t&&t.d){t.u=u;t.z.unshift(...z);delete t.d}else T.push({k:m[1],u,z});return}if(!t)T.push(t={k:m[1],u:`Dopolni nastavitve ${NAV_IME[m[1]]||'naprav'}`,z:[],d:1});t.z.push(...z)});
   if(H.nasl)T.unshift({k:'NASL',...H.nasl});(H.osn||[]).slice().reverse().forEach(u=>T.unshift({k:'OSN',u,z:[]}));
   return[...NAV_R,['Zahteve',['STARO']]].map(([h,K])=>({h,k:K,L:K.flatMap(k=>T.filter(t=>t.k===k)).map(t=>({u:konec(t.u,t.z),z:t.z,k:t.k,r:t.u}))})).filter(r=>r.L.length)};
-function secSteps(d){const c=R(d,'c');return[
+function secSteps(d){const c=R(d,'c');return window.VRSTNI.uredi([
   [c,`Nastavi ime ${d}.`,`hostname ${d}`],
   [c,'Nastavi domeno skills.local.',['ip domain name skills.local','ip domain-name skills.local']],
   [c,'Zaščiti privilegirani način z zgoščenim geslom.','enable secret SuperGeslo@2027'],
@@ -892,7 +892,7 @@ function secSteps(d){const c=R(d,'c');return[
   [R(d,'line'),'Odpri ostale VTY linije (5–15).',['line vty 5 15','line vty 5 14']],
   [R(d,'line'),'Na teh linijah prepovej vse protokole.','transport input none'],
   [R(d,'line'),'Odpri konzolo.','line console 0'],
-  [R(d,'line'),'Prijava z lokalnim uporabnikom.','login local']]}
+  [R(d,'line'),'Prijava z lokalnim uporabnikom.','login local']])}
 // točka o naslovih: kdo jih nastavi in kaj je pri tem posebnega (Loopback0, usmerjana vrata, podvmesnik); brez nje so naslovi že nastavljeni
 function naslTocka(out){const D=[],lo=[],us=[],pod=[],en=(L,d)=>{if(!L.includes(d))L.push(d)};
   out.tasks.forEach(t=>{const nas=t.title==='Naslovi vmesnikov';let i='';t.steps.forEach(s=>{const c=[].concat(s[2])[0],m=/^interface (\S+)$/.exec(c);if(m)i=m[1];if(/^ip address \d/.test(c)&&(nas||/^(Gig|Fast|Ten)[^.]*$/.test(i))){en(D,t.dev);if(i==='Loopback0')en(lo,t.dev)}if(nas&&c==='no switchport')en(us,t.dev);if(nas&&/^encapsulation dot1Q/.test(c))pod.push(`Na ${t.dev} za VLAN ${c.split(' ')[2]} uporabi podvmesnik z oznako 802.1Q.`)})});

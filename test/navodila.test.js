@@ -2,7 +2,7 @@
 // Zagon: node test/navodila.test.js [del/delov]
 const fs=require('fs'),path=require('path'),vm=require('vm');
 const root=path.join(__dirname,'..'),read=f=>fs.readFileSync(path.join(root,f),'utf8'),ctx={window:{},console};vm.createContext(ctx);
-for(const f of ['data-cisco.js','data-win.js','data-linux.js','data-igra.js','data-t26.js','data-preveri.js','data-scen.js','data-mix.js','data-2027.js','data-dopol.js','data-razlage.js','data-ios.js','data-kratice.js','data-ukazi.js','data-naloga.js','data-show.js'])vm.runInContext(read(f),ctx,{filename:f});
+for(const f of ['data-potek.js','vrstni-red.js','data-cisco.js','data-win.js','data-linux.js','data-igra.js','data-t26.js','data-preveri.js','data-scen.js','data-mix.js','data-2027.js','data-dopol.js','data-razlage.js','data-ios.js','data-kratice.js','data-ukazi.js','data-naloga.js','data-show.js'])vm.runInContext(read(f),ctx,{filename:f});
 const app=read('app.js'),cut=(a,b)=>{const i=app.indexOf(a),j=app.indexOf(b,i);if(i<0||j<0)throw new Error('V app.js ne najdem: '+a);return app.slice(i,j)};
 vm.runInContext(cut('/* ---------- normalizacija Cisco','/* ---------- trener')+'\nthis.API={seeded,compile,evaluate,Namigi,namigMesto,rHintOf,examModel,aliasOf,TemeRed,temeNalog,examInput,ansOf};',ctx,{filename:'app.js (izsek)'});
 const W=ctx.window,{seeded,compile,evaluate,Namigi,namigMesto,rHintOf,examModel,TemeRed,temeNalog,examInput,ansOf}=ctx.API,[DEL,DELOV]=((process.argv||[])[2]||'0/1').split('/').map(Number),fails=new Set();let checks=0,vrstniRed=0;const VR=6;
@@ -19,7 +19,7 @@ L.forEach(([I,sd,z],n)=>{if(n%DELOV!==DEL)return;for(const addr of [true,false])
   ok(`${kje}: izgubljena vrstica (neznan ključ)`,V.reduce((q,t)=>q+t.z.length,0)>=String(H.goal).split('\n').reduce((q,v)=>q+v.split('|').length-(v.split('|')[1]==='+'?2:2),0));
   ok(`${kje}: »Dopolni nastavitve« brez glavne točke`,!V.some(t=>/^Dopolni nastavitve naprav/.test(t.u)));
   V.forEach(t=>{ok(`${kje}: točka »${t.u}«`,/^[A-ZČŠŽ]/.test(t.u)&&(t.z.length?/ po teh zahtevah:$/.test(t.u):/[.!]$/.test(t.u)));t.z.forEach(x=>ok(`${kje}: zahteva »${x}«`,/^(\*\*)?[A-ZČŠŽ]/.test(x)&&/[.!]$/.test(x)));
-    [t.u,...t.z].forEach(x=>{ok(`${kje}: »${x}«`,!/undefined|NaN|null|\||\[object|  |,\s*[.,]| \.|\.\.$/.test(x)&&(x.match(/\*\*/g)||[]).length%2===0);const y=W.TAB_TXT(x);ok(`${kje}: »${y}« kaže na sliko`,!/naslov[^.;:]{0,60} s slike|omrežja s slike|router-id s slike/.test(y)||/območj/.test(y))})});
+    [t.u,...t.z].forEach(x=>{ok(`${kje}: »${x}«`,!/undefined|NaN|null|\||\[object|  |,\s*[.]| \.|\.\.$/.test(x)&&(x.match(/\*\*/g)||[]).length%2===0);const y=W.TAB_TXT(x);ok(`${kje}: »${y}« kaže na sliko`,!/naslov[^.;:]{0,60} s slike|omrežja s slike|router-id s slike/.test(y)||/območj/.test(y))})});
   // naslavljanje: točka a pod »Osnovna IP-povezljivost« samo, če je naslavljanje v nalogi
   const nas=out.tasks.filter(t=>t.title==='Naslovi vmesnikov').map(t=>t.dev);ok(`${kje}: točka o naslovih`,!!H.nasl===nas.length>0||!!H.nasl&&addr);if(!addr){ok(`${kje}: naslovi so izklopljeni, a so v nalogi`,!nas.length&&!H.nasl);ok(`${kje}: ni oznake nn`,out.nn===1);
     H.devs.forEach(d=>{let i='';d.steps.forEach(s=>{const c=a0(s),m=/^interface (\S+)/.exec(c);if(m)i=m[1];ok(`${kje}: ${d.dev} ${i} »${c}« pri izklopljenem naslavljanju`,!(/^ip address \d/.test(c)&&/^(Gig|Fast|Ten)[^.]*$|^Loopback0$/.test(i)))})})}

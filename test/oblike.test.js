@@ -2,7 +2,7 @@
 // imena, naslovi, vmesniki in zrcaljenje se ne štejejo). Zagon: node test/oblike.test.js; OBL=1 izpiše tabelo oblik in deležev.
 const fs=require('fs'),path=require('path'),vm=require('vm');
 const root=path.join(__dirname,'..'),read=f=>fs.readFileSync(path.join(root,f),'utf8'),ctx={window:{}};vm.createContext(ctx);
-for(const f of ['data-igra.js','data-t26.js','data-scen.js','data-mix.js','data-2027.js'])vm.runInContext(read(f),ctx,{filename:f});
+for(const f of ['data-potek.js','vrstni-red.js','data-igra.js','data-t26.js','data-scen.js','data-mix.js','data-2027.js'])vm.runInContext(read(f),ctx,{filename:f});
 const app=read('app.js'),i0=app.indexOf('function seeded(');vm.runInContext(app.slice(i0,app.indexOf('\n',i0))+'\nthis.seeded=seeded',ctx);
 const W=ctx.window,seeded=ctx.seeded,izpis=(process.env||{}).OBL,fails=[];let checks=0;const ok=(n,a)=>{checks++;if(!a)fails.push(n)};
 // podpis oblike: barvanje vozlišč (vrsta naprave), ki se petkrat razširi na sosede; enak podpis = enako omrežje

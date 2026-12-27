@@ -1,7 +1,7 @@
 // Testi ukaza ping: vse možnosti na napravah Cisco, razširjeni ping in ping v vajah Windows ter Linux. Zagon: node test/ping.test.js
 const fs=require('fs'),path=require('path'),vm=require('vm');
 const root=path.join(__dirname,'..'),read=f=>fs.readFileSync(path.join(root,f),'utf8'),ctx={window:{}};vm.createContext(ctx);
-for(const f of ['data-cisco.js','data-win.js','data-linux.js','data-igra.js','data-t26.js','data-preveri.js','data-scen.js','data-mix.js','data-2027.js','data-dopol.js','data-ios.js','data-naloga.js','data-show.js'])vm.runInContext(read(f),ctx,{filename:f});
+for(const f of ['data-potek.js','vrstni-red.js','data-cisco.js','data-win.js','data-linux.js','data-igra.js','data-t26.js','data-preveri.js','data-scen.js','data-mix.js','data-2027.js','data-dopol.js','data-ios.js','data-naloga.js','data-show.js'])vm.runInContext(read(f),ctx,{filename:f});
 const app=read('app.js'),i=app.indexOf('/* ---------- normalizacija Cisco'),j=app.indexOf('/* ---------- trener',i);
 vm.runInContext(app.slice(i,j)+'\n'+read('mreza.js')+'\nthis.API={mr27,mrUkaz,mrVpr,mrPingNap,mrPingUkaz,sisPing,JE_SHOW,simNova,simVnos,mrKfg};',ctx,{filename:'app.js + mreza.js'});
 const A=ctx.API,W=ctx.window,fails=[];let checks=0;const ok=(n,a)=>{checks++;if(!a)fails.push(n)};
