@@ -17,6 +17,7 @@ const L=[];S.forEach((a,i)=>{for(let s=1;s<=8;s++)for(const ad of [true,false])L
 L.push(...L.map(x=>[...x,1]));S.forEach(a=>{for(let s=9;s<=20;s++)L.push([a,s,true,1])});
 const vid=new Set();
 L.forEach(([sid,sd,addr,t27],n)=>{if(n%DELOV!==DEL)return;const sc=W.SCEN_ID(sid),p=W.SCEN_P(seeded(sd),addr);p.t27=t27;const out=W.SCEN_GEN(sc,p),id=`vodeno ${sc.id}${t27?'@2027':''}#${sd}${addr?'':' brez naslavljanja'}`,tab=W.TOPO_TAB(out.topo).tab,K=mrKd(sc,out),ST={},OD=[],TM={};
+  out.tasks.forEach(t=>{ok(`${id}: privilegirani način v navodilu: ${t.req}`,!/privilegirani način/.test(t.req)||!/^Preveri/.test(t.title));t.steps=V.koraki(t);ok(`${id}: »${t.title}« ima korak end`,t.steps.length&&!t.steps.some(s=>a0(s)==='end'))});
   out.tasks.forEach((t,i)=>{const X=ST[t.dev]=ST[t.dev]||[];OD[i]=X.length;X.push(...t.steps)});Object.keys(ST).forEach(d=>{TM[d]=examModel(ST[d])});
   const po=j=>{const G={};out.tasks.forEach((t,i)=>{const X=G[t.dev]=G[t.dev]||new Set();if(i<=j)t.steps.forEach((_,q)=>X.add(OD[i]+q))});return mrVodeno(out,K,TM,(d,it)=>it.I.some(q=>G[d].has(q)))};
   out.tasks.forEach((t,j)=>{const v=V.korak(t),N=po(j);ok(`${id}: naloga »${t.title}« nima razlage`,v);if(!v)return;lepo(id,v.z);lepo(id,v.g);

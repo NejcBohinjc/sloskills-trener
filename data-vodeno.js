@@ -421,6 +421,8 @@ function kje(c,dev,tab,topo){
 const ANI={ospfarea:'ospf',ospfstub:'ospf',ipsec:'gre',mgmt:'ntp',vtpmst:'vtp'};
 window.VODENO={UVOD,KORAKI,UKAZI,kje,anim:id=>ANI[id]||id,
  korak:t=>{if(t.vod)return t.vod;const k=`${t.title} | ${t.steps.map(s=>[].concat(s[2])[0]).join(' | ')}`,r=KORAKI.find(x=>x[0].test(k));return r?{z:r[1].z.replace(/\{dev\}/g,t.dev),c:r[1].c,g:r[1].g.replace(/\{dev\}/g,t.dev)}:null},
+ // »Vrni se v privilegirani način« (end) ni svoj korak (zahteva uporabnika)
+ koraki:t=>{const L=t.steps.filter(s=>[].concat(s[2])[0]!=='end');return L.length?L:t.steps},
  // ime = naslov naloge: isti ACL pri strežniku TFTP pomeni nekaj drugega kot pri NAT
  ukaz:(c,dev,ime)=>{if(/TFTP/.test(ime||'')&&/^access-list \d+ permit /.test(c))return'Standardni ACL: do datoteke smejo samo naslovi iz tega omrežja. Vsi drugi so na koncu zavrnjeni samodejno.';for(const[r,t]of UKAZI){const m=r.exec(c);if(m)return t.replace(/\$(\d)/g,(_,n)=>m[+n]||'').replace(/\{dev\}/g,dev)}return''}};
 })();

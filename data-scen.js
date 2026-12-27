@@ -829,7 +829,9 @@ function sirRob(T){const N=Object.fromEntries(T.nodes.map(n=>[n.id,n]));let l=0,
 // SCEN_GEN(sc, p): scenarij z vsakič drugačno postavitvijo (oblika v gen, tu še zrcaljenje)
 // p.t27: izsek prave topologije SloSkills 2027 (data-2027.js), brez zrcaljenja
 // nato ga data-dopol.js dopolni z ukazi, ki jih generator sam ne zahteva (v Packet Tracerju ne)
-window.SCEN_GEN=(sc,p)=>{const ids=sc.id.split('+');let o;if(p.t27)o=window.SCEN_27(ids,p);else{o=sc.gen(p);if(p.rnd()<0.5)mirrorTopo(o.topo)}sirRob(o.topo);if(!p.addr)o.nn=1;return p.pt||!window.SCEN_DOP?o:window.SCEN_DOP(o,ids,p)};
+// navodilo ne pove, da se je treba vrniti v privilegirani način (zahteva uporabnika: to je samoumevno)
+const brezPriv=o=>{o.tasks.forEach(t=>{t.req=t.req.replace(/ se vrni v privilegirani način(\. Prikaži|,| in) /,(_,x)=>x[0]==='.'?' prikaži ':' ')});return o};
+window.SCEN_GEN=(sc,p)=>{const ids=sc.id.split('+');let o;if(p.t27)o=window.SCEN_27(ids,p);else{o=sc.gen(p);if(p.rnd()<0.5)mirrorTopo(o.topo)}sirRob(o.topo);if(!p.addr)o.nn=1;return brezPriv(p.pt||!window.SCEN_DOP?o:window.SCEN_DOP(o,ids,p))};
 /* ---------- naslovi v tabeli namesto na sliki (kot na tekmovanju) ---------- */
 // TOPO_TAB(topo) -> {topo: slika brez naslovov IP, tab: [{dev, rows:[[vmesnik, naslov, povezano z]]}]}
 // oznaka vmesnika »G0/1 .5« + omrežje povezave → 10.0.0.5/30; Loopback0, RID in naslovi računalnikov so v node.sub
@@ -866,7 +868,7 @@ const HARD_OSN=['Vsako napravo poimenuj tako, kot je na sliki.','Omogoči samo v
 // razdelki so taki kot na poli 2024 (sklop A): [naslov, ključi točk po vrsti]
 const NAV_R=[['Osnovne nastavitve in upravljanje',['OSN']],['Osnovna povezljivost omrežnih naprav',['VTP','VLAN','EC','STP']],['Osnovna IP-povezljivost',['NASL','SVI','HSRP','IPV6','DHCP']],['Napredna IP-povezljivost in usmerjanje',['STAT','OSPF','EIGRP','BGP','RED','PBR']],['Zagotavljanje varne povezljivosti med lokacijami',['GRE','IPSEC']],['Varnost in upravljanje',['VRATA','L2SEC','NAT','ACL','UPR','TFTP','DOD']]];
 const NAV_IME={VTP:'VTP',VLAN:'povezav in vrat na stikalih',EC:'EtherChannel',STP:'STP',SVI:'usmerjanja med VLAN-i',HSRP:'HSRP',IPV6:'IPv6',DHCP:'DHCP',STAT:'statičnih poti',OSPF:'OSPF',EIGRP:'EIGRP',BGP:'BGP',RED:'redistribucije',GRE:'tunelov',IPSEC:'IPsec',VRATA:'uporabniških vrat',L2SEC:'zaščite L2',NAT:'NAT',ACL:'ACL',UPR:'upravljanja',TFTP:'TFTP'};
-/* NAVODILA(H) → [{h: naslov razdelka, k: ključi, L: [{u: besedilo točke, z: [zahteve]}]}]; razdelki brez točk odpadejo.
+/* NAVODILA(H) → [{h: naslov razdelka, k: ključi, L: [{u: besedilo točke, z: [zahteve], k: ključ, r: uvod, kot je zapisan}]}]; razdelki brez točk odpadejo.
    Besedilo naloge, shranjene pred to obliko (Ekstremno v localStorage), se razdeli po stavkih. */
 window.NAVODILA=H=>{
   const T=[],konec=(u,z)=>z.length?u.replace(/[.:]$/,'')+' po teh zahtevah:':u.replace(/([^.:!])$/,'$1.');
@@ -874,7 +876,7 @@ window.NAVODILA=H=>{
     if(!m){const n=/^([^.:]{2,40}): (.+)$/.exec(v),D=(n?n[2]:v).split(/(?<=\.) (?=[A-ZČŠŽ])/);T.push(n?{k:'STARO',u:`**${n[1]}**`,z:D.map(x=>x[0].toUpperCase()+x.slice(1))}:{k:'STARO',u:D[0],z:D.slice(1)});return}
     const[u,...z]=m[2].split('|');let t=T.filter(x=>x.k===m[1]).pop();if(u!=='+'){if(t&&t.d){t.u=u;t.z.unshift(...z);delete t.d}else T.push({k:m[1],u,z});return}if(!t)T.push(t={k:m[1],u:`Dopolni nastavitve ${NAV_IME[m[1]]||'naprav'}`,z:[],d:1});t.z.push(...z)});
   if(H.nasl)T.unshift({k:'NASL',...H.nasl});(H.osn||[]).slice().reverse().forEach(u=>T.unshift({k:'OSN',u,z:[]}));
-  return[...NAV_R,['Zahteve',['STARO']]].map(([h,K])=>({h,k:K,L:K.flatMap(k=>T.filter(t=>t.k===k)).map(t=>({u:konec(t.u,t.z),z:t.z}))})).filter(r=>r.L.length)};
+  return[...NAV_R,['Zahteve',['STARO']]].map(([h,K])=>({h,k:K,L:K.flatMap(k=>T.filter(t=>t.k===k)).map(t=>({u:konec(t.u,t.z),z:t.z,k:t.k,r:t.u}))})).filter(r=>r.L.length)};
 function secSteps(d){const c=R(d,'c');return[
   [c,`Nastavi ime ${d}.`,`hostname ${d}`],
   [c,'Nastavi domeno skills.local.',['ip domain name skills.local','ip domain-name skills.local']],

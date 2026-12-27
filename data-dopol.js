@@ -42,7 +42,7 @@ function Mod(out,ids,p){
   K.par=(a,b)=>{let T=[topo.legend,...(topo.legends||[])].filter(Boolean).find(t=>t[0].length===2&&t[0][1]==='Vrednost');if(!T){T=[['Podatki','Vrednost']];if(topo.legend)(topo.legends=topo.legends||[]).push(T);else topo.legend=T}if(!T.some(r=>r[0]===a))T.push([a,b])};
   K.vrsta=(d,...r)=>{const T=topo.tab=topo.tab||[];let x=T.find(t=>t.dev===d);if(!x)T.push(x={dev:d,rows:[]});x.rows.push(r)};
   // zahteva v navodilih Izpita: doda se k točki svoje teme (KAM, sicer teme dodatka), samostojne (SAMO) dobijo svojo črko
-  K.cilj=(...z)=>{const L=out.hard.split('\n').map(x=>x.split('|')[0]),V=[...(KAM[K.id]||[]),...K.teme.map(x=>KLJUC[x])],k=V.find(x=>SAMO.includes(x)||L.includes(x))||V[0];out.hard+=(out.hard?'\n':'')+NVD(k,...(SAMO.includes(k)?[]:['+']),...z)};
+  K.cilj=(...z)=>{const L=out.hard.split('\n').map(x=>x.split('|')[0]),V=[...(KAM[K.id]||[]),...K.teme.map(x=>KLJUC[x])],k=V.find(x=>SAMO.includes(x)||L.includes(x))||V[0],u=z.find(Boolean);(out.dopT=out.dopT||{})[K.id]=k;if(SAMO.includes(k)&&u)(out.dopU=out.dopU||{})[u]=K.id;out.hard+=(out.hard?'\n':'')+NVD(k,...(SAMO.includes(k)?[]:['+']),...z)};
   // nova naloga; v = [zakaj, ukaz za preverjanje, kaj se je zgodilo]. Naprava, ki v scenariju ni naloga, dobi iste ukaze med že nastavljene
   K.nal=(d,title,req,o,v,T,pred)=>{if(!o.L.length)return;const t={dev:d,title,req,steps:o.L};if(T===false||!K.dev.includes(d)){out.pre.push(t);return}
     const I=o.L.map(s=>/^interface (?!range)(\S+)/.exec(u1(s))).filter(Boolean).map(m=>m[1]),L=[...new Set(K.pov(d).filter(l=>I.includes(l.i)).map(l=>topo.links.indexOf(l.L)))];
