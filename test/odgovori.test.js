@@ -424,6 +424,19 @@ if(PRVI){const W=ctx.window,vnesi=(L,t='r')=>{const s=simNova(t);L.forEach(x=>si
  if(/SuperGeslo|undefined/.test(run))fails.push('show running-config izpiše nešifrirano geslo ali undefined');
  if(process.env.SHOW)console.log(run)}
 // 11) zbirka ukazov: vsak ukaz je sprejet, med tipkanjem ni rdeč, naloga pove vrednosti; vse vrstice plonk listkov so v zbirki
+// Ukazi na pamet gredo po istem vrstnem redu kot Kako deluje (zahteva uporabnika)
+if(PRVI){const C=cmdCat().filter(x=>x.g==='Cisco'),TM=[...new Set(C.map(x=>x.t))],PT=ctx.window.POTEK,POT=vm.runInContext('CAT_POT',ctx),ok=(n,a)=>{checks++;if(!a)fails.push('zbirka: '+n)};
+  ok('teme niso skupaj',TM.length===C.filter((x,i)=>!i||C[i-1].t!==x.t).length);ok('teme brez postopka: '+TM.filter(t=>!POT.some(p=>p[0]===t)),TM.every(t=>POT.some(p=>p[0]===t)));
+  ok('neznan postopek',POT.every(p=>p[1].every(q=>PT[q])));const vP=new Set(POT.flatMap(p=>p[1]));ok('postopki brez teme: '+Object.keys(PT).filter(q=>!vP.has(q)),Object.keys(PT).every(q=>vP.has(q)));
+  const PARI={'OSPF':[/^router ospf/,/^router-id/,/^passive-interface default/,/^no passive-interface/,/^ip ospf \d+ area/,/^ip ospf network/,/^default-information originate$/,/^bfd interval/,/^ip ospf bfd/,/^key chain/,/^key 1/,/^key-string/,/^ip ospf authentication key-chain/],
+    'GRE in IPsec':[/^interface Tunnel/i,/^tunnel source/,/^tunnel destination/,/^crypto ikev2 proposal/,/^encryption/,/^crypto ikev2 policy/,/^crypto ikev2 keyring/,/^peer/,/^pre-shared-key/,/^crypto ikev2 profile/,/^crypto ipsec transform/,/^crypto ipsec profile/,/^tunnel protection/,/^ip nhrp network-id/],
+    'EIGRP':[/^router eigrp WAN/,/^address-family/,/^eigrp router-id/,/^network /,/^af-interface default/,/^no passive-interface$/,/^summary-address/,/^topology base/,/^no summary-address/],'BGP':[/^router bgp/,/^bgp router-id/,/remote-as/,/^network .* mask/],
+    'EtherChannel':[/^shutdown$/,/^channel-group/,/^interface port-channel/i,/^no shutdown$/,/^no channel-group/],'VLAN, trunk in VTP':[/^vlan \d/,/^name /,/^interface Gig/,/^switchport mode access/,/^switchport mode trunk/,/^vtp domain/,/^vtp version/,/^vtp password/,/^vtp mode/,/^vtp primary/],
+    'HSRP in VRRP':[/^standby version/,/^standby \d+ ip /,/^standby \d+ priority/,/^standby \d+ preempt/,/^standby \d+ authentication/,/^vrrp/],'NAT':[/^ip nat inside$/,/^ip nat outside$/,/^ip nat inside source list/],'Router-on-a-stick':[/^interface/,/^encapsulation/],
+    'Osnove in dostop':[/^configure/,/^hostname/,/^enable secret/,/^username netadmin/,/^ip domain name/,/^crypto key/,/^ip ssh version/,/^line vty 0 4/,/^line console/,/^banner/,/^aaa new-model/],'Statično usmerjanje':[/^ip route 0\.0\.0\.0/,/^ip sla 1/,/^icmp-echo/,/^frequency/,/^ip sla schedule/,/^no ip route/]};
+  for(const t in PARI){const A=C.filter(x=>x.t===t).map(x=>x.a);let z=-1;PARI[t].forEach(r=>{const i=A.findIndex(a=>r.test(a));ok(`${t}: ${r} ni za ${A[z]}`,i>z);z=i})}
+  const hw=[...read('app.js').match(/const HOWS=(\[\[.*?\]\]\]);/)[1].matchAll(/'([a-z0-9]+)'/g)].map(m=>m[1]),an=eval('({'+/const TOPIC_ANIM=\{([\s\S]*?)\};/.exec(read('app.js'))[1]+'})');
+  const ur=['ssh','ip','vlan','stp','etherchannel','static','ospf','eigrp','bgp','hsrp','dhcp','nat','qos','acl','zbf','gre'],mt=ur.map(q=>POT.findIndex(p=>an[p[0]]===q));ok('vrstni red tem ni kot v Kako deluje',mt.every((x,i)=>x>=0&&(!i||x>mt[i-1]))&&ur.every((q,i)=>!i||hw.indexOf(q)>hw.indexOf(ur[i-1])))}
 if(PRVI){const CAT=cmdCat(),keys=new Set(),nd=w=>w.replace(/^do /,''),W=new Set(CAT.map(x=>x.m+'|'+nd(exWords(x.a,x.m).flat().join(' ')))),KC=CAT.map(x=>compile(x.s,x.m,x.s[0]));
  CAT.forEach((x,i)=>{const nm='ukazi/'+x.t+': '+x.a;checks++;
   if(keys.has(x.key))fails.push(nm+': podvojen ključ');keys.add(x.key);

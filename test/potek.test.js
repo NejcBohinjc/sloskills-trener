@@ -8,7 +8,7 @@ const app=read('app.js'),cut=(a,b)=>{const i=app.indexOf(a),j=app.indexOf(b,i);i
 vm.runInContext(cut('/* ---------- normalizacija Cisco','/* ---------- trener')+'\nthis.API={cmdCat,exWords,explain};',ctx,{filename:'app.js (izsek)'});
 const W=ctx.window,A=ctx.API,P=W.POTEK,fails=[];let checks=0;const ok=(n,a)=>{checks++;if(!a)fails.push(n)};
 // vrednosti (imena z velikimi črkami, številke, naslovi, domene) niso drug ukaz; con = console
-const vz=c=>/^(description|banner)/.test(c)?c.split(' ')[0]:c.trim().replace(/^do /,'').replace(/\bcon\b/,'console').replace(/^(username|snmp-server user) \S+/,'$1 *').split(/\s+/).map(w=>/[A-Z.:]|^[\d,/-]+$|^loopback$/.test(w)?'*':w).filter((w,i,L)=>w!=='*'||L[i-1]!=='*').join(' '),VSI=new Set();
+const vz=c=>/^(description|banner)/.test(c)?c.split(' ')[0]:c.trim().replace(/^do /,'').replace(/^interface vlan (\d)/i,'interface Vlan$1').replace(/\bcon\b/,'console').replace(/^(username|snmp-server user) \S+/,'$1 *').split(/\s+/).map(w=>/[A-Z.:]|^[\d,/-]+$|^loopback$/.test(w)?'*':w).filter((w,i,L)=>w!=='*'||L[i-1]!=='*').join(' '),VSI=new Set();
 const BRISI=/^no (ip route|permit|channel-group|summary-address)\b/; // odstranjevanje napačnih vnosov je v zavihku Ponastavi
 
 // 1) oblika: naslov in zakaj pri vsakem koraku, razlaga pri vsakem ukazu, preverjanje in napake

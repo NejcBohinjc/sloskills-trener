@@ -101,5 +101,12 @@ function naloge(T){T.forEach(t=>{t.steps=uredi(t.steps)});const Z=kaz(),D={},vez
   // dodajanje VLAN-a na trunk (add) je vedno za prvotnim seznamom dovoljenih
   for(let i=T.length-1;i>=0;i--){const ima=r=>t=>t.dev===T[i].dev&&t.steps.some(s=>r.test(uk(s)));if(!ima(/allowed vlan add /i)(T[i]))continue;let j=-1;T.forEach((t,k)=>{if(k>i&&!vez.has(k)&&ima(/allowed vlan \d/i)(t))j=k});if(j>i&&!vez.has(i))T.splice(j,0,...T.splice(i,1))}
   return T}
-window.VRSTNI={uredi,naloge,kaz,vz,uk};
+// mesto posameznega ukaza v postopku q (zbirka Ukazi): najprej isti zapis v istem načinu, nato isti ukaz z drugimi vrednostmi; ohl = ukaz z istima prvima besedama; null = postopek ga ne pozna
+let MES=null;const nacin=m=>m.replace(/^[^(#>]*/,'').replace(/[()#>]/g,'').replace(/^config-subif$|^config-if-range$/,'config-if');
+function mesto(q,c,m,ohl){if(!MES)MES={};let L=MES[q];if(!L){L=MES[q]=[];const p=(window.POTEK||{})[q];if(!p)return null;
+    p.koraki.forEach((k,i)=>k.c.forEach(x=>[x.c,...[...x.e.matchAll(/\[\[(.+?)\]\]/g)].map(a=>a[1])].forEach((y,j)=>L.push({c:y,z:vz(y),m:nacin(x.m),k:i+1,n:L.length,d:j}))));
+    p.preveri.forEach(x=>L.push({c:x.c,z:vz(x.c),m:'',k:99,n:L.length,d:0}))}
+  const a=c.replace(/^do /,'').replace(/^interface vlan (\d)/i,'interface Vlan$1'),v=vz(a),M=nacin(m),w=v.split(' ').slice(0,2).join(' ');
+  return ohl?(w.includes(' ')&&!/\*/.test(w)&&L.find(x=>x.m===M&&!x.d&&x.z.startsWith(w+' '))||null):L.find(x=>x.c===a&&x.m===M)||L.find(x=>x.z===v&&x.m===M)||L.find(x=>x.c===a)||L.find(x=>x.z===v)||null}
+window.VRSTNI={uredi,naloge,kaz,vz,uk,mesto};
 })();

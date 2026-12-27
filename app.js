@@ -1008,10 +1008,23 @@ function kratBox(text,cmd,max=6){const L=kratList(text,cmd);if(!L.length)return'
 // vsak ukaz enkrat (vzorec brez vrednosti, exWords), prvi primer iz vaj, kartic ali scenarijev, nato dodatek data-ukazi.js
 let CCAT=null;
 // ključ vzorca ukaza (brez vrednosti) za korak i – isti v zbirki, trenerju, izpitu in pri rdeči piki
+// odpiranje tunela, SVI, Port-channela ali podvmesnika je svoj ukaz: vaja teme se začne z njim, kot v Kako deluje
+const ifVrsta=a=>(/^interface (tunnel|vlan|port-channel|loopback|range)/i.exec(a)||[0,/^interface \S+\.\d/i.test(a)?'podvmesnik':''])[1].toLowerCase();
 function cmdKey(SS,i,mode){const s=SS[i],m=s[4]||mode,a=ansOf(s),w=m==='txt'?a.trim().replace(/\s+/g,' '):exWords(a,m).flat().join(' ').replace(m==='ios'?/^do /:/^$/,''); // vrstice datotek ostanejo vse
   // ista beseda v različnih protokolih (network v OSPF, EIGRP, BGP, DHCP …) je drug ukaz
-  const c=m==='ios'&&/^(no )?(network|redistribute|passive-interface|bfd|priority|address|timers)\b/.test(w)?ctxOf(s[0],m)+(routerHint(SS,i)||''):'';
+  const c=m==='ios'&&/^(no )?(network|redistribute|passive-interface|bfd|priority|address|timers)\b/.test(w)?ctxOf(s[0],m)+(routerHint(SS,i)||''):m==='ios'&&/^interface\b/.test(w)?ifVrsta(a):'';
   return[m,c,w].join('|')}
+/* Zbirka ukazov (Ukazi na pamet) gre po istem vrstnem redu kot Kako deluje (zahteva uporabnika): teme po HOWS, ukazi teme po njenih postopkih (POTEK).
+   Vrstni red postopkov v vrstici = vrstni red v temi. Nova tema potrebuje vrstico (test vrstni-red). */
+const CAT_POT=[['Osnove in dostop',['ssh','aaa','ip','ntp','uprav','tftp','span']],['Naslovi vmesnikov',['ip','intervlan']],['NTP in upravljanje',['ntp','uprav','tftp','span']],['VLAN, trunk in VTP',['vlan','vtp']],['STP in MST',['stp']],['EtherChannel',['etherchannel']],['L3 stikalo in SVI',['intervlan']],['Router-on-a-stick',['intervlan']],['Varnost L2',['l2sec','snooping','dot1x']],
+  ['Statično usmerjanje',['static']],['OSPF',['ospf','ospfobm','ospfkey','ospfv3','bfd']],['EIGRP',['eigrp','bfd']],['Redistribucija in route-map',['redist','bgp','pbr']],['BGP',['bgp']],['VRF',['vrf']],['IPv6',['ipv6','ospfv3']],['HSRP in VRRP',['hsrp','vrrp']],['DHCP',['dhcp']],['NAT',['nat']],['QoS',['qos']],['ACL',['acl']],['Požarni zid',['zbf']],['GRE in IPsec',['gre','dmvpn']],['Preverjanje (show)',[]]];
+// ukazi ene teme po postopku; ukaz, ki ga postopek ne pozna, ostane za ukazom, za katerim stoji v vaji, odstranjevanje (no …, ki ga v postopku ni), preverjanje in brisanje so na koncu
+function catUredi(t,L){const V=window.VRSTNI,Q=(CAT_POT.find(x=>x[0]===t)||[0,[]])[1],ost=CAT_POT.flatMap(x=>x[1]).filter((q,i,A)=>A.indexOf(q)===i&&!Q.includes(q)),vsi=[...Q,...ost];
+  const isci=(a,p,o)=>{for(let i=0;i<vsi.length;i++){const m=V.mesto(vsi[i],a,p,o);if(m)return[i,m.n]}return null},
+    kje=(a,p)=>isci(a,p)||(x=>x&&[...x,1])(/^no /.test(a)?isci(a.slice(3),p)||isci(a.slice(3)+' mode active',p):null)||(/^(do )?(show|clear) /.test(a)?null:isci(a,p,true)),exec=x=>/^(do |show |clear |ping |delete |debug |undebug )/.test(x.a);
+  const R=L.map((x,n)=>{let m=kje(x.a,x.s[0]),d=0;if(/^interface/i.test(x.a)&&m&&m[0]>=Q.length&&x.SS[x.i+1]){const y=kje(ansOf(x.SS[x.i+1]),x.SS[x.i+1][0]);if(y&&y[0]<Q.length){m=y;d=-1}}if(!m&&!exec(x))for(let i=x.i-1;i>=0&&!m;i--){d++;m=kje(ansOf(x.SS[i]),x.SS[i][0])}
+    return{x,n,k:[t!=='Preverjanje (show)'&&(exec(x)||!m&&!/\(/.test(x.s[0]))?2:m&&m[2]?1:0,...(m||[999,0]).slice(0,2),d]}});
+  return R.sort((a,b)=>{for(let i=0;i<4;i++)if(a.k[i]!==b.k[i])return a.k[i]-b.k[i];return a.n-b.n}).map(o=>o.x)}
 function cmdCat(){
   if(CCAT)return CCAT;const M=new Map(),LB={};
   (window.TRACKS||[]).forEach(t=>t.labs.forEach(l=>{LB[l.id]={l,t}}));
@@ -1031,8 +1044,8 @@ function cmdCat(){
   if(window.PONASTAVI)window.PONASTAVI.L.forEach(x=>x.kor.forEach((_,i)=>add(x.kor,i,x.m||'ios',x.lab&&(LB[x.lab]||{}).l)));
   // peti podatek vnosa = ukaz, ki je odprl način (npr. »router eigrp 100«), da se loči protokol
   (window.UKAZI||[]).forEach(b=>b.L.forEach(([task,cmd,p,m,pred])=>{const lab=LB[b.t]&&LB[b.t].l,SS=[...(pred?[[b.p,'',pred]]:[]),[p||b.p,task,cmd,null,m||b.m]];add(SS,SS.length-1,m||b.m,lab,lab?lab.title:b.t)}));
-  const T=[...TOPICS.map(x=>x[0]).slice(1),TOPICS[0][0],...Object.values(LB).map(x=>x.l.title)],G=['Cisco','Windows','Linux'];
-  return CCAT=[...M.values()].map((x,n)=>({x,n})).sort((p,q)=>G.indexOf(p.x.g)-G.indexOf(q.x.g)||T.indexOf(p.x.t)-T.indexOf(q.x.t)||p.n-q.n).map(o=>o.x);
+  const T=[...CAT_POT.map(x=>x[0]),...Object.values(LB).map(x=>x.l.title)],G=['Cisco','Windows','Linux'];
+  return CCAT=[...M.values()].map((x,n)=>({x,n})).sort((p,q)=>G.indexOf(p.x.g)-G.indexOf(q.x.g)||T.indexOf(p.x.t)-T.indexOf(q.x.t)||p.n-q.n).map(o=>o.x),CCAT=[...new Set(CCAT.map(x=>x.g==='Cisco'?x.t:''))].flatMap(t=>{const L=CCAT.filter(x=>(x.g==='Cisco'?x.t:'')===t);return t?catUredi(t,L):L});
 }
 
 // [{k:ime, a:prvi korak, n:število}] ali null, če koraki nimajo sekcij
@@ -2913,12 +2926,12 @@ const cmdSave=o=>{try{o?localStorage.setItem(CMDK,JSON.stringify(o)):localStorag
 function viewUkazi(main){
   const ALL=cmdCat(),by=new Map(ALL.map(x=>[x.key,x])),G=['Cisco','Windows','Linux'];let q='';
   const F={g:'Cisco',t:'',w:'',mix:false,...store.get('ukazi-f',{})};
-  const known=()=>store.get('ukazi',{});
+  const known=()=>store.get('ukazi',{}),RED=new Map(ALL.map((x,i)=>[x.key,i])),poRedu=K=>K.slice().sort((a,b)=>RED.get(a)-RED.get(b));
   const pick=()=>{const K=known(),v=q.trim().toLowerCase();return ALL.filter(x=>(!F.g||x.g===F.g)&&(!F.t||x.t===F.t)&&(F.w!=='mark'||nevem('cmd:'+x.key))&&(F.w!=='new'||!K[x.key])&&(!v||(x.a+' '+x.s[1]+' '+x.x+' '+x.t).toLowerCase().includes(v)))};
   function list(){
     cmdSave(null);DELO=null;
     main.innerHTML=`<section class="band ukz"><h1>Vsi ukazi</h1>
-     <p class="lead">${ALL.length} različnih ukazov iz vaj, kartic, scenarijev in plonk listkov. Izberi sklop in jih vtipkaj vrstico po vrstico.</p>
+     <p class="lead">${ALL.length} različnih ukazov iz vaj, kartic, scenarijev in plonk listkov. Izberi sklop in jih vtipkaj vrstico po vrstico. Ukazi Cisco so v istem vrstnem redu kot v <a href="#kako">Kako deluje</a>.</p>
      <div class="umark" id="umark"></div>
      <p class="chips" id="ug">${['',...G].map(g=>`<button type="button" class="chip${F.g===g?' on':''}" data-g="${g}" aria-pressed="${F.g===g}">${g||'Vse'} (${ALL.filter(x=>!g||x.g===g).length})</button>`).join('')}</p>
      <div class="ufil"><label>Tema <select id="ut"></select></label>
@@ -2942,7 +2955,7 @@ function viewUkazi(main){
       el.innerHTML=(n||Z.length?`<p><span class="ndot on" aria-hidden="true"><span></span></span> Ne gre mi: <b>${n}</b> ukazov, <b>${Z.length}</b> sekcij in nalog <button type="button" class="btn" data-m="run">Vadi vse (${all.size})</button>${n?` <button type="button" class="ghost" data-m="show">${F.w==='mark'?'Pokaži vse ukaze':'Pokaži označene ukaze'}</button>`:''}</p>`:'<p class="note">Ob vsakem ukazu, sekciji (OSPF, NAT …), nalogi scenarija in točki navodil lahko klikneš rdečo piko – tukaj se zbere, kar ti ne gre.</p>')
        +(Z.length?`<ul class="usek">${Z.map(z=>`<li>${ndot(z.key)}<a href="#${esc(z.href)}"><b>${esc(z.ime)}</b></a><span class="note">${esc(z.kje)}</span>${z.ukazi.length?`<button type="button" class="ghost" data-z="${esc(z.key)}">Vadi (${z.ukazi.length})</button>`:''}</li>`).join('')}</ul>`:'')};
     mk();document.addEventListener('nevem',mk);
-    $('#umark').onclick=e=>{const z=e.target.closest('[data-z]'),b=e.target.closest('[data-m]'),X=k=>k.map(q=>by.get(q)).filter(Boolean);
+    $('#umark').onclick=e=>{const z=e.target.closest('[data-z]'),b=e.target.closest('[data-m]'),X=k=>poRedu(k.filter(q=>by.has(q))).map(q=>by.get(q));
       if(z)return go(X(markedSek().find(y=>y.key===z.dataset.z).ukazi),false);if(!b)return;
       if(b.dataset.m==='run')return go(X([...new Set([...marked().map(x=>x.key),...markedSek().flatMap(y=>y.ukazi)])]),false);const on=F.w!=='mark';F.w=on?'mark':'';if(on){F.g='';F.t=''}keep();list()};
     topics();draw();
@@ -2955,7 +2968,7 @@ function viewUkazi(main){
   }
   function run(keys,copy,cur){
     const L=keys.map(k=>by.get(k)),n=L.length;let last=null;
-    const keep=c=>{last=c;if(c&&c.done.length<n&&$('#uend2'))$('#uend2').innerHTML='';cmdSave(c&&c.done.length>=n?null:{keys,copy,cur:c})};keep(cur);
+    const keep=c=>{last=c;if(c&&c.done.length<n&&$('#uend2'))$('#uend2').innerHTML='';cmdSave(c&&c.done.length>=n?null:{keys,copy,cur:c,v:1})};keep(cur);
     main.innerHTML=`<section class="band narrow"><div class="gtop"><h1 class="utit">${copy?'Prepisovanje ukazov':'Ukazi na pamet'}</h1><span id="ura"></span><button type="button" class="ghost" id="uend">Končaj</button></div><article class="kar"><div id="utr"></div><div id="uend2"></div></article></section>`;
     let rs=0;const ura=uraV('#ura',Ura({mali:()=>rs?naUkaz((Math.round(10*ura.vse()/rs)/10)):''}));
     $('#uend').onclick=list;delo({ime:'vajo ukazov',start:list,shr:'Vajo boš moral začeti znova.',konec:()=>!!last&&last.done.length>=n});
@@ -2968,6 +2981,8 @@ function viewUkazi(main){
     tr.focus();
   }
   let sv=null;try{sv=JSON.parse(localStorage.getItem(CMDK))}catch(e){}
+  // vajo, začeto pred ureditvijo po postopkih, dokončaj po novem vrstnem redu (opravljeni ukazi ostanejo spredaj)
+  if(sv&&!sv.v&&!F.mix&&Array.isArray(sv.keys)&&sv.keys.every(k=>by.has(k))){const D=(sv.cur&&sv.cur.done)||[],m=D.length?Math.max(...D)+1:0;sv.keys=[...sv.keys.slice(0,m),...poRedu(sv.keys.slice(m))]}
   if(sv&&Array.isArray(sv.keys)&&sv.keys.length&&sv.keys.every(k=>by.has(k)))run(sv.keys,!!sv.copy,sv.cur);else list();
 }
 function viewKratice(main){
