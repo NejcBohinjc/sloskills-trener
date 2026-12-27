@@ -532,7 +532,7 @@ function mrUkaz(N,d,raw,O){
   const p=t.indexOf('|'),pipe=p<0?null:t.slice(p+1).trim();if(p>=0)t=t.slice(0,p).trim();
   let k=null;for(const T of iosTrees('exec')){const r=iosKanon(T,t);if(r&&(!k||r.v>k.v))k=r}
   if(!k)return{k:'bad',t:"% Invalid input detected at '^' marker."};const c=k.txt.replace(/(interface) ([a-z-]+) (\d\S*)/i,(x,a,b,n)=>ifAlias(b.toLowerCase())||/^g$/i.test(b)?`${a} ${mrIf(b+n)}`:x),lc=c.toLowerCase(),A=lc.split(' ');
-  if(A[0]==='ping'||A[0]==='traceroute')return{k:'out',t:mrPing(N,d,A),key:c};
+  if(A[0]==='ping'||A[0]==='traceroute')return{k:'out',t:mrPing(N,d,A,c.split(' ')),key:c};
   if(A[0]!=='show')return null;if(k.v===2)return{k:'bad',t:'% Incomplete command.'};
   if(!O.run)O.run=mrRun(N,d);let o=mrShow(N,d,lc.slice(5).trim(),O);if(o==='%')return{k:'bad',t:'% Invalid input detected – vmesnika na napravi ni.'};if(o===null)o='';{const D=N.D[d];if(D.iz&&D.iz[lc]!==undefined)o=D.iz[lc]; // iz = pripravljen izpis primera v zavihku Ponastavi
     if(D.br){if(D.br.shr&&/^show startup-config/.test(lc))o=D.br.shr.length?mrRun({D:{[d]:{...D,L:mrKfg(D.br.shr)}}},d).replace(/^Building configuration\.\.\.\s*Current configuration : (\d+) bytes/,'Using $1 out of 33554432 bytes'):'startup-config is not present';o=mrPoClear(c,o,D.br)}}o=o.replace(/^\n+/,'').replace(/[ \t]+$/gm,'');
@@ -542,14 +542,28 @@ function mrUkaz(N,d,raw,O){
 // »no …«, ki je samo odstranil ukaz, v running-config ne ostane; ostane tam, kjer je privzeto vklopljeno
 const mrBrisan=e=>/^no (ip route|router|vlan|interface|network|(ip )?access-list|ip dhcp (pool|excluded-address)|ip nat inside source|address-family|standby|channel-group|neighbor|\d+)\b/i.test(e.c)||!!e.s&&/^no (?!shutdown|switchport|ip (redirects|unreachables|proxy-arp|domain|http|routing|split-horizon|next-hop-self)|cdp|lldp|auto-summary|negotiation|logging|service|bgp default|passive-interface|exec|spanning-tree|login|keepalive|snmp)/i.test(e.c);
 function mrRun(N,d){const L=N.D[d].L.filter(e=>!e.p&&e.c[0]!=='%'&&!mrBrisan(e)&&!/^crypto key generate/i.test(e.c)).map(e=>({s:['','',e.c],ctx:e.x.join('>'),...(e.o?{path:[...e.x,e.c.toLowerCase()].join('>')}:{})}));if(!L.some(it=>/^hostname /i.test(it.s[2])))L.unshift({s:['','','hostname '+N.D[d].ime],ctx:''});return runText(runTree(L))}
-function mrPing(N,d,A){
-  const six=A.some(x=>/:/.test(x)),D=N.D[d];let dst=A.find(x=>/^\d+\.\d+\.\d+\.\d+$/.test(x)||/:/.test(x)),i=A.indexOf('source'),src=null;if(i>0){const y=A[i+1]||'';src=/^\d/.test(y)?y:(N.I(d,mrIf(y))||{}).ip||null;if(dst===y)dst=A.slice(i+2).find(x=>/^\d+\./.test(x))}
-  if(!dst){const n=A.slice(1).find(x=>!/^(ip|ipv6)$/.test(x))||'',e=Object.keys(N.D).find(x=>x.toLowerCase()===n);return n?`Translating "${n}"...domain server (255.255.255.255)\n% Unrecognized host or address, or protocol not running.`:'% Incomplete command.'}
-  if(six){const g=mr6s(mr6x(dst)),R=N.R6[d]||[],lok=[...D.ifs.values()].some(x=>x.lin&&x.v6.some(v=>v[0]===g)),r=R.filter(r=>mr6n(g,r.l)===r.net&&r.c!=='L').sort((a,b)=>b.l-a.l)[0],e=Object.keys(N.D).find(e=>[...N.D[e].ifs.values()].some(x=>x.lin&&x.v6.some(v=>v[0]===g))),s=r&&r.nh[0].i&&N.I(d,r.nh[0].i),naz=e&&s&&s.v6[0]&&(N.R6[e]||[]).some(q=>mr6n(s.v6[0][0],q.l)===q.net);const ok=lok||(r&&e&&naz);return`Type escape sequence to abort.\nSending 5, 100-byte ICMP Echos to ${g}, timeout is 2 seconds:\n${r||lok?ok?'!!!!!':'.....':'% No valid route for destination'}\nSuccess rate is ${ok?100:0} percent (${ok?5:0}/5)${ok?', round-trip min/avg/max = 1/1/2 ms':''}`}
+// A = besede ukaza z malimi črkami, B = izvirne; velja: repeat, size, timeout, df-bit, source (naslov ali vmesnik), ip host
+const MR_ARP=new Set(); // prvi ping na sosednji naslov lahko izgubi en paket (ARP), naslednji ne več
+function mrPing(N,d,A,B){
+  const D=N.D[d],w=k=>{const i=A.indexOf(k);return i>0?A[i+1]:undefined},po=new Set(['source','repeat','size','timeout','vrf','probe','port','ttl','dscp','tos','data']);let cilj=0;
+  for(let i=1;i<A.length;i++){if(po.has(A[i])){i++;continue}if(!/^(ip|ipv6|df-bit|validate|verbose|numeric)$/.test(A[i])){cilj=i;break}}
+  let dst=A[cilj];const ime=cilj?(B||A)[cilj]:'';if(!cilj)return'% Incomplete command.';
+  if(!/^\d+(\.\d+){3}$|:/.test(dst)){const h=D.L.map(e=>/^ip host (\S+) (\d+(?:\.\d+){3})/i.exec(e.c)).filter(Boolean).find(m=>m[1].toLowerCase()===dst);if(h)dst=h[2];
+    else return`${D.L.some(e=>/^no ip domain[ -]lookup/i.test(e.c))?'':`Translating "${ime}"...domain server (255.255.255.255)\n`}% Unrecognized host or address, or protocol not running.`}
+  if(/^\d/.test(dst)&&!/:/.test(dst)&&dst.split('.').some(x=>+x>255))return"% Invalid input detected at '^' marker.";
+  const six=/:/.test(dst);let src=null;const izv=w('source');
+  if(izv&&!six){if(/^\d/.test(izv)){if(![...D.ifs.values()].some(x=>x.ip===izv&&x.lin))return'% Invalid source address- IP address not on any of our up interfaces';src=izv}
+    else{const x=N.I(d,mrIf(izv));if(!x||!x.ip||!x.lin)return'% Invalid source interface - IP not enabled or interface is down';src=x.ip}}
+  const kol=Math.max(1,Math.min(+w('repeat')||5,1000)),vel=+w('size')||100,cas=w('timeout')===undefined?2:+w('timeout'),df=A.includes('df-bit');
+  const znaki=t=>t.replace(/(.{70})(?=.)/g,'$1\n'),glava=`Type escape sequence to abort.\nSending ${kol}, ${vel}-byte ICMP Echos to ${six?mr6s(mr6x(dst)):dst}, timeout is ${cas} seconds:`;
+  if(six){const g=mr6s(mr6x(dst)),R=N.R6[d]||[],lok=[...D.ifs.values()].some(x=>x.lin&&x.v6.some(v=>v[0]===g)),r=R.filter(r=>mr6n(g,r.l)===r.net&&r.c!=='L').sort((a,b)=>b.l-a.l)[0],e=Object.keys(N.D).find(e=>[...N.D[e].ifs.values()].some(x=>x.lin&&x.v6.some(v=>v[0]===g))),s=r&&r.nh[0].i&&N.I(d,r.nh[0].i),naz=e&&s&&s.v6[0]&&(N.R6[e]||[]).some(q=>mr6n(s.v6[0][0],q.l)===q.net);const ok=lok||(r&&e&&naz);return`${glava}\n${r||lok?znaki((ok?'!':'.').repeat(kol)):'% No valid route for destination'}\nSuccess rate is ${ok?100:0} percent (${ok?kol:0}/${kol})${ok?', round-trip min/avg/max = 1/1/2 ms':''}`}
   const pot=N.pot(d,dst);if(!src){const o=pot&&(pot.nh[0].i||((N.pot(d,pot.nh[0].via)||{nh:[{}]}).nh[0]||{}).i),y=o&&N.I(d,o);src=(y&&y.ip)||([...D.ifs.values()].find(x=>x.ip&&x.lin)||{}).ip}
   const r=src&&pot||D.gw&&src?mrDoseg(N,d,src,dst):{ok:false,H:[]};
   if(A[0]==='traceroute'){const H=r.H||[];return`Type escape sequence to abort.\nTracing the route to ${dst}\nVRF info: (vrf in name/id, vrf out name/id)\n${H.map((h,k)=>`${mrQ(k+1,3)} ${k===H.length-1&&!r.ok?'*  *  *':`${h} ${mrH(h,3)+1} msec ${mrH(h+1,3)+1} msec ${k===H.length-1?'*':mrH(h+2,3)+1+' msec'}`}`).join('\n')}${!r.ok?`\n${mrQ(Math.max(1,H.length+(H.length?1:0)),3)}  *  *  *`:''}`}
-  return`Type escape sequence to abort.\nSending 5, 100-byte ICMP Echos to ${dst}, timeout is 2 seconds:${A.includes('source')?`\nPacket sent with a source address of ${src}`:''}\n${r.ok?mrH(d+dst,3)?'!!!!!':'.!!!!':r.acl?'UUUUU':'.....'}\nSuccess rate is ${r.ok?mrH(d+dst,3)?100:80:0} percent (${r.ok?mrH(d+dst,3)?5:4:0}/5)${r.ok?`, round-trip min/avg/max = 1/${1+mrH(dst,2)}/${2+mrH(dst,3)} ms`:''}`}
+  // paket z bitom DF, večji od MTU izhodnega vmesnika, naprave ne zapusti
+  let ok=r.ok;if(ok&&df&&r.d!==d){let h=(N.pot(d,dst)||{nh:[{}]}).nh[0];for(let k=0;k<4&&h&&!h.i&&h.via;k++)h=(N.pot(d,h.via)||{nh:[{}]}).nh[0];const x=h&&h.i&&N.I(d,h.i);if(x&&vel>(x.mtu||1500))ok=false}
+  const kl=d+'>'+dst,prvi=ok&&r.d!==d&&!MR_ARP.has(kl)&&!mrH(d+dst,3)&&kol>1;if(ok)MR_ARP.add(kl);const usp=ok?kol-(prvi?1:0):0;
+  return`${glava}${izv?`\nPacket sent with a source address of ${src}`:''}${df?'\nPacket sent with the DF bit set':''}\n${znaki(ok?(prvi?'.':'')+'!'.repeat(usp):(r.acl?'U':'.').repeat(kol))}\nSuccess rate is ${Math.floor(100*usp/kol)} percent (${usp}/${kol})${ok?`, round-trip min/avg/max = 1/${1+mrH(dst,2)}/${2+mrH(dst,3)} ms`:''}`}
 // dodatki stanja, ki potrebujejo poti: najemi DHCP, prevodi NAT, viri NTP
 function mrDodatki(N){
   const D=N.D;let naj=null;
@@ -654,10 +668,19 @@ const MR_UPR=/^(clear|reload|erase|delete|debug|undebug|write|copy|configure rep
 function mrUpr(raw,poziv){if(/^\s*(do\s+)?u all\s*$/i.test(raw))raw=raw.replace(/u all/i,'undebug all');if(!/^(do\s+)?(cl|rel|er|del|deb|u|wr|cop|conf)/i.test(raw.trim())||(/\(/.test(poziv||'')&&!/^\s*do\s/i.test(raw)))return null;const c=mrPolni(raw);return c&&MR_UPR.test(c.toLowerCase())?c:null}
 // v nastavitvenem načinu manjka »do«: clear, reload … tam ne obstajajo
 function mrBrezDo(raw,poziv){if(!/\(/.test(poziv)||/^\s*do\s/i.test(raw)||!mrUpr(raw,'#'))return false;const c=/\((.*?)\)/.exec(poziv)[1];return![ctxOf(`X(${c})#`,'ios'),'config'].some(x=>iosTrees(x).some(T=>iosKanon(T,raw.trim())))}
-/* Vprašanja pred izvedbo: null ali [{p: besedilo pred vprašanjem, q: vprašanje, t: 'n' (privzeto ne) | 'yn' (yes ali no) | 'c' ([confirm] = Enter) | 'f' (ime datoteke), k: 'save'}].
+// razširjeni ping in traceroute: [ključ, vprašanje, pogoj]; pogoj ext = samo, ko je odgovor na Extended commands y
+const MR_VPING=[['proto','Protocol [ip]: '],['cilj','Target IP address: '],['repeat','Repeat count [5]: '],['size','Datagram size [100]: '],['timeout','Timeout in seconds [2]: '],['ext','Extended commands [n]: '],['source','Source address or interface: ','ext'],['tos','Type of service [0]: ','ext'],['df-bit','Set DF bit in IP header? [no]: ','ext'],['val','Validate reply data? [no]: ','ext'],['data','Data pattern [0x0000ABCD]: ','ext'],['zap','Loose, Strict, Record, Timestamp, Verbose[none]: ','ext'],['sweep','Sweep range of sizes [n]: ']];
+const MR_VTRAC=[['proto','Protocol [ip]: '],['cilj','Target IP address: '],['source','Source address or interface: '],['num','Numeric display [n]: '],['timeout','Timeout in seconds [3]: '],['probe','Probe count [3]: '],['ttl','Minimum Time to Live [1]: '],['maxttl','Maximum Time to Live [30]: '],['port','Port Number [33434]: '],['zap','Loose, Strict, Record, Timestamp, Verbose[none]: ']];
+// O = {ključ: odgovor}; napačen odgovor → sporočilo naprave, sicer null
+function mrPingNap(k,a){if(k==='cilj'&&!a)return'% Bad IP address';if(/^(repeat|size|timeout|probe)$/.test(k)&&a&&!/^\d+$/.test(a))return'% Bad number';if(k==='proto'&&a&&!/^ip(v6)?$/i.test(a))return'% Unknown protocol - "'+a+'", type "ping ?" for help';return null}
+function mrPingUkaz(raw,O){const tr=/trac/i.test(raw);return[/^\s*do\s/i.test(raw)?'do':'',tr?'traceroute':'ping',O.cilj,...(tr?['source']:['repeat','size','timeout','source']).flatMap(k=>O[k]?[k,O[k].replace(/\s+/g,'')]:[]),/^y/i.test(O['df-bit']||'')?'df-bit':''].filter(Boolean).join(' ')}
+/* Vprašanja pred izvedbo: null ali [{p: besedilo pred vprašanjem, q: vprašanje, t: 'n' (privzeto ne) | 'yn' (yes ali no) | 'c' ([confirm] = Enter) | 'f' (ime datoteke), k: 'save'}]; t: 'p' = odgovor razširjenega pinga (k = ključ, z = pogoj).
    mod = running-config ni shranjen (reload zato najprej vpraša za shranjevanje) */
 function mrVpr(raw,poziv,mod){
   const kfg=/\(/.test(poziv)&&!/^\s*do\s/i.test(raw);let m;
+  // sam ping ali traceroute: naprava po vrsti vpraša za cilj in možnosti (mrPingUkaz iz odgovorov sestavi ukaz)
+  if(/^\s*(do\s+)?pi(ng?)?\s*$/i.test(raw))return MR_VPING.map(([k,q,z])=>({k,q,z,t:'p'}));
+  if(/^\s*(do\s+)?trac(e(r(o(u(te?)?)?)?)?)?\s*$/i.test(raw))return MR_VTRAC.map(([k,q,z])=>({k,q,z,t:'p'}));
   if(kfg){const c=/^\s*cr/i.test(raw)?(mrPolni(raw,1)||'').toLowerCase():'';return/^crypto key zeroize rsa/.test(c)?[{p:'% All RSA keys will be removed.\n% All router certs issued using these keys will also be removed.',q:'Do you really want to remove these keys? [yes/no]: ',t:'yn'}]:null}
   const c=(mrUpr(raw,poziv)||'').toLowerCase();if(!c)return null;
   if(m=/^clear (ip|ipv6) ospf (?:(\d+) )?process$/.exec(c)||/^clear (ospfv3) (?:(\d+) )?process$/.exec(c)){const o=m[1]==='ospfv3'?'OSPFv3':'OSPF';return[{q:m[2]?`Reset ${o} process ${m[2]}? [no]: `:`Reset ALL ${o} processes? [no]: `,t:'n'}]}
@@ -820,3 +843,26 @@ function mrObmocja(T,tab,K0,pre){
   dodaj('ntps','NTP strežnik',[],naprave(d=>ima(d,/^ntp master/i)));
   dodaj('ntpc','NTP odjemalec',[],naprave(d=>ima(d,/^ntp server/i)));
   return R}
+
+/* ---------- ping v vajah Windows in Linux ---------- */
+// omrežja nalog: naslovi in imena iz vaj; po = po katerih imenih v pozivu omrežje prepoznamo, cn = drugi vzdevki
+const SIS_NET=[
+  {po:/^(win-|lin-node)/,dom:'creditbank.local',H:{'win-ad01':'10.1.40.10','win-ad02':'10.1.40.11','win-rootca':'10.1.40.12','win-subca':'10.1.40.13','win-crlca':'10.1.40.14','lin-node1':'10.1.40.111','lin-node2':'10.1.40.112','win-w11cl':'10.1.50.50'},cn:{'pki.creditbank.com':'win-crlca','creditbank.local':'win-ad01'}},
+  {po:/^(lin-|lab-client)/,dom:'lab.local',H:{'lin-db01':'192.168.50.11','lin-zbx01':'192.168.50.12','lin-proxy01':'192.168.50.21','lab-client':'192.168.50.100'},cn:{'zabbix':'lin-zbx01'}},
+  {po:/./,dom:'skills.local',H:{dc01:'10.1.40.10',dc02:'10.1.40.11',rootca:'10.1.40.12',subca:'10.1.40.13',crlca:'10.1.40.14','paw-tier0':'10.1.40.100'},cn:{pki:'crlca','skills.local':'dc01'}}];
+// vrne izpis ukaza ping ali null, če to ni ping v lupini (mode ps = Windows, sh = Linux)
+function sisPing(raw,poziv,mode){
+  const t=raw.trim(),W=mode==='ps',m=/^(?:sudo\s+)?ping(?:\.exe)?(?:\s+(.*))?$/i.exec(t),p=W?/^\[([\w-]+)\] PS /.exec(poziv):/^[\w-]+@([\w-]+):.*[#$]\s*$/.exec(poziv);if(!m||!p||mode!=='ps'&&mode!=='sh')return null;
+  const jaz=p[1].toLowerCase(),S=SIS_NET.find(x=>x.po.test(jaz)),A=(m[1]||'').split(/\s+/).filter(Boolean),V=W?/^[-/][nlwirsvkj]$/i:/^-[cisWwtIpQSl]$/;let c='',n=0;
+  for(let i=0;i<A.length;i++){if(V.test(A[i])){if(W?/n$/i.test(A[i]):A[i]==='-c')n=Math.max(1,Math.min(+A[i+1]||4,50));i++}else if(/^-c\d+$/.test(A[i])&&!W)n=Math.min(+A[i].slice(2)||4,50);else if(!/^[-/]/.test(A[i]))c=A[i]}
+  if(!c)return W?'\nUsage: ping [-t] [-a] [-n count] [-l size] [-f] [-i TTL] [-w timeout] target_name':'ping: usage error: Destination address required';
+  const brez=!n;n=n||4;const lc=c.toLowerCase().replace(/\.$/,''),kr=lc.endsWith('.'+S.dom)?lc.slice(0,-S.dom.length-1):lc,ime=S.cn[lc]||S.cn[kr]||kr,moj=S.H[jaz]||S.H.dc01,jeIp=/^\d+(\.\d+){3}$/.test(lc)&&lc.split('.').every(x=>+x<256),lok=/^(localhost|127(\.\d+){3})$/.test(lc)||lc===moj||ime===jaz;
+  const ip=jeIp?lc:lc==='localhost'?'127.0.0.1':ime===jaz?moj:Object.prototype.hasOwnProperty.call(S.H,ime)?S.H[ime]:null;
+  if(!ip)return W?`Ping request could not find host ${c}. Please check the name and try again.`:`ping: ${c}: Name or service not known`;
+  const net=x=>x.split('.').slice(0,3).join('.'),gw=/\.1$/.test(ip)&&(net(ip)===net(moj)||Object.values(S.H).some(x=>net(x)===net(ip))),je=lok||gw||Object.values(S.H).includes(ip),host=Object.keys(S.H).find(k=>S.H[k]===ip)||'',fq=jeIp||lc==='localhost'?'':host+'.'+S.dom,isti=net(ip)===net(moj),ttl=lok?(W?128:64):gw?255:(/^(lin-|lab-)/.test(host)?64:128)-(isti?0:1);
+  const N=[...Array(n).keys()];
+  if(W){const g=`\nPinging ${fq?`${fq} [${ip}]`:ip} with 32 bytes of data:\n`,st=k=>`\n\nPing statistics for ${ip}:\n    Packets: Sent = ${n}, Received = ${k}, Lost = ${n-k} (${Math.round(100*(n-k)/n)}% loss)`;
+    return je?g+N.map(()=>`Reply from ${ip}: bytes=32 time<1ms TTL=${ttl}`).join('\n')+st(n)+',\nApproximate round trip times in milli-seconds:\n    Minimum = 0ms, Maximum = 0ms, Average = 0ms':isti?g+N.map(()=>`Reply from ${moj}: Destination host unreachable.`).join('\n')+st(n)+',':g+N.map(()=>'Request timed out.').join('\n')+st(0)+','}
+  const ms=N.map(i=>(lok?.03:.3)+mrH(ip+i,lok?30:400)/1000),f=x=>x.toFixed(3),sr=ms.reduce((a,b)=>a+b,0)/n,g=`PING ${fq||c} (${ip}) 56(84) bytes of data.`,s=`${brez?'\n^C':'\n'}\n--- ${fq||c} ping statistics ---\n${n} packets transmitted, `,cas=(n-1)*1024+mrH(ip,20);
+  return je?g+N.map(i=>`\n64 bytes from ${fq?`${fq} (${ip})`:ip}: icmp_seq=${i+1} ttl=${ttl} time=${f(ms[i])} ms`).join('')+s+`${n} received, 0% packet loss, time ${cas}ms\nrtt min/avg/max/mdev = ${f(Math.min(...ms))}/${f(sr)}/${f(Math.max(...ms))}/${f(Math.sqrt(ms.reduce((a,b)=>a+(b-sr)**2,0)/n))} ms`
+    :isti?g+N.map(i=>`\nFrom ${moj} icmp_seq=${i+1} Destination Host Unreachable`).join('')+s+`0 received, +${n} errors, 100% packet loss, time ${cas}ms`:g+s+`0 received, 100% packet loss, time ${cas}ms`}
