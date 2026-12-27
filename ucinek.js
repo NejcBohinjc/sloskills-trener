@@ -214,7 +214,7 @@ function oceni(raw,poziv,hint,prav){
   const e=explain(c,'ios'),f=w&&explain(w,'ios');
   if(e&&f&&c.split(' ')[0]===w.split(' ')[0]&&(e.k===f.k||w.startsWith(c+' '))){const A=c.split(' '),B=w.split(' '),od=A.filter(x=>!B.includes(x)),mj=B.some(x=>!A.includes(x));
     return{k:'da',t:z+(od.length?`Ukaz je pravi, vrednosti pa ne (»${vel(od.join(' '),raw)}«); naprava tega ne javi kot napako.`:mj?'Ukaz bi veljal, a ne v celoti: del, ki ga zahteva naloga, manjka in naprava tega ne pove.':'Vrednosti so v napačnem vrstnem redu ali ponovljene; naprava tega ne javi kot napako.')}}
-  return e?{k:'da',t:`${z}Naredil bi nekaj drugega: ${e.t}`}:null}
+  return e?{k:'da',t:`${z}${w?'Naredil bi nekaj drugega':'Kaj naredi'}: ${e.t}`}:null}
 // za prikaz pod sporočilom o napaki; '' = nič zanesljivega
 const html=x=>x?`<span class="uc"><b>${{da:'Naprava bi ga sprejela.',ne:'Naprava bi ga zavrnila.'}[x.k]||'Posledica:'}</b> ${esc(x.t)}</span>`:'';
 window.UCINEK={oceni,html,pravila:R.length};
