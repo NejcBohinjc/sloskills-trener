@@ -4,8 +4,8 @@ const fs=require('fs'),path=require('path'),vm=require('vm');
 const root=path.join(__dirname,'..'),read=f=>fs.readFileSync(path.join(root,f),'utf8'),ctx={window:{}};vm.createContext(ctx);
 for(const f of ['data-potek.js','vrstni-red.js','data-cisco.js','data-win.js','data-linux.js','data-igra.js','data-t26.js','data-preveri.js','data-scen.js','data-mix.js','data-2027.js','data-dopol.js','data-razlage.js','data-ios.js','data-kratice.js','data-ukazi.js','data-naloga.js','data-show.js','data-selitev.js'])vm.runInContext(read(f),ctx,{filename:f});
 const app=read('app.js'),cut=(a,b)=>{const i=app.indexOf(a),j=app.indexOf(b,i);if(i<0||j<0)throw new Error('V app.js ne najdem: '+a);return app.slice(i,j)};
-vm.runInContext(cut('/* ---------- normalizacija Cisco','/* ---------- trener')+'\n'+cut('const ADDR=','\nfunction icon(')+'\n'+cut('function scPak(','const scDaj=')+'\n'+cut('const BFD_NOVI=','function vajeSeli(')+'\n'+read('mreza.js')+'\nthis.API={seeded,examModel,examInput,prostModel,prostVnos,mrAdr,mrScen,mrKd,ansOf,simNova,simVnos,simOceni,classify,TemeRed,redSeli,prostPot,nacPot,examInput,ansOf,scPak,scRaz,ciljUkaz,Namigi};',ctx,{filename:'app.js (izsek)'});
-const W=ctx.window,{seeded,examModel,TemeRed,redSeli,prostPot,nacPot,examInput,scPak,scRaz,ciljUkaz,Namigi}=ctx.API,V=W.VRSTNI,P=W.POTEK,fails=[];let checks=0;const ok=(n,a)=>{checks++;if(!a&&fails.length<50)fails.push(n)};
+vm.runInContext(cut('/* ---------- normalizacija Cisco','/* ---------- trener')+'\n'+cut('const ADDR=','\nfunction icon(')+'\n'+cut('function scPak(','const scDaj=')+'\n'+cut('const BFD_NOVI=','function vajeSeli(')+'\n'+read('mreza.js')+'\nthis.API={seeded,examModel,examInput,prostModel,prostVnos,mrAdr,mrScen,mrKd,ansOf,simNova,simVnos,simOceni,classify,TemeRed,redSeli,prostPot,nacPot,examInput,ansOf,scPak,scRaz,ciljUkaz,Namigi,compile,evaluate};',ctx,{filename:'app.js (izsek)'});
+const W=ctx.window,{seeded,examModel,TemeRed,redSeli,prostPot,nacPot,examInput,scPak,scRaz,ciljUkaz,Namigi,compile,evaluate}=ctx.API,V=W.VRSTNI,P=W.POTEK,fails=[];let checks=0;const ok=(n,a)=>{checks++;if(!a&&fails.length<50)fails.push(n)};
 const [DEL,DELOV]=(process.argv[2]||'0/1').split('/').map(Number);let st=0;const moj=()=>st++%DELOV===DEL;
 const uk=s=>[].concat(s[2])[0],vz=V.vz,OD=/^(class|policy-map|interface|router|vlan|line|ip dhcp pool|ip access-list|address-family|af-interface|topology|exit|end|conf|do |show|ping|write|copy)/;
 // neodvisno od motorja: mesto ukaza v postopku je njegov prvi zapis v POTEK
@@ -55,7 +55,11 @@ W.TRACKS.filter(t=>t.mode==='ios').forEach(t=>t.labs.forEach(l=>{enaki(l.id,l.st
   // posnetek uporabnika: OSPF v teku, vmesnik odprt, vtipkano »authentication«
   L.filter(x=>/^ip ospf (authentication|message-digest-key)/.test(uk(x.s))).forEach(x=>{for(const tm of ['OSPF','GRE in IPsec',undefined]){const r=ciljUkaz('authentication',L.filter(y=>!/^ip ospf auth/.test(uk(y.s))||y.ctx===x.ctx),x.ctx,tm&&(y=>T.je(y,tm)));auth++;if(L.some(y=>y.ctx===x.ctx&&/^ip ospf authentication/.test(uk(y.s))))ok(`${sc.id}#${q} ${d.dev}: »authentication« (${tm}) → »${r&&uk(r.s)}« v ${r&&r.ctx}`,!!r&&/^ip ospf authentication/.test(uk(r.s))&&r.ctx===x.ctx);
     if(r&&/^ip ospf authentication/.test(uk(r.s))){const h=Namigi()(1,'authentication',r.c,uk(r.s));ok('besedilo namiga: '+h,/pride pozneje, ukaz se začne z »ip«/.test(h)||!/napačna/.test(h))}}})})}
- ok('primeri z overjanjem OSPF: '+auth,auth>20)}
+ ok('primeri z overjanjem OSPF: '+auth,auth>20);
+ // zatipkana beseda sredi ukaza; imena v namigu z velikimi črkami; ukazi z velikimi črkami veljajo (Cisco pri ukazih ne loči velikosti), gesla ne
+ const it=(a,ctx)=>({a,ctx,c:compile(['R1(config-if)#','',a],'ios','R1(config-if)#')}),Z=[it('ip ospf 1 area 0','if'),it('ip ospf cost 200','if'),it('ip ospf authentication message-digest','if')],r=ciljUkaz('ip ospf authentikation',Z,'if');ok('zatipkano: '+(r&&r.a),!!r&&r===Z[2]);
+ const h=Namigi()(1,'hostname x',it('hostname ASW-01','').c,'');ok('ime v namigu: '+h,/»ASW-01«/.test(h));
+ const e=(x,a)=>evaluate(x,it(a,'if').c,true).state;ok('velike črke v ukazu',e('IP OSPF COST 200','ip ospf cost 200')==='done'&&e('No ShutDown','no shutdown')==='done');ok('velike črke v geslu',e('enable secret SUPERGESLO@2027','enable secret SuperGeslo@2027')==='bad')}
 // prenos shranjenega napredka
 for(const id in W.SELITEV){const T=W.SELITEV[id],l=W.TRACKS.flatMap(t=>t.labs).find(l=>l.id===id),m=T.m.split(',').map(Number),n=m.length;ok(id+': število korakov',l.steps.length===T.k);ok(id+': vsak stari korak ima svoje mesto',new Set(m).size===n&&m.every(i=>i>=0&&i<T.k));
   const x=redSeli({n,best:n,at:n},T);ok(id+': rešena vaja ostane rešena',x.best===T.k&&x.n===T.k&&x.v===1);ok(id+': drugič se ne prenese',redSeli(x,T)===x);
