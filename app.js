@@ -502,8 +502,8 @@ function dnevNiz(N,danes){let k=danes,n=0;const ima=q=>{const d=dnevDan(N,q);ret
 // sam = ukaz je bil napisan samo po navodilih naloge (igra, izpit, ekstremno, navodila 2027, dril), brez navodila za posamezen korak
 // S.z['tema|ukaz'] = {s: zadnjih 5 »sam«, g: zadnjih 5 z navodili za vsak korak}; iz tega je ocena znanja (znanje)
 function recordStat(c,clean,wrong,help,sam){
-  if(!c)return;const S=store.get('stat',{t:{},c:{}});S.t=S.t||{};S.c=S.c||{};S.z=S.z||{};
-  const Zk=c.t+'|'+c.k,Z=S.z[Zk]=S.z[Zk]||znStari(S,c.t,c.k)||{},zi=sam?'s':'g';Z[zi]=((Z[zi]||'')+(clean?'1':'0')).slice(-5);
+  if(!c)return;const S=store.get('stat',{t:{},c:{}});S.t=S.t||{};S.c=S.c||{};S.z=S.z||{};if(!S.zp){const P=pozDnevi(store.get('dnevnik',{d:{}}),danK());S.zp={};Object.keys(S.t).forEach(t=>{S.zp[t]=P.T[t]||P.prvi||P.danes})}
+  const Zk=c.t+'|'+c.k,Z=S.z[Zk]=S.z[Zk]||znStari(S,c.t,c.k)||{},zi=sam?'s':'g';Z[zi]=((Z[zi]||'')+(clean?'1':'0')).slice(-5);Z.d=danK();
   const T=S.t[c.t]=S.t[c.t]||{n:0,ok:0,w:0,h:0,r:''};T.n++;if(clean)T.ok++;T.w+=wrong;if(help)T.h++;T.r=(T.r+(clean?'1':'0')).slice(-20);if(sam)T.s=((T.s||'')+(clean?'1':'0')).slice(-20);if(c.lab)T.lab=c.lab;
   const K=S.c[c.k]=S.c[c.k]||{n:0,ok:0,w:0,h:0};K.n++;if(clean)K.ok++;K.w+=wrong;if(help)K.h++;K.t=c.t;
   if(!S.od)S.od=new Date().toISOString();store.set('stat',S);dnevUkaz(c.t,clean);
@@ -528,14 +528,22 @@ function znOsnova(){
 function znStari(S,t,k){const x=((S||{}).c||{})[k];return x&&x.t===t&&x.n?{g:x.ok/x.n>=.6?'1':'0'}:null}
 const znVodeno=t=>/^(Linux|Baza|Windows): /.test(t); // tu ima vsaka vaja navodila za vsak korak, zato je največ 60 %
 function znUkaz(x,vod){if(!x)return 0;const s=x.s||'',g=x.g||'';if(vod)return g.endsWith('11')?.6:g.endsWith('1')?.4:.1;return s.endsWith('11')?1:s.endsWith('1')?.7:s?.1:g.endsWith('1')?.3:.1}
-// {v: 0–100, n: ukazov v osnovi, sam: koliko jih zadnjič napisal sam v prvo, manjka: [ukazi, ki jih sam še ne zna], sum}
-function znanje(S,t){const T=znOsnova()[t],R={v:0,n:0,sam:0,manjka:[],sum:0};if(!T)return R;const vod=znVodeno(t),z=(S||{}).z||{};
-  T.K.forEach((a,k)=>{const x=z[t+'|'+k]||znStari(S,t,k),p=znUkaz(x,vod);R.n++;R.sum+=p;if(p>=(vod?.4:.7))R.sam++;else R.manjka.push(a)});R.v=Math.round(100*R.sum/R.n);return R}
+/* Pozabljanje (zahteva uporabnika: brez vaje se ocena slabša): prve 3 dni nič, nato vsak dan 3 % manj, najmanj 40 % ocene; ko ukaz spet napišeš, se vrne.
+   Dan zadnje vaje je S.z[…].d; za ukaze izpred te novosti S.zp (posnetek po temah), sicer zadnji dan teme v dnevniku. P = pozDnevi(dnevnik, danes); brez P ocena ne pada. */
+const POZ_MIR=3,POZ_DAN=.03,POZ_MIN=.4;
+function pozDnevi(N,danes){const T={},K=Object.keys((N||{}).d||{}).filter(k=>k<=danes).sort();K.forEach(k=>Object.keys(dnevDan(N,k).t).forEach(t=>{T[t]=k}));return{danes,T,prvi:K[0]||null}}
+const pozF=(zad,danes)=>zad?Math.max(POZ_MIN,1-POZ_DAN*Math.max(0,danRaz(zad,danes)-POZ_MIR)):1;
+const pozTema=(S,t,P)=>P?P.T[t]||((S||{}).zp||{})[t]||P.prvi:null;
+function pozUkaz(S,t,x,P){return P&&x?x.d||((S||{}).zp||{})[t]||pozTema(S,t,P):null}
+// {v: 0–100, v0: brez pozabljanja, stari: [znani ukazi, ki jih predolgo ni vadil], n: ukazov v osnovi, sam: koliko jih zadnjič napisal sam v prvo, manjka: [ukazi, ki jih sam še ne zna], sum}
+function znanje(S,t,P){const T=znOsnova()[t],R={v:0,v0:0,n:0,sam:0,manjka:[],stari:[],sum:0,sum0:0};if(!T)return R;const vod=znVodeno(t),z=(S||{}).z||{};
+  T.K.forEach((a,k)=>{const x=z[t+'|'+k]||znStari(S,t,k),p=znUkaz(x,vod),f=pozF(pozUkaz(S,t,x,P),P&&P.danes);R.n++;R.sum0+=p;R.sum+=p*f;if(p>=(vod?.4:.7)){R.sam++;if(f<1)R.stari.push(a)}else R.manjka.push(a)});R.v=Math.round(100*R.sum/R.n);R.v0=Math.round(100*R.sum0/R.n);return R}
 // področje: v = znanje čez vse ukaze področja (dodatne teme se ne štejejo), z = delež v prvo med zadnjimi ukazi z vsemi vajami; manj kot 5 ukazov = ni podatkov (null)
-function moci(S){return PODR.map(([ime,T,href,scen])=>{const x={ime,href,scen,teme:[],n:0,ok:0,w:0,h:0,rn:0,rok:0,v:null,z:null,kn:0,ksam:0,manjka:[]};let sum=0;
-  Object.entries((S&&S.t)||{}).forEach(([t,y])=>{if(!T.some(z=>typeof z==='string'?z===t:z.test(t)))return;const r=y.r||'';x.teme.push(t);x.n+=y.n||0;x.ok+=y.ok||0;x.w+=y.w||0;x.h+=y.h||0;x.rn+=r.length;x.rok+=[...r].filter(c=>c==='1').length});
-  Object.entries(znOsnova()).forEach(([t,y])=>{if(!y.jedro||!T.some(z=>typeof z==='string'?z===t:z.test(t)))return;const q=znanje(S,t);x.kn+=q.n;x.ksam+=q.sam;sum+=q.sum;x.manjka.push(...q.manjka)});
-  if(x.rn>=5){x.z=Math.round(100*x.rok/x.rn);x.v=x.kn?Math.round(100*sum/x.kn):0}return x})}
+// v0 in zr = v in z brez pozabljanja, zad = zadnji dan vaje področja
+function moci(S,P){return PODR.map(([ime,T,href,scen])=>{const x={ime,href,scen,teme:[],n:0,ok:0,w:0,h:0,rn:0,rok:0,v:null,z:null,v0:null,zr:null,zad:null,kn:0,ksam:0,manjka:[],stari:[]};let sum=0,sum0=0,rf=0;
+  Object.entries((S&&S.t)||{}).forEach(([t,y])=>{if(!T.some(z=>typeof z==='string'?z===t:z.test(t)))return;const r=y.r||'';x.teme.push(t);x.n+=y.n||0;x.ok+=y.ok||0;x.w+=y.w||0;x.h+=y.h||0;x.rn+=r.length;const ok=[...r].filter(c=>c==='1').length,zd=pozTema(S,t,P);x.rok+=ok;rf+=ok*pozF(zd,P&&P.danes);if(zd&&(!x.zad||zd>x.zad))x.zad=zd});
+  Object.entries(znOsnova()).forEach(([t,y])=>{if(!y.jedro||!T.some(z=>typeof z==='string'?z===t:z.test(t)))return;const q=znanje(S,t,P);x.kn+=q.n;x.ksam+=q.sam;sum+=q.sum;sum0+=q.sum0;x.manjka.push(...q.manjka);x.stari.push(...q.stari)});
+  if(x.rn>=5){x.z=Math.round(100*rf/x.rn);x.zr=Math.round(100*x.rok/x.rn);x.v=x.kn?Math.round(100*sum/x.kn):0;x.v0=x.kn?Math.round(100*sum0/x.kn):0}return x})}
 const znOznaka=v=>v>=80?'<span class="sb s3">✓ Znaš sam</span>':v>=50?'<span class="sb s2">Napol</span>':'<span class="sb s1">! Vadi</span>';
 
 /* ---------- izpit: celotna konfiguracija naprave v poljubnem vrstnem redu ---------- */
@@ -2705,7 +2713,7 @@ function cardsFor(t){
 }
 /* ---------- mrežni graf: močne in šibke točke ---------- */
 function mocGraf(host){
-  const M=moci(store.get('stat',{t:{}})),K=M.filter(x=>x.v!==null),n=M.length,W=600,H=470,cx=W/2,cy=H/2,Rr=158;
+  const DP=pozDnevi(store.get('dnevnik',{d:{}}),danK()),M=moci(store.get('stat',{t:{}}),DP),K=M.filter(x=>x.v!==null),n=M.length,W=600,H=470,cx=W/2,cy=H/2,Rr=158;
   const pt=(i,v)=>{const f=-Math.PI/2+2*Math.PI*i/n,r=Rr*v/100;return[cx+r*Math.cos(f),cy+r*Math.sin(f)]},P=(i,v)=>pt(i,v).map(z=>z.toFixed(1)).join(',');
   const by=K.slice().sort((p,q)=>q.v-p.v),moc=by.filter(x=>x.v>=80).slice(0,3),sib=by.slice().reverse().filter(x=>!moc.includes(x)).slice(0,moc.length?3:5),ni=M.filter(x=>x.v===null);
   let g='';[25,50,75,100].forEach(r=>{g+=`<polygon class="mr${r===100?' z':''}" points="${M.map((_,i)=>P(i,r)).join(' ')}"/>`});
@@ -2715,14 +2723,16 @@ function mocGraf(host){
   M.forEach((x,i)=>{const[a,b]=pt(i,113),c=Math.cos(-Math.PI/2+2*Math.PI*i/n),an=Math.abs(c)<.15?'middle':c>0?'start':'end',dy=b<cy-Rr*.9?-8:b>cy+Rr*.9?12:2,d=x.v===null?null:pt(i,x.v),f0=-Math.PI/2+2*Math.PI*(i-.5)/n,f1=-Math.PI/2+2*Math.PI*(i+.5)/n,r2=Rr*1.12;
     g+=`<g class="mo${x.v===null?' ni':''}" data-i="${i}" tabindex="0" role="button" aria-label="${esc(x.ime)}: ${x.v===null?'premalo podatkov':x.v+' %'}"><path class="mh" d="M${cx} ${cy}L${(cx+r2*Math.cos(f0)).toFixed(1)} ${(cy+r2*Math.sin(f0)).toFixed(1)}A${r2} ${r2} 0 0 1 ${(cx+r2*Math.cos(f1)).toFixed(1)} ${(cy+r2*Math.sin(f1)).toFixed(1)}Z"/>${d?`<circle class="md" cx="${d[0].toFixed(1)}" cy="${d[1].toFixed(1)}" r="5"/>`:''}<text class="ml" x="${a.toFixed(1)}" y="${(b+dy).toFixed(1)}" text-anchor="${an}">${esc(x.ime)}<tspan class="mv" x="${a.toFixed(1)}" dy="16">${x.v===null?'–':x.v+' %'}</tspan></text></g>`});
   const manjka=x=>x.manjka.length?`<details class="ref mman"${x.manjka.length<9?' open':''}><summary>Sam še ne znaš (${x.manjka.length})</summary><p>${x.manjka.slice(0,40).map(a=>`<code>${esc(a)}</code>`).join(' ')}${x.manjka.length>40?' …':''}</p></details>`:'';
+  const stari=x=>x.stari.length?`<details class="ref mman"><summary>Ponovi, predolgo jih nisi vadil (${x.stari.length})</summary><p>${x.stari.slice(0,40).map(a=>`<code>${esc(a)}</code>`).join(' ')}${x.stari.length>40?' …':''}</p></details>`:'';
+  const pada=K.filter(x=>x.v0>x.v).sort((p,q)=>(q.v0-q.v)-(p.v0-p.v)).slice(0,4);
   const vrst=x=>`<li><button type="button" class="mimen" data-i="${M.indexOf(x)}">${esc(x.ime)}</button><span class="mbar"><i style="width:${x.v}%"></i></span><span class="mvv">${x.v} %</span></li>`;
-  const pregled=()=>K.length?`${moc.length?`<h3>Močne točke</h3><ul class="mlist">${moc.map(vrst).join('')}</ul>`:'<h3>Močne točke</h3><p class="note">Še nobene. Tema postane močna, ko njene ukaze dvakrat zapored napišeš sam, samo po navodilih s pole.</p>'}${sib.length?`<h3>Šibke točke</h3><ul class="mlist">${sib.map(vrst).join('')}</ul>`:''}${ni.length?`<p class="note">Premalo podatkov (manj kot 5 ukazov): ${ni.map(x=>esc(x.ime)).join(', ')}.</p>`:''}<p class="note"><i class="mkl"></i> znaš sam: ukazi za nalogo, ki jih napišeš v prvo samo po navodilih (Igra, Izpit, Ekstremno, Navodila 2027). Vaja z navodili za vsak korak prinese največ 30 %.<br><i class="mkl mkz"></i> vse vaje, tudi z navodili za vsak korak.</p><p class="note">Klikni področje za podrobnosti. <a href="#dnevnik">Dnevnik in ponavljanje</a></p>`
+  const pregled=()=>K.length?`${moc.length?`<h3>Močne točke</h3><ul class="mlist">${moc.map(vrst).join('')}</ul>`:'<h3>Močne točke</h3><p class="note">Še nobene. Tema postane močna, ko njene ukaze dvakrat zapored napišeš sam, samo po navodilih s pole.</p>'}${sib.length?`<h3>Šibke točke</h3><ul class="mlist">${sib.map(vrst).join('')}</ul>`:''}${pada.length?`<h3>Pada, ker ne vadiš</h3><ul class="mlist mpad">${pada.map(x=>`<li><button type="button" class="mimen" data-i="${M.indexOf(x)}">${esc(x.ime)}</button><span class="mvv">${x.v0} → ${x.v} %</span></li>`).join('')}</ul>`:''}${ni.length?`<p class="note">Premalo podatkov (manj kot 5 ukazov): ${ni.map(x=>esc(x.ime)).join(', ')}.</p>`:''}<p class="note"><i class="mkl"></i> znaš sam: ukazi za nalogo, ki jih napišeš v prvo samo po navodilih (Igra, Izpit, Ekstremno, Navodila 2027). Vaja z navodili za vsak korak prinese največ 30 %.<br><i class="mkl mkz"></i> vse vaje, tudi z navodili za vsak korak.<br>Ukaz, ki ga ne vadiš več kot 3 dni, vsak dan izgubi 3 % ocene (največ 60 %). Ko ga spet napišeš, se ocena vrne.</p><p class="note">Klikni področje za podrobnosti. <a href="#dnevnik">Dnevnik in ponavljanje</a></p>`
     :`<p>Tukaj se bo narisalo, kaj ti gre in kaj ne. Reši vsaj 5 ukazov z nekega področja.</p><p class="lnav wrap"><a class="btn" href="#t26">Konfiguracija 2027 →</a><a class="btn sec" href="#igra">Igra s karticami</a></p>`;
   host.innerHTML=`<div class="moc"><div class="mgraf"><svg viewBox="0 0 ${W} ${H}" role="group" aria-label="Mrežni graf močnih in šibkih točk po področjih">${g}</svg></div><div class="mdesno" aria-live="polite">${pregled()}</div><div class="mdril"></div></div>`;
   const D=$('.mdesno',host);
   const izberi=i=>{host.querySelectorAll('.mo').forEach(e=>e.classList.toggle('on',+e.dataset.i===i));if(i<0){D.innerHTML=pregled();return}
     const x=M[i],kart=[...new Set(x.teme.concat(PODR[i][1].filter(t=>typeof t==='string')).flatMap(cardsFor))];
-    D.innerHTML=`<button type="button" class="ghost" data-nazaj>← Pregled</button><h3>${esc(x.ime)} ${x.v===null?'<span class="sb s0">premalo podatkov</span>':znOznaka(x.v)}</h3>${x.n?`<p class="mvel">${x.v===null?'–':x.v+' %'}</p><p class="note">Sam napišeš ${x.ksam} od ${x.kn} ukazov, ki jih rabiš za nalogo.${x.z===null?'':` Z vsemi vajami: ${x.z} % v prvo.`} Skupaj ${x.n} ukazov, ${x.w} napak, ${x.h} s pomočjo.</p>${manjka(x)}`:'<p class="note">Tega področja še nisi vadil.</p>'}${x.teme.length>1?`<p class="note">Vključuje: ${x.teme.map(esc).join(', ')}</p>`:''}
+    D.innerHTML=`<button type="button" class="ghost" data-nazaj>← Pregled</button><h3>${esc(x.ime)} ${x.v===null?'<span class="sb s0">premalo podatkov</span>':znOznaka(x.v)}</h3>${x.n?`<p class="mvel">${x.v===null?'–':x.v+' %'}</p><p class="note">Sam napišeš ${x.ksam} od ${x.kn} ukazov, ki jih rabiš za nalogo.${x.zr===null?'':` Z vsemi vajami: ${x.zr} % v prvo.`} Skupaj ${x.n} ukazov, ${x.w} napak, ${x.h} s pomočjo.</p>${x.zad?`<p class="note">Zadnja vaja: ${pred(Math.max(0,danRaz(x.zad,DP.danes)))}.${x.v0>x.v?` Brez pozabljanja bi imel ${x.v0} %.`:''}</p>`:''}${stari(x)}${manjka(x)}`:'<p class="note">Tega področja še nisi vadil.</p>'}${x.teme.length>1?`<p class="note">Vključuje: ${x.teme.map(esc).join(', ')}</p>`:''}
      <p class="lnav wrap">${kart.length&&x.ime!=='Show ukazi'?`<button type="button" class="btn" data-vadi>Vadi (${Math.min(6,kart.length)} nalog)</button>`:''}${x.scen.length?'<button type="button" class="btn sec" data-izpit>Izpit iz te teme</button>':''}<a class="btn sec" href="${x.href}">Odpri vajo</a></p>`;
     const iz=$('[data-izpit]',D);if(iz)iz.onclick=()=>{store.set('scen-teme',x.scen.slice(0,1));store.set('scen-nacin','izpit');scZapri();location.hash='#scenariji'};
     const b=$('[data-vadi]',D);if(b)b.onclick=()=>{const h=$('.mdril',host);runDrill(h,shuffle(kart.slice()).slice(0,6))}};
@@ -2733,7 +2743,7 @@ function viewStat(main){
   const S=store.get('stat',{t:{},c:{}}),T=Object.entries(S.t||{}),pct=x=>Math.round(100*x.ok/Math.max(1,x.n));
   const tot=T.reduce((a,[,x])=>({n:a.n+x.n,ok:a.ok+x.ok,w:a.w+x.w}),{n:0,ok:0,w:0});
   const MIN=5,ch=t=>(TOPICS.find(x=>x[0]===t)||[])[2];
-  const Zn=new Map(T.map(([t])=>[t,znanje(S,t)])),zn=t=>Zn.get(t),badge=(t,x)=>x.n<MIN?'<span class="sb s0">premalo podatkov</span>':znOznaka(zn(t).v);
+  const DP=pozDnevi(store.get('dnevnik',{d:{}}),danK()),Zn=new Map(T.map(([t])=>[t,znanje(S,t,DP)])),zn=t=>Zn.get(t),badge=(t,x)=>x.n<MIN?'<span class="sb s0">premalo podatkov</span>':znOznaka(zn(t).v);
   const rows=T.sort((a,b)=>(a[1].n<MIN)-(b[1].n<MIN)||zn(a[0]).v-zn(b[0]).v||pct(a[1])-pct(b[1])||b[1].n-a[1].n);
   const recent=x=>x.r&&x.r.length>=5?`zadnjih ${x.r.length}: ${Math.round(100*[...x.r].filter(c=>c==='1').length/x.r.length)} %`:'';
   const C=Object.entries(S.c||{}).filter(([,x])=>x.n>x.ok).sort((a,b)=>(b[1].n-b[1].ok)-(a[1].n-a[1].ok)||pct(a[1])-pct(b[1])).slice(0,12);
@@ -2743,7 +2753,7 @@ function viewStat(main){
    <div class="stopics">${rows.map(([t,x])=>{const cid=ch(t),cards=cardsFor(t);return`<div class="strow">
      <div class="sthead"><b>${esc(t)}</b>${badge(t,x)}</div>${kratBox(t)}
      <div class="stbar" title="Znaš sam: ${zn(t).v} %"><i style="width:${zn(t).v}%"></i></div>
-     <p class="note">${znVodeno(t)?`Znanje ${zn(t).v} % (vaje imajo navodila za vsak korak, zato največ 60 %)`:`Sam napišeš ${zn(t).sam} od ${zn(t).n} ukazov (${zn(t).v} %)`} · vse vaje ${pct(x)} % v prvo · ${x.n} ukazov · ${x.w} napak · ${x.h} s pomočjo${recent(x)?' · '+recent(x):''}</p>
+     <p class="note">${znVodeno(t)?`Znanje ${zn(t).v} % (vaje imajo navodila za vsak korak, zato največ 60 %)`:`Sam napišeš ${zn(t).sam} od ${zn(t).n} ukazov · znanje ${zn(t).v} %`}${zn(t).v0>zn(t).v?` (pada, ker ne vadiš; bilo je ${zn(t).v0} %)`:''} · vse vaje ${pct(x)} % v prvo · ${x.n} ukazov · ${x.w} napak · ${x.h} s pomočjo${recent(x)?' · '+recent(x):''}</p>
      <p class="lnav wrap">${TOPIC_ANIM[t]?`<a class="ghost" href="#k-${TOPIC_ANIM[t]}">Kako deluje</a>`:''}${cid?`<a class="ghost" href="#p-${cid}">Razlaga</a>`:''}${x.lab?`<a class="ghost" href="#${esc(x.lab)}">Vaja</a>`:''}${cards.length?`<button type="button" class="ghost" data-vadi="${esc(t)}">Vadi (${Math.min(cards.length,6)} nalog)</button>`:''}</p></div>`}).join('')}</div>
    <div id="sdril"></div>
    ${C.length?`<h2>Ukazi, pri katerih se najpogosteje zmotiš</h2><div class="scroll"><table class="mini sfail"><thead><tr><th>Ukaz</th><th>Tema</th><th>V prvo</th><th>Napake</th></tr></thead><tbody>${C.map(([k,x])=>`<tr><td><code>${esc(k.replace(/\*/g,'…'))}</code></td><td>${esc(x.t||'')}</td><td>${x.ok} / ${x.n}</td><td>${x.w}${x.h?` · ${x.h}× pomoč`:''}</td></tr>`).join('')}</tbody></table></div>`:''}
