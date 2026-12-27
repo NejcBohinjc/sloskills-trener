@@ -637,9 +637,9 @@ function mrOsnova(dev,M,pok){
   B=B.filter(b=>b.o||!A.some(a=>!a.o&&pod(a.x[0])===pod(b.x[0])&&a.x.length===b.x.length&&kl(a.c)===kl(b.c)&&(/^network /.test(z(a.c))?kx(a)===kx(b)&&z(a.c)===z(b.c):pod(a.x[0])!=='if'||!ID.test(z(a.c))||kx(a)===kx(b))));
   return B.filter(b=>!b.o||MR_FIZ.test(b.c)||!odp.some(a=>kx(a)===kx(b)&&lc(a.c)===lc(b.c))||B.some(y=>{const p=(b.x.length?kx(b)+'>':'')+lc(b.c);return kx(y)===p||kx(y).startsWith(p+'>')}))}
 // scenarij po korakih: vse naprave so nastavljene, na trenutni manjka to, kar naloge še zahtevajo
-function mrScenVaja(out,K,dev,T,ima){const lc=t=>t.toLowerCase(),k=e=>lc(e.x.join('>')+'|'+e.c),X=new Set(mrRazsiri(mrIzM(T)).map(k)),B=mrRazsiri(K[dev]||[]).filter(e=>!X.has(k(e))||(e.o&&MR_FIZ.test(e.c)));return mrScen(out,d=>d===dev?B.concat(mrRazsiri(mrIzM(T,ima))):K[d],d=>K[d])}
+function mrScenVaja(out,K,dev,T,ima,dod){const lc=t=>t.toLowerCase(),k=e=>lc(e.x.join('>')+'|'+e.c),X=new Set(mrRazsiri(mrIzM(T)).map(k)),B=mrRazsiri(K[dev]||[]).filter(e=>!X.has(k(e))||(e.o&&MR_FIZ.test(e.c)));return mrScen(out,d=>d===dev?B.concat(mrRazsiri(mrIzM(T,ima)),dod||[]):K[d],d=>K[d])}
 // vodeno: na nobeni napravi še ni tega, kar bodo naloge šele zahtevale; T = {naprava: model njenih nalog}, ima(naprava, ukaz) = že vpisano
-function mrVodeno(out,K,T,ima){const lc=t=>t.toLowerCase(),k=e=>lc(e.x.join('>')+'|'+e.c);return mrScen(out,d=>{if(!T[d])return K[d];const X=new Set(mrRazsiri(mrIzM(T[d])).map(k));return mrRazsiri(K[d]||[]).filter(e=>!X.has(k(e))||(e.o&&MR_FIZ.test(e.c))).concat(mrRazsiri(mrIzM(T[d],it=>ima(d,it))))},d=>K[d])}
+function mrVodeno(out,K,T,ima,dod){const lc=t=>t.toLowerCase(),k=e=>lc(e.x.join('>')+'|'+e.c);return mrScen(out,d=>{if(!T[d])return K[d];const X=new Set(mrRazsiri(mrIzM(T[d])).map(k));return mrRazsiri(K[d]||[]).filter(e=>!X.has(k(e))||(e.o&&MR_FIZ.test(e.c))).concat(mrRazsiri(mrIzM(T[d],it=>ima(d,it))),dod&&dod.d===d?dod.L:[])},d=>K[d])}
 // celotne rešitve naprav scenarija (z imenom, varnostjo in naslovi)
 // naprave brez nalog, ki so v celoti že nastavljene (out.pre), dobijo samo ime
 const mrKd=(sc,out)=>{const K=Object.fromEntries(window.SCEN_HARD(sc,out).devs.map(d=>[d.dev,mrIzM(examModel(d.steps))]));(out.pre||[]).forEach(t=>{if(!K[t.dev])K[t.dev]=mrPolna([[t.dev+'(config)#','','hostname '+t.dev]])});return K};

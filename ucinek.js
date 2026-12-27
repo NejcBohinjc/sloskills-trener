@@ -217,5 +217,8 @@ function oceni(raw,poziv,hint,prav){
   return e?{k:'da',t:`${z}${w?'Naredil bi nekaj drugega':'Kaj naredi'}: ${e.t}`}:null}
 // za prikaz pod sporočilom o napaki; '' = nič zanesljivega
 const html=x=>x?`<span class="uc"><b>${{da:'Naprava bi ga sprejela.',ne:'Naprava bi ga zavrnila.'}[x.k]||'Posledica:'}</b> ${esc(x.t)}</span>`:'';
-window.UCINEK={oceni,html,pravila:R.length};
+// ukaz, ki bi ga naprava v tem načinu sprejela v celoti: {c: poln ukaz, g: iz globalnega načina} ali null (za Odvec v app.js)
+const sprejet=(raw,poziv,hint)=>{const c=ctxOf(poziv,'ios');if(c==='exec')return null;const b=beri(raw.trim().replace(/\s+/g,' '),nac(c,null),hint);return ve(b)?b:null};
+const polno=(raw,poziv,hint)=>(beri(raw.trim().replace(/\s+/g,' '),ctxOf(poziv,'ios'),hint)||{c:raw.trim().replace(/\s+/g,' ')});
+window.UCINEK={sprejet,polno,oceni,html,pravila:R.length};
 })();
