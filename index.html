@@ -438,12 +438,12 @@ dialog::backdrop{background:rgb(0 0 0/.5)}dialog h3{margin-top:1em}
 .msg code{background:#22323a;color:var(--tink)}
 .msg .btn{background:var(--tok);color:#08140d}
 .keys{font-size:13px;color:var(--mut);margin:.5em 0 0}
-.err{animation:sh .5s cubic-bezier(.36,.07,.19,.97),glow .9s ease-out}
+.err{animation:sh .3s cubic-bezier(.36,.07,.19,.97),glow .9s ease-out}
 .term.err .fld{border-color:var(--tbad)}
-@keyframes sh{10%,90%{transform:translateX(-2px)}20%,80%{transform:translateX(4px)}30%,50%,70%{transform:translateX(-9px)}40%,60%{transform:translateX(9px)}}
+@keyframes sh{20%,60%{transform:translateX(-2px)}40%,80%{transform:translateX(2px)}}
 @keyframes glow{0%,30%{box-shadow:0 0 0 3px var(--tbad),0 0 26px color-mix(in srgb,var(--tbad) 55%,transparent);border-color:var(--tbad)}100%{box-shadow:none}}
 .term.err{background:linear-gradient(color-mix(in srgb,var(--tbad) 12%,var(--tbg)),var(--tbg))}
-.opt.err{animation:sh .5s cubic-bezier(.36,.07,.19,.97)}
+.opt.err{animation:sh .3s cubic-bezier(.36,.07,.19,.97)}
 @media(prefers-reduced-motion:reduce){.err,.opt.err{animation:glow .9s ease-out}.bar i,.sbar i{transition:none}}
 .tog.on{background:var(--slate);color:var(--on);border-color:var(--slate);opacity:1}
 .hl.qm,.hl.resume{color:var(--tmut)}.opl{margin:2px 0 8px 2ch;display:grid;gap:1px 18px}
