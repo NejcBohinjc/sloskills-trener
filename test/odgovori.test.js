@@ -221,6 +221,14 @@ eq('Razlaga systemctl',(explainTyped('sudo systemctl enable --now chrony','admin
   if(!a.title||!a.short||!a.intro||!a.scenes.length)fails.push(nm+': manjka title/short/intro/scenes');
   if(!PI.has(a.ch))fails.push(`${nm}: poglavje ${a.ch} ne obstaja`);
   a.topo.links.forEach(([x,y])=>{if(!N.has(x)||!N.has(y))fails.push(`${nm}: povezava ${x}-${y} z neznano napravo`);L.add(x+'|'+y);L.add(y+'|'+x)});
+  // vmesniki in naslovi na sliki: vsak konec pri usmerjevalniku/stikalu, naslova v omrežju povezave, imena iz tabel in ukazov so na sliki
+  const T=Object.fromEntries(a.topo.nodes.map(n=>[n.id,n])),IF=Object.fromEntries(a.topo.nodes.map(n=>[n.id,new Set([].concat(n.sub||[]).flatMap(t=>t.match(/Gi[\d\/.]+/g)||[]))]));
+  a.topo.links.forEach(([x,y,m,lx,ly])=>{checks++;[[x,lx],[y,ly]].forEach(([d,l])=>{if(['r','sw','l3'].includes(T[d].t)&&d!=='ISP'&&m!=='Po10'&&!/^(Gi|Tu|Vlan|Lo)\d/.test(l||''))fails.push(`${nm}: povezava ${x}-${y} nima vmesnika pri ${d}`);
+    const r=(l||'').match(/^(Gi[\d\/]*\/)(\d+)(?:–(\d+))?((?:\.\d+)?)/);if(r)for(let q=+r[2];q<=+(r[3]||r[2]);q++){if(d!=='ASW'||a.id!=='l2sec')if(IF[d].has(r[1]+q+r[4]))fails.push(`${nm}: ${d} ima dvakrat ${r[1]+q}`);IF[d].add(r[1]+q+r[4])}});
+   const c=(m||'').match(/\.(\d+)\/(\d+)/),o=[lx,ly].map(l=>+((l||'').match(/(?:^| )\.(\d+)$/)||[])[1]).filter(z=>z);if(c){const z=+c[1],k=2**(32-c[2]);o.forEach(v=>{if(v<=z||v>=z+k-1)fails.push(`${nm}: .${v} ni v omrežju ${m}`)})}if(o.length===2&&o[0]===o[1])fails.push(`${nm}: podvojen naslov na ${x}-${y}`)});
+  const vsi=new Set(Object.values(IF).flatMap(s=>[...s])),im=t=>(t.match(/Gi(?:gabitEthernet)?\d[\d\/]*\d(?:\.\d+)?/g)||[]).map(z=>z.replace('gabitEthernet',''));
+  a.scenes.forEach((s,i)=>Object.entries(s.tb||{}).forEach(([d,V])=>V.flatMap(im).forEach(g=>{checks++;if(!IF[d].has(g))fails.push(`${nm} scena ${i+1}: ${d} ${g} ni na sliki`)})));
+  a.cmds.flatMap(c=>im(c.c)).forEach(g=>{checks++;if(!vsi.has(g))fails.push(`${nm}: ukaz z ${g}, ki ga ni na sliki`)});
   a.scenes.forEach((s,i)=>{const sn=`${nm} scena ${i+1}`;checks++;if(!s.t||!s.p)fails.push(sn+': manjka t/p');
    [...(s.hi||[]),...Object.keys(s.tb||{})].forEach(d=>{if(!N.has(d))fails.push(`${sn}: neznana naprava ${d}`)});
    [...Object.keys(s.st||{}),...(s.down||[])].forEach(k=>{if(!L.has(k))fails.push(`${sn}: neznana povezava ${k}`)});

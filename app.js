@@ -1577,19 +1577,19 @@ function razpOznake(T){
   const N=Object.fromEntries(T.nodes.map(n=>[n.id,n])),box=(cx,cy,w,h)=>({x:cx-w/2,y:cy-h/2,w,h}),I=[],C=[],O=[];
   T.nodes.forEach(d=>{const y0=d.t==='r'?38:d.t==='pc'?26:d.t==='cloud'?28:36;I.push(box(d.x,d.y,d.t==='cloud'?56:d.t==='r'?48:44,d.t==='cloud'?42:d.t==='r'?48:44),box(d.x,d.y+y0-4.5,d.id.length*8.9+4,17));
     subVrste(d).forEach(x=>I.push(box(d.x+x.cx,d.y+x.y+x.h/2,x.w,x.h+2)))});
-  (T.zones||[]).forEach(z=>z.label&&I.push({x:z.x+6,y:z.y+5,w:z.label.length*8.7+16,h:22})); // imena okvirjev
+  I.push(...(T.ovire||[]));(T.zones||[]).forEach(z=>z.label&&I.push({x:z.x+6,y:z.y+5,w:z.label.length*8.7+16,h:22})); // imena okvirjev
   T.links.forEach((L,q)=>{const A=N[L.a],B=N[L.b],n=L.n||1,v=Math.abs(B.x-A.x)<Math.abs(B.y-A.y);for(let i=0;i<n;i++){const o=(i-(n-1)/2)*6;C.push([A.x+(v?o:0),A.y+(v?0:o),B.x+(v?o:0),B.y+(v?0:o),q])}});
   const pre=(a,b,m)=>Math.max(0,Math.min(a.x+a.w,b.x+b.w)-Math.max(a.x,b.x)+m)*Math.max(0,Math.min(a.y+a.h,b.y+b.h)-Math.max(a.y,b.y)+m);
   const seka=(c,b)=>{let s=0,e=1;const dx=c[2]-c[0],dy=c[3]-c[1];for(const[p,q]of[[-dx,c[0]-b.x+1],[dx,b.x+b.w+1-c[0]],[-dy,c[1]-b.y+1],[dy,b.y+b.h+1-c[1]]]){if(!p){if(q<0)return false}else if(p<0)s=Math.max(s,q/p);else e=Math.min(e,q/p);if(s>e)return false}return true};
   // razdalja med okvirjem oznake in črto: oznaka naj bo na strani, kjer ni druge povezave, da se vidi, čigava je
   const raz=(b,c)=>{if(seka(c,b))return 0;const dx=c[2]-c[0],dy=c[3]-c[1],l2=dx*dx+dy*dy||1,kot=(x,y)=>{const t=Math.max(0,Math.min(1,((x-c[0])*dx+(y-c[1])*dy)/l2));return Math.hypot(x-c[0]-t*dx,y-c[1]-t*dy)},kon=(x,y)=>Math.hypot(Math.max(b.x-x,0,x-b.x-b.w),Math.max(b.y-y,0,y-b.y-b.h));
     return Math.min(kot(b.x,b.y),kot(b.x+b.w,b.y),kot(b.x,b.y+b.h),kot(b.x+b.w,b.y+b.h),kon(c[0],c[1]),kon(c[2],c[3]))};
-  T.links.forEach((L,q)=>{const n=L.n||1,mo=(n-1)*3;[['la',N[L.a],N[L.b],'el'],['lb',N[L.b],N[L.a],'el'],['mid',N[L.a],N[L.b],'ml'],...(n>1?[['n',N[L.a],N[L.b],'pol']]:[])].forEach(([k,P,Q,c])=>{const t=k==='n'?n+'×':L[k];if(!t)return;
+  T.links.forEach((L,q)=>{const n=L.n||1,mo=(n-1)*3;[['la',N[L.a],N[L.b],'el'],['lb',N[L.b],N[L.a],'el'],['mid',N[L.a],N[L.b],'ml'],...(n>1?[['n',N[L.a],N[L.b],'pol']]:[]),...(L.st?[['st',N[L.a],N[L.b],'ast']]:[])].forEach(([k,P,Q,c])=>{const t=k==='n'?n+'×':L[k];if(!t)return;
     const l=Math.hypot(Q.x-P.x,Q.y-P.y)||1,ux=(Q.x-P.x)/l,uy=(Q.y-P.y)/l,w=t.length*(c==='el'?7.5:7.3)+4,h=17,K=[],sr=c!=='el',od=(Math.abs(uy)*w+Math.abs(ux)*h)/2+mo+2;
     for(let d=sr?l*0.22:24;d<=(sr?l*0.78:l*0.62);d+=5)[1,-1].forEach(z=>K.push({b:box(P.x+ux*d-uy*z*od,P.y+uy*d+ux*z*od,w,h),c:sr?Math.abs(d-l/2)*0.5+(k==='n'?(z<0?0:6):z>0?0:6):d*0.7+((z>0)===(ux>0)?4:0)}));
     K.forEach(x=>{x.c+=I.reduce((a,i)=>{const v=pre(x.b,i,1);return v?a+v*3+150:a},0)+C.filter(y=>seka(y,x.b)).length*400+C.filter(y=>y[4]!==q&&seka(y,{x:x.b.x-7,y:x.b.y-6,w:x.b.w+14,h:x.b.h+12})).length*45+(x.b.x<2||x.b.y<2||x.b.x+x.b.w>T.w-2||x.b.y+x.b.h>T.h-2?3000:0);if(k!=='n'){const z=sr?18:32,g=C.reduce((m,y)=>y[4]===q||Math.max(y[0],y[2])<x.b.x-z||Math.min(y[0],y[2])>x.b.x+x.b.w+z||Math.max(y[1],y[3])<x.b.y-z||Math.min(y[1],y[3])>x.b.y+x.b.h+z?m:Math.min(m,raz(x.b,y)),z);x.c+=(z-g)*(sr?1.5:4)}});O.push({t,c,q,K,i:null})})});
   for(let r=0;r<4;r++)O.forEach(o=>{let m=1/0,z=0;o.K.forEach((x,i)=>{let c=x.c;if(c<m)for(const p of O)if(p!==o&&p.i!==null){const y=p.K[p.i].b,a=pre(x.b,y,2);if(a)c+=200+a*3;else if(p.q!==o.q&&pre(x.b,y,9))c+=25}if(c<m){m=c;z=i}});o.i=z});
-  return O.map(o=>{const b=o.K[o.i].b;return`<text x="${(b.x+b.w/2).toFixed(1)}" y="${(b.y+13).toFixed(1)}" class="${o.c}" data-l="${o.q}" text-anchor="middle">${esc(o.t)}</text>`}).join('');
+  return O.map(o=>{const b=o.K[o.i].b;return`<text x="${(b.x+b.w/2).toFixed(1)}" y="${(b.y+13).toFixed(1)}" class="${o.c}" data-l="${o.q}"${o.c==='ast'?` data-st="${o.q}"`:''} text-anchor="middle">${o.c==='ast'?'':esc(o.t)}</text>`}).join('');
 }
 function scenSVG(T){
   const N=Object.fromEntries(T.nodes.map(n=>[n.id,n]));
@@ -2365,15 +2365,19 @@ function potekKlik(host,e){const j=e.target.closest('[data-skok]'),t=e.target.cl
   if(j){const d=$(`[data-del="${j.dataset.skok}"]`,host);d&&d.scrollIntoView({block:'start',behavior:reduceMotion()?'auto':'smooth'})}
   if(t){const on=t.classList.toggle('on');t.setAttribute('aria-pressed',on);$('.anim',host).classList.toggle('ptk-'+t.dataset.ptk,on)}}
 const reduceMotion=()=>window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches;
+// tabela ob napravi: okvir na sliki
+function animTab(n,L){const[dx,dy]=n.tb||[30,30];return{x:n.x+dx,y:n.y+dy,w:Math.max(...L.map(l=>l.length))*6.9+16,h:L.length*15+10}}
 function animSVG(A){
   const T=A.topo,N=Object.fromEntries(T.nodes.map(n=>[n.id,n]));
   let s=`<svg viewBox="0 0 ${T.w} ${T.h}" class="astg" role="img" aria-label="${esc(A.title)}">`;
-  T.links.forEach(([a,b,l])=>{const p=N[a],q=N[b],mx=(p.x+q.x)/2,my=(p.y+q.y)/2,vert=Math.abs(p.x-q.x)<Math.abs(p.y-q.y);
-    s+=`<g class="alk" data-k="${esc(a+'|'+b)}"><line x1="${p.x}" y1="${p.y}" x2="${q.x}" y2="${q.y}"/>`+
-      (l?`<text class="alab" x="${vert?mx+10:mx}" y="${vert?my+4:my-9}" text-anchor="${vert?'start':'middle'}">${esc(l)}</text>`:'')+
-      `<text class="ast" x="${vert?mx-10:mx}" y="${vert?my+4:my+17}" text-anchor="${vert?'end':'middle'}"></text></g>`});
-  T.nodes.forEach(n=>{const y0=n.t==='r'?38:n.t==='pc'?26:n.t==='cloud'?28:36;
-    s+=`<g class="anode" data-n="${esc(n.id)}" transform="translate(${n.x},${n.y})">${icon2(n.t)}<text y="${y0}" class="dl">${esc(n.id)}</text>${n.sub?`<text y="${y0+14}" class="ds">${esc(n.sub)}</text>`:''}</g>`});
+  T.links.forEach(([a,b])=>{const p=N[a],q=N[b];s+=`<g class="alk" data-k="${esc(a+'|'+b)}"><line x1="${p.x}" y1="${p.y}" x2="${q.x}" y2="${q.y}"/></g>`});
+  // vmesniki z naslovi, omrežja in stanja povezav: prosto mesto ob črti (razpOznake), mimo tabel in oznak blokade iz vseh scen
+  const nd=T.nodes.map(n=>({...n,sub:n.sub?[].concat(n.sub):[]})),ov=[];
+  A.scenes.forEach(sc=>{Object.entries(sc.tb||{}).forEach(([id,L])=>{if(N[id]&&L.length)ov.push(animTab(N[id],L))});(sc.blk||[]).forEach(([a,b])=>{const p=N[a],q=N[b];if(p&&q)ov.push({x:p.x+(q.x-p.x)*.28-10,y:p.y+(q.y-p.y)*.28-10,w:20,h:20})})});
+  const st=(a,b)=>A.scenes.map(sc=>(sc.st||{})[a+'|'+b]||(sc.st||{})[b+'|'+a]||'').sort((x,y)=>y.length-x.length)[0];
+  s+=razpOznake({w:T.w,h:T.h,nodes:nd,ovire:ov,links:T.links.map(([a,b,mid,la,lb])=>({a,b,mid,la,lb,st:st(a,b)}))});
+  nd.forEach(n=>{const y0=n.t==='r'?38:n.t==='pc'?26:n.t==='cloud'?28:36,sub=subVrste(n).map(x=>x.as?asZn(x.cx,x.y+1.5,x.t):`<text x="${30*x.st}" y="${x.y+11}" class="ds" style="text-anchor:${x.st>0?'start':x.st<0?'end':'middle'}">${esc(x.t)}</text>`).join('');
+    s+=`<g class="anode" data-n="${esc(n.id)}" transform="translate(${n.x},${n.y})">${icon2(n.t)}<text y="${y0}" class="dl">${esc(n.id)}</text>${sub}</g>`});
   return s+'<g class="ablk"></g><g class="atbs"></g><g class="apk"></g></svg>';
 }
 function animView(host,A,opt={}){
@@ -2392,8 +2396,7 @@ function animView(host,A,opt={}){
   const pt=id=>N[id];
   function tables(sc,prev){
     const g=$('.atbs',svg);g.innerHTML='';
-    Object.entries(sc.tb||{}).forEach(([id,lines])=>{const n=pt(id);if(!n||!lines.length)return;const[dx,dy]=n.tb||[30,30],old=new Set((prev&&prev.tb&&prev.tb[id])||[]);
-      const w=Math.max(...lines.map(l=>l.length))*6.9+16,h=lines.length*15+10,x=n.x+dx,y=n.y+dy;
+    Object.entries(sc.tb||{}).forEach(([id,lines])=>{const n=pt(id);if(!n||!lines.length)return;const{x,y,w,h}=animTab(n,lines),old=new Set((prev&&prev.tb&&prev.tb[id])||[]);
       g.insertAdjacentHTML('beforeend',`<g class="atb" transform="translate(${x},${y})"><rect width="${w}" height="${h}" rx="5"/>${lines.map((l,i)=>`<text x="8" y="${17+i*15}" class="${old.has(l)||!prev?'':'new'}">${esc(l)}</text>`).join('')}</g>`)});
   }
   function packets(sc,my){
@@ -2415,7 +2418,7 @@ function animView(host,A,opt={}){
     $('.at',cap).textContent=sc.t;$('.an',cap).textContent=`${k+1} / ${A.scenes.length}`;$('.ap',cap).innerHTML=paras(sc.p)+kratBox(sc.t+' '+sc.p+' '+(sc.pk||[]).map(x=>x[1]).join(' '),null,4);
     svg.querySelectorAll('.anode').forEach(g=>g.classList.toggle('hi',(sc.hi||[]).includes(g.dataset.n)));
     svg.querySelectorAll('.alk').forEach(g=>{const key=g.dataset.k,rev=key.split('|').reverse().join('|'),stt=(sc.st||{})[key]||(sc.st||{})[rev]||'';
-      g.querySelector('.ast').textContent=stt;g.classList.toggle('down',(sc.down||[]).some(d=>d===key||d===rev))});
+      const u=svg.querySelector(`[data-st="${[...svg.querySelectorAll('.alk')].indexOf(g)}"]`);if(u)u.textContent=stt;g.classList.toggle('down',(sc.down||[]).some(d=>d===key||d===rev))});
     const bl=$('.ablk',svg);bl.innerHTML=(sc.blk||[]).map(([a,b])=>{const p=pt(a),q=pt(b);if(!p||!q)return'';const x=p.x+(q.x-p.x)*.28,y=p.y+(q.y-p.y)*.28;
       return`<g class="xblk" transform="translate(${x},${y})"><circle r="9"/><path d="M-4-4l8 8M4-4l-8 8"/></g>`}).join('');
     tables(sc,prev);packets(sc,my);

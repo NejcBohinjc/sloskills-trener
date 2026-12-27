@@ -1,7 +1,8 @@
 /* Kako deluje: animirane razlage (zavihek »Kako deluje«, gumb »Kako deluje?« v trenerju).
-   {id, short, title, desc, ch (poglavje Priprave), intro, topo:{w,h,nodes:[{id,t,x,y,sub,tb:[dx,dy]}],links:[[a,b,oznaka]]},
+   {id, short, title, desc, ch (poglavje Priprave), intro, topo:{w,h,nodes:[{id,t,x,y,sub (niz ali vrstice),subPos (b|t|l|r),tb:[dx,dy]}],links:[[a,b,oznaka,vmesnik a,vmesnik b]]},
     scenes:[{t, p, hi, pk:[['A>B>C', oznaka, razred, zamik]], tb:{naprava:[vrstice]}, st:{'A|B':stanje}, down:['A|B'], blk:[[naprava, sosed]]}],
     cmds:[{c, e, s (indeks scene)}]}
+   Vmesnik povezave: »Gi0/0 .1« (vmesnik in zadnji oktet naslova), oznaka na sredini je omrežje ali vrsta povezave; ujemati se mora z ukazi in tabelami.
    Razredi paketov: hello, upd (posodobitve/LSA), data, ctl (ARP, DHCP, BPDU …), bad (zavržen). Vrstice v tabelah največ ~28 znakov.
    V besedilu [[x]] = koda, **x** = krepko, vrstice »- « = seznam. */
 window.ANIM=[];
@@ -11,7 +12,7 @@ window.ANIM=[];
 A({id:'ip',short:'IP naslovi in vmesniki',title:'IP naslovi, vmesniki in neposredna omrežja',desc:'Kaj naredita ip address in no shutdown, ARP, zakaj usmerjevalnik pozna le svoja omrežja.',ch:'topologija',
 intro:'Preden karkoli usmerjaš, mora vsak vmesnik imeti naslov in biti prižgan. Tako usmerjevalnik spozna **neposredno povezana omrežja** – in samo ta.',
 topo:{w:700,h:330,nodes:[{id:'PC-A',t:'pc',x:90,y:230,sub:'10.1.1.10'},{id:'R1',t:'r',x:320,y:230,tb:[-120,-200]},{id:'R2',t:'r',x:560,y:230,sub:'LAN 10.2.2.0/24',tb:[-90,-200]}],
- links:[['PC-A','R1','10.1.1.0/24'],['R1','R2','10.0.12.0/30']]},
+ links:[['PC-A','R1','10.1.1.0/24','','Gi0/1 .1'],['R1','R2','10.0.12.0/30','Gi0/0 .1','Gi0/0 .2']]},
 scenes:[
 {t:'Vmesniki brez naslova',p:'Na usmerjevalniku so vmesniki privzeto **ugasnjeni** (administratively down) in brez naslova. Usmerjevalna tabela je prazna – R1 ne pozna nobenega omrežja.',
  down:['PC-A|R1','R1|R2'],hi:['R1'],tb:{R1:['Usmerjevalna tabela R1:','(prazno)']}},
@@ -45,7 +46,7 @@ cmds:[
 A({id:'static',short:'Statične poti',title:'Statične poti in privzeta pot',desc:'Kako usmerjevalnik izbere izhod, pot do cilja in nazaj, privzeta in rezervna pot.',ch:'rob',
 intro:'Statična pot je ročno vpisano pravilo: »za omrežje X pošlji paket temu sosedu«. Velja samo na napravi, kjer jo vpišeš – vsaka naprava na poti potrebuje svojo, **tudi za pot nazaj**.',
 topo:{w:720,h:340,nodes:[{id:'PC-A',t:'pc',x:80,y:250,sub:'10.1.1.10'},{id:'R1',t:'r',x:240,y:250,tb:[-140,-210]},{id:'R2',t:'r',x:440,y:250,tb:[-100,-210]},{id:'R3',t:'r',x:640,y:250,sub:'LAN 10.3.3.0/24',tb:[-170,-110]}],
- links:[['PC-A','R1','10.1.1.0/24'],['R1','R2','10.0.12.0/30'],['R2','R3','10.0.23.0/30']]},
+ links:[['PC-A','R1','10.1.1.0/24','','Gi0/1 .1'],['R1','R2','10.0.12.0/30','Gi0/0 .1','Gi0/0 .2'],['R2','R3','10.0.23.0/30','Gi0/1 .1','Gi0/0 .2']]},
 scenes:[
 {t:'Brez poti',p:'R1 pozna samo svoji neposredni omrežji. Paket za 10.3.3.10 nima ujemanja v tabeli – R1 ga zavrže.',
  pk:[['PC-A>R1','→ 10.3.3.10','bad']],tb:{R1:['C 10.1.1.0/24','C 10.0.12.0/30']}},
@@ -71,9 +72,9 @@ cmds:[
 /* ======================================================================= */
 A({id:'ospf',short:'OSPF',title:'OSPF – sosedstvo, oglaševanje in SPF',desc:'Kaj v resnici naredi ukaz network, kaj pomeni oglaševanje (LSA), kako nastanejo O poti.',ch:'ospf',
 intro:`OSPF je **link-state** protokol: vsak usmerjevalnik pozna **celotno karto** območja (LSDB) in iz nje sam izračuna najkrajše poti. Ključno za razumevanje: »oglaševati omrežje« pomeni, da ga usmerjevalnik opiše v svojem LSA – to pa se zgodi samo za vmesnike, na katerih je OSPF vklopljen.`,
-topo:{w:720,h:400,nodes:[{id:'PC-A',t:'pc',x:110,y:320,sub:'10.1.1.10'},{id:'R1',t:'r',x:110,y:190,sub:'RID 1.1.1.1',tb:[-90,-175]},{id:'R2',t:'r',x:360,y:190,sub:'RID 2.2.2.2',tb:[-100,-175]},
-  {id:'R3',t:'r',x:610,y:190,sub:'RID 3.3.3.3',tb:[-210,-175]},{id:'PC-C',t:'pc',x:610,y:320,sub:'10.3.3.10'}],
- links:[['PC-A','R1','10.1.1.0/24'],['R1','R2','10.0.12.0/30'],['R2','R3','10.0.23.0/30'],['R3','PC-C','10.3.3.0/24']]},
+topo:{w:720,h:400,nodes:[{id:'PC-A',t:'pc',x:110,y:320,sub:'10.1.1.10'},{id:'R1',t:'r',x:110,y:190,sub:'RID 1.1.1.1',subPos:'t',tb:[-90,-175]},{id:'R2',t:'r',x:360,y:190,sub:'RID 2.2.2.2',subPos:'t',tb:[-100,-175]},
+  {id:'R3',t:'r',x:610,y:190,sub:'RID 3.3.3.3',subPos:'t',tb:[-210,-175]},{id:'PC-C',t:'pc',x:610,y:320,sub:'10.3.3.10'}],
+ links:[['PC-A','R1','10.1.1.0/24','','Gi0/1 .1'],['R1','R2','10.0.12.0/30','Gi0/0 .1','Gi0/0 .2'],['R2','R3','10.0.23.0/30','Gi0/1 .1','Gi0/0 .2'],['R3','PC-C','10.3.3.0/24','Gi0/1 .1','']]},
 scenes:[
 {t:'Izhodišče: samo neposredna omrežja',p:'Naslovi so nastavljeni, OSPF še ne teče. Vsak usmerjevalnik pozna samo svoja neposredna omrežja (C). R1 ne ve za LAN 10.3.3.0/24 za R3 – ping se ustavi na R1.',
  pk:[['PC-A>R1','ping 10.3.3.10','bad']],tb:{R1:['C 10.1.1.0/24','C 10.0.12.0/30'],R2:['C 10.0.12.0/30','C 10.0.23.0/30'],R3:['C 10.0.23.0/30','C 10.3.3.0/24']}},
@@ -121,8 +122,8 @@ cmds:[
 /* ======================================================================= */
 A({id:'ospfkey',short:'OSPF key chain',title:'OSPF avtentikacija s key chain',desc:'Zakaj podpisovati OSPF pakete, kaj je key chain, kako nastane podpis in kaj se mora ujemati pri sosedu.',ch:'ospf',
 intro:`OSPF brez zaščite verjame **vsakomur**, ki na povezavi pošlje pravilen Hello. Z avtentikacijo usmerjevalnik vsak OSPF paket **podpiše** s skupno skrivnostjo, sosed pa sprejme samo pakete s pravilnim podpisom. **Key chain** je le shramba, v kateri je ta skrivnost zapisana.`,
-topo:{w:720,h:350,nodes:[{id:'R1',t:'r',x:120,y:190,tb:[-100,-180]},{id:'SW',t:'sw',x:360,y:190},{id:'R2',t:'r',x:600,y:190,tb:[-110,-180]},{id:'TUJEC',t:'pc',x:360,y:300}],
- links:[['R1','SW','Gi1/0/1'],['SW','R2','Gi0/0/0'],['SW','TUJEC','']]},
+topo:{w:720,h:350,nodes:[{id:'R1',t:'l3',x:120,y:190,tb:[-100,-180]},{id:'SW',t:'sw',x:360,y:190,sub:'10.0.12.0/24',subPos:'t'},{id:'R2',t:'r',x:600,y:190,tb:[-110,-180]},{id:'TUJEC',t:'pc',x:360,y:300}],
+ links:[['R1','SW','','Gi1/0/1 .1','Gi1/0/11'],['SW','R2','','Gi1/0/12','Gi0/0/0 .2'],['SW','TUJEC','','Gi1/0/13','.66']]},
 scenes:[
 {t:'Brez avtentikacije',p:`Naprava TUJEC pošlje svoj OSPF Hello. R1 nima načina, da bi preveril, kdo ga je poslal, zato z njo vzpostavi sosedstvo. Tujec lahko zdaj oglašuje **lažne poti** in promet preusmeri k sebi.
 
@@ -168,8 +169,8 @@ cmds:[
 /* ======================================================================= */
 A({id:'bfd',short:'BFD',title:'BFD – izpad soseda v manj kot sekundi',desc:'Zakaj OSPF sam zazna izpad počasi, BFD seja, intervali, odjemalec OSPF, preklop na rezervo.',ch:'ospf',
 intro:'OSPF zazna mrtvega soseda šele, ko več Hello paketov ne pride (**dead interval**). Če vmesnik ostane prižgan (izpad je za vmesnim stikalom ali pri ponudniku), lahko to traja 40 s. **BFD** je lahek protokol, ki samo preverja »si še tam?« – na stotine milisekund.',
-topo:{w:720,h:360,nodes:[{id:'DSW-01',t:'l3',x:130,y:180,tb:[-110,50]},{id:'SW',t:'sw',x:360,y:90,sub:'vmesno stikalo'},{id:'RTR-HQ-01',t:'r',x:590,y:90,tb:[-70,48]},{id:'RTR-HQ-02',t:'r',x:590,y:290,sub:'rezervna pot'}],
- links:[['DSW-01','SW','Gi1/0/1'],['SW','RTR-HQ-01',''],['DSW-01','RTR-HQ-02','']]},
+topo:{w:720,h:360,nodes:[{id:'DSW-01',t:'l3',x:130,y:180,tb:[-110,50]},{id:'SW',t:'sw',x:360,y:90,sub:['vmesno stikalo','10.1.255.0/30'],subPos:'t'},{id:'RTR-HQ-01',t:'r',x:590,y:90,tb:[-70,48]},{id:'RTR-HQ-02',t:'r',x:590,y:290,sub:'rezervna pot'}],
+ links:[['DSW-01','SW','','Gi1/0/1 .1','Gi1/0/11'],['SW','RTR-HQ-01','','Gi1/0/12','Gi0/0/0 .2'],['DSW-01','RTR-HQ-02','10.1.255.4/30','Gi1/0/2 .5','Gi0/0/0 .6']]},
 scenes:[
 {t:'OSPF Hello in dead interval',p:'Sosedstvo DSW-01 – RTR-HQ-01 drži OSPF Hello. Na ethernetu je privzeto Hello vsakih **10 s**, dead interval **40 s**: šele ko 40 s ni nobenega Hello, je sosed mrtev.',
  pk:[['DSW-01>SW>RTR-HQ-01','OSPF Hello (10 s)','hello'],['RTR-HQ-01>SW>DSW-01','Hello','hello',1.4]],tb:{'DSW-01':['OSPF sosed RTR-HQ-01: FULL','pot do HQ: prek Gi1/0/1']}},
@@ -193,8 +194,8 @@ cmds:[
 /* ======================================================================= */
 A({id:'eigrp',short:'EIGRP',title:'EIGRP – sosedje, posodobitve in metrika',desc:'Distance-vector z naprednimi lastnostmi: AS, Hello, posodobitve poti, successor in rezervna pot.',ch:'eigrp',
 intro:'EIGRP ne gradi karte kot OSPF. Usmerjevalnik sosedom pošlje **svoje poti z metriko** (»do 10.3.3.0 imam razdaljo X«), vsak izbere najboljšo in si zapomni rezervno. Metrika upošteva **najmanjšo pasovno širino** na poti in **vsoto zakasnitev**.',
-topo:{w:720,h:400,nodes:[{id:'BR',t:'r',x:120,y:200,sub:'LAN 10.10.100.0/24',tb:[-100,-185]},{id:'HQ1',t:'r',x:470,y:90,tb:[40,-60]},{id:'HQ2',t:'r',x:470,y:310,tb:[40,0]},{id:'CL',t:'l3',x:660,y:200,sub:'10.1.0.0/18'}],
- links:[['BR','HQ1','Tu1 1024 Kb'],['BR','HQ2','Tu2 512 Kb'],['HQ1','CL',''],['HQ2','CL','']]},
+topo:{w:720,h:400,nodes:[{id:'BR',t:'r',x:120,y:200,sub:['LAN Gi0/0/1.100','10.10.100.0/24'],tb:[-100,-185]},{id:'HQ1',t:'r',x:470,y:90,tb:[40,-60]},{id:'HQ2',t:'r',x:470,y:310,tb:[40,0]},{id:'CL',t:'l3',x:660,y:200,sub:'10.1.0.0/18'}],
+ links:[['BR','HQ1','172.16.11.0/30 · 1024 Kb','Tu1 .2','Tu1 .1'],['BR','HQ2','172.16.21.0/30 · 512 Kb','Tu2 .2','Tu1 .1'],['HQ1','CL','10.0.1.0/30','Gi0/0/0 .1','Gi1/0/1 .2'],['HQ2','CL','10.0.1.4/30','Gi0/0/0 .5','Gi1/0/2 .6']]},
 scenes:[
 {t:'AS in Hello',p:`[[router eigrp WAN]] → [[address-family ipv4 unicast autonomous-system 100]]. **AS (100) mora biti enak** pri sosedih, ime procesa (WAN) je lokalno. [[network 172.16.11.0 0.0.0.3]] vklopi EIGRP na vmesnikih v obsegu – tam pošilja Hello na 224.0.0.10.`,
  hi:['BR','HQ1','HQ2'],pk:[['BR>HQ1','Hello AS100','hello'],['HQ1>BR','Hello AS100','hello',.4],['BR>HQ2','Hello AS100','hello',.8],['HQ2>BR','Hello AS100','hello',1.2]],st:{'BR|HQ1':'sosed','BR|HQ2':'sosed'}},
@@ -225,7 +226,7 @@ cmds:[
 A({id:'redist',short:'Redistribucija',title:'Redistribucija OSPF ↔ EIGRP',desc:'Kako poti iz enega protokola pridejo v drugega, metrika, zanke pri dveh mejah.',ch:'eigrp',
 intro:'Vsak protokol pozna samo svoje poti. Na meji (robni usmerjevalnik, ki teče oba) jih moraš **prenesti** iz enega v drugega – v obe smeri, sicer pot ne obstaja nazaj.',
 topo:{w:720,h:330,nodes:[{id:'DSW',t:'l3',x:100,y:200,sub:'OSPF',tb:[-80,-170]},{id:'HQ',t:'r',x:360,y:200,sub:'OSPF + EIGRP',tb:[-100,-170]},{id:'BR',t:'r',x:620,y:200,sub:'EIGRP · 10.10.100.0/24',tb:[-130,-170]}],
- links:[['DSW','HQ','OSPF area 0'],['HQ','BR','EIGRP (tunel)']]},
+ links:[['DSW','HQ','OSPF · 10.0.1.0/30','Gi1/0/1 .2','Gi0/0/0 .1'],['HQ','BR','EIGRP · 172.16.11.0/30','Tu1 .1','Tu1 .2']]},
 scenes:[
 {t:'Dva svetova',p:'DSW pozna poti CL (OSPF), BR pozna poti PE (EIGRP). HQ pozna oboje, a protokola si poti **ne izmenjujeta sama**. DSW ne ve za 10.10.100.0/24, BR ne za 10.1.10.0/24.',
  hi:['HQ'],tb:{DSW:['O 10.1.10.0/24 (lokalno)','10.10.100.0/24 ? ni poti'],HQ:['O 10.1.10.0/24','D 10.10.100.0/24'],BR:['D 10.10.100.0/24 (lokalno)','10.1.10.0/24 ? ni poti']},pk:[['DSW>HQ','→ 10.10.100.10','bad']]},
@@ -247,8 +248,8 @@ cmds:[
 /* ======================================================================= */
 A({id:'bgp',short:'BGP',title:'BGP proti ponudniku',desc:'TCP seja, network ukaz in pot v tabeli, UPDATE z AS_PATH.',ch:'rob',
 intro:'BGP je protokol med avtonomnimi sistemi (AS). Sosed se ne odkrije sam – ročno ga navedeš, med njima teče **TCP seja na vratih 179**. Po njej si izmenjata poti z atributi (npr. AS_PATH).',
-topo:{w:720,h:330,nodes:[{id:'HQ',t:'r',x:150,y:200,sub:'AS 65001',tb:[-110,-170]},{id:'ISP',t:'r',x:420,y:200,sub:'AS 64496',tb:[-90,-170]},{id:'NET',t:'cloud',x:630,y:200,sub:'internet'}],
- links:[['HQ','ISP','203.0.113.0/30'],['ISP','NET','']]},
+topo:{w:720,h:330,nodes:[{id:'HQ',t:'r',x:150,y:200,sub:['AS 65001','Lo0 10.255.0.11'],tb:[-110,-170]},{id:'ISP',t:'r',x:420,y:200,sub:'AS 64496',tb:[-90,-170]},{id:'NET',t:'cloud',x:630,y:200,sub:'internet'}],
+ links:[['HQ','ISP','203.0.113.0/30','Gi0/1/0 .2','.1'],['ISP','NET','']]},
 scenes:[
 {t:'Sosed je ročno določen',p:`[[router bgp 65001]] in [[neighbor 203.0.113.1 remote-as 64496]]. Različna AS → **eBGP**. HQ odpre TCP povezavo na vrata 179. Dokler se ne vzpostavi, je sosed v stanju **Active/Idle**.`,
  hi:['HQ'],st:{'HQ|ISP':'Active'},pk:[['HQ>ISP','TCP SYN :179','ctl'],['ISP>HQ','SYN-ACK','ctl',1]]},
@@ -271,9 +272,9 @@ cmds:[
 /* ======================================================================= */
 A({id:'vlan',short:'VLAN in trunk',title:'VLAN-i, access in trunk vrata',desc:'Ločene domene broadcast, oznaka 802.1Q na trunku, native VLAN, dovoljeni VLAN-i.',ch:'vlan',
 intro:'VLAN razdeli eno stikalo na več ločenih **domen broadcast**. Računalnik v VLAN 110 ne vidi broadcastov iz VLAN 120 – med njima je potrebno usmerjanje. Med stikali VLAN-e nosi **trunk** z oznakami 802.1Q.',
-topo:{w:720,h:360,nodes:[{id:'PC1',t:'pc',x:90,y:280,sub:'VLAN 110'},{id:'PC2',t:'pc',x:250,y:280,sub:'VLAN 120'},{id:'SW1',t:'sw',x:170,y:130,tb:[-150,-115]},{id:'SW2',t:'sw',x:550,y:130,tb:[40,-115]},
-  {id:'PC3',t:'pc',x:470,y:280,sub:'VLAN 110'},{id:'PC4',t:'pc',x:630,y:280,sub:'VLAN 120'}],
- links:[['PC1','SW1','access 110'],['PC2','SW1','access 120'],['SW1','SW2','trunk 802.1Q'],['SW2','PC3','access 110'],['SW2','PC4','access 120']]},
+topo:{w:720,h:360,nodes:[{id:'PC1',t:'pc',x:90,y:280,sub:['VLAN 110','10.1.10.21']},{id:'PC2',t:'pc',x:250,y:280,sub:['VLAN 120','10.1.20.21']},{id:'SW1',t:'sw',x:170,y:130,tb:[-150,-115]},{id:'SW2',t:'sw',x:550,y:130,tb:[40,-115]},
+  {id:'PC3',t:'pc',x:470,y:280,sub:['VLAN 110','10.1.10.22']},{id:'PC4',t:'pc',x:630,y:280,sub:['VLAN 120','10.1.20.22']}],
+ links:[['PC1','SW1','access 110','','Gi1/0/10'],['PC2','SW1','access 120','','Gi1/0/11'],['SW1','SW2','trunk 802.1Q','Gi1/0/1','Gi1/0/1'],['SW2','PC3','access 110','Gi1/0/10',''],['SW2','PC4','access 120','Gi1/0/11','']]},
 scenes:[
 {t:'Access vrata',p:`[[switchport mode access]] + [[switchport access vlan 110]]: vrata pripadajo enemu VLAN-u. Okvirji računalnika so **brez oznake** – VLAN določi stikalo po vratih.`,
  hi:['SW1'],tb:{SW1:['Gi1/0/10 access 110','Gi1/0/11 access 120']}},
@@ -300,7 +301,7 @@ cmds:[
 A({id:'vtp',short:'VTP v3',title:'VTP verzija 3',desc:'Primary strežnik, revizija, razširjanje VLAN-ov in MST na odjemalce.',ch:'vlan',
 intro:'VTP razširja **seznam VLAN-ov** (ne vrat!) z enega stikala na vsa stikala v isti domeni. V verziji 3 sme spreminjati le **primary server**.',
 topo:{w:720,h:330,nodes:[{id:'DSW-01',t:'l3',x:360,y:90,sub:'primary server',tb:[60,-60]},{id:'ASW-02',t:'sw',x:170,y:225,sub:'client',tb:[-70,52]},{id:'ASW-03',t:'sw',x:550,y:225,sub:'client',tb:[-70,52]}],
- links:[['DSW-01','ASW-02','trunk'],['DSW-01','ASW-03','trunk']]},
+ links:[['DSW-01','ASW-02','trunk','Gi1/0/3','Gi1/0/1'],['DSW-01','ASW-03','trunk','Gi1/0/4','Gi1/0/1']]},
 scenes:[
 {t:'Domena, verzija, geslo',p:`Na vseh stikalih: [[vtp domain skills]], [[vtp version 3]], [[vtp password skills@123]]. Domena in geslo se morata ujemati (velike/male črke štejejo), sicer stikalo oglasov ne sprejme.`,
  hi:['DSW-01','ASW-02','ASW-03']},
@@ -325,8 +326,8 @@ cmds:[
 /* ======================================================================= */
 A({id:'stp',short:'STP in MST',title:'STP in MST – zakaj in kako se blokira zanka',desc:'Zanka in nevihta broadcastov, izbira vrha (BPDU), vloge vrat, izpad, MST instance, PortFast/BPDU Guard.',ch:'stp',
 intro:'L2 okvirji nimajo TTL – v zanki krožijo v neskončnost. STP izbere **vrh drevesa** in blokira toliko vrat, da ni zanke, ob izpadu pa blokirana vrata odpre.',
-topo:{w:720,h:380,nodes:[{id:'DSW-01',t:'l3',x:180,y:100,sub:'prioriteta 4096',tb:[-170,62]},{id:'DSW-02',t:'l3',x:540,y:100,sub:'prioriteta 8192',tb:[40,62]},{id:'ASW',t:'sw',x:360,y:290,sub:'prioriteta 32768',tb:[50,0]}],
- links:[['DSW-01','DSW-02','Po10'],['DSW-01','ASW','Gi1/0/1'],['DSW-02','ASW','Gi1/0/2']]},
+topo:{w:720,h:380,nodes:[{id:'DSW-01',t:'l3',x:180,y:100,sub:'prioriteta 4096',subPos:'t',tb:[-170,62]},{id:'DSW-02',t:'l3',x:540,y:100,sub:'prioriteta 8192',subPos:'t',tb:[40,62]},{id:'ASW',t:'sw',x:360,y:290,sub:'prioriteta 32768',tb:[50,0]}],
+ links:[['DSW-01','DSW-02','Po10'],['DSW-01','ASW','','Gi1/0/1','Gi1/0/1'],['DSW-02','ASW','','Gi1/0/2','Gi1/0/2']]},
 scenes:[
 {t:'Brez STP: nevihta',p:'Trikotnik stikal je zanka. ASW pošlje broadcast na obe povezavi, vsako stikalo ga pošlje naprej … okvirji krožijo in se množijo (**broadcast storm**) – omrežje v sekundah obstane.',
  pk:[['ASW>DSW-01>DSW-02>ASW>DSW-01','broadcast','bad'],['ASW>DSW-02>DSW-01>ASW>DSW-02','broadcast','bad',.3]]},
@@ -358,7 +359,7 @@ cmds:[
 A({id:'etherchannel',short:'EtherChannel',title:'EtherChannel (LACP)',desc:'Dve povezavi kot ena: LACP pogajanje, porazdelitev prometa, izpad člana.',ch:'etherchannel',
 intro:'Brez EtherChannela STP od dveh vzporednih povezav eno blokira. EtherChannel ju združi v **eno logično povezavo** (Port-channel) – obe nosita promet, izpad ene ne prekine povezave.',
 topo:{w:720,h:300,nodes:[{id:'ASW-02',t:'sw',x:170,y:170,tb:[-150,-150]},{id:'ASW-03',t:'sw',x:550,y:170,tb:[-40,-150]}],
- links:[['ASW-02','ASW-03','Gi1/0/23–24 → Po10']]},
+ links:[['ASW-02','ASW-03','','Gi1/0/23–24','Gi1/0/23–24']]},
 scenes:[
 {t:'Dve povezavi, STP blokira',p:'Brez združevanja STP vidi dve poti med istima stikaloma – zanka – zato eno povezavo blokira. Polovica pasovne širine je neuporabljena.',
  blk:[['ASW-03','ASW-02']],st:{'ASW-02|ASW-03':'1 aktivna + 1 blokirana'}},
@@ -380,8 +381,8 @@ cmds:[
 /* ======================================================================= */
 A({id:'intervlan',short:'Usmerjanje med VLAN-i',title:'Usmerjanje med VLAN-i (router-on-a-stick in SVI)',desc:'Pot paketa iz VLAN 100 v VLAN 200 prek podvmesnikov ali SVI na L3 stikalu.',ch:'pe',
 intro:'Različni VLAN-i so različna omrežja – med njimi mora usmerjati L3 naprava. Pri **router-on-a-stick** ima usmerjevalnik eno fizično povezavo (trunk) in za vsak VLAN **podvmesnik**.',
-topo:{w:720,h:380,nodes:[{id:'R1',t:'r',x:360,y:80,sub:'Gi0/0/1.100 · .200',tb:[60,-50]},{id:'SW',t:'sw',x:360,y:220,tb:[60,-20]},{id:'PC1',t:'pc',x:180,y:330,sub:'VLAN 100 · 10.10.100.10'},{id:'PC2',t:'pc',x:540,y:330,sub:'VLAN 200 · 10.20.200.10'}],
- links:[['R1','SW','trunk'],['SW','PC1','access 100'],['SW','PC2','access 200']]},
+topo:{w:720,h:396,nodes:[{id:'R1',t:'r',x:360,y:80,sub:['Gi0/0/1.100 10.10.100.1','Gi0/0/1.200 10.20.200.1'],subPos:'l',tb:[60,-50]},{id:'SW',t:'sw',x:360,y:220,tb:[60,-20]},{id:'PC1',t:'pc',x:180,y:330,sub:['VLAN 100','10.10.100.10']},{id:'PC2',t:'pc',x:540,y:330,sub:['VLAN 200','10.20.200.10']}],
+ links:[['R1','SW','trunk','Gi0/0/1','Gi1/0/2'],['SW','PC1','access 100','Gi1/0/10',''],['SW','PC2','access 200','Gi1/0/11','']]},
 scenes:[
 {t:'Podvmesnik za vsak VLAN',p:`[[interface GigabitEthernet0/0/1.100]] → [[encapsulation dot1Q 100]] → [[ip address 10.10.100.1 255.255.255.0]]. Podvmesnik sprejema okvirje z oznako 100 in je prehod za VLAN 100. Fizični vmesnik mora biti prižgan in nima naslova.`,
  hi:['R1'],tb:{R1:['.100 dot1Q 100 10.10.100.1','.200 dot1Q 200 10.20.200.1']}},
@@ -403,8 +404,8 @@ cmds:[
 /* ======================================================================= */
 A({id:'hsrp',short:'HSRP',title:'HSRP – vedno dosegljiv privzeti prehod',desc:'Navidezni IP in MAC, aktiven in rezervni, izpad, preempt, MD5.',ch:'l3',
 intro:'Računalnik ima nastavljen **en** prehod. Če ta odpove, ostane brez povezave. HSRP naredi **navidezni prehod** (IP in MAC), ki ga drži eno od dveh stikal – ob izpadu ga prevzame drugo.',
-topo:{w:720,h:380,nodes:[{id:'DSW-01',t:'l3',x:200,y:90,sub:'10.1.10.2 · pri 110',tb:[-180,50]},{id:'DSW-02',t:'l3',x:520,y:90,sub:'10.1.10.3 · pri 100',tb:[40,50]},{id:'ASW',t:'sw',x:360,y:220},{id:'PC',t:'pc',x:360,y:330,sub:'prehod 10.1.10.1'}],
- links:[['DSW-01','DSW-02','Po10'],['DSW-01','ASW',''],['DSW-02','ASW',''],['ASW','PC','VLAN 110']]},
+topo:{w:720,h:380,nodes:[{id:'DSW-01',t:'l3',x:200,y:90,sub:['Vlan110 10.1.10.2','pri 110'],subPos:'t',tb:[-180,50]},{id:'DSW-02',t:'l3',x:520,y:90,sub:['Vlan110 10.1.10.3','pri 100'],subPos:'t',tb:[40,50]},{id:'ASW',t:'sw',x:360,y:220},{id:'PC',t:'pc',x:360,y:330,sub:['10.1.10.21','prehod 10.1.10.1'],subPos:'r'}],
+ links:[['DSW-01','DSW-02','Po10'],['DSW-01','ASW','','Gi1/0/3','Gi1/0/1'],['DSW-02','ASW','','Gi1/0/3','Gi1/0/2'],['ASW','PC','VLAN 110 · 10.1.10.0/24','Gi1/0/10','']]},
 scenes:[
 {t:'Navidezni prehod',p:`Obe stikali imata svoj naslov (.2 in .3) in [[standby 110 ip 10.1.10.1]] – navidezni naslov, ki ga ima PC za prehod. Z [[standby version 2]] je navidezni MAC 0000.0c9f.f06e (skupina 110).`,
  hi:['DSW-01','DSW-02'],tb:{'DSW-01':['VIP 10.1.10.1','MAC 0000.0c9f.f06e'],'DSW-02':['VIP 10.1.10.1','MAC 0000.0c9f.f06e']}},
@@ -429,8 +430,8 @@ cmds:[
 /* ======================================================================= */
 A({id:'vrrp',short:'VRRP',title:'VRRP – nelastniški navidezni prehod',desc:'Master in backup, oglasi vsako sekundo, navidezni MAC, privzeti preempt, lastnik naslova, MD5, VRRPv3.',ch:'l3',
 intro:'VRRP dela isto kot HSRP – dve napravi si delita **navidezni prehod** – a je **odprt standard** (RFC 5798), zato ga naloga zahteva, ko piše »nelastniški protokol«. Razlike so v imenih in privzetih vrednostih.',
-topo:{w:720,h:380,nodes:[{id:'RTR-HQ-01',t:'r',x:200,y:90,sub:'10.1.250.2 · pri 110',tb:[-180,50]},{id:'RTR-HQ-02',t:'r',x:520,y:90,sub:'10.1.250.3 · pri 100',tb:[40,50]},{id:'SW',t:'sw',x:360,y:220},{id:'SRV',t:'srv',x:360,y:312,sub:'prehod 10.1.250.1'}],
- links:[['RTR-HQ-01','SW',''],['RTR-HQ-02','SW',''],['SW','SRV','VLAN 250']]},
+topo:{w:720,h:380,nodes:[{id:'RTR-HQ-01',t:'r',x:200,y:90,sub:['10.1.250.2','pri 110'],subPos:'t',tb:[-180,50]},{id:'RTR-HQ-02',t:'r',x:520,y:90,sub:['10.1.250.3','pri 100'],subPos:'t',tb:[40,50]},{id:'SW',t:'sw',x:360,y:220},{id:'SRV',t:'srv',x:360,y:312,sub:['10.1.250.10','prehod 10.1.250.1'],subPos:'r'}],
+ links:[['RTR-HQ-01','SW','','Gi0/0/2.250','Gi1/0/1'],['RTR-HQ-02','SW','','Gi0/0/2.250','Gi1/0/2'],['SW','SRV','VLAN 250 · 10.1.250.0/24','Gi1/0/10','']]},
 scenes:[
 {t:'Navidezni usmerjevalnik',p:`Na obeh usmerjevalnikih je na podvmesniku VLAN 250 [[vrrp 250 ip 10.1.250.1]]. Skupina 250 in naslov .1 tvorita **navidezni usmerjevalnik**. Njegov MAC je **0000.5e00.01XX**, kjer je XX številka skupine v šestnajstiškem (250 = fa) → 0000.5e00.01fa. Zato ima VRRP največ 255 skupin.`,
  hi:['RTR-HQ-01','RTR-HQ-02'],tb:{'RTR-HQ-01':['VIP 10.1.250.1','MAC 0000.5e00.01fa'],'RTR-HQ-02':['VIP 10.1.250.1','MAC 0000.5e00.01fa']}},
@@ -461,17 +462,17 @@ cmds:[
 /* ======================================================================= */
 A({id:'nat',short:'NAT in PAT',title:'NAT in PAT',desc:'Inside/outside, prevajalna tabela z vrati, povratni promet, statični NAT za strežnik.',ch:'rob',
 intro:'Zasebni naslovi (10.x, 172.16–31.x, 192.168.x) se v internetu ne usmerjajo. Robni usmerjevalnik jih ob izhodu **prevede v javni naslov** in si zapomni, komu pripada odgovor.',
-topo:{w:720,h:340,nodes:[{id:'PC1',t:'pc',x:90,y:140,sub:'10.1.10.20'},{id:'PC2',t:'pc',x:90,y:290,sub:'10.1.10.21'},{id:'HQ',t:'r',x:340,y:215,sub:'Gi0/1/0 203.0.113.2',tb:[-110,-200]},{id:'NET',t:'cloud',x:610,y:215,sub:'8.8.8.8'}],
- links:[['PC1','HQ','inside'],['PC2','HQ','inside'],['HQ','NET','outside']]},
+topo:{w:720,h:340,nodes:[{id:'PC1',t:'pc',x:90,y:140,sub:'10.1.10.20'},{id:'PC2',t:'pc',x:90,y:290,sub:'10.1.10.21'},{id:'SW',t:'sw',x:210,y:215},{id:'HQ',t:'r',x:425,y:215,sub:'203.0.113.2',tb:[-110,-200]},{id:'NET',t:'cloud',x:660,y:215,sub:'8.8.8.8'}],
+ links:[['PC1','SW','','','Gi1/0/10'],['PC2','SW','','','Gi1/0/11'],['SW','HQ','inside · 10.1.10.0/24','Gi1/0/1','Gi0/0/0 .1'],['HQ','NET','outside · 203.0.113.0/30','Gi0/1/0 .2','']]},
 scenes:[
 {t:'Inside in outside',p:`[[ip nat inside]] na vmesnikih proti notranjosti, [[ip nat outside]] proti ponudniku. Prevajanje se zgodi, ko gre paket z inside na outside vmesnik. ACL ([[permit 10.0.0.0 0.255.255.255]]) določi, katere naslove prevajaš.`,
  hi:['HQ']},
 {t:'PAT: prevod z vrati',p:`[[ip nat inside source list NAT-LAN interface GigabitEthernet0/1/0 overload]]. PC1 (10.1.10.20:51000) gre v internet – HQ zamenja izvor v **203.0.113.2:51000** in vpis shrani v prevajalno tabelo.`,
- pk:[['PC1>HQ','10.1.10.20:51000','data'],['HQ>NET','203.0.113.2:51000','data',1.2]],tb:{HQ:['inside local → inside global','10.1.10.20:51000 → .2:51000']}},
+ pk:[['PC1>SW>HQ','10.1.10.20:51000','data'],['HQ>NET','203.0.113.2:51000','data',1.2]],tb:{HQ:['inside local → inside global','10.1.10.20:51000 → .2:51000']}},
 {t:'Več računalnikov, en naslov',p:'PC2 gre ven sočasno. Dobi isti javni naslov, a **druga vrata** (overload = PAT). Po vratih HQ loči, čigav je odgovor.',
- pk:[['PC2>HQ','10.1.10.21:51000','data'],['HQ>NET','203.0.113.2:51001','data',1.2]],tb:{HQ:['10.1.10.20:51000 → .2:51000','10.1.10.21:51000 → .2:51001']}},
+ pk:[['PC2>SW>HQ','10.1.10.21:51000','data'],['HQ>NET','203.0.113.2:51001','data',1.2]],tb:{HQ:['10.1.10.20:51000 → .2:51000','10.1.10.21:51000 → .2:51001']}},
 {t:'Odgovor nazaj',p:'Odgovor pride na 203.0.113.2:51001. HQ v tabeli najde vpis in ga prevede nazaj v 10.1.10.21:51000 → PC2.',
- pk:[['NET>HQ','→ .2:51001','data'],['HQ>PC2','→ 10.1.10.21','data',1.2]],tb:{HQ:['10.1.10.20:51000 → .2:51000','10.1.10.21:51000 → .2:51001']}},
+ pk:[['NET>HQ','→ .2:51001','data'],['HQ>SW>PC2','→ 10.1.10.21','data',1.2]],tb:{HQ:['10.1.10.20:51000 → .2:51000','10.1.10.21:51000 → .2:51001']}},
 {t:'Promet od zunaj',p:`Brez vpisa v tabeli povezava od zunaj ne more začeti – ni znano, komu jo dati. Za strežnik zato **statični NAT**: [[ip nat inside source static 10.1.250.10 198.51.100.2]] – javni naslov je stalno preslikan na notranjega.`,
  pk:[['NET>HQ','→ .2:443 (ni vpisa)','bad']]}],
 cmds:[
@@ -487,7 +488,7 @@ cmds:[
 A({id:'acl',short:'ACL',title:'ACL – vrstni red, smer in mesto',desc:'Preverjanje od zgoraj navzdol, prvi zadetek, implicitni deny, standardni vs razširjeni, in/out.',ch:'varnost',
 intro:'ACL je seznam pravil permit/deny. Usmerjevalnik paket primerja **od zgoraj navzdol**, uporabi **prvo** ujemajoče pravilo in ostala preskoči. Na koncu je nevidni **deny any**.',
 topo:{w:720,h:340,nodes:[{id:'PC-G',t:'pc',x:90,y:110,sub:'Gosti 10.1.20.10'},{id:'PC-U',t:'pc',x:90,y:280,sub:'Uporabniki 10.1.10.10'},{id:'R1',t:'r',x:340,y:205,tb:[-130,-195]},{id:'SRV',t:'srv',x:610,y:205,sub:'10.1.250.10'}],
- links:[['PC-G','R1','Gi0/0'],['PC-U','R1','Gi0/1'],['R1','SRV','Gi0/2']]},
+ links:[['PC-G','R1','10.1.20.0/24','','Gi0/0 .1'],['PC-U','R1','10.1.10.0/24','','Gi0/1 .1'],['R1','SRV','10.1.250.0/24','Gi0/2 .1','']]},
 scenes:[
 {t:'Pravila po vrsti',p:`Razširjen ACL na Gi0/0 (vhod od gostov):
 
@@ -519,8 +520,8 @@ cmds:[
 /* ======================================================================= */
 A({id:'dhcp',short:'DHCP',title:'DHCP: DORA, relay in snooping',desc:'Kako računalnik dobi naslov, ip helper-address čez usmerjevalnik, zaščita pred lažnim strežnikom.',ch:'pe',
 intro:'Računalnik brez naslova ne ve ničesar – niti, kje je strežnik. Zato začne z **broadcastom**. Broadcast ne gre čez usmerjevalnik, zato je za oddaljen strežnik potreben **relay**.',
-topo:{w:720,h:360,nodes:[{id:'PC',t:'pc',x:90,y:250,sub:'0.0.0.0 → ?'},{id:'ASW',t:'sw',x:250,y:250,sub:'snooping'},{id:'DSW',t:'l3',x:430,y:250,sub:'Vlan110 helper',tb:[-90,-200]},{id:'SRV',t:'srv',x:630,y:250,sub:'DHCP 10.1.250.10',tb:[-170,-200]},{id:'ROGUE',t:'pc',x:250,y:100,sub:'lažni DHCP'}],
- links:[['PC','ASW','untrusted'],['ASW','DSW','trusted'],['DSW','SRV','VLAN 250'],['ROGUE','ASW','untrusted']]},
+topo:{w:720,h:360,nodes:[{id:'PC',t:'pc',x:90,y:250,sub:'0.0.0.0 → ?'},{id:'ASW',t:'sw',x:250,y:250,sub:'snooping'},{id:'DSW',t:'l3',x:430,y:250,sub:['Vlan110 10.1.10.1','helper 10.1.250.10'],tb:[-90,-200]},{id:'SRV',t:'srv',x:630,y:250,sub:'DHCP 10.1.250.10',tb:[-170,-200]},{id:'ROGUE',t:'pc',x:250,y:100,sub:'lažni DHCP'}],
+ links:[['PC','ASW','untrusted','','Gi1/0/10'],['ASW','DSW','trusted','Gi1/0/1','Gi1/0/3'],['DSW','SRV','VLAN 250','Vlan250 .1',''],['ROGUE','ASW','untrusted','','Gi1/0/12']]},
 scenes:[
 {t:'Discover (broadcast)',p:'PC nima naslova in pošlje **DHCP Discover** na 255.255.255.255. Stikalo ga razširi po VLAN-u. Usmerjevalnik (DSW) broadcasta ne posreduje naprej – strežnik je v drugem omrežju in ga ne bi dobil.',
  pk:[['PC>ASW>DSW','Discover (broadcast)','ctl']]},
@@ -545,8 +546,8 @@ cmds:[
 /* ======================================================================= */
 A({id:'snooping',short:'DHCP snooping',title:'DHCP snooping podrobno: vrata, vezave, opcija 82, DAI',desc:'Zaupanja vredna vrata, tabela vezav, zakaj opcija 82 pokvari relay, omejitev DHCP zahtev, ARP inspekcija.',ch:'varnost',
 intro:'DHCP snooping je **filter na dostopnem stikalu**. Stikalo bere DHCP pakete, ki gredo skozi, in odloča: od kod smejo priti odgovori strežnika, kdo je dobil kateri naslov (tabela vezav) in koliko DHCP prometa so vrata lahko poslala. Na to tabelo se nato oprejo še DAI in IP Source Guard.',
-topo:{w:720,h:380,nodes:[{id:'PC',t:'pc',x:100,y:290,sub:'Gi1/0/10'},{id:'NAPADALEC',t:'pc',x:100,y:100,sub:'Gi1/0/12'},{id:'ASW',t:'sw',x:330,y:200,sub:'snooping',tb:[-110,62]},{id:'DSW',t:'l3',x:530,y:200,sub:'relay (helper)',tb:[-10,-150]},{id:'SRV',t:'srv',x:650,y:320,sub:'DHCP 10.1.250.10'}],
- links:[['PC','ASW','untrusted'],['NAPADALEC','ASW','untrusted'],['ASW','DSW','Gi1/0/1 trusted'],['DSW','SRV','']]},
+topo:{w:720,h:380,nodes:[{id:'PC',t:'pc',x:100,y:290,sub:'10.1.10.50'},{id:'NAPADALEC',t:'pc',x:100,y:100},{id:'ASW',t:'sw',x:330,y:200,sub:'snooping',tb:[-110,62]},{id:'DSW',t:'l3',x:530,y:200,sub:['Vlan110 10.1.10.1','relay (helper)'],subPos:'r',tb:[-10,-150]},{id:'SRV',t:'srv',x:650,y:320,sub:'DHCP 10.1.250.10'}],
+ links:[['PC','ASW','untrusted','','Gi1/0/10'],['NAPADALEC','ASW','untrusted','','Gi1/0/12'],['ASW','DSW','trusted','Gi1/0/1','Gi1/0/3'],['DSW','SRV','','Vlan250 .1','']]},
 scenes:[
 {t:'Vrata: trusted in untrusted',p:`Po [[ip dhcp snooping]] in [[ip dhcp snooping vlan 110,120]] so **vsa vrata nezaupanja vredna**. Zaupanja vredna so samo tista, kjer je [[ip dhcp snooping trust]] – uplinki proti relayu/strežniku.
 - Na untrusted vratih stikalo **prepusti** sporočila odjemalca (DISCOVER, REQUEST, RELEASE).
@@ -583,8 +584,8 @@ cmds:[
 /* ======================================================================= */
 A({id:'gre',short:'GRE in IPsec',title:'GRE tunel z IPsec (IKEv2)',desc:'Zapakiran paket, zunanji in notranji naslovi, multicast čez tunel, šifriranje in vzpostavitev IKEv2.',ch:'wan',
 intro:'Ponudnik pozna samo javne naslove (203.0.113.x) – zasebnih omrežij poslovne enote in centrale ne usmerja. GRE zasebni paket **zapakira** v nov paket z javnimi naslovi, IPsec pa ga **šifrira**.',
-topo:{w:720,h:360,nodes:[{id:'LAN-BR',t:'pc',x:70,y:200,sub:'10.10.100.10'},{id:'BR',t:'r',x:210,y:200,sub:'203.0.113.10',tb:[-140,-185]},{id:'ISP',t:'r',x:400,y:290,sub:'pozna le javne'},{id:'HQ',t:'r',x:590,y:200,sub:'203.0.113.2',tb:[-90,-185]},{id:'CL',t:'l3',x:590,y:60,sub:'10.1.10.0/24'}],
- links:[['LAN-BR','BR',''],['BR','ISP',''],['ISP','HQ',''],['HQ','CL','']]},
+topo:{w:720,h:360,nodes:[{id:'LAN-BR',t:'pc',x:70,y:200,sub:'10.10.100.10'},{id:'BR',t:'r',x:210,y:200,sub:'203.0.113.10',tb:[-140,-185]},{id:'ISP',t:'r',x:400,y:290,sub:'pozna le javne'},{id:'HQ',t:'r',x:590,y:200,sub:'203.0.113.2',tb:[-215,-155]},{id:'CL',t:'l3',x:590,y:60,sub:'10.1.10.0/24',subPos:'r'}],
+ links:[['LAN-BR','BR','','','Gi0/0/1 .1'],['BR','ISP','203.0.113.8/30','Gi0/1/0 .10','.9'],['ISP','HQ','203.0.113.0/30','.1','Gi0/1/0 .2'],['HQ','CL','10.0.1.0/30','Gi0/0/0 .1','Gi1/0/1 .2']]},
 scenes:[
 {t:'Ponudnik ne pozna zasebnih',p:'Paket 10.10.100.10 → 10.1.10.10 pride do ISP, ki omrežja 10.1.x nima v tabeli – zavrže ga. Zasebna omrežja potujejo čez internet samo zapakirana.',
  pk:[['LAN-BR>BR>ISP','→ 10.1.10.10','bad']]},
@@ -614,8 +615,8 @@ cmds:[
 /* ======================================================================= */
 A({id:'ipv6',short:'IPv6 in RA',title:'IPv6: naslovi, RA in SLAAC',desc:'Kako računalnik sam dobi IPv6 naslov in prehod, zakaj ipv6 unicast-routing, RA samo z enega stikala.',ch:'l3',
 intro:'V IPv6 računalnik pogosto ne rabi DHCP: usmerjevalnik oglašuje **predpono** (Router Advertisement), računalnik si iz nje sam sestavi naslov (**SLAAC**) in za prehod vzame usmerjevalnikov link-local naslov.',
-topo:{w:720,h:340,nodes:[{id:'DSW-01',t:'l3',x:220,y:100,sub:'2001:db8:1:110::1',tb:[-90,-95]},{id:'DSW-02',t:'l3',x:500,y:100,sub:'2001:db8:1:110::2',tb:[40,40]},{id:'PC',t:'pc',x:360,y:280,sub:'SLAAC',tb:[60,-30]}],
- links:[['DSW-01','PC','VLAN 110'],['DSW-02','PC','']]},
+topo:{w:720,h:340,nodes:[{id:'DSW-01',t:'l3',x:220,y:100,sub:'2001:db8:1:110::1',subPos:'t',tb:[-90,-95]},{id:'DSW-02',t:'l3',x:500,y:100,sub:'2001:db8:1:110::2',subPos:'t',tb:[40,40]},{id:'PC',t:'pc',x:360,y:280,sub:'SLAAC',tb:[60,-30]}],
+ links:[['DSW-01','PC','VLAN 110','Vlan110 ::1',''],['DSW-02','PC','','Vlan110 ::2','']]},
 scenes:[
 {t:'Naslov in usmerjanje',p:`[[ipv6 address 2001:db8:1:110::1/64]] na SVI. Brez [[ipv6 unicast-routing]] naprava IPv6 ne usmerja in **ne pošilja RA** – odjemalci ne dobijo prehoda.`,
  hi:['DSW-01'],tb:{'DSW-01':['ipv6 unicast-routing ✓','::1/64 + link-local fe80::…']}},
@@ -637,7 +638,7 @@ cmds:[
 A({id:'l2sec',short:'Varnost L2',title:'Port security in storm control',desc:'Omejitev MAC naslovov na vratih, kršitev in err-disabled, samodejni vklop, omejitev broadcasta.',ch:'varnost',
 intro:'Dostopna vrata so vstopna točka za napade in napake: tuja naprava, stikalo pod mizo, zanka. Stikalo zna omejiti, **kdo** sme na vrata in **koliko** broadcasta prenese.',
 topo:{w:720,h:330,nodes:[{id:'PC',t:'pc',x:110,y:230,sub:'MAC aaaa'},{id:'TUJ',t:'pc',x:110,y:90,sub:'MAC bbbb'},{id:'ASW',t:'sw',x:380,y:160,tb:[50,-140]},{id:'DSW',t:'l3',x:620,y:160}],
- links:[['PC','ASW','Gi1/0/10'],['TUJ','ASW','Gi1/0/10 (po menjavi)'],['ASW','DSW','']]},
+ links:[['PC','ASW','','','Gi1/0/10'],['TUJ','ASW','po menjavi','','Gi1/0/10'],['ASW','DSW','','Gi1/0/1','Gi1/0/3']]},
 scenes:[
 {t:'Port security',p:`[[switchport port-security]]: vrata si zapomnijo MAC naslov prve naprave (privzeto največ 1). S [[switchport port-security mac-address sticky]] se naučeni MAC zapiše v konfiguracijo.`,
  pk:[['PC>ASW>DSW','MAC aaaa','data']],tb:{ASW:['Gi1/0/10 secure MAC: aaaa','max 1']}},
@@ -659,8 +660,8 @@ cmds:[
 /* ======================================================================= */
 A({id:'ntp',short:'NTP',title:'NTP – sinhronizacija časa',desc:'Stratum, strežnik in odjemalci, par strežnikov, prefer.',ch:'varnost',
 intro:'Brez točnega časa so dnevniki neuporabni (ne veš, kaj se je zgodilo prej), certifikati in IPsec pa lahko ne delujejo. NTP razširi čas od vira po hierarhiji **stratum**.',
-topo:{w:720,h:340,nodes:[{id:'HQ-01',t:'r',x:220,y:90,sub:'master stratum 1',tb:[-200,40]},{id:'HQ-02',t:'r',x:500,y:90,sub:'master stratum 1',tb:[40,40]},{id:'DSW',t:'l3',x:360,y:260,sub:'odjemalec',tb:[60,-20]}],
- links:[['HQ-01','HQ-02','peer'],['HQ-01','DSW','prefer'],['HQ-02','DSW','']]},
+topo:{w:720,h:340,nodes:[{id:'HQ-01',t:'r',x:220,y:90,sub:['Lo0 10.255.0.11','master stratum 1'],subPos:'t',tb:[-200,40]},{id:'HQ-02',t:'r',x:500,y:90,sub:['Lo0 10.255.0.12','master stratum 1'],subPos:'t',tb:[40,40]},{id:'DSW',t:'l3',x:360,y:260,sub:'odjemalec',tb:[60,-20]}],
+ links:[['HQ-01','HQ-02','peer','Lo0','Lo0'],['HQ-01','DSW','prefer · 10.0.1.0/30','Gi0/0/0 .1','Gi1/0/1 .2'],['HQ-02','DSW','10.0.1.4/30','Gi0/0/0 .5','Gi1/0/2 .6']]},
 scenes:[
 {t:'Vir časa',p:`[[ntp master 1]]: usmerjevalnik uporabi svojo uro kot vir **stratum 1** (v laboratoriju ni GPS). [[ntp source Loopback0]] – NTP odgovarja z Loopback naslova, ki je vedno dosegljiv.`,
  hi:['HQ-01','HQ-02']},
@@ -682,7 +683,7 @@ cmds:[
 A({id:'ssh',short:'SSH in dostop',title:'Varen dostop: SSH, uporabnik, linije',desc:'RSA ključ, SSH seja, login local, VTY linije, access-class.',ch:'osnove',
 intro:'Sodniki do vsake naprave dostopajo prek SSH z uporabnikom iz naloge. Če to ne dela, ne morejo preveriti ničesar. Poglejmo, kaj se zgodi ob prijavi.',
 topo:{w:720,h:300,nodes:[{id:'PC-MGMT',t:'pc',x:110,y:180,sub:'10.1.30.50'},{id:'DSW-01',t:'l3',x:420,y:180,sub:'skills.local',tb:[60,-150]},{id:'PC-GOST',t:'pc',x:110,y:60,sub:'10.1.20.10'}],
- links:[['PC-MGMT','DSW-01','VLAN 130'],['PC-GOST','DSW-01','VLAN 120']]},
+ links:[['PC-MGMT','DSW-01','VLAN 130 · 10.1.30.0/24','','Vlan130 .1'],['PC-GOST','DSW-01','VLAN 120 · 10.1.20.0/24','','Vlan120 .1']]},
 scenes:[
 {t:'RSA ključ',p:`SSH šifrira sejo, za to potrebuje ključ. [[crypto key generate rsa modulus 2048]] – ključ se poimenuje po **imenu naprave in domeni**, zato najprej [[hostname]] in [[ip domain name skills.local]]. [[ip ssh version 2]] dovoli samo varno verzijo.`,
  hi:['DSW-01'],tb:{'DSW-01':['DSW-01.skills.local','RSA 2048 ✓','SSH Enabled 2.0']}},
