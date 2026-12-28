@@ -23,6 +23,12 @@ vm.runInContext(cut('const ptkUkazi=','const ptkUkaz=')+'\nthis.KOP=ptkUkazi;',c
 for(const p of Object.values(P))p.koraki.forEach(k=>{const L=ctx.KOP(k.c).split('\n'),v=`${p.id} kopiraj »${k.h}«:`;
   ok(v+' manjka ukaz',k.c.every(x=>L.includes(x.c)||x.c==='copy running-config startup-config'));ok(v+' copy pred drugim ukazom',L.every((c,i)=>!/^copy /.test(c)||i===L.length-1));
   k.c.forEach((x,i)=>{if(i&&x.m==='#'&&k.c[i-1].m!=='#'){const j=L.indexOf(x.c);ok(v+' pred načinom # ni end',(j<0?L[L.length-2]:L[j-1])==='end')}})});
+// »Najmanj ukazov«: število = vidne vrstice obveznih koraka, ki niso sive in veljajo za vlogo; oznake (M v data-potek.js) kažejo na obstoječe ukaze
+vm.runInContext(cut('const PTK_VST=','function potekHtml(')+'\nthis.STEJ=ptkStej;this.OZN=PTK_OZN;',ctx);
+for(const p of Object.values(P)){const v=`${p.id} najmanj:`,T=ctx.STEJ(p);ok(v+' ni oznak (M)',Array.isArray(p.nap));ok(v+' oznaka brez ukaza: '+p.nap,!(p.nap||[1]).length);ok(v+' vlog '+T.V.length,T.N.length===T.V.length&&T.V.length!==0&&(p.vloge||[]).length!==1);
+  T.N.forEach((n,r)=>{const L=p.koraki.filter(k=>!k.izb).flatMap(k=>k.c).filter(x=>!x.s&&(x.v===undefined||x.v===r));ok(`${v} ${T.V[r]} ${n} ≠ ${L.length}`,n===L.length&&n>1);ok(`${v} vsota korakov ${T.V[r]}`,n===T.K.reduce((s,k,i)=>s+(p.koraki[i].izb?0:k[r]),0));
+    ok(`${v} ${T.V[r]} ukaz dvakrat zapored`,L.every((x,i)=>!i||x.c!==L[i-1].c));ok(`${v} ${T.V[r]} šteje navigacijo ali preverjanje`,!L.some(x=>/^(exit|end|configure terminal|show|ping|clear)\b/.test(x.c)))});
+  p.koraki.forEach((k,i)=>{if(k.izb)ok(`${v} korak »${k.h}« nima števila`,Math.max(...T.K[i])>0);k.c.forEach(x=>{if(x.s)ok(`${v} neznana oznaka ${x.s}`,ctx.OZN[x.s]);if(/^(Izbirno|Različica|Isto (kot|naredi|za|s|z))[ :]/.test(x.e)&&!k.izb&&!/^ntp peer/.test(x.c))/* ntp peer zahteva pola 2024 */ok(`${v} »${x.c}« je po razlagi neobvezen, a se šteje`,x.s)})})}
 // 2) vsaka animacija ima postopek
 W.ANIM.forEach(a=>ok(`animacija ${a.id} nima postopka`,P[a.id]));
 // seznam v zavihku (HOWS) vsebuje vsako temo natanko enkrat; povezave iz vaj (TOPIC_ANIM, HOW_RE) kažejo na obstoječe

@@ -1,5 +1,6 @@
 /* Kako deluje: »Nastavitev po vrsti« – za vsak protokol vsi koraki v pravem vrstnem redu, z ukazi in razlago.
    POTEK[id] = {id, ime (samo postopki brez animacije), desc, kje, koraki:[{h, p, izb, c:[{m: način, c: ukaz, e: razlaga}]}], preveri:[{c, e}], napake:[{h, e}]}; id je enak kot v data-anim.js.
+   Oznake za »Najmanj ukazov« (neobvezno, druga možnost, vloga) so na koncu datoteke (M): x.s, x.v, p.vloge, p.primer.
    Zapis: »@ kje«, »= korak | zakaj« (»+ « = izbirno), »> način«, »ukaz :: razlaga«, »? show :: kaj mora pisati«, »! napaka :: vzrok in rešitev«.
    Test: potek.test.js (vsak ukaz iz vaj, kartic in scenarijev mora biti v kakšnem postopku). */
 (function(){
@@ -1416,4 +1417,168 @@ zone-member security ZUNAJ :: V zunanje območje.
 ! Nič ne dela :: En vmesnik je v območju, drugi ne. Med njima je promet prepovedan.
 ! Ping ne gre ven :: V razredu ni match protocol icmp.
 `,'Požarni zid (ZBF)','Območji, razred, politika in par območij na usmerjevalniku.');
+
+/* »Najmanj ukazov« (zahteva uporabnika: na tekmovanju ukaze prešteje in ve, da je vse). Število izračuna ptkStej v app.js, tu so samo oznake, ukazov ne spreminjajo.
+   M(id, vloge, oznake, primer): vloge = naprave z različnim številom, ločene z » | «; primer = na kaj se število nanaša.
+   Oznaka v vrstici: »korak znak ukaz« (* = vsi ukazi koraka); a = druga možnost, n = po izbiri (deluje in ustreza poli 2024 tudi brez njega), d = šteje se pri drugi temi, 1/2 = samo za to vlogo.
+   Koraki »+« se ne štejejo v skupno število. Navigacija (configure terminal, exit, end) in preverjanje (ping, clear) sta izločena sama. Napačna oznaka gre v .nap, pazi potek.test.js. */
+const M=(id,vloge,t,primer)=>{const p=P[id],nap=p.nap=[];p.vloge=vloge?vloge.split(' | '):[];if(primer)p.primer=primer;
+  p.koraki.forEach(k=>k.c.forEach(x=>{if(/^(configure terminal|exit\b|exit-|end$)/.test(x.c))x.s='p';else if(/^(ping|show|traceroute|clear) /.test(x.c))x.s='v'}));
+  t.trim().split('\n').forEach(v=>{v=v.trim();if(!v)return;const [,i,z,c]=/^(\d+) ([and\d]) (.+)$/.exec(v)||[],L=((p.koraki[i-1]||{}).c||[]).filter(x=>c==='*'||x.c===c);if(!L.length)nap.push(v);L.forEach(x=>{if(/\d/.test(z)){if(p.vloge[z-1])x.v=z-1;else nap.push(v)}else x.s=x.s||z})})};
+M('ssh','',`
+2 n no enable password
+6 n logging synchronous
+7 n deny any log
+10 a copy running-config startup-config`);
+M('aaa','',``);
+M('ip','',`
+1 n description DSW-01`,'en vmesnik in Loopback0');
+M('static','',`
+1 a ip route 10.3.4.0 255.255.255.0 Tunnel1`,'eno omrežje in privzeto pot');
+M('ospf','notranja naprava | robni usmerjevalnik',`
+3 a network 10.0.1.4 0.0.0.3 area 0
+3 a network 10.255.0.1 0.0.0.0 area 0
+5 a default-information originate metric 10 metric-type 1
+5 2 *
+6 a ip ospf cost 20
+7 a bfd all-interfaces
+7 a ip ospf hello-interval 1
+7 a ip ospf dead-interval 4`,'eno povezavo in Loopback0');
+M('ospfobm','',`
+3 a area 51 stub no-summary
+3 n area 1 default-cost 10
+4 a area 61 nssa no-summary
+4 n area 1 nssa default-information-originate
+4 n redistribute static subnets`,'en vmesnik v vsakem območju');
+M('ospfkey','',``,'eno povezavo');
+M('ospfv3','',`
+2 n bfd all-interfaces
+3 n ipv6 ospf bfd`,'eno povezavo');
+M('bfd','',`
+2 a bfd all-interfaces
+2 a neighbor 203.0.113.1 fall-over bfd
+2 a ip route static bfd GigabitEthernet0/1/0 203.0.113.1
+2 a ipv6 ospf bfd`,'eno povezavo z OSPF');
+M('eigrp','',`
+8 a redistribute static metric 100000 10 255 1 1500
+8 n default-metric 100000 10 255 1 1500
+8 n no auto-summary
+10 n no auto-summary
+10 n ip summary-address eigrp 100 172.25.4.0 255.255.252.0`,'tri omrežja in en tunel');
+M('redist','',`
+2 a default-metric 100000 10 255 1 1500
+2 a redistribute ospf 1`);
+M('bgp','',`
+2 n bgp log-neighbor-changes
+3 n neighbor 203.0.113.1 description ISP`,'enega ponudnika');
+M('vlan','',`
+2 n switchport voice vlan 150
+3 n switchport trunk encapsulation dot1q
+3 n switchport trunk allowed vlan add 999
+3 n switchport nonegotiate`,'en VLAN, uporabniška vrata in trunk');
+M('vtp','strežnik | odjemalec',`
+2 1 vtp mode server
+2 2 vtp mode client
+3 1 vtp mode server mst
+3 2 vtp mode client mst
+4 1 *
+4 n vtp primary mst
+5 1 *`,'en VLAN');
+M('stp','jedrno stikalo | dostopno stikalo',`
+1 a spanning-tree mode rapid-pvst
+3 1 *
+3 a spanning-tree vlan 60 priority 4096
+3 a spanning-tree vlan 130 root primary
+3 a spanning-tree vlan 50 root secondary
+4 2 *`,'MST z dvema instancama, prioriteto za eno');
+M('etherchannel','',`
+2 a channel-group 19 mode passive
+2 a channel-group 1 mode desirable
+2 a channel-group 19 mode auto
+2 a channel-group 16 mode on
+3 n description DSW-02`,'eno skupino s trunkom');
+M('intervlan','možnost A (usmerjevalnik) | možnost B (stikalo L3)',`
+1 1 *
+2 2 *
+3 2 *`,'en VLAN');
+M('hsrp','aktivni prehod | rezervni prehod',`
+3 1 standby 110 priority 110
+5 1 *`,'en VLAN');
+M('vrrp','glavni prehod | rezervni prehod',`
+2 1 *
+2 n no vrrp 250 preempt`,'en VLAN');
+M('nat','',`
+5 a ip nat inside source static tcp 10.1.30.50 443 198.51.100.2 443 extendable`,'en notranji vmesnik');
+M('acl','standardni ACL | razširjeni ACL',`
+1 1 *
+1 n deny any log
+1 a access-list 10 permit 10.1.30.0 0.0.0.255
+1 a access-list 59 deny 192.168.192.64 0.0.0.63
+1 a access-list 59 permit any
+2 2 *
+2 a permit udp any any eq 67
+2 a permit ip any any
+3 2 ip access-group GOSTI-IN in
+3 1 ip access-group 59 out
+4 n 5 permit udp any eq bootpc any eq bootps
+5 a deny tcp 192.168.25.0 0.0.0.255 host 192.168.114.213 eq 80 log
+5 a 10 deny tcp 192.168.25.0 0.0.0.255 host 192.168.114.213 eq 80 log
+5 a deny tcp 172.30.102.16 0.0.0.15 host 172.30.44.10 eq 23
+6 a deny tcp 192.168.201.0 0.0.0.127 host 192.168.210.69 eq 23 time-range VIKEND`,'en seznam na enem vmesniku');
+M('dhcp','strežnik | posrednik',`
+1 1 *
+2 1 *
+2 a lease 0 4
+2 n option 150 ip 10.1.250.30
+3 1 *
+4 2 *`,'en bazen oziroma en VLAN');
+M('snooping','',`
+4 n ip arp inspection validate src-mac dst-mac ip`);
+M('l2sec','',`
+2 a switchport port-security violation protect
+2 a switchport port-security violation shutdown`,'eno skupino uporabniških vrat');
+M('dot1x','',``,'ena vrata');
+M('gre','samo GRE | GRE z IPsec',`
+3 2 *
+4 2 *
+5 2 *
+6 2 *
+6 a mode tunnel
+7 2 *
+8 a crypto ikev2 dpd 10 3 on-demand`,'en tunel');
+M('dmvpn','središče | podružnica',`
+1 1 ip address 172.16.100.1 255.255.255.0
+1 1 ip nhrp network-id 100
+1 1 ip nhrp map multicast dynamic
+1 1 ip nhrp redirect
+1 1 tunnel source GigabitEthernet0/1/0
+1 1 tunnel mode gre multipoint
+2 2 *
+3 d *`,'tunel brez šifriranja');
+M('vrf','',``,'en VRF z enim vmesnikom');
+M('ipv6','prehod, ki pošilja oglase | drugi prehod',`
+2 a ipv6 enable
+3 2 *`,'en VLAN');
+M('ntp','strežnik | odjemalec',`
+2 1 *
+3 2 *
+4 a ntp server 10.255.0.11 key 1 prefer`);
+M('uprav','',`
+2 a logging trap informational
+2 a logging trap warnings
+3 n snmp-server location Ljubljana
+7 n copy running-config tftp://10.1.30.50/DSW-01.cfg`);
+M('tftp','',``);
+M('span','SPAN | NetFlow',`
+1 1 *
+1 a monitor session 1 source interface GigabitEthernet1/0/10 both
+2 2 *
+3 2 *
+4 2 *`);
+M('qos','',`
+1 n match dscp af31`);
+M('pbr','',``);
+M('zbf','',`
+3 n class class-default
+3 n drop log`,'dva dovoljena protokola');
 })();
