@@ -2685,15 +2685,26 @@ const animOf=id=>(window.ANIM||[]).find(a=>a.id===id)||(q=>q&&q.ime?{id,title:q.
 // vrstni red kot pri nastavljanju omrežja
 const HOWS=[['Osnove naprave',['ssh','aaa','ip','ntp','uprav','tftp','span']],['Stikala',['vlan','vtp','stp','etherchannel','intervlan','l2sec','snooping','dot1x']],['Usmerjanje',['static','ospf','ospfobm','ospfkey','ospfv3','bfd','eigrp','redist','bgp','pbr','vrf','ipv6']],['Prehod in storitve',['hsrp','vrrp','dhcp','nat','qos']],['Varnost in tuneli',['acl','zbf','gre','dmvpn']]];
 // »Nastavitev po vrsti«: koraki z ukazi in razlago, preverjanje, pogoste napake; gumb »Pokaži na sliki« poveže korak s sceno animacije
+// kopiranje (zahteva uporabnika): klik na ukaz kopira ukaz, »Kopiraj« vse ukaze koraka, označeno z miško samo ukaze brez razlag
+// ukazi koraka, pripravljeni za lepljenje: pred ukazom načina # je end; copy run start izpusti, če sledi write memory (vprašal bi za ime datoteke in vanj ujel naslednjo vrstico)
+const ptkUkazi=C=>C.flatMap((x,i)=>{if(/^copy running-config startup-config$/.test(x.c)&&C.some(y=>y.c==='write memory'))return[];const p=C[i-1];return p&&p.m!=='#'&&x.m==='#'&&!/^end$/.test(p.c)?['end',x.c]:[x.c]}).join('\n');
+const ptkUkaz=c=>`<code class="ptk-u" role="button" tabindex="0" title="Klikni za kopiranje">${esc(c)}</code>`;
+async function ptkKopiraj(el,t){let ok=true;try{await navigator.clipboard.writeText(t)}catch(e){ok=false;const L=el.matches('.ptk-u')?[el]:[...el.closest('li').querySelectorAll('.ptk-u')];getSelection().setBaseAndExtent(L[0],0,L[L.length-1],L[L.length-1].childNodes.length)}
+  clearTimeout(el._k);if(el.matches('.ptk-u')){el.dataset.kop=ok?'Kopirano':'Pritisni Ctrl+C'}else el.textContent=ok?'Kopirano':'Pritisni Ctrl+C';
+  el._k=setTimeout(()=>{if(el.matches('.ptk-u'))delete el.dataset.kop;else el.textContent='Kopiraj'},1600)}
+document.addEventListener('keydown',e=>{if((e.key==='Enter'||e.key===' ')&&e.target.matches&&e.target.matches('.ptk-u')){e.preventDefault();e.target.click()}});
+document.addEventListener('copy',e=>{const g=getSelection();if(!g.rangeCount||!e.clipboardData)return;const L=[...document.querySelectorAll('.ptk-u')].filter(c=>c.offsetParent&&g.containsNode(c,true));if(L.length<2)return;e.preventDefault();e.clipboardData.setData('text/plain',L.map(c=>c.textContent).join('\n'))});
 function potekHtml(A){const q=(window.POTEK||{})[A.id];if(!q)return'';
   const sc=k=>{const h=(A.cmds||[]).find(x=>x.s!=null&&k.c.some(y=>y.c===x.c))||(A.cmds||[]).find(x=>x.s!=null&&k.c.some(y=>y.c.split(' ').slice(0,3).join(' ')===x.c.split(' ').slice(0,3).join(' ')));return h?h.s:null};
-  return`<section class="ptk" data-del="potek"><h2>Nastavitev po vrsti</h2><p class="ptk-kje"><b>Kje:</b> ${fmt(q.kje)}</p>
+  return`<section class="ptk" data-del="potek"><h2>Nastavitev po vrsti</h2><p class="ptk-kje"><b>Kje:</b> ${fmt(q.kje)}</p><p class="note">Klikni ukaz, da ga kopiraš. »Kopiraj« pri koraku kopira vse njegove ukaze.</p>
     <p class="lnav wrap"><button type="button" class="ghost tog" data-ptk="osn" aria-pressed="false">Samo osnovni koraki</button><button type="button" class="ghost tog" data-ptk="cist" aria-pressed="false">Samo ukazi</button></p>
-    <ol class="ptk-l">${q.koraki.map(k=>{let m='';const s=sc(k);return`<li class="${k.izb?'izb':''}"${s!=null?` data-sc="${s}"`:''}><div class="ptk-h"><h3>${esc(k.h)}</h3>${k.izb?'<span class="ptk-z">po potrebi</span>':''}${s!=null?`<button type="button" class="ghost" data-s="${s}">Pokaži na sliki</button>`:''}</div><p class="ptk-p">${fmt(k.p)}</p>
-      <div class="ptk-b">${k.c.map(x=>{const n=x.m!==m;m=x.m;return`${n?`<div class="ptk-m">${esc(x.m)}</div>`:''}<div class="ptk-v"><code>${esc(x.c)}</code><span>${fmt(x.e)}</span></div>`}).join('')}</div></li>`}).join('')}</ol></section>
-    <section class="ptk" data-del="prev"><h2>Preverjanje</h2><div class="ptk-b">${q.preveri.map(x=>`<div class="ptk-v"><code>${esc(x.c)}</code><span>${fmt(x.e)}</span></div>`).join('')}</div></section>
+    <ol class="ptk-l">${q.koraki.map((k,ki)=>{let m='';const s=sc(k);return`<li class="${k.izb?'izb':''}"${s!=null?` data-sc="${s}"`:''}><div class="ptk-h"><h3>${esc(k.h)}</h3>${k.izb?'<span class="ptk-z">po potrebi</span>':''}${s!=null?`<button type="button" class="ghost" data-s="${s}">Pokaži na sliki</button>`:''}<button type="button" class="ghost" data-kopk="${A.id}|${ki}" title="Kopiraj vse ukaze tega koraka">Kopiraj</button></div><p class="ptk-p">${fmt(k.p)}</p>
+      <div class="ptk-b">${k.c.map(x=>{const n=x.m!==m;m=x.m;return`${n?`<div class="ptk-m">${esc(x.m)}</div>`:''}<div class="ptk-v">${ptkUkaz(x.c)}<span>${fmt(x.e)}</span></div>`}).join('')}</div></li>`}).join('')}</ol></section>
+    <section class="ptk" data-del="prev"><h2>Preverjanje</h2><div class="ptk-b">${q.preveri.map(x=>`<div class="ptk-v">${ptkUkaz(x.c)}<span>${fmt(x.e)}</span></div>`).join('')}</div></section>
     <section class="ptk" data-del="nap"><h2>Pogoste napake</h2><dl class="ptk-n">${q.napake.map(x=>`<dt>${fmt(x.h)}</dt><dd>${fmt(x.e)}</dd>`).join('')}</dl></section>`}
-function potekKlik(host,e){const j=e.target.closest('[data-skok]'),t=e.target.closest('[data-ptk]');
+function potekKlik(host,e){const j=e.target.closest('[data-skok]'),t=e.target.closest('[data-ptk]'),u=e.target.closest('.ptk-u'),kk=e.target.closest('[data-kopk]');
+  if(u&&getSelection().isCollapsed)ptkKopiraj(u,u.textContent);
+  if(kk){const[id,i]=kk.dataset.kopk.split('|');ptkKopiraj(kk,ptkUkazi(POTEK[id].koraki[i].c))}
   if(j){const d=$(`[data-del="${j.dataset.skok}"]`,host);d&&d.scrollIntoView({block:'start',behavior:reduceMotion()?'auto':'smooth'})}
   if(t){const on=t.classList.toggle('on');t.setAttribute('aria-pressed',on);$('.anim',host).classList.toggle('ptk-'+t.dataset.ptk,on)}}
 const reduceMotion=()=>window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches;

@@ -18,6 +18,11 @@ for(const p of Object.values(P)){const v=`${p.id}:`;ok(v+' ni mesta v omrežju (
     k.c.forEach(x=>{ok(`${v} »${x.c}« brez razlage`,x.e&&x.e.length>3);ok(`${v} »${x.c}« brez načina`,/^\([\w-]+\)#$|^#$/.test(x.m));ok(`${v} »${x.c}« ni znan ukaz (explain)`,/^clear /.test(x.c)||A.explain(x.c,'ios'));VSI.add(vz(x.c));[...x.e.matchAll(/\[\[(.+?)\]\]/g)].forEach(m=>VSI.add(vz(m[1])))})});
   p.preveri.forEach(x=>{ok(`${v} preverjanje »${x.c}«`,/^(show|ping|traceroute)\b/.test(x.c)&&x.e);VSI.add(vz(x.c.split(' | ')[0]))});p.napake.forEach(x=>ok(`${v} napaka »${x.h}«`,x.h&&x.e));
   const T=JSON.stringify(p);ok(v+' ostanek zapisa ali smeti',!/ :: |undefined|NaN/.test(T))}
+// kopiranje koraka: vsi ukazi po vrsti, pred ukazom načina # je end, brez vprašanja za ime datoteke pred naslednjim ukazom
+vm.runInContext(cut('const ptkUkazi=','const ptkUkaz=')+'\nthis.KOP=ptkUkazi;',ctx);
+for(const p of Object.values(P))p.koraki.forEach(k=>{const L=ctx.KOP(k.c).split('\n'),v=`${p.id} kopiraj »${k.h}«:`;
+  ok(v+' manjka ukaz',k.c.every(x=>L.includes(x.c)||x.c==='copy running-config startup-config'));ok(v+' copy pred drugim ukazom',L.every((c,i)=>!/^copy /.test(c)||i===L.length-1));
+  k.c.forEach((x,i)=>{if(i&&x.m==='#'&&k.c[i-1].m!=='#'){const j=L.indexOf(x.c);ok(v+' pred načinom # ni end',(j<0?L[L.length-2]:L[j-1])==='end')}})});
 // 2) vsaka animacija ima postopek
 W.ANIM.forEach(a=>ok(`animacija ${a.id} nima postopka`,P[a.id]));
 // seznam v zavihku (HOWS) vsebuje vsako temo natanko enkrat; povezave iz vaj (TOPIC_ANIM, HOW_RE) kažejo na obstoječe
