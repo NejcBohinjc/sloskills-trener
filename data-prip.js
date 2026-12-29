@@ -109,10 +109,10 @@ Iz tega sledi: lokalni uporabnik s [[privilege 15]], [[enable secret]], [[servic
 {h:'Ukazi in vrstni red',p:`Vrstni red ni naključen: RSA ključ potrebuje ime naprave in domeno (ključ dobi ime »ime.domena«), uporabnik mora obstajati, preden zahtevaš [[login local]].`,
 koda:`hostname DSW-01
 no ip domain lookup
-enable secret SuperGeslo@2027
+enable secret Skills@2027
 no enable password
 service password-encryption
-username netadmin privilege 15 secret SuperGeslo@2027
+username netadmin privilege 15 secret Skills@2027
 ip domain name skills.local
 crypto key generate rsa modulus 2048
 ip ssh version 2
@@ -140,7 +140,7 @@ koda:`aaa common-criteria policy CB-URGENT
  upper-case 1
  lower-case 1
  lifetime month 6
-username urgent privilege 15 common-criteria-policy CB-URGENT password Urgent!Skills27`},
+username urgent privilege 15 common-criteria-policy CB-URGENT password Skills@2027`},
 {h:'Pasti',pasti:['Ključ RSA ustvari šele po [[hostname]] in [[ip domain name]]. Če ime kasneje spremeniš, ključ ustvari znova.','Na novejših IOS je [[ip domain name]] brez vezaja; [[ip domain-name]] deluje na starejših.','Usmerjevalnik ima lahko VTY samo do 4 ali do 14 – [[line vty 5 15]] preveri z [[line vty ?]].','[[service password-encryption]] šifrira le gesla tipa 7 (šibko). Zato vedno [[secret]], ne [[password]] (razen pri urgent, kjer politika zahteva [[password]]).','Pred [[login local]] na konzoli imej odprto drugo sejo ali vsaj preveri, da uporabnik obstaja.']},
 {h:'Preveri',preveri:[['show ip ssh','SSH Enabled - version 2.0'],['show running-config | section line','login local, transport input ssh na vty 0 4'],['show clock detail','Čas s CET/CEST, vir časa'],['show users','Si prijavljen kot netadmin prek vty'],['show aaa common-criteria policy all','Politika CB-URGENT z vsemi pravili']]}],
 kviz:[

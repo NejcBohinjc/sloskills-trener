@@ -20,11 +20,11 @@ configure terminal :: Iz privilegiranega načina v globalni konfiguracijski nač
 hostname DSW-01 :: Ime naprave, enako kot na sliki.
 no ip domain-lookup :: Napačno vtipkanega ukaza ne išče v DNS, zato konzola ne zmrzne. Na novejših napravah [[no ip domain lookup]].
 = Zaščiti privilegirani način in gesla | Geslo naj bo zgoščeno, ne samo zakrito.
-enable secret SuperGeslo@2027 :: Zgoščeno geslo za ukaz enable.
+enable secret Skills@2027 :: Zgoščeno geslo za ukaz enable.
 no enable password :: Odstrani staro nezgoščeno geslo, če obstaja.
 service password-encryption :: Zakrije še vsa ostala gesla v konfiguraciji (tip 7).
-= Ustvari lokalnega uporabnika | Z njim se prijaviš prek SSH in na konzoli.
-username netadmin privilege 15 secret SuperGeslo@2027 :: Privilegij 15 pomeni polne pravice takoj po prijavi.
+= Ustvari lokalnega uporabnika | Z njim se prijaviš prek SSH in na konzoli. Da po prijavi takoj pristaneš v privilegiranem načinu (#) in ne v (>), sta potrebni dve stvari: [[privilege 15]] pri uporabniku in [[login local]] na liniji. Z [[aaa new-model]] potrebuješ še [[aaa authorization exec default local]].
+username netadmin privilege 15 secret Skills@2027 :: Privilegij 15 pomeni polne pravice takoj po prijavi.
 = Pripravi ključ in vklopi SSH 2 | Ključ potrebuje ime naprave in domeno.
 ip domain name skills.local :: Domena. Starejši zapis je [[ip domain-name skills.local]].
 crypto key generate rsa modulus 2048 :: Par ključev RSA. SSH se vklopi šele, ko obstaja.
@@ -82,11 +82,11 @@ N('aaa',`
 @ Na vsaki napravi, ko sta uporabnik in SSH že nastavljena.
 = Najprej ustvari lokalnega uporabnika | AAA takoj zahteva prijavo. Brez uporabnika se zakleneš ven.
 > (config)#
-username netadmin privilege 15 secret SuperGeslo@2027 :: Rezervna prijava, ki vedno dela.
+username netadmin privilege 15 secret Skills@2027 :: Rezervna prijava, ki vedno dela.
 = Vklopi AAA in določi, kdo preverja prijave | »default« velja za vse linije naenkrat.
 aaa new-model :: Vklopi AAA. Ukaz login local na linijah od tu naprej ne velja več.
 aaa authentication login default local :: Kdo si: preveri v lokalni bazi.
-aaa authorization exec default local :: Kaj smeš: privilegij vzemi iz lokalne baze.
+aaa authorization exec default local :: Kaj smeš: privilegij vzemi iz lokalne baze. Brez tega ukaza te prijava pusti v načinu >, tudi če ima uporabnik privilegij 15. Na konzoli velja šele z [[aaa authorization console]].
 + Zahtevaj močna gesla | Politika velja za uporabnike, ki jim jo dodeliš.
 aaa common-criteria policy CB-URGENT :: Ustvari politiko gesel.
 > (config-cc-policy)#
@@ -96,7 +96,7 @@ lower-case 1 :: Vsaj ena mala črka.
 special-case 1 :: Vsaj en poseben znak.
 lifetime month 6 :: Geslo poteče po 6 mesecih.
 > (config)#
-username urgent privilege 15 common-criteria-policy CB-URGENT password Urgent!Skills27 :: Uporabnik s to politiko. Tu mora biti password, ker naprava preveri geslo. Brez polnih pravic: [[username urgent common-criteria-policy CB-URGENT password Urgent!Skills27]].
+username urgent privilege 15 common-criteria-policy CB-URGENT password Skills@2027 :: Uporabnik s to politiko. Tu mora biti password, ker naprava preveri geslo. Brez polnih pravic: [[username urgent common-criteria-policy CB-URGENT password Skills@2027]].
 + Prijava prek strežnika RADIUS | Lokalna baza ostane rezerva, če strežnika ni.
 radius server NPS :: Opis strežnika.
 > (config-radius-server)#
@@ -105,7 +105,7 @@ key Skills@2027 :: Skupno geslo naprave in strežnika.
 > (config)#
 aaa authentication login default group radius local :: Najprej RADIUS, nato lokalno.
 + Uporabnik z manj pravicami | Stopnji 5 dodaš samo izbrane ukaze.
-username podpora privilege 5 secret SuperGeslo@2027 :: Uporabnik stopnje 5.
+username podpora privilege 5 secret Skills@2027 :: Uporabnik stopnje 5.
 privilege exec level 5 show running-config :: Stopnja 5 sme pogledati konfiguracijo.
 privilege exec level 5 ping :: In uporabiti ping.
 ? show aaa common-criteria policy all :: Politika in njene zahteve.
@@ -206,7 +206,7 @@ network 10.255.0.1 0.0.0.0 area 0 :: Natanko en naslov.
 ip ospf network point-to-point :: Velja za ta vmesnik.
 = Oglasi privzeto pot | Samo na robnem usmerjevalniku, ki pot do ponudnika že ima.
 > (config-router)#
-default-information originate :: Ostali dobijo O*E2 0.0.0.0/0.
+default-information originate :: Ostali, tudi jedrna stikala, dobijo O*E2 0.0.0.0/0. Če privzete poti v lastni tabeli nimaš, je ne oglašaš (razen z [[always]]).
 default-information originate metric 10 metric-type 1 :: Različica E1: k metriki 10 se prišteva še pot do robnega usmerjevalnika.
 + Prilagodi stroške | Privzeto sta 1 Gb/s in 10 Gb/s enaka (strošek 1).
 auto-cost reference-bandwidth 10000 :: Računaj glede na 10 Gb/s. Enako na vseh usmerjevalnikih.
@@ -218,8 +218,8 @@ ip ospf bfd :: OSPF uporablja BFD na tem vmesniku.
 > (config-router)#
 bfd all-interfaces :: Ali za vse vmesnike OSPF naenkrat.
 > (config-if)#
-ip ospf hello-interval 1 :: Hello vsako sekundo. Na obeh straneh enako.
-ip ospf dead-interval 4 :: Sosed je izpadel po 4 s.
+ip ospf hello-interval 1 :: Hello vsako sekundo. Na obeh straneh enako, sicer sosedstva ni.
+ip ospf dead-interval 4 :: Sosed je izpadel po 4 s. Če na poli piše samo »izpad v 4 sekundah«, moraš hello na 1 s dodati sam: dead je običajno 4 × hello.
 + Izberi DR | Samo na omrežjih z več usmerjevalniki.
 ip ospf priority 255 :: Najvišja prioriteta postane DR. 0 pomeni nikoli.
 + Overi sosede z MD5 | Novejši način s key chain je v postopku »OSPF key chain«.
@@ -510,7 +510,7 @@ interface range GigabitEthernet1/0/1-2 :: Povezave med stikali.
 > (config-if-range)#
 switchport trunk encapsulation dot1q :: Samo na starejših stikalih, ki poznajo tudi ISL.
 switchport mode trunk :: Prenaša več VLAN-ov.
-switchport trunk native vlan 999 :: Promet brez oznake naj ne gre v VLAN 1.
+switchport trunk native vlan 999 :: Promet brez oznake naj ne gre v VLAN 1. Ta VLAN mora obstajati in biti tudi med dovoljenimi, če naj ga povezava prenaša.
 switchport trunk allowed vlan 110,120,130,140 :: Samo potrebni VLAN-i. Ukaz seznam zamenja!
 switchport trunk allowed vlan add 999 :: Z add seznamu dodaš.
 switchport nonegotiate :: Izklopi pogajanje DTP.
@@ -997,12 +997,12 @@ N('gre',`
 = Preveri, da se javna naslova vidita | Tunel stoji na povezavi, ki že dela.
 > #
 ping 203.0.113.10 source GigabitEthernet0/1/0 :: Brez odgovora ne nadaljuj, najprej uredi privzeto pot.
-= Ustvari tunel GRE | Najprej brez šifriranja. Ko ping čezenj dela, dodaj IPsec.
+= Ustvari tunel GRE | Najprej brez šifriranja. Ko ping čezenj dela, dodaj IPsec. GRE prenaša unicast, multicast in broadcast, zato po njem delata OSPF in EIGRP. Sam IPsec prenaša samo unicast.
 > (config)#
 interface Tunnel1 :: Navidezni vmesnik.
 > (config-if)#
 ip address 172.16.11.1 255.255.255.252 :: Notranji naslov tunela.
-tunnel source GigabitEthernet0/1/0 :: Tvoj vmesnik proti ponudniku.
+tunnel source GigabitEthernet0/1/0 :: Vmesnik, na katerem je tvoj javni naslov. Če je naslov na SVI ali podvmesniku (npr. [[Vlan92]]), je izvor ta vmesnik in ne fizična vrata pod njim, sicer tunel nima izvornega naslova.
 tunnel destination 203.0.113.10 :: Javni naslov druge strani.
 ip mtu 1400 :: Prostor za dodatne glave.
 ip tcp adjust-mss 1360 :: TCP naj pošilja manjše pakete (MTU − 40).

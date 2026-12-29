@@ -62,7 +62,7 @@ window.UKAZI=[
 ['Nastavi domeno skills.local (starejši zapis z vezajem).','ip domain-name skills.local'],
 ['Omeji čas prijave prek SSH na 60 sekund.','ip ssh time-out 60'],
 ['Dovoli največ 3 poskuse prijave prek SSH.','ip ssh authentication-retries 3'],
-['Ustvari uporabnika urgent s politiko URGENT in geslom Urgent@2027x.','username urgent common-criteria-policy URGENT password Urgent@2027x']]},
+['Ustvari uporabnika urgent s politiko URGENT in geslom Skills@2027.','username urgent common-criteria-policy URGENT password Skills@2027']]},
 {t:'Naslovi vmesnikov',m:'ios',p:'Switch(config-if)#',L:[
 ['Vmesniku dodaj opis »-> RTR-HQ-01«.','description -> RTR-HQ-01']]},
 {t:'Varnost L2',m:'ios',p:'Switch(config)#',L:[

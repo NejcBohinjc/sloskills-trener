@@ -727,7 +727,7 @@ cmds:[
 {c:'ip domain name skills.local',e:'Domena – del imena RSA ključa.',s:0},
 {c:'crypto key generate rsa modulus 2048',e:'Ključ za SSH (potrebuje hostname in domeno).',s:0},
 {c:'ip ssh version 2',e:'Samo SSH verzija 2.',s:0},
-{c:'username netadmin privilege 15 secret SuperGeslo@2027',e:'Lokalni uporabnik s polnimi pravicami, zgoščeno geslo.',s:2},
+{c:'username netadmin privilege 15 secret Skills@2027',e:'Lokalni uporabnik s polnimi pravicami, zgoščeno geslo.',s:2},
 {c:'line vty 0 4',e:'Prvih pet navideznih terminalov.',s:2},
 {c:'login local',e:'Prijava z lokalnim uporabnikom.',s:2},
 {c:'transport input ssh',e:'Samo SSH (ne telnet).',s:2},

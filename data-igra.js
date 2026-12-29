@@ -3,7 +3,7 @@
    Korak: [poziv, naloga, odgovor ali [odgovori], namig]. Kartice so urejene po vrstnem redu gradnje omrežja. */
 (function(){
 const R=(d,m)=>d+(!m?'#':m[0]==='!'?'('+m.slice(1)+')#':'('+(m==='c'?'config':'config-'+m)+')#');
-const PW='SuperGeslo@2027',KEY='Skills@2027';
+const PW='Skills@2027',KEY='Skills@2027';
 const LO={'DSW-01':'10.255.0.1','DSW-02':'10.255.0.2','RTR-HQ-01':'10.255.0.11','RTR-HQ-02':'10.255.0.12','RTR-BR-01':'10.255.0.21','RTR-BR-02':'10.255.0.22','ASW-01':'10.255.0.31','ASW-02':'10.255.0.32','ASW-03':'10.255.0.33'};
 const VL={110:'Uporabniki',120:'Gosti',130:'MGMT',140:'Alarm'};
 const SW=['ASW-01','ASW-02','ASW-03','DSW-01','DSW-02'],ASW=['ASW-01','ASW-02','ASW-03'],DSW=['DSW-01','DSW-02'],HQ=['RTR-HQ-01','RTR-HQ-02'],BR=['RTR-BR-01','RTR-BR-02'];
@@ -92,8 +92,8 @@ window.CARDS=[
   [R(d,'cc-policy'),'Zahtevaj vsaj 1 malo črko.','lower-case 1'],
   [R(d,'cc-policy'),'Nastavi življenjsko dobo gesla na 6 mesecev.','lifetime month 6']]}}},
 {id:'urgentuser',tema:'osnove',title:'Uporabnik urgent',gen:p=>{const d=p.pick(ALL);return{dev:d,
- req:'Ustvari uporabnika urgent s polnimi pravicami (privilegij 15), mu dodeli politiko gesel CB-URGENT in geslo Urgent!Skills27 (v nezgoščeni obliki). Nato prikaži vse politike gesel.',
- steps:[[R(d,'c'),'Ustvari uporabnika urgent s privilegijem 15, politiko CB-URGENT in geslom Urgent!Skills27.','username urgent privilege 15 common-criteria-policy CB-URGENT password Urgent!Skills27'],
+ req:'Ustvari uporabnika urgent s polnimi pravicami (privilegij 15), mu dodeli politiko gesel CB-URGENT in geslo Skills@2027 (v nezgoščeni obliki). Nato prikaži vse politike gesel.',
+ steps:[[R(d,'c'),'Ustvari uporabnika urgent s privilegijem 15, politiko CB-URGENT in geslom Skills@2027.','username urgent privilege 15 common-criteria-policy CB-URGENT password Skills@2027'],
   [R(d,'c'),'Prikaži politike gesel.','do show aaa common-criteria policy all']]}}},
 {id:'aaa',tema:'osnove',title:'AAA z lokalnimi uporabniki',gen:p=>{const d=p.pick(ALL);return{dev:d,
  req:'Vklopi AAA. Prijava in avtorizacija EXEC naj privzeto uporabljata lokalno bazo uporabnikov.',

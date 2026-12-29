@@ -19,8 +19,8 @@ const cut=(a,b)=>{const i=app.indexOf(a),j=app.indexOf(b,i);if(i<0||j<0)throw ne
 const logic=cut('/* ---------- normalizacija Cisco','/* ---------- trener');
 const addr=cut('const ADDR=','\nfunction icon(');
 const dev=cut('const DEV=','\nconst LINKS=');
-vm.runInContext(logic+'\n'+addr+'\n'+dev+'\n'+read('mreza.js')+'\nthis.API={tabZakaj,ciljUkaz,danPlus,danRaz,dnevDan,dnevMerge,dnevTema,dnevNiz,dnevVsota,dnevObseg,dnevKorak,casIme,simNova,simVnos,simOceni,simOstane,simPoziv,simClani,mrScen,mr27,mrIzM,mrKd,mrMut,mrOsnova,mrScenVaja,mrUkaz,mrKfg,mrRazsiri,mrOdziv,mrVpisi,mrIzpis,stanjeModel,stanjeShow,moci,znanje,znOsnova,pozDnevi,PODR,markedSek,nalIme,nalUkazi,tockaNal,sekcije,cmdKey,showRun,showPipe,showExec,namigMesto,nalogaDev,nalogaNeed,nalogaDevs,needSteps,routerHint,cmdCat,exWords,kratList,TOPICS,examModel,examInput,classify,mergeData,compile,evaluate,prostModel,prostVnos,prostPred,prostPot,explain,explainTyped,tabComplete,options,optTok,tokIos,tokQ,aliasOf,ph,seeded,SCEN_SEEDS,ADDR,DEV,ptHosts};',ctx,{filename:'app.js (izsek)'});
-const {tabZakaj,ciljUkaz,danPlus,danRaz,dnevDan,dnevMerge,dnevTema,dnevNiz,dnevVsota,dnevObseg,dnevKorak,casIme,simNova,simVnos,simOceni,simOstane,simPoziv,simClani,mrScen,mr27,mrIzM,mrKd,mrMut,mrOsnova,mrScenVaja,mrUkaz,mrKfg,mrRazsiri,mrOdziv,mrVpisi,mrIzpis,stanjeModel,stanjeShow,moci,znanje,znOsnova,pozDnevi,PODR,markedSek,nalIme,nalUkazi,tockaNal,sekcije,cmdKey,showRun,showPipe,showExec,namigMesto,nalogaDev,nalogaNeed,nalogaDevs,needSteps,routerHint,cmdCat,exWords,kratList,TOPICS,examModel,examInput,classify,mergeData,compile,evaluate,prostModel,prostVnos,prostPred,prostPot,explain,explainTyped,tabComplete,options,optTok,tokIos,tokQ,aliasOf,ph,seeded,SCEN_SEEDS,ADDR,DEV,ptHosts}=ctx.API;
+vm.runInContext(logic+'\n'+addr+'\n'+dev+'\n'+read('mreza.js')+'\nthis.API={kanKey,tabZakaj,ciljUkaz,danPlus,danRaz,dnevDan,dnevMerge,dnevTema,dnevNiz,dnevVsota,dnevObseg,dnevKorak,casIme,simNova,simVnos,simOceni,simOstane,simPoziv,simClani,mrScen,mr27,mrIzM,mrKd,mrMut,mrOsnova,mrScenVaja,mrUkaz,mrKfg,mrRazsiri,mrOdziv,mrVpisi,mrIzpis,stanjeModel,stanjeShow,moci,znanje,znOsnova,pozDnevi,PODR,markedSek,nalIme,nalUkazi,tockaNal,sekcije,cmdKey,showRun,showPipe,showExec,namigMesto,nalogaDev,nalogaNeed,nalogaDevs,needSteps,routerHint,cmdCat,exWords,kratList,TOPICS,examModel,examInput,classify,mergeData,compile,evaluate,prostModel,prostVnos,prostPred,prostPot,explain,explainTyped,tabComplete,options,optTok,tokIos,tokQ,aliasOf,ph,seeded,SCEN_SEEDS,ADDR,DEV,ptHosts};',ctx,{filename:'app.js (izsek)'});
+const {kanKey,tabZakaj,ciljUkaz,danPlus,danRaz,dnevDan,dnevMerge,dnevTema,dnevNiz,dnevVsota,dnevObseg,dnevKorak,casIme,simNova,simVnos,simOceni,simOstane,simPoziv,simClani,mrScen,mr27,mrIzM,mrKd,mrMut,mrOsnova,mrScenVaja,mrUkaz,mrKfg,mrRazsiri,mrOdziv,mrVpisi,mrIzpis,stanjeModel,stanjeShow,moci,znanje,znOsnova,pozDnevi,PODR,markedSek,nalIme,nalUkazi,tockaNal,sekcije,cmdKey,showRun,showPipe,showExec,namigMesto,nalogaDev,nalogaNeed,nalogaDevs,needSteps,routerHint,cmdCat,exWords,kratList,TOPICS,examModel,examInput,classify,mergeData,compile,evaluate,prostModel,prostVnos,prostPred,prostPot,explain,explainTyped,tabComplete,options,optTok,tokIos,tokQ,aliasOf,ph,seeded,SCEN_SEEDS,ADDR,DEV,ptHosts}=ctx.API;
 
 const labs=[];
 ctx.window.TRACKS.forEach(t=>t.labs.forEach(l=>labs.push({l,mode:l.mode||t.mode})));
@@ -310,8 +310,8 @@ ctx.window.TRACKS.find(t=>t.id==='t26').labs.forEach(l=>{checks++;const L=l.step
 {const je=(raw,a,p)=>evaluate(raw,compile([p,'',a],'ios',p),true).state==='done',V='RTR-HQ-01',c=V+'(config)#',i=V+'(config-if)#',l=V+'(config-line)#';
  [['sh ip int b','show ip interface brief',V+'#'],['router b 65001','router bgp 65001',c],['switchport m access','switchport mode access',i],['ipv6 unicast-r','ipv6 unicast-routing',c]].forEach(([r,a,p])=>eq('okrajšava '+r,je(r,a,p),true));
  [['s ip int b','show ip interface brief',V+'#'],['i ospf 1 area 0','ip ospf 1 area 0',i],['router e WAN','router ospf WAN',c]].forEach(([r,a,p])=>eq('dvoumno '+r,je(r,a,p),false));
- eq('geslo prav',je('enable secret SuperGeslo@2027','enable secret SuperGeslo@2027',c),true);eq('geslo z malimi',je('enable secret supergeslo@2027','enable secret SuperGeslo@2027',c),false);
- eq('ukaz z velikimi',je('ENABLE SECRET SuperGeslo@2027','enable secret SuperGeslo@2027',c),true)}
+ eq('geslo prav',je('enable secret Skills@2027','enable secret Skills@2027',c),true);eq('geslo z malimi',je('enable secret supergeslo@2027','enable secret Skills@2027',c),false);
+ eq('ukaz z velikimi',je('ENABLE SECRET Skills@2027','enable secret Skills@2027',c),true)}
 // tehnologije s pole 2024 niso med dodatnimi: OSPF, EIGRP, BGP, HSRP, DHCP, NTP …; vsaka kartica iz TEME24 obstaja in je v svoji temi
 {const W=ctx.window,D=W.DODATNO,cs=id=>W.CARDS.find(c=>c.id===id);
  W.TEME24.forEach(([id,,k])=>k.split(' ').forEach(x=>{checks++;if(!cs(x)||cs(x).tema!==id||D.kart.includes(x))fails.push(`pola 2024: kartica ${x} ni v temi ${id}`)}));
@@ -437,7 +437,10 @@ if(PRVI){const C=cmdCat().filter(x=>x.g==='Cisco'),TM=[...new Set(C.map(x=>x.t))
   for(const t in PARI){const A=C.filter(x=>x.t===t).map(x=>x.a);let z=-1;PARI[t].forEach(r=>{const i=A.findIndex(a=>r.test(a));ok(`${t}: ${r} ni za ${A[z]}`,i>z);z=i})}
   const hw=[...read('app.js').match(/const HOWS=(\[\[.*?\]\]\]);/)[1].matchAll(/'([a-z0-9]+)'/g)].map(m=>m[1]),an=eval('({'+/const TOPIC_ANIM=\{([\s\S]*?)\};/.exec(read('app.js'))[1]+'})');
   const ur=['ssh','ip','vlan','stp','etherchannel','static','ospf','eigrp','bgp','hsrp','dhcp','nat','qos','acl','zbf','gre'],mt=ur.map(q=>POT.findIndex(p=>an[p[0]]===q));ok('vrstni red tem ni kot v Kako deluje',mt.every((x,i)=>x>=0&&(!i||x>mt[i-1]))&&ur.every((q,i)=>!i||hw.indexOf(q)>hw.indexOf(ur[i-1])))}
-if(PRVI){const CAT=cmdCat(),keys=new Set(),nd=w=>w.replace(/^do /,''),W=new Set(CAT.map(x=>x.m+'|'+nd(exWords(x.a,x.m).flat().join(' ')))),KC=CAT.map(x=>compile(x.s,x.m,x.s[0]));
+if(PRVI){const CAT=cmdCat(),keys=new Set(),nd=w=>w.replace(/^do /,''),W=new Set(CAT.map(x=>x.m+'|'+nd(exWords(x.a,x.m).flat().join(' ')))),KC=CAT.map(x=>compile(x.s,x.m,x.s[0])),KK=new Set(CAT.map(x=>x.key));
+ // v isti temi ni dveh enakih zahtev in ne istega ukaza v dveh zapisih (zahteva uporabnika)
+ {const Z=new Set();CAT.forEach(x=>{const z=[x.g,x.t,x.s[0].replace(/^[^(#>]+/,''),x.s[1]].join('|');if(Z.has(z))fails.push('ukazi: dvakrat ista zahteva »'+x.s[1]+'« ('+x.a+')');Z.add(z);if(x.m==='ios'&&kanKey(x.key)!==x.key)fails.push('kanKey ni stabilen: '+x.key)})}
+
  CAT.forEach((x,i)=>{const nm='ukazi/'+x.t+': '+x.a;checks++;
   if(keys.has(x.key))fails.push(nm+': podvojen ključ');keys.add(x.key);
   if(!x.t||!x.s[1])fails.push(nm+': manjka tema ali naloga');
@@ -447,7 +450,7 @@ if(PRVI){const CAT=cmdCat(),keys=new Set(),nd=w=>w.replace(/^do /,''),W=new Set(
  const SKIP=/^([{}();\]]+|\[.*\]|options \{|server \{|location \/ \{|(lin-proxy01|lin-zbx01|lab-client) +IN A .*|-[ep] .*|docker run .*\\|pvs; vgs; lvs|(DSW|ASW|RTR)\S* +(Gi|\().*|ipconfig \/renew .*|mariadb -h .*)$/;
  // vrstica je v zbirki, če je zbirka ima (vzorec ali ukaz) ali če je korak iste vaje (isti vzorec z drugimi vrednostmi je v zbirki samo enkrat)
  const chk=(src,txt,mode,lab)=>{const LK=lab?lab.steps.map(x=>compile(x,x[4]||mode,x[0])):[];txt.split(/\r?\n/).map(r=>r.trim()).filter(r=>r&&!/^[!#]/.test(r)).forEach(r=>{const c=r.replace(/\s+[!#] .*$/,'');checks++;
-  if(SKIP.test(c)||W.has(mode+'|'+nd(exWords(c,mode).flat().join(' ')))||LK.some(k=>evaluate(c,k,true).state==='done'))return;
+  if(SKIP.test(c)||W.has(mode+'|'+nd(exWords(c,mode).flat().join(' ')))||mode==='ios'&&KK.has(kanKey('ios||'+nd(exWords(c,mode).flat().join(' '))))||LK.some(k=>evaluate(c,k,true).state==='done'))return;
   if(!CAT.some((x,i)=>(x.m===mode||mode==='sh'&&x.g==='Linux')&&evaluate(c,KC[i],true).state==='done'))fails.push('v zbirki ukazov (data-ukazi.js) manjka: '+c+' ('+src+')')});}
  ctx.window.TRACKS.forEach(t=>t.labs.forEach(l=>{const m=l.mode||t.mode;chk(l.id,l.ref,m,l);chk(l.id,l.verify.join('\n'),m,l)}));
  ctx.window.PRIP.forEach(p=>p.deli.forEach(d=>d.koda&&chk('prip/'+p.id,d.koda,'ios')));

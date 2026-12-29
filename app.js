@@ -365,7 +365,9 @@ function tabZakaj(raw,prompt,mode,hint){
     return`»${bes(t)}« tu ni znano nadaljevanje (način ${nacin}) – preveri zapis ali pritisni ? pred to besedo.`}
   return`Za »${bes(z)}« ni dopolnitve.`}
 // Tab v vseh terminalih: dopolni besedo ali pove, zakaj je ne more (reci = izpis v vrstico pod ukazom; v ekstremnem načinu ga ni – simulator ne komentira)
-function tabTipka(inp,prompt,mode,hint,paint,reci){const raw=inp.value,v=tabComplete(raw,prompt,mode,hint);if(v){inp.value=v;paint()}
+// Tab lahko uporabnik izklopi za vse terminale na strani (gumb v vrstici s tipkami): tipka takrat ne naredi ničesar, fokus ostane v polju
+const tabNa=()=>store.get('tab-na',true),tabGumb=()=>{const n=tabNa();return`<button type="button" class="tabst" data-tabst aria-pressed="${n}" title="Vklopi ali izklopi dopolnjevanje s tipko Tab v vseh terminalih">Tab: ${n?'dopolni':'izklopljen'}</button>`};
+function tabTipka(inp,prompt,mode,hint,paint,reci){if(!tabNa())return;const raw=inp.value,v=tabComplete(raw,prompt,mode,hint);if(v){inp.value=v;paint()}
   if(reci&&(!v||!/\s$/.test(v))){const t=tabZakaj(inp.value,prompt,mode,hint);if(t)reci(`<span class="h">Tab: ${esc(t)}</span>`)}}
 function ansOf(s){return[].concat(s[2])[0].trim()} // function (ne const), ker jo uporablja tudi mreza.js
 // vrstice istega ACL ostanejo po vrsti (vrstni red ACE šteje), drugi ukazi poljubno
@@ -930,7 +932,7 @@ function simOceni(M,log){
   // ali kontekst vnosa pokrije zahtevani kontekst; pri obsegih vrne, katere vmesnike
   const segs=c=>{const S=c?c.split('>'):[];return S.map((_,i)=>S.slice(0,i+1).join('>'))};
   const pokrije=(x,ctx)=>{if(ctx==='#')return x[0]==='#'?['#']:null;if(x[0]==='#')return null;const S=segs(ctx);if(S.length!==x.length)return null;if(!S.length)return[''];let R=null;
-    for(let i=0;i<S.length;i++){const o=op(S[i]),k=S[i].split('>').pop();if(o&&je(x[i],o.c)){R=simClani(k);continue}
+    for(let i=0;i<S.length;i++){const o=op(S[i]),k=S[i].split('>').pop();if(o&&(je(x[i],o.c)||M.izb&&IZBIRA.odpre(ansOf(o.s),x[i]))){R=simClani(k);continue}
       const A=simClani(k),B=simClani(x[i]);R=A.filter(y=>B.includes(y));if(!R.length)return null}
     return R};
   const isci=(ctx,f)=>{const need=ctx&&ctx!=='#'?simClani(ctx.split('>').pop()):[ctx||''],got=new Set(),used=[];E.forEach((e,i)=>{if(!f(e))return;const R=pokrije(e.x,ctx);if(R){R.forEach(y=>got.add(y));used.push([e,i])}});return need.every(y=>got.has(y))||(got.size&&!/interface range/i.test(ctx))?used:null};
@@ -947,6 +949,8 @@ function simOceni(M,log){
         if(u)hran(u.concat(isci(it.ctx.replace(/>.*$/,''),e=>e.o)||[]))}
       else if((m=/^passive-interface (\S+)$/.exec(a))&&m[1]!=='default'){const n=tokIos(m[1])[0].s,neg=E.some(e=>/^no passive-interface /i.test(e.c)&&tokIos(e.c).pop().s===n&&pokrije(e.x,it.ctx));if(!neg)u=isci(it.ctx,e=>/^passive-interface default$/i.test(e.c))}
       else if(/^ip ospf bfd$/.test(a))u=isci((M.items.find(x=>/^router ospf /i.test(ansOf(x.s))&&x.path)||{path:'router ospf ?'}).path,e=>/^bfd all-interfaces$/i.test(e.c))}
+    // algoritem ali protokol izbere uporabnik (izbira.js): zahtevo izpolni vsaka veljavna izbira, točke zanjo so posebej
+    if(!u&&M.izb)u=isci(it.ctx,e=>IZBIRA.nad(ansOf(it.s),e.c))||(IZBIRA.manjka(it,E)?[]:null);
     if(u)hran(u);rows.push({it,ok:!!u,i:u&&u.length?u[u.length-1][1]:-1})});
   // vrstni red vrstic istega ACL
   const O={};rows.forEach(r=>{const k=ordKey(r.it.s);if(k&&r.ok)(O[k+'|'+r.it.ctx]=O[k+'|'+r.it.ctx]||[]).push(r)});
@@ -954,7 +958,7 @@ function simOceni(M,log){
   // odveč ali napačno: odpiralci uporabljenih načinov, nevtralni ukazi in »no«, ki je le počistil, ne štejejo
   const vCtx=new Set([...upor].flatMap(e=>e.x.map((_,i)=>e.x.slice(0,i+1).join('>').toLowerCase())));
   const pas=E.some(e=>/^passive-interface default$/i.test(e.c)&&upor.has(e)),extra=[];
-  E.forEach(e=>{if(upor.has(e)||e.s)return;const pod=[...e.x,e.c].join('>').toLowerCase();if(e.o&&(vCtx.has(pod)||E.some(y=>y!==e&&y.x.join('>').toLowerCase().startsWith(pod))||M.items.some(it=>it.path&&ujema(e,it))))return;
+  E.forEach(e=>{if(upor.has(e)||e.s||M.izb&&IZBIRA.dovoli(M,e))return;const pod=[...e.x,e.c].join('>').toLowerCase();if(e.o&&(vCtx.has(pod)||E.some(y=>y!==e&&y.x.join('>').toLowerCase().startsWith(pod))||M.items.some(it=>it.path&&ujema(e,it))))return;
     if(e.o?vtyProsto(M,e.c):vtyProsto(M,e.x[0]||'')&&VTY_POD.test(e.c))return;
     if(EX_OK.test(e.c)||(pas&&/^no passive-interface /i.test(e.c)))return;extra.push({e})});
   // k manjkajočemu ukazu pripiši najbolj podoben napačen vnos
@@ -1004,16 +1008,38 @@ const kratItem=k=>`<span><b>${esc(k)}</b> = ${esc(KR[k][0])} <i>(${esc(KR[k][1])
 function kratBox(text,cmd,max=6){const L=kratList(text,cmd);if(!L.length)return'';const h=L.map(kratItem).join('');
   return L.length>max?`<details class="krat"><summary>Kratice (${L.length})</summary><div>${h}</div></details>`:`<div class="krat"><div>${h}</div></div>`}
 
+/* ---------- navodilo »na poli« (data-pola.js): ob vsakem točnem navodilu še, kako bi to zapisala naloga ---------- */
+const poliUkaz=(SS,i,mode)=>{const s=SS[i],m=s[4]||mode||'ios';return window.naPoli(ansOf(s),m,m==='ios'?((/\(([^)]*)\)/.exec(s[0])||[0,''])[1]+' '+(routerHint(SS,i)||'')):'')};
+// naloga z več ukazi: vsak stavek enkrat, brez navigacije in brez splošnih stavkov o vmesnikih, če je še kaj drugega
+function poliNal(SS,mode){const L=SS.map((_,i)=>poliUkaz(SS,i,mode)).filter(Boolean),V=[...new Set(L.filter(x=>!x.k).map(x=>x.t))],K=V.filter(t=>!/^Zahteva velja/.test(t));return K.length?K:V.length?V:[...new Set(L.map(x=>x.t))].slice(-1)}
+const poliHtml=L=>!L||!L.length?'':L.length===1?`<p class="poli"><b>Na poli:</b> ${esc(L[0])}</p>`:`<div class="poli"><b>Na poli:</b><ul>${L.map(t=>`<li>${esc(t)}</li>`).join('')}</ul></div>`;
+/* Oblika navodila na kartici (zahteva uporabnika: »samo vtipkam ukaze«): oba = točno in na poli, pola = samo na poli, brez = samo naslov. Pri pola in brez so vrednosti v tabeli, ker jih ima na tekmovanju tabela. */
+let OBL_SILA=null; // vaja »brez navodil« iz zbirke ukazov velja samo zanjo
+const OBLIKE=[['oba','Točno navodilo in na poli'],['pola','Samo kot na poli'],['brez','Brez navodil']],oblika=()=>{const o=OBL_SILA||store.get('nav-oblika','oba');return OBLIKE.some(x=>x[0]===o)?o:'oba'};
+const oblikaHtml=()=>`<p class="skup">Navodilo na kartici</p><p class="chips" id="obl" role="group" aria-label="Navodilo na kartici">${OBLIKE.map(([k,n])=>`<button type="button" class="chip${oblika()===k?' on':''}" data-obl="${k}" aria-pressed="${oblika()===k}">${n}</button>`).join('')}</p>`;
+const oblikaKlik=()=>{const e=$('#obl');if(e)e.onclick=ev=>{const b=ev.target.closest('[data-obl]');if(!b)return;store.set('nav-oblika',b.dataset.obl);e.querySelectorAll('[data-obl]').forEach(x=>{x.classList.toggle('on',x===b);x.setAttribute('aria-pressed',x===b)})}};
+// vrednosti, ki jih za ukaze potrebuješ: tabela naslovov (naslovi.js) in imena, gesla ter številke, ki jih v njej ni
+function vredNal(SS){const T=NASLOVI.html(SS,null,'Vrednosti'),z=T.replace(/<[^>]+>/g,' '),L=[...new Set(SS.flatMap(s=>ansOf(s).replace(/^banner motd (.)(.*)\1$/,'$2').split(/\s+/)).filter(x=>(/[A-Z@]/.test(x)||/^\d+$/.test(x))&&!/^(255|0)\./.test(x)&&!/^Null/i.test(x)&&!z.includes(x)&&!(/^[A-Z][a-z-]+\d/.test(x)&&z.includes(x.replace(/^[A-Za-z-]+/,'')))))];
+  return T+(L.length?`<p class="note">Še potrebuješ: ${L.map(x=>`<code>${esc(x)}</code>`).join(', ')}</p>`:'')}
+const navKart=(req,SS)=>{const o=oblika(),P=poliHtml(poliNal(SS)),q=`<p class="req">${esc(req)}</p>`;return o==='oba'?q+P:`${o==='pola'?P:`<p class="note">Vtipkaj vse ukaze, vrstni red je tvoj.</p>`}${vredNal(SS)}<details class="ref"><summary>Pokaži navodilo</summary>${q}${o==='brez'?P:''}</details>`};
+
 /* ---------- zbirka vseh ukazov (zavihek »Ukazi«) ---------- */
 // vsak ukaz enkrat (vzorec brez vrednosti, exWords), prvi primer iz vaj, kartic ali scenarijev, nato dodatek data-ukazi.js
 let CCAT=null;
 // ključ vzorca ukaza (brez vrednosti) za korak i – isti v zbirki, trenerju, izpitu in pri rdeči piki
 // odpiranje tunela, SVI, Port-channela ali podvmesnika je svoj ukaz: vaja teme se začne z njim, kot v Kako deluje
 const ifVrsta=a=>(/^interface (tunnel|vlan|port-channel|loopback|range)/i.exec(a)||[0,/^interface \S+\.\d/i.test(a)?'podvmesnik':''])[1].toLowerCase();
+/* Isti ukaz v drugem zapisu ali z drugim imenom je en ključ (zahteva uporabnika: v zbirki dvakrat zapored ista zahteva). Vpis sprejme vse zapise kot prej, stare shranjene ključe popravi kanSelitev. */
+const KAN=[[/^no ip domain(-lookup| \*)$/,'no ip domain lookup'],[/^ip domain-name \*$|^ip domain \* \*$/,'ip domain name *'],[/^line con \*$/,'line console *'],[/^(write memory|write-memory|copy running-config startup-config)$/,'write memory'],[/^clock timezone (\S+)( \*)+$/,'clock timezone $1 *'],[/^banner motd .*$/,'banner motd *'],
+  [/^(set as-path prepend)( \*)+$/,'$1 *'],[/^(ipv6 dhcp server|keyring \*|set ikev2-profile|policy-map|zone security|zone-member security|match dscp|logging trap|description) \S.*$/,'$1 *'],[/^class (?!class-default|type).*$/,'class *'],[/^(match identity remote address|lease|address)( \*)+$/,'$1 *'],[/^(monitor session \* source interface \*) both$/,'$1'],[/^(username) \S+ (privilege \* secret \*)$/,'$1 * $2'],[/^username urgent .*common-criteria-policy .*$/,'username * common-criteria-policy']];
+function kanKey(k){const[m,c,...R]=k.split('|');if(m!=='ios')return k;let w=R.join('|');for(const[re,z]of KAN)if(re.test(w)){w=w.replace(re,z);break}
+  return[m,/af-interface/.test(c)?'router-af-interface':/eigrp/.test(c)?'eigrp':c==='router'&&/^bfd/.test(w)?'routerospf':c,w].join('|')}
+// ob vsakem odprtju zavihka (druga naprava lahko prinese stare ključe): osvojeni ukazi in rdeče pike pod starimi ključi
+function kanSelitev(){const f=(ime,pre)=>{const O=store.get(ime,null);if(!O||typeof O!=='object')return;let n=0;Object.keys(O).forEach(k=>{if(!k.startsWith(pre+'ios|'))return;const q=pre+kanKey(k.slice(pre.length));if(q===k)return;n++;if(!(q in O)||O[k]&&!O[q])O[q]=O[k];delete O[k]});if(n)store.set(ime,O)};f('ukazi','');f('nevem','cmd:')}
 function cmdKey(SS,i,mode){const s=SS[i],m=s[4]||mode,a=ansOf(s),w=m==='txt'?a.trim().replace(/\s+/g,' '):exWords(a,m).flat().join(' ').replace(m==='ios'?/^do /:/^$/,''); // vrstice datotek ostanejo vse
   // ista beseda v različnih protokolih (network v OSPF, EIGRP, BGP, DHCP …) je drug ukaz
   const c=m==='ios'&&/^(no )?(network|redistribute|passive-interface|bfd|priority|address|timers)\b/.test(w)?ctxOf(s[0],m)+(routerHint(SS,i)||''):m==='ios'&&/^interface\b/.test(w)?ifVrsta(a):'';
-  return[m,c,w].join('|')}
+  return kanKey([m,c,w].join('|'))}
 /* Zbirka ukazov (Ukazi na pamet) gre po istem vrstnem redu kot Kako deluje (zahteva uporabnika): teme po HOWS, ukazi teme po njenih postopkih (POTEK).
    Vrstni red postopkov v vrstici = vrstni red v temi. Nova tema potrebuje vrstico (test vrstni-red). */
 const CAT_POT=[['Osnove in dostop',['ssh','aaa','ip','ntp','uprav','tftp','span']],['Naslovi vmesnikov',['ip','intervlan']],['NTP in upravljanje',['ntp','uprav','tftp','span']],['VLAN, trunk in VTP',['vlan','vtp']],['STP in MST',['stp']],['EtherChannel',['etherchannel']],['L3 stikalo in SVI',['intervlan']],['Router-on-a-stick',['intervlan']],['Varnost L2',['l2sec','snooping','dot1x']],
@@ -1259,12 +1285,12 @@ function Trainer(host,opts){
     <button type="button" class="ghost tog" data-a="ex" aria-pressed="false" title="Razloži ukaz med tipkanjem">Razlaga</button>
     <button type="button" class="ghost" data-a="how" title="Animirana razlaga protokola trenutnega ukaza">Kako deluje?</button>
     ${SEK?'<button type="button" class="ghost" data-a="resek" title="Ponovi trenutno sekcijo od začetka">↺ Sekcija</button>':''}<button type="button" class="ghost" data-a="reset" title="Začni celo vajo znova">↺${SEK?' Vse':''}</button></div>
-   <p class="task"></p><div class="tkrat"></div>
+   <p class="task"></p><div class="tpoli"></div><div class="tkrat"></div>
    <div class="term" tabindex="-1"><div class="hist"></div>
     <div class="line"><span class="pr"></span><div class="fld"><div class="ov" aria-hidden="true"></div>
      <input class="inp" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Vnesi ukaz"></div></div>
     ${ODV_VRSTA}<div class="nam" aria-live="polite" hidden></div><div class="msg" aria-live="polite"></div><div class="ex" aria-live="polite" hidden></div></div>
-   <p class="keys">Enter preveri · Tab dopolni · ? možnosti (šteje kot pomoč)</p></div>`;
+   <p class="keys">Enter preveri · ${tabGumb()} · ? možnosti (šteje kot pomoč)</p></div>`;
   const inp=$('.inp',host),ov=$('.ov',host),msg=$('.msg',host),hist=$('.hist',host),term=$('.term',host);
   const foc=termFit(host,inp,hist),nam=NamVrsta(host,i=>i==='odv'?!odv.velja():st.done.has(i));
   // napačni ukazi, ki so ostali na napravi (Odvec); odk = velja za vaje Cisco, kjer je naprava ves čas ista
@@ -1296,7 +1322,7 @@ function Trainer(host,opts){
     const d=document.createElement('div');d.className='hl resume';d.innerHTML=`<em>${esc(s.k)} – opravljeni ukazi:</em>`;hist.appendChild(d);
     R.forEach(i=>addHist(st.res[i]?'ok':st.bad.has(i)?'sol':'okh',comp(i).src[0],st.res[i]?'✓':st.bad.has(i)?'✗ ni šlo':'✓ s pomočjo, po napaki ali preskočeno',i));hist.scrollTop=hist.scrollHeight;
     sekPaint(s.a);$('.cnt',host).innerHTML=`<b>${esc(s.k)}</b> opravljeno<span>skupaj ${st.done.size} / ${SS.length} · še ${SS.length-st.done.size}</span>`;
-    nz.disabled=false;$('.line',host).hidden=true;$('.tkrat',host).innerHTML='';$('.task',host).textContent=`${s.k} je opravljen del.`;exBox.hidden=true;
+    nz.disabled=false;$('.line',host).hidden=true;$('.tkrat',host).innerHTML=$('.tpoli',host).innerHTML='';$('.task',host).textContent=`${s.k} je opravljen del.`;exBox.hidden=true;
     msg.innerHTML=`<button type="button" class="btn" data-a="naprej">${y?`Nadaljuj: ${esc(y.k)} →`:'Nazaj'}</button> <button type="button" class="btn sec" data-a="resek">↺ Vadi ${esc(s.k)} znova</button>`;
     $('[data-a="naprej"]',host).focus({preventScroll:true})}
   if(SEK)$('.seks',host).addEventListener('click',e=>{const b=e.target.closest('[data-sek]');if(b)skok(+b.dataset.sek)});
@@ -1318,6 +1344,7 @@ function Trainer(host,opts){
     const task=$('.task',host);task.hidden=free&&!opts.koraki;
     $('.tkrat',host).innerHTML=free?'':kratBox(s.step[1]);
     task.innerHTML=opts.taskHtml?opts.taskHtml(curIdx()):(s.lab&&opts.showLab?`<span class="src">${esc(s.lab.title)}</span>`:'')+esc(s.step[1]);
+    {const o=orig(curIdx()),np=task.hidden||opts.brezPoli||st.cis?null:poliUkaz(o.SS,o.i,o.m);$('.tpoli',host).innerHTML=np?poliHtml([np.t]):''}
     if(st.cis){$('.cnt',host).textContent='Vsi ukazi so vpisani';const b=$('.bar i',host);if(b)b.style.width='100%';$('.tkrat',host).innerHTML='';if(!task.hidden)task.textContent=odvKonec}
     $('.line .pr',host).textContent=poziv();
     inp.value='';judged=null;paint();msg.innerHTML=st.cis&&task.hidden?`<span class="h">${odvKonec}</span>`:'';msg.className='msg';
@@ -1440,7 +1467,7 @@ function Trainer(host,opts){
     const d=document.createElement('div');d.className='hl qm';
     let h=`<span class="pr">${esc(poziv())}</span> <span>${esc(raw)}?</span>`;
     if(!o.list.length&&!o.cr)h+=`<div class="opl"><div><b>%</b><span>${o.leaf?'Ukaz obstaja, a njegova nadaljevanja v trenerju niso popisana.':C.mode==='ios'?'Unrecognized command':raw.trim()?'Ni znanih nadaljevanj – preveri dosedanji del ukaza.':'Ni znanih ukazov v tem načinu.'}</span></div></div>`;
-    else h+=`<div class="opl${many?' many':''}">${o.list.map(x=>`<div><b>${esc(x.w)}</b>${many?'':`<span>${esc(x.d)}</span>`}</div>`).join('')}${o.cr?'<div><b>&lt;cr&gt;</b>'+(many?'':'<span>Ukaz je lahko že končan – Enter.</span>')+'</div>':''}</div>`;
+    else h+=`<div class="opl${many?' many':''}">${o.list.map(x=>`<div><b>${esc(x.w)}</b>${many?'':`<span>${esc(x.d)}</span>`}</div>`).join('')}${o.cr?'<div><b>&lt;cr&gt;</b>'+(many?'':'<span>Ukaz je lahko že končan – Enter.</span>')+'</div>':''}</div>${vecHtml(o)}`;
     d.innerHTML=h;hist.appendChild(d);while(hist.children.length>40)hist.firstChild.remove();msg.innerHTML='';izpisNa(hist);
   }
   function show(){if(odNo()){msg.innerHTML='';const x=odv.prvi(),c=x.z?x.zc:'no '+x.c,I=odv.imena(x),S=free?I.filter((_,k)=>{const p=x.x.slice(0,k+1).join('>');return N.path!==p&&!N.path.startsWith(p+'>')}):[];nam.daj('odv',`Rešitev: ${potHtml((free&&N.lvl==='exec'?['configure terminal']:[]).concat(S).map(c=>({c})))}<code>${esc(c)}</code>`);return foc()}
@@ -1690,6 +1717,10 @@ function viewLab(main,id){
 /* ---------- igra s karticami ---------- */
 const planHtml=()=>`<table class="plan"><tbody>${window.PLAN.map(([a,b])=>`<tr><th>${esc(a)}</th><td>${esc(b)}</td></tr>`).join('')}</tbody></table>`;
 /* ---------- rdeča pika: »tega ne znam« (kartice, scenariji) ---------- */
+document.addEventListener('mousedown',e=>{if(e.target.closest&&e.target.closest('[data-tabst]'))e.preventDefault()}); // kazalec ostane v terminalu
+document.addEventListener('click',e=>{if(!e.target.closest||!e.target.closest('[data-tabst]'))return;store.set('tab-na',!tabNa());document.querySelectorAll('[data-tabst]').forEach(b=>{b.outerHTML=tabGumb()})});
+// »?«, ki pride brez pritiska tipke (tipkovnica na telefonu, vnos prek programa), odpre pomoč enako kot tipka
+document.addEventListener('beforeinput',e=>{const t=e.target;if(!t.matches||!t.matches('.inp')||e.data!=='?')return;if(!t.dispatchEvent(new KeyboardEvent('keydown',{key:'?',bubbles:true,cancelable:true})))e.preventDefault()});
 const nevem=k=>store.get('nevem',{})[k]>0; // vrednost: čas oznake, negativna = odznačeno (mergeData vzame novejšo)
 const ndot=(k,lbl)=>`<button type="button" class="ndot${nevem(k)?' on':''}" data-nevem="${esc(k)}" aria-pressed="${nevem(k)}" title="${nevem(k)?'Označeno: to mi ne gre (klikni za odznačitev)':'Označi z rdečo piko: to mi ne gre ali ne razumem'}"><span aria-hidden="true"></span>${lbl?`<em>${lbl}</em>`:''}</button>`;
 function pikaStanje(x){const on=nevem(x.dataset.nevem);x.classList.toggle('on',on);x.setAttribute('aria-pressed',on);x.title=on?'Označeno: to mi ne gre (klikni za odznačitev)':'Označi z rdečo piko: to mi ne gre ali ne razumem'}
@@ -1726,6 +1757,7 @@ function viewGame(main){
      ${[['Tehnologije z naloge 2024',x=>!jeDodT(x)],['Dodatno – ni bilo na poli 2024',jeDodT]].map(([h,f])=>`<p class="skup">${h}</p><p class="chips">${TM.filter(t=>f(t[0])).map(([id,n])=>`<label class="chk"><input type="checkbox" value="${id}" ${sel.includes(id)?'checked':''}> ${esc(n)} <em class="cn">${C.filter(c=>c.tema===id).length}</em></label>`).join('')}</p>`).join('')}
      <p class="note">${zn24(true)} pri kartici pomeni, da je bila ta zahteva na nalogi SloSkills 2024. Kartice brez oznake gredo globlje ali so nove (npr. stub območje pri OSPF).</p>
      <p class="chips"><label class="chk"><input type="checkbox" id="g24" ${store.get('igra-24',false)?'checked':''}> Samo kartice z oznako 2024 <em class="cn">${N24.size}</em></label></p>
+     ${oblikaHtml()}
      <p class="skup">Število kartic</p>
      <div class="chips kolk" role="group" aria-label="Število kartic">${[5,10,20,30].map(n=>`<button type="button" class="chip" data-kol="${n}">${n}</button>`).join('')}<button type="button" class="chip" data-kol="0">Vse</button><label class="chk">Po izbiri <input type="text" inputmode="numeric" id="kol" maxlength="3" size="3" autocomplete="off"></label></div>
      <p class="note" id="kolmsg" aria-live="polite"></p>
@@ -1738,7 +1770,7 @@ function viewGame(main){
       main.querySelectorAll('[data-kol]').forEach(x=>{const on=+x.dataset.kol===n;x.classList.toggle('on',on);x.setAttribute('aria-pressed',on)});
       $('#kolmsg').textContent=!t.length?'Izberi vsaj eno temo.':!v?'V izbranih temah ni kartic z oznako 2024.':n>v?`Kartic v izbranih temah: ${v}. Več jih v igri ne more biti.`:`Kartic v izbranih temah: ${v}, v igri jih bo ${m}.`;
       $('#go').disabled=!v;$('#gbest').textContent=t.length&&b!==null?`Najboljše: ${b} / ${m} brez napak`:''};
-    kol.value=igraN()||'';
+    kol.value=igraN()||'';oblikaKlik();
     main.querySelectorAll('[data-kol]').forEach(x=>x.onclick=()=>{store.set('igra-n',+x.dataset.kol);kol.value=+x.dataset.kol||'';kolUI()});
     kol.oninput=()=>{kol.value=kol.value.replace(/\D/g,'');if(+kol.value>0){store.set('igra-n',+kol.value);kolUI()}};
     kol.onblur=()=>{if(!(+kol.value>0))kol.value=igraN()||''};kol.onkeydown=e=>{if(e.key==='Enter')$('#go').click()};
@@ -1775,7 +1807,7 @@ function viewGame(main){
       if(k>=deck.length)return summary();
       merim();keep();dots();topo();if(niz.ima(k))return niz.odpri(k).focus();const d=deck[k],tn=TM.find(t=>t[0]===d.c.tema)[1];
       $('#kar').innerHTML=`<div class="khead"><span class="kdev">${esc(d.dev)}</span><span class="ktema">${esc(tn)}</span>${zn24(N24.has(d.c.id))}<span class="knum">${k+1} / ${deck.length}</span>${ndot('card:'+d.c.id,'ne znam')}</div>
-       <h2>${esc(d.c.title)}</h2><p class="req">${esc(d.req)}</p>${kratBox(d.c.title+' '+d.req)}<div id="ktr"></div>`;
+       <h2>${esc(d.c.title)}</h2>${navKart(d.req,d.steps)}${kratBox(d.c.title+(oblika()==='brez'?'':' '+d.req))}<div id="ktr"></div>`;
       const tr=Trainer($('#ktr'),{steps:d.steps.map(st=>({step:st,mode:'ios'})),unit:'Ukaz',free:true,pok:d.pok,cur:d.cur,back:k?nazaj:null,onSave:c=>{d.cur=c;keep()},nextLabel:()=>nasl()<deck.length?'Naslednja kartica':'Rezultat',
         doneHtml:(ok,n)=>ok===n?'✓ Kartica rešena brez napak in pomoči.':`Kartica rešena, ${n-ok} od ${n} ukazov z napako ali pomočjo (?, namig, rešitev).`,
         onDone:(ok,n,_,B)=>{ura.stoj();if(d.res===null){d.res=ok===n;d.b=B;d.cas=casShrani('k:'+d.c.id,Math.round(ura.s(k)),B);ura.ris()}keep();dots()},next:()=>{k=nasl();card()}});niz.shrani(k,tr);tr.focus();
@@ -1914,7 +1946,7 @@ function Exam(host,opts){
     <div class="line"><span class="pr"></span><div class="fld"><div class="ov" aria-hidden="true"></div>
      <input class="inp" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Vnesi ukaz"></div></div>
     ${ODV_VRSTA}<div class="nam" aria-live="polite" hidden></div><div class="msg" aria-live="polite"></div></div>
-   <p class="keys">Ukazi v poljubnem vrstnem redu, kot na pravi napravi · Enter · Tab dopolni · ? možnosti · napake in pomoč se štejejo</p>
+   <p class="keys">Ukazi v poljubnem vrstnem redu, kot na pravi napravi · Enter · ${tabGumb()} · ? možnosti · napake in pomoč se štejejo</p>
    <details class="ref xsol" hidden><summary>Rešitev – konfiguracija ${esc(dev)}</summary><pre><code>${esc(cfgText(sol))}</code></pre></details></div>`;
   const inp=$('.inp',host),ov=$('.ov',host),msg=$('.msg',host),hist=$('.hist',host),term=$('.term',host);
   // črta napredka po temah: vsaka se polni posebej, ne glede na vrstni red
@@ -1977,7 +2009,7 @@ function Exam(host,opts){
     nam.daj(it,`Rešitev${zaU(t)}: ${potHtml(pot)}<code>${esc(it.c.src[0])}</code>`)}
   function help(){st.help++;st.h=true;const raw=inp.value,o=options((brezDo(raw,prompt())?'do ':'')+raw,prompt(),'ios',rhint()),many=o.partial,d=document.createElement('div');d.className='hl qm';
     d.innerHTML=`<span class="pr">${esc(prompt())}</span> <span>${esc(raw)}?</span>`+(!o.list.length&&!o.cr?`<div class="opl"><div><b>%</b><span>${o.leaf?'Ukaz obstaja, a njegova nadaljevanja v trenerju niso popisana.':'Unrecognized command'}</span></div></div>`
-      :`<div class="opl${many?' many':''}">${o.list.map(x=>`<div><b>${esc(x.w)}</b>${many?'':`<span>${esc(x.d)}</span>`}</div>`).join('')}${o.cr?'<div><b>&lt;cr&gt;</b></div>':''}</div>`);
+      :`<div class="opl${many?' many':''}">${o.list.map(x=>`<div><b>${esc(x.w)}</b>${many?'':`<span>${esc(x.d)}</span>`}</div>`).join('')}${o.cr?'<div><b>&lt;cr&gt;</b></div>':''}</div>${vecHtml(o)}`);
     hist.appendChild(d);msg.innerHTML='';izpisNa(hist)}
   // en ukaz nazaj (tudi exit, interface …): način, poziv in opravljeni ukazi so taki kot pred njim; po »Končaj« se terminal samo znova odpre
   function nazaj(){
@@ -2095,11 +2127,13 @@ function viewNaloga(main,pid){
 }
 
 /* ---------- zavihek Show: vadba in »Najdi napako« ---------- */
-const optHtml=o=>!o.list.length&&!o.cr?`<div class="opl"><div><b>%</b><span>${o.leaf?'Ukaz obstaja, a njegova nadaljevanja v trenerju niso popisana.':'Unrecognized command'}</span></div></div>`:`<div class="opl${o.partial?' many':''}">${o.list.map(x=>`<div><b>${esc(x.w)}</b>${o.partial?'':`<span>${esc(x.d)}</span>`}</div>`).join('')}${o.cr?'<div><b>&lt;cr&gt;</b></div>':''}</div>`;
+// ukazi, ki jih naprava sprejme tudi iz podnačina (v pravem IOS jih »?« tam ne izpiše): zaprt seznam pod možnostmi
+const vecHtml=o=>o.partial||!(o.more||[]).length?'':`<details class="ovec"><summary>Globalni ukazi, ki delujejo tudi od tu (${o.more.length})</summary><div class="opl many">${o.more.slice().sort((p,q)=>p.w.localeCompare(q.w)).map(x=>`<div><b>${esc(x.w)}</b></div>`).join('')}</div></details>`;
+const optHtml=o=>!o.list.length&&!o.cr?`<div class="opl"><div><b>%</b><span>${o.leaf?'Ukaz obstaja, a njegova nadaljevanja v trenerju niso popisana.':'Unrecognized command'}</span></div></div>`:`<div class="opl${o.partial?' many':''}">${o.list.map(x=>`<div><b>${esc(x.w)}</b>${o.partial?'':`<span>${esc(x.d)}</span>`}</div>`).join('')}${o.cr?'<div><b>&lt;cr&gt;</b></div>':''}</div>${vecHtml(o)}`;
 // terminal samo za show: run(vnos) → {k, t, note, cls}; vrne {focus, say(html), lock()}
 function ShowTerm(host,dev,run,onHelp){
   const pr=dev+'#';
-  host.innerHTML=`<div class="tr"><div class="term sterm" tabindex="-1"><div class="hist"></div><div class="line"><span class="pr">${esc(pr)}</span><div class="fld"><div class="ov" aria-hidden="true"></div><input class="inp" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Vnesi ukaz show"></div></div>${ODV_VRSTA}<div class="nam" aria-live="polite" hidden></div><div class="msg" aria-live="polite"></div></div></div>`;
+  host.innerHTML=`<div class="tr"><div class="term sterm" tabindex="-1"><div class="hist"></div><div class="line"><span class="pr">${esc(pr)}</span><div class="fld"><div class="ov" aria-hidden="true"></div><input class="inp" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Vnesi ukaz show"></div></div>${ODV_VRSTA}<div class="nam" aria-live="polite" hidden></div><div class="msg" aria-live="polite"></div></div><p class="keys">Enter · ${tabGumb()} · ? možnosti</p></div>`;
   const inp=$('.inp',host),ov=$('.ov',host),hist=$('.hist',host),term=$('.term',host),msg=$('.msg',host),hs={i:null,draft:''};
   const paint=()=>{ov.textContent=inp.value+' ';ov.scrollLeft=inp.scrollLeft};
   const add=(cls,html)=>{const d=document.createElement('div');d.className='hl '+cls;d.innerHTML=html;hist.appendChild(d);while(hist.children.length>40)hist.firstChild.remove();hist.scrollTop=hist.scrollHeight;return d};
@@ -2136,6 +2170,7 @@ function viewShow(main){
     const p=P(),x=deck[k],kn=A.filter(y=>p[key(y)]===1).length;let help=false,done=false,nz=0;const namigi=Namigi(),nc=compile([x.dev+'#','',x.c[0]],'ios',x.dev+'#');
     main.innerHTML=`<section class="band showw">${showSeg('v')}<h1>Ukazi show – vadba</h1>
       <p class="lead">Preberi, kaj moraš preveriti, in vtipkaj pravi ukaz. Izpis se pokaže kot na napravi, spodaj pa piše, na kaj v njem gledaš.</p>
+      <p class="poli"><b>Na poli:</b> preverjanje ni posebna zahteva. Piše samo, kaj mora delovati, s temi ukazi pa to dokažeš sebi in ocenjevalcu.</p>
       <p class="chips">${['',...teme].map(t=>`<button type="button" class="chip${t===tema?' on':''}" data-t="${esc(t)}">${t?esc(t):'Vse'} ${A.filter(y=>(!t||y.t===t)&&p[key(y)]===1).length}/${A.filter(y=>!t||y.t===t).length}</button>`).join('')}</p>
       <article class="kar"><div class="khead"><span class="kdev">${esc(x.dev)}</span><span class="ktema">${esc(x.t)}</span><span class="knum">${k+1} / ${deck.length}</span>${ndot('cmd:'+cmdKey([[x.dev+'#','',x.c[0]]],0,'ios'),'ne gre mi')}</div><h2>${esc(x.q)}</h2>
        <div class="tbtns"><button type="button" class="ghost" data-a="prej" title="Prejšnji ukaz"${k?'':' disabled'}>↶ Nazaj</button><button type="button" class="ghost" data-a="hint">Namig</button><button type="button" class="ghost" data-a="show">Rešitev</button><button type="button" class="ghost" data-a="skip">Preskoči</button></div>
@@ -2218,7 +2253,7 @@ function Sim(host,opts){
   host.innerHTML=`<div class="tr"><div class="term" tabindex="-1"><div class="hist"></div>
     <div class="line"><span class="pr"></span><div class="fld"><div class="ov" aria-hidden="true"></div>
      <input class="inp" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Vnesi ukaz"></div></div></div>
-   <p class="keys">Simulator ne pove, ali je ukaz pravilen · Tab · ? · ↑ ↓ · show in ping delata kot na napravi · napake vidiš po oddaji</p></div>`;
+   <p class="keys">Simulator ne pove, ali je ukaz pravilen · ${tabGumb()} · ? · ↑ ↓ · show in ping delata kot na napravi · napake vidiš po oddaji</p></div>`;
   const inp=$('.inp',host),ov=$('.ov',host),hist=$('.hist',host),term=$('.term',host),foc=termFit(host,inp,hist),hs={i:null,draft:''},stare={},RZ={};let dev=null,s=null; // RZ: po napravah stanje pred vsakim ukazom za »Nazaj«
   // stare: vrstice terminala po napravah (z izpisi), da ob preklopu ostanejo
   const paint=()=>{ov.innerHTML=esc(inp.value)+' ';ov.scrollLeft=inp.scrollLeft};
@@ -2246,7 +2281,7 @@ function Sim(host,opts){
     else{let j=s.zg.length-1;while(j>=0&&JE_SHOW.test(s.zg[j][1].trim()))j--;if(j<0||s.zg.length>=400)return;const q=opts.nova(dev),Z=s.zg.slice(0,j);mrPonovi(q,Z);Object.assign(s,{shr:undefined,vd:0,br:null,rel:null},q,{zg:Z});hist.innerHTML='';Z.forEach(([p,r])=>zapis(p,r))}
     inp.value='';paint();poziv();opts.shrani();foc()}
   function pomoc(){const raw=inp.value,o=options(raw,simPoziv(s),'ios',simHint(s)),many=o.partial;
-    zapis(simPoziv(s),raw+'?',!o.list.length&&!o.cr?'<div class="opl"><div><b>%</b><span>Unrecognized command</span></div></div>':`<div class="opl${many?' many':''}">${o.list.map(x=>`<div><b>${esc(x.w)}</b>${many?'':`<span>${esc(x.d)}</span>`}</div>`).join('')}${o.cr?'<div><b>&lt;cr&gt;</b></div>':''}</div>`);izpisNa(hist)}
+    zapis(simPoziv(s),raw+'?',!o.list.length&&!o.cr?'<div class="opl"><div><b>%</b><span>Unrecognized command</span></div></div>':`<div class="opl${many?' many':''}">${o.list.map(x=>`<div><b>${esc(x.w)}</b>${many?'':`<span>${esc(x.d)}</span>`}</div>`).join('')}${o.cr?'<div><b>&lt;cr&gt;</b></div>':''}</div>${vecHtml(o)}`);izpisNa(hist)}
   const vp=Vprasanja({host,inp,hist,hs,paint,poziv:()=>simPoziv(s),ios:()=>true,sim:1,sme:()=>true,izvedi:vnos,mod:()=>mrNeshr(s),save:()=>{const w=(s.lvl==='exec'?'':'do ')+'write memory',p=simPoziv(s);simVnos(s,w);s.zg.push([p,w]);return''}});
   inp.addEventListener('input',paint);inp.addEventListener('scroll',()=>{ov.scrollLeft=inp.scrollLeft});
   lepljenje(inp,()=>true,L=>vnesiVse(L));
@@ -2268,6 +2303,8 @@ function simPregled(d,M,r){
   return`<details class="simr" data-dev="${esc(d.dev)}"${r.ok===r.n&&!odvec.length?'':' open'}><summary><b>${esc(d.dev)}</b> <span class="${r.ok===r.n?'dobro':'slabo'}">${r.ok} / ${r.n}</span></summary>
    ${[...G].map(([c,L])=>`${glava(c)?`<p class="simc"><code>${esc(glava(c))}</code></p>`:''}<ul class="simu${glava(c)?' zam':''}">${L.map(x=>`<li class="${x.ok?'ok':'ni'}"><span class="st" aria-label="${x.ok?'pravilno':'manjka ali napačno'}">${x.ok?'✓':'✗'}</span><div><code>${esc(ansOf(x.it.s))}</code>${x.ok?'':`<span class="ti">${x.e?`ti: <code>${esc(x.e.r)}</code>${x.zakaj?` – ${esc(x.zakaj)}${x.e.x.length?` (${esc(x.e.x.join(' → '))})`:' (globalni način)'}`:uc(x.e,x.it)}`:x.zakaj?esc(x.zakaj):'manjka'}</span>`}</div>${x.ok?'':ndot('cmd:'+cmdKey(d.steps,x.it.i,'ios'))}</li>`).join('')}</ul>`).join('')}
    ${odvec.length?`<p class="simc odv">Napačno ali odveč (tega rešitev nima):</p><ul class="simu zam">${odvec.map(x=>`<li class="ni"><span class="st">!</span><div><code>${esc(x.e.r)}</code><span class="ti">${esc(x.e.x.filter(y=>y!=='#').join(' → ')||'globalni način')}${uc(x.e)}</span></div></li>`).join('')}</ul>`:''}</details>`}
+// točke za izbiro algoritmov in protokolov (izbira.js)
+const izbTab=o=>!o.vrste.length?'':`<h3>Tvoja izbira: ${o.t} / ${o.max} točk</h3><div class="scroll"><table class="dtab izbt"><thead><tr><th>Kaj</th><th>Izbral si</th><th>Točke</th><th>Zakaj</th></tr></thead><tbody>${o.vrste.map(x=>`<tr><th scope="row">${esc(x.ime)}</th><td>${x.ti.map(t=>`<code>${esc(t)}</code>`).join(', ')||'–'}</td><td>${x.t} / 5</td><td>${esc(x.zakaj)}${x.boljse?`. Največ točk: <code>${esc(x.boljse)}</code>`:''}</td></tr>`).join('')}</tbody></table></div><p class="note">Lestvica je po Ciscovih priporočilih za šifriranje. Ocenjevalec na tekmovanju ima lahko svojo.</p>`;
 // tabela naslovov po napravah (kot na tekmovanju); slika je takrat brez naslovov
 // naprave z enim naslovom brez imena vmesnika (računalniki, ponudnik) so skupaj v zadnji tabeli
 function naslTab(tab){if(!tab.length)return'';const enost=d=>d.rows.every(r=>r[0]==='–'),A=tab.filter(d=>!enost(d)),B=tab.filter(enost);
@@ -2290,8 +2327,11 @@ function navPrikaz(W,H,Q,out){const g=W.querySelector('.xgoal');g.innerHTML=navH
 const napOznaci=(W,D,d)=>{W.querySelectorAll('.sdev').forEach(g=>{g.classList.toggle('sim',D.includes(g.dataset.sim));g.classList.toggle('izb',g.dataset.sim===d)});W.querySelectorAll('.xgoal .nd').forEach(e=>e.classList.toggle('on',e.textContent===d))};
 // izbire na začetni strani scenarijev; IZB_FIX = vrednosti, ki so v načinu vedno enake
 const NAC_IME={izpit:'Izpit',ekstrem:'Ekstremno',cel:'Cel config'};
-const IZB_FIX={vodeno:{osn:false,takoj:true,pom:true},vaja:{osn:false,takoj:true},izpit:{},ekstrem:{st:false,takoj:false,pom:false},cel:{takoj:false}};
-const izbire=n=>({osn:store.get('scen-osn',true),st:store.get('scen-st',true),takoj:store.get('scen-takoj',true),pom:store.get('scen-pom',true),...IZB_FIX[n]});
+const IZB_FIX={vodeno:{izb:false,osn:false,takoj:true,pom:true},vaja:{izb:false,osn:false,takoj:true},izpit:{},ekstrem:{st:false,takoj:false,pom:false},cel:{takoj:false}};
+// velikost topologije (SCEN_VEL, data-scen.js): preprosta ima osnove (ime, SSH, gesla) vedno že nastavljene, da ostane le tema
+const VELIKOSTI=[['preprosta','Preprosta','Okoli 3 naprave in 10 ukazov na vsako. Samo jedro teme, osnove so že nastavljene. Zahtevnejše teme (npr. IPsec) jih imajo več.'],['normalna','Normalna','Kot do zdaj: tema z nekaj dodatnimi ukazi, vsakič drugimi.'],['zahtevna','Zahtevna','Največja topologija z vsemi dodatnimi ukazi teme hkrati.']],velTop=()=>{const v=store.get('scen-vel','normalna');return VELIKOSTI.some(x=>x[0]===v)?v:'normalna'};
+const izbire=n=>({...izbire0(n),...(velTop()==='preprosta'?{osn:false}:{})});
+const izbire0=n=>({osn:store.get('scen-osn',true),izb:store.get('scen-izb',true),st:store.get('scen-st',true),takoj:store.get('scen-takoj',true),pom:store.get('scen-pom',true),...IZB_FIX[n]});
 const izbRaz=o=>(o.st?'':' brezst')+(o.pom?'':' brezpom'); // razreda delovnega prostora: skrijeta števec ukazov, Namig in Rešitev
 // naslovi IP so na sliki ali v tabeli: izbira uporabnika (store 'scen-ip'), velja v vseh načinih in se lahko zamenja sredi vaje (stikalo #sip).
 // Dokler ne izbere: v Vodeno na sliki, drugje v tabeli kot na tekmovanju. V Vodeno je tabela vedno (iz nje so razlage vrednosti).
@@ -2312,11 +2352,12 @@ function viewScen(main){
   const tempo=()=>{const d=danK(),V=dnevVsota(store.get('dnevnik',{d:{}}),danPlus(d,-60),d);return V.vol>=200&&V.s?Math.min(60,Math.max(8,V.s/V.vol)):20},cilj=()=>{const m=store.get('scen-min',0);return Number.isInteger(m)&&m>0?m:0};
   const nacZ=()=>{const n=store.get('scen-nacin',store.get('scen-hard',false)?'izpit':'vaja');return n==='cel'?'izpit':n},obseg=(id,o,n)=>{const st=L=>L.reduce((q,x)=>q+x.steps.length,0);if(n==='vaja'||n==='vodeno')return st(o.tasks);const sc=dobi(id);
     return st(window.SCEN_HARD(sc,o,{osn:izbire(n).osn}).devs)+(n==='izpit'&&izbire(n).takoj?st(o.tasks.filter(t=>t.steps.some(s=>/^(do )?(show|ping) /.test(ansOf(s))))):0)};
-  const osnutek=(id,addr,t27,vsi)=>{const p=mk(Math.random,addr);p.t27=t27;p.dod={n:store.get('scen-dop',{}),vsi};return window.SCEN_GEN(dobi(id),p)},minut=(u,t=tempo())=>Math.max(1,Math.round(u*t/60));
+  const velNova=(id,addr,t27)=>window.SCEN_VEL(dobi(id),velTop(),i=>{const pre=velTop()==='preprosta',p=mk(Math.random,addr&&!(pre&&i%2));p.t27=store.get('scen-27',false)||(pre?i%4===0&&t27:t27);p.pravi=store.get('scen-27',false);p.dod={n:store.get('scen-dop',{})};return p});
+  const osnutek=(id,addr,t27,vsi)=>{const p=mk(Math.random,addr);p.t27=t27;p.pravi=store.get('scen-27',false);p.dod={n:store.get('scen-dop',{}),vsi};return window.SCEN_GEN(dobi(id),p)},minut=(u,t=tempo())=>Math.max(1,Math.round(u*t/60));
   // odštevanje v izpitu: izbrani čas, če naloga gre vanj in ga res doseže, sicer ocena po tempu (najmanj 2 min)
   const meja=(id,o,n)=>{const e=Math.max(2,minut(obseg(id,o,n))),m=cilj();return 60*(m&&e<=m*1.12&&e>=m*.7?m:e)},poMeji=(v,m)=>`Čas: ${uraF(v)} od ${uraF(m)} · ${v<=m?'pravočasno':`zamuda ${uraF(v-m)}`}`;
   // razpon trajanja izbranih tem v načinu n (vzorec topologij)
-  const razpon=(id,n)=>{const a=store.get('scen-addr',true),A=[];for(let i=0;i<14;i++)A.push(obseg(id,osnutek(id,a,i%2===0||store.get('scen-27',false),store.get('scen-dodvsi',false)),n));return[minut(Math.min(...A)),minut(Math.max(...A))]};
+  const razpon=(id,n)=>{const a=store.get('scen-addr',true),A=[];const V=velTop()!=='normalna';for(let i=0;i<(V?3:14);i++)A.push(obseg(id,V?velNova(id,a,i%2===0):osnutek(id,a,i%2===0||store.get('scen-27',false),store.get('scen-dodvsi',false)),n));return[minut(Math.min(...A)),minut(Math.max(...A))]};
   // izbrane teme so v nalogi vedno vse (zahteva uporabnika); če je čas zanje prekratek, velja najkrajša naloga z vsemi temami
   const Z27={},je27=id=>store.get('scen-27',false)||!Z27[id];
   // med več osnutki naključni, ki je časovno dovolj blizu, sicer najbližji; če so vsi prekratki, še z vsemi dodatnimi ukazi teme
@@ -2324,18 +2365,19 @@ function viewScen(main){
     daj(vsi);if(!vsi&&K.every(x=>x[2]<T*.9))daj(true);if(!store.get('scen-27',false)&&K.every(x=>x[1]>.2))daj(vsi,!t27);const D=K.filter(x=>x[1]<.12),x=D.length?D[Math.floor(Math.random()*D.length)]:K.sort((a,b)=>a[1]-b[1])[0];x[0].cas=minut(x[2]);return x[0]};
   const nova=(id,addr)=>{const p=mk(Math.random,addr);p.t27=Z27[id]=je27(id);
     // dodatni ukazi teme se menjajo: najprej tisti, ki jih je bilo do zdaj najmanj (scen-dop = {dodatek: kolikokrat})
-    const D=store.get('scen-dop',{});p.dod={n:D,vsi:store.get('scen-dodvsi',false)};const m=cilj(),o=m?poCasu(id,addr,p.t27,m):window.SCEN_GEN(dobi(id),p);if(o.dop&&o.dop.length){o.dop.forEach(x=>{D[x]=(D[x]||0)+1});store.set('scen-dop',D)}return o},zn27=o=>(o.t27?'<span class="zn27" title="Prava imena naprav, vrata in naslovi iz Konfiguracije 2027">SloSkills 2027</span>':'')+(o.cas?`<span class="note" title="Ocena po tvojem tempu iz dnevnika${cilj()&&o.cas>cilj()*1.12?`. Za ${cilj()} min je v nalogi preveč, to je najkrajša z vsemi izbranimi temami`:''}">≈ ${o.cas} min</span>`:'');
+    const D=store.get('scen-dop',{});p.pravi=store.get('scen-27',false);p.dod={n:D,vsi:store.get('scen-dodvsi',false)};const m=cilj(),o=velTop()!=='normalna'?velNova(id,addr,p.t27):m?poCasu(id,addr,p.t27,m):window.SCEN_GEN(dobi(id),p);if(o.dop&&o.dop.length){o.dop.forEach(x=>{D[x]=(D[x]||0)+1});store.set('scen-dop',D)}return o},zn27=o=>(o.t27?'<span class="zn27" title="Prava imena naprav in vrata iz Konfiguracije 2027">SloSkills 2027</span>':'')+(o.cas?`<span class="note" title="Ocena po tvojem tempu iz dnevnika${cilj()&&o.cas>cilj()*1.12?`. Za ${cilj()} min je v nalogi preveč, to je najkrajša z vsemi izbranimi temami`:''}">≈ ${o.cas} min</span>`:'');
   function start(){
     scZapri();const SL=scBeri(localStorage);
     DELO=null;const DS=window.DODATNO.scen,PO=window.SCEN_PODR,podr=store.get('scen-podr',''),teme=new Set(store.get('scen-teme',null)||[store.get('scen-tema','ospf')]),kljuk=([k,h,t])=>`<label class="chk" title="${t}"><input type="checkbox" data-izb="${k}"> ${h}</label>`,nac=nacZ(),R=store.get('scen-res',{}),RH=store.get('scen-hard-res',{}),RE=store.get('scen-ekst-res',{}),RC=store.get('scen-cel-res',{}),RV=store.get('scen-vod',{}),sv=simNalozi();
     main.innerHTML=`<section class="band narrow"><h1>Scenariji</h1>
-     <p class="lead">Izberi eno temo ali več tem hkrati: združijo se v eno topologijo, v kateri delajo skupaj (npr. tunel GRE prek naslovov, ki jih oglaša BGP). Vsaka druga topologija je del prave topologije SloSkills 2027, ostale imajo vsakič nova imena, vmesnike in naslove.</p>
+     <p class="lead">Izberi eno temo ali več tem hkrati: združijo se v eno topologijo, v kateri delajo skupaj (npr. tunel GRE prek naslovov, ki jih oglaša BGP). Vsaka druga topologija je del prave topologije SloSkills 2027, ostale imajo vsakič nova imena in vmesnike. Naslovi so vsakič drugi.</p>
      <div class="chips" role="group" aria-label="Področje">${[['','Vse'],...PO.filter(p=>p[0]!=='oboje')].map(([v,h])=>`<button type="button" class="chip${v===podr?' on':''}" data-podr="${v}" aria-pressed="${v===podr}">${h}</button>`).join('')}</div>
      <div class="scats" role="group" aria-label="Teme">${PO.map(([pid,h,o,L])=>`<p class="skup" data-sk="${pid}">${h} <span>${o}</span></p>${L.map(id=>S.find(x=>x.id===id)).sort((x,y)=>DS.includes(x.id)-DS.includes(y.id)).map(x=>{const r=R[x.id];return`<label class="scat" data-sk="${pid}"><input type="checkbox" name="scat" value="${x.id}" ${teme.has(x.id)?'checked':''}><i class="kljuk" aria-hidden="true"></i>${ndot('scen:'+x.id)}<b>${esc(x.name)} ${zn24(N24S.has(x.id))}</b>${kratList(x.name).map(k=>`<span class="kfull">${esc(KR[k][0])}</span>`).join('')}<span>${esc(x.desc)}</span>${DS.includes(x.id)?'<span class="dodz">Dodatno – ni bilo na poli 2024</span>':''}${RV[x.id]?'<em>Vodeno: predelano</em>':''}${r?`<em>Zadnjič: ${esc(r.ok)} / ${esc(r.n)} brez napak</em>`:''}${RH[x.id]?`<em>Izpit: ${esc(RH[x.id].ok)} / ${esc(RH[x.id].n)} naprav brez napak</em>`:''}${RE[x.id]?`<em>Ekstremno: ${Math.round(100*RE[x.id].ok/RE[x.id].n)} % (${esc(RE[x.id].ok)} / ${esc(RE[x.id].n)})</em>`:''}${RC[x.id]?`<em>Cel config: ${Math.round(100*RC[x.id].ok/RC[x.id].n)} %</em>`:''}</label>`}).join('')}`).join('')}</div>
      <p class="skup">Način</p><div class="nacini" role="radiogroup" aria-label="Način">${[['vodeno','Vodeno','Za temo, ki je še ne poznaš: razlaga, nato ukaz za ukazom – kaj vpišeš, zakaj in od kod je vrednost. Po vsakem koraku vidiš, kaj se je spremenilo.'],['vaja','Vaja','Navodilo za vsak korak posebej: piše, kaj narediš, ukaz napišeš sam. Napako vidiš takoj, na voljo so namigi in rešitve.'],['izpit','Izpit','Samo navodila naloge, po točkah kot na poli 2024. Vsako napravo nastaviš v celoti. Spodaj izbereš, kaj vidiš med reševanjem.'],['ekstrem','Ekstremno','Simulator: samo navodila in tabela naslovov. Ne pove, kaj je prav in koliko ukazov manjka. Rezultat dobiš šele po oddaji.']].map(([v,h,t])=>`<label class="scat"><input type="radio" name="nacin" value="${v}" ${v===nac?'checked':''}><b>${h}</b><span>${t}</span></label>`).join('')}</div>
+     <p class="skup">Topologija</p><div class="nacini" role="radiogroup" aria-label="Velikost topologije" id="svel">${VELIKOSTI.map(([v,h,t])=>`<label class="scat"><input type="radio" name="svel" value="${v}"${v===velTop()?' checked':''}><b>${h}</b><span>${t}</span></label>`).join('')}</div>
      <p class="skup">Naslovi IP</p><div class="nacini" role="radiogroup" aria-label="Naslovi IP" id="sipn">${[['slika','Na sliki','Naslovi so napisani ob vmesnikih na sliki topologije.'],['tabela','V tabeli','Na sliki so samo naprave in vrata, naslovi so v tabeli – kot na tekmovanju.']].map(([v,h,t])=>`<label class="scat"><input type="radio" name="sip" value="${v}"><b>${h}</b><span>${t}</span></label>`).join('')}</div>
-     <p class="skup">Kaj je v nalogi</p><p class="lnav wrap izbk">${[['addr','Naslavljanje vmesnikov','Izklopljeno: naslovi IPv4 fizičnih vmesnikov in Loopback0 so že nastavljeni'],['osn','Ime, SSH, gesla in banner','Osnovne nastavitve vsake naprave; izklopljeno: so že nastavljene (Izpit in Ekstremno)']].map(kljuk).join('')}
-      <label class="chk" title="Sicer je iz nje vsaka druga topologija"><input type="checkbox" id="s27" ${store.get('scen-27',false)?'checked':''}> Samo topologija SloSkills 2027</label>
+     <p class="skup">Kaj je v nalogi</p><p class="lnav wrap izbk">${[['addr','Naslavljanje vmesnikov','Izklopljeno: naslovi IPv4 fizičnih vmesnikov in Loopback0 so že nastavljeni'],['osn','Ime, SSH, gesla in banner','Osnovne nastavitve vsake naprave; izklopljeno: so že nastavljene (Izpit in Ekstremno)'],['izb','Algoritme in protokole izberem sam','Navodila jih ne povedo, kot na testni poli. Sprejeta je vsaka veljavna izbira, za varnejšo dobiš več točk (Ekstremno, Cel config in Izpit brez sprotnega preverjanja)']].map(kljuk).join('')}
+      <label class="chk" title="S pravimi naslovi iz Konfiguracije 2027. Sicer je iz nje vsaka druga topologija, naslovi pa so vsakič drugi"><input type="checkbox" id="s27" ${store.get('scen-27',false)?'checked':''}> Samo topologija SloSkills 2027</label>
       <label class="chk" title="Sicer vsaka topologija dobi nekaj dodatnih ukazov teme; najprej tiste, ki si jih vadil najmanjkrat"><input type="checkbox" id="sdv" ${store.get('scen-dodvsi',false)?'checked':''}> Vsi ukazi teme hkrati</label></p>
      <p class="skup">Približen čas</p><div class="chips kolk" role="group" aria-label="Približen čas">${[[0,'Kolikor nanese'],...[10,20,30,45,60,90].map(m=>[m,m+' min'])].map(([m,h])=>`<button type="button" class="chip" data-min="${m}">${h}</button>`).join('')}<label class="chk">Po izbiri <input type="text" inputmode="numeric" id="smin" maxlength="3" size="3" autocomplete="off"> min</label></div><p class="note" id="sminp" aria-live="polite"></p>
      <p class="skup">Kaj vidiš med reševanjem <span id="izbn"></span></p><p class="lnav wrap izbk">${[['st','Koliko ukazov še manjka','Števec ukazov nad terminalom'],['takoj','Po Enter, ali je ukaz pravilen','Izklopljeno: napake vidiš šele po oddaji'],['pom','Namig in Rešitev','Gumba nad terminalom']].map(kljuk).join('')}</p>
@@ -2348,8 +2390,8 @@ function viewScen(main){
     function casUI(){const m=cilj(),L=S.filter(x=>teme.has(x.id)).map(x=>x.id),e=$('#sminp');main.querySelectorAll('[data-min]').forEach(b=>{const on=+b.dataset.min===m;b.classList.toggle('on',on);b.setAttribute('aria-pressed',on)});if(!L.length){e.textContent='';return}
       const [a,b]=razpon(L.join('+'),main.querySelector('[name=nacin]:checked').value),t=`Izbrane teme nanesejo približno ${a===b?a:`${a}–${b}`} min (${Math.round(tempo())} s na ukaz${dnevVsota(store.get('dnevnik',{d:{}}),danPlus(danK(),-60),danK()).vol>=200?', tvoj tempo iz dnevnika':''}).`;
       e.textContent=t+(!m?'':m<a*.87?` ${m} min je premalo${L.length>1?' za vse teme':''}, zato dobiš najkrajšo nalogo${L.length>1?' z vsemi izbranimi temami':''}: približno ${a} min.`:m>b*1.15?' Za daljšo nalogo dodaj še kakšno temo.':'')+(/^(izpit|ekstrem|cel)$/.test(main.querySelector('[name=nacin]:checked').value)?' Čas se odšteva kot na tekmovanju.':'')}
-    main.querySelectorAll('[data-min]').forEach(b=>{b.onclick=()=>{store.set('scen-min',+b.dataset.min);$('#smin').value=+b.dataset.min||'';casUI()}});
-    $('#smin').value=cilj()||'';$('#smin').oninput=e=>{e.target.value=e.target.value.replace(/\D/g,'');store.set('scen-min',+e.target.value||0);casUI()};
+    main.querySelectorAll('[data-min]').forEach(b=>{b.onclick=()=>{store.set('scen-min',+b.dataset.min);if(+b.dataset.min&&velTop()!=='normalna'){store.set('scen-vel','normalna');velUI()}$('#smin').value=+b.dataset.min||'';casUI()}});
+    $('#smin').value=cilj()||'';$('#smin').oninput=e=>{e.target.value=e.target.value.replace(/\D/g,'');store.set('scen-min',+e.target.value||0);if(+e.target.value&&velTop()!=='normalna'){store.set('scen-vel','normalna');velUI()}casUI()};
     // izbrane teme (tudi tiste, ki jih filter področja skrije) in zadnji rezultat za to kombinacijo
     const izb=()=>S.filter(x=>teme.has(x.id)).map(x=>x.id),kazi=()=>{const L=izb(),id=L.join('+'),r=[[R[id],'zadnjič','nalog'],[RH[id],'izpit','naprav']].filter(x=>x[0]).map(([x,h,k])=>`${h} ${x.ok} / ${x.n} ${k} brez napak`).concat(RE[id]?[`ekstremno ${Math.round(100*RE[id].ok/RE[id].n)} %`]:[],RC[id]?[`cel config ${Math.round(100*RC[id].ok/RC[id].n)} %`]:[],RV[id]?['vodeno predelano']:[]);
       $('.sizt',main).innerHTML=L.length?`${L.map(x=>`<button type="button" class="chip on" data-ven="${x}" title="Odstrani temo">${esc(window.SCEN_IME[x])} <span aria-hidden="true">✕</span></button>`).join('')}<span class="note">${esc([L.length>1?'ena skupna topologija':'',...(L.length>1?r:[])].filter(Boolean).join(' · '))}</span>`:'<span class="note">Izberi vsaj eno temo.</span>';
@@ -2357,10 +2399,13 @@ function viewScen(main){
     main.querySelector('.scats').onchange=e=>{if(e.target.name!=='scat')return;e.target.checked?teme.add(e.target.value):teme.delete(e.target.value);kazi()};
     $('.sizt',main).onclick=e=>{const b=e.target.closest('[data-ven]');if(b){teme.delete(b.dataset.ven);kazi()}};$('#spoc').onclick=()=>{teme.clear();kazi()};kazi();
     pokPodr(podr);main.querySelectorAll('[data-podr]').forEach(b=>{b.onclick=()=>{store.set('scen-podr',b.dataset.podr);pokPodr(b.dataset.podr)}});
-    const nacin=()=>main.querySelector('[name=nacin]:checked').value,sync=()=>{const n=nacin(),V={...izbire(n),addr:store.get('scen-addr',true)};main.querySelectorAll('[data-izb]').forEach(e=>{const k=e.dataset.izb;e.checked=V[k];e.disabled=k in IZB_FIX[n];e.closest('.chk').classList.toggle('off',e.disabled)});$('#izbn').textContent=n==='ekstrem'?'Ekstremno je vedno brez teh pomoči; za svojo kombinacijo izberi Izpit.':'';$('#sipn').querySelectorAll('input').forEach(e=>{e.checked=e.value===ipNa(n==='vodeno')})};$('#sipn').onchange=e=>store.set('scen-ip',e.target.value);main.querySelector('.nacini').onchange=()=>{sync();casUI()};main.querySelectorAll('[data-izb]').forEach(e=>{e.onchange=()=>{store.set('scen-'+e.dataset.izb,e.checked);casUI()}});$('#s27').onchange=e=>{store.set('scen-27',e.target.checked);casUI()};$('#sdv').onchange=e=>{store.set('scen-dodvsi',e.target.checked);casUI()};sync();
+    const nacin=()=>main.querySelector('[name=nacin]:checked').value,sync=()=>{const n=nacin(),V={...izbire(n),addr:store.get('scen-addr',true)};main.querySelectorAll('[data-izb]').forEach(e=>{const k=e.dataset.izb;e.checked=V[k];e.disabled=k in IZB_FIX[n]||k==='osn'&&velTop()==='preprosta';e.closest('.chk').classList.toggle('off',e.disabled)});$('#izbn').textContent=n==='ekstrem'?'Ekstremno je vedno brez teh pomoči; za svojo kombinacijo izberi Izpit.':'';$('#sipn').querySelectorAll('input').forEach(e=>{e.checked=e.value===ipNa(n==='vodeno')})};$('#sipn').onchange=e=>store.set('scen-ip',e.target.value);main.querySelector('.nacini').onchange=()=>{sync();casUI()};
+    // velikost in čas določata obseg oba, zato velja samo zadnja izbira
+    const velUI=()=>{const v=velTop(),x=v!=='normalna';$('#svel').querySelectorAll('input').forEach(e=>{e.checked=e.value===v});$('#sdv').disabled=x;$('#sdv').checked=v==='zahtevna'||!x&&store.get('scen-dodvsi',false);$('#sdv').closest('.chk').classList.toggle('off',x);sync();casUI()};
+    $('#svel').onchange=e=>{store.set('scen-vel',e.target.value);if(e.target.value!=='normalna'){store.set('scen-min',0);$('#smin').value=''}velUI()};main.querySelectorAll('[data-izb]').forEach(e=>{e.onchange=()=>{store.set('scen-'+e.dataset.izb,e.checked);casUI()}});$('#s27').onchange=e=>{store.set('scen-27',e.target.checked);casUI()};$('#sdv').onchange=e=>{store.set('scen-dodvsi',e.target.checked);casUI()};velUI();
     if(sv)$('#snad').onclick=()=>playEkst(sv.id,sv);if($('#snads'))$('#snads').onclick=()=>nadaljuj(SL);
     $('#sgo').onclick=()=>{const L=izb(),a=store.get('scen-addr',true),n=nacin(),sim=n==='ekstrem'||n==='izpit'&&!izbire(n).takoj;if(!L.length)return;if(sim&&sv&&simStej(sv)&&!confirm(`Začeta naloga (${dobi(sv.id).name}, vpisanih ukazov: ${simStej(sv)}) se bo zavrgla. Začnem novo?`))return;
-      store.set('scen-teme',L);store.set('scen-nacin',n);store.set('scen-27',$('#s27').checked);store.set('scen-dodvsi',$('#sdv').checked);const id=L.join('+');sim?playEkst(id,null,{...izbire(n),nac:n}):n==='izpit'?playHard(id):n==='vodeno'?playVod(id,a):play(id,a)};
+      store.set('scen-teme',L);store.set('scen-nacin',n);store.set('scen-27',$('#s27').checked);if(velTop()==='normalna')store.set('scen-dodvsi',$('#sdv').checked);const id=L.join('+');sim?playEkst(id,null,{...izbire(n),nac:n}):n==='izpit'?playHard(id):n==='vodeno'?playVod(id,a):play(id,a)};
     $('#sgo').focus();
   }
   // zapis naloge (scOdpri) → ista naloga na istem mestu; pokvarjen zapis se zavrže
@@ -2457,8 +2502,8 @@ function viewScen(main){
   // o = {nac: 'ekstrem'|'izpit', osn, st: števec, pom: Namig in Rešitev}; pm = ukazi, pri katerih je uporabnik pogledal namig ali rešitev
   function playEkst(id,sv,oi,kaz){
     const o=(sv&&sv.o)||oi||{...izbire('ekstrem'),osn:sv?true:izbire('ekstrem').osn,nac:'ekstrem'},ime=NAC_IME[o.nac]||'Ekstremno';
-    const sc=dobi(id),out=sv?sv.out:nova(id,store.get('scen-addr',true)),H=window.SCEN_HARD(sc,out,{osn:o.osn}),Q=naslovi(out),nov=d=>{const s=simNova(d.t);if(!o.osn)s.name=s.ime0=d.dev;return s};
-    const D=H.devs,IM=D.map(d=>d.dev),KD=mrKd(sc,out),PR=Object.fromEntries(D.map(d=>[d.dev,d.pre?mrPolna(d.pre):[]])),mreza=()=>mrScen(out,d=>st[d]?PR[d].concat(st[d].log):KD[d],d=>KD[d]),Md={},model=d=>{if(!Md[d]){const M=Md[d]=examModel(D.find(x=>x.dev===d).steps);M.adr=mrAdr(d,M,false,{mreza:()=>mrScen(out,x=>(PR[x]||[]).concat(KD[x]||[]),x=>KD[x])})}return Md[d]},st=sv?sv.S:Object.fromEntries(D.map(d=>[d.dev,nov(d)])),pm=new Set(sv&&sv.pm||[]);
+    const sc=dobi(id),out=sv?sv.out:nova(id,store.get('scen-addr',true));if(o.izb&&!sv)IZBIRA.skrij(out);const H=window.SCEN_HARD(sc,out,{osn:o.osn});if(out.izb)H.osn=H.osn.map(IZBIRA.txt);const Q=naslovi(out),nov=d=>{const s=simNova(d.t);if(!o.osn)s.name=s.ime0=d.dev;return s};
+    const D=H.devs,IM=D.map(d=>d.dev),KD=mrKd(sc,out),PR=Object.fromEntries(D.map(d=>[d.dev,d.pre?mrPolna(d.pre):[]])),mreza=()=>mrScen(out,d=>st[d]?PR[d].concat(st[d].log):KD[d],d=>KD[d]),Md={},model=d=>{if(!Md[d]){const M=Md[d]=examModel(D.find(x=>x.dev===d).steps);M.izb=!!out.izb;M.adr=mrAdr(d,M,false,{mreza:()=>mrScen(out,x=>(PR[x]||[]).concat(KD[x]||[]),x=>KD[x])})}return Md[d]},st=sv?sv.S:Object.fromEntries(D.map(d=>[d.dev,nov(d)])),pm=new Set(sv&&sv.pm||[]);
     let cur=sv&&st[sv.cur]?sv.cur:D[0].dev,odd=!!(sv&&sv.odd);const mj=sv&&sv.mj||meja(id,out,o.nac),ura=Ura({meja:mj,D:sv&&sv.D}),shrani=()=>{simShrani({res:!!main.querySelector('.oddano'),id,out,S:st,cur,odd,o,pm:[...pm],mj,D:ura.D});stevec();namOsv()},stej=()=>simStej({S:st});delo({ime:o.nac==='izpit'?'izpit':o.nac==='cel'?'nalogo':'ekstremno nalogo',start,shr:'Napredek je shranjen, nadaljuješ na začetni strani.',konec:()=>!!main.querySelector('.oddano')});
     main.innerHTML=`<section class="band scen-wrap xwork ekst"><div class="scol"><div class="shead"><h1>${ime}: ${esc(sc.name)}</h1>${zn27(out)}${pika(sc)}${Q.gumb()}<button type="button" class="ghost" id="snew">Nova topologija</button><button type="button" class="ghost" id="sback">Teme</button></div>
       ${Q.leva()}</div>
@@ -2494,6 +2539,7 @@ function viewScen(main){
       W.classList.add('oddano');shrani();GU().forEach(b=>{b.hidden=true});main.querySelector('.sscroll').innerHTML=scenSVG(out.topo);
       const BR=R.map(({d,r})=>simBarve(d,r,pm));
       $('#kar').innerHTML=`<h2>${Math.round(100*ok/n)} % – ${ok} od ${n} zahtev</h2><p class="note">${poMeji(ura.vse(),mj)}</p>${razHtml(R.map(({d,r},i)=>({ime:d.dev,op:`${uraF(ura.s(d.dev))} · ${r.ok} / ${r.n} zahtev`,B:BR[i]})))}<p class="note">${ok===n&&!odv?'Vse je pravilno. Bravo!':`Zelena ✓ je izpolnjena zahteva, rdeči ✗ manjka ali je napačen.${odv?` Odvečnih ali napačnih ukazov: ${odv}.`:''} Klikni rdečo piko pri ukazih, ki jih moraš ponoviti.`}${pm.size?` Ukazov z namigom ali rešitvijo: ${pm.size}.`:''}</p>
+       ${out.izb?izbTab(IZBIRA.oceni(D.map(d=>({dev:d.dev,steps:d.steps,E:simOstane(st[d.dev].log)})))):''}
        <p class="lnav wrap"><button type="button" class="btn" id="xpop">${ok===n&&!odv?'Nazaj v terminal':'Popravi in oddaj znova'}</button><button type="button" class="ghost" id="xnova">Nova topologija</button><button type="button" class="ghost" id="xist">Ista topologija od začetka</button></p>${R.map(x=>simPregled(x.d,model(x.d.dev),x.r)).join('')}`;
       $('#kar').scrollTop=0;$('#xpop').onclick=()=>{main.querySelector('.sscroll').innerHTML=Q.slika();vaja()};$('#xnova').onclick=()=>playEkst(id,null,o);$('#xist').onclick=()=>playEkst(id,{out,S:Object.fromEntries(D.map(d=>[d.dev,nov(d)])),cur:D[0].dev,o});$('#xpop').focus({preventScroll:true})}
     vaja();SCZ=null;scDaj(sessionStorage,'{"nac":"E"}');if(kaz)oddaj()}
@@ -2522,7 +2568,7 @@ function viewScen(main){
       if(konec){konec=false;$('#quit').hidden=false;main.querySelector('.sscroll').innerHTML=Q.slika()}
       stanje();ura.del(vse[k].dev&&k<n?IM[k]:'Preveri');if(niz.ima(k))return niz.odpri(k).focus();const d=vse[k],j=k;
       if(k>=n){
-        $('#kar').innerHTML=`<h2>${esc(d.title)}</h2><p class="req" data-tx="${esc(d.req)}">${esc(tx(d.req))}</p><div id="ktr"></div>`;
+        $('#kar').innerHTML=`<h2>${esc(d.title)}</h2><p class="req" data-tx="${esc(d.req)}">${esc(tx(d.req))}</p>${poliHtml(poliNal(d.steps))}<div id="ktr"></div>`;
         const tr=Trainer($('#ktr'),{steps:d.steps.map(st=>({step:st,mode:'ios'})),unit:'Ukaz',free:true,cur:CU[j],back:nazaj(j),mreza:()=>mrScen(out,x=>KD[x],x=>KD[x]),nextLabel:napis,
           doneHtml:(ok,m)=>ok===m?'✓ Preverjeno brez napak in pomoči.':`Preverjeno, ${m-ok} od ${m} ukazov z napako ali pomočjo.`,onDone:(ok,m,_,B)=>{d.res={ok:ok===m,n:m,done:m,B};stanje();if(vse.every(x=>x.res))ura.stoj()},next:naprej});niz.shrani(k,tr);
         if(window.innerWidth>900)tr.focus();return}
@@ -2658,7 +2704,7 @@ function runDrill(host,ids,onEnd){
   const card=()=>{if(i>=deck.length){const ok=deck.filter(d=>d.res).length;onEnd&&onEnd({ok,n:deck.length});
       host.innerHTML=`<div class="kar"><h2>${ok} / ${deck.length} brez napak</h2>${razHtml(deck.map(d=>({ime:d.c.title,op:d.dev+(d.cas?' · '+casIzid(d.cas):''),B:d.b||razPrazen(d.steps)})))}<p class="lnav wrap"><button type="button" class="btn" id="dagain">Ponovi dril</button></p></div>`;
       host.querySelector('#dagain').onclick=()=>runDrill(host,ids,onEnd);return}
-    if(niz.ima(i)){const x=niz.odpri(i);uraTu();return x.focus()}const d=deck[i];host.innerHTML=`<article class="kar"><div class="khead"><span class="kdev">${esc(d.dev)}</span>${zn24(N24.has(d.c.id))}<span class="knum">${i+1} / ${deck.length}</span></div><h2>${esc(d.c.title)}</h2><p class="req">${esc(d.req)}</p>${kratBox(d.c.title+' '+d.req)}<div class="dtr"></div></article>`;
+    if(niz.ima(i)){const x=niz.odpri(i);uraTu();return x.focus()}const d=deck[i];host.innerHTML=`<article class="kar"><div class="khead"><span class="kdev">${esc(d.dev)}</span>${zn24(N24.has(d.c.id))}<span class="knum">${i+1} / ${deck.length}</span></div><h2>${esc(d.c.title)}</h2>${navKart(d.req,d.steps)}${kratBox(d.c.title+(oblika()==='brez'?'':' '+d.req))}<div class="dtr"></div></article>`;
     const tr=Trainer(host.querySelector('.dtr'),{steps:d.steps.map(s=>({step:s,mode:'ios'})),unit:'Ukaz',free:true,pok:d.pok,back:i?()=>{i--;const x=niz.odpri(i);uraTu();ura.del(i);x.nazaj()}:null,nextLabel:i+1<deck.length?'Naslednja naloga':'Rezultat',
       doneHtml:(ok,n)=>ok===n?'✓ Rešeno brez napak in pomoči.':`Rešeno, ${n-ok} od ${n} ukazov z napako ali pomočjo.`,onDone:(ok,n,_,B)=>{ura.stoj();if(d.res===null)d.cas=casShrani('k:'+d.c.id,Math.round(ura.s(i)),B);d.res=ok===n;d.b=B},next:()=>{i++;card()}});niz.shrani(i,tr);uraTu();tr.focus()};
   card();host.scrollIntoView({block:'start'});
@@ -2708,7 +2754,7 @@ function potekHtml(A){const q=(window.POTEK||{})[A.id];if(!q)return'';const T=pt
   const sc=k=>{const h=(A.cmds||[]).find(x=>x.s!=null&&k.c.some(y=>y.c===x.c))||(A.cmds||[]).find(x=>x.s!=null&&k.c.some(y=>y.c.split(' ').slice(0,3).join(' ')===x.c.split(' ').slice(0,3).join(' ')));return h?h.s:null};
   return`<section class="ptk" data-del="potek"><h2>Nastavitev po vrsti</h2><p class="ptk-kje"><b>Kje:</b> ${fmt(q.kje)}</p>${ptkSteviloHtml(q,T)}<p class="note">Klikni ukaz, da ga kopiraš. »Kopiraj« pri koraku kopira vse njegove ukaze.</p>
     <p class="lnav wrap"><button type="button" class="ghost tog" data-ptk="osn" aria-pressed="false">Samo najmanj ukazov</button><button type="button" class="ghost tog" data-ptk="cist" aria-pressed="false">Samo ukazi</button></p>
-    <ol class="ptk-l">${q.koraki.map((k,ki)=>{let m='';const s=sc(k);return`<li class="${k.izb?'izb':k.c.every(skr)?'brez':''}"${s!=null?` data-sc="${s}"`:''}><div class="ptk-h"><h3>${esc(k.h)}</h3>${k.izb?'<span class="ptk-z">po potrebi</span>':''}<span class="ptk-st">${ptkKorakHtml(T,ki)}</span>${s!=null?`<button type="button" class="ghost" data-s="${s}">Pokaži na sliki</button>`:''}<button type="button" class="ghost" data-kopk="${A.id}|${ki}" title="Kopiraj vse ukaze tega koraka">Kopiraj</button></div><p class="ptk-p">${fmt(k.p)}</p>
+    <ol class="ptk-l">${q.koraki.map((k,ki)=>{let m='';const s=sc(k);return`<li class="${k.izb?'izb':k.c.every(skr)?'brez':''}"${s!=null?` data-sc="${s}"`:''}><div class="ptk-h"><h3>${esc(k.h)}</h3>${k.izb?'<span class="ptk-z">po potrebi</span>':''}<span class="ptk-st">${ptkKorakHtml(T,ki)}</span>${s!=null?`<button type="button" class="ghost" data-s="${s}">Pokaži na sliki</button>`:''}<button type="button" class="ghost" data-kopk="${A.id}|${ki}" title="Kopiraj vse ukaze tega koraka">Kopiraj</button></div><p class="ptk-p">${fmt(k.p)}</p>${poliHtml(poliNal(k.c.map(x=>['X'+x.m,'',x.c])))}
       <div class="ptk-b">${k.c.map((x,i)=>{const n=x.m!==m;m=x.m;let j=i;while(k.c[j]&&k.c[j].m===m&&skr(k.c[j]))j++;return`${n?`<div class="ptk-m${k.c[j]&&k.c[j].m===m?'':' skr'}">${esc(x.m)}</div>`:''}<div class="ptk-v${x.s?' ne':''}${skr(x)?' skr':''}">${ptkUkaz(x.c,x.s?PTK_OZN[x.s]:x.v!=null?q.vloge[x.v]:'')}<span>${fmt(x.e)}</span></div>`}).join('')}</div></li>`}).join('')}</ol></section>
     <section class="ptk" data-del="prev"><h2>Preverjanje</h2><div class="ptk-b">${q.preveri.map(x=>`<div class="ptk-v">${ptkUkaz(x.c)}<span>${fmt(x.e)}</span></div>`).join('')}</div></section>
     <section class="ptk" data-del="nap"><h2>Pogoste napake</h2><dl class="ptk-n">${q.napake.map(x=>`<dt>${fmt(x.h)}</dt><dd>${fmt(x.e)}</dd>`).join('')}</dl></section>`}
@@ -2946,30 +2992,34 @@ const CMDK='sloskills-ukazi';
 const cmdSave=o=>{try{o?localStorage.setItem(CMDK,JSON.stringify(o)):localStorage.removeItem(CMDK)}catch(e){}};
 function viewUkazi(main){
   const ALL=cmdCat(),by=new Map(ALL.map(x=>[x.key,x])),G=['Cisco','Windows','Linux'];let q='';
-  const F={g:'Cisco',t:'',w:'',mix:false,...store.get('ukazi-f',{})};
+  const F={g:'Cisco',T:[],w:'',mix:false,...store.get('ukazi-f',{})};if(F.t){F.T=[F.t]}delete F.t;if(!Array.isArray(F.T))F.T=[]; // T = izbrane teme (več hkrati), prazno = vse
   const known=()=>store.get('ukazi',{}),RED=new Map(ALL.map((x,i)=>[x.key,i])),poRedu=K=>K.slice().sort((a,b)=>RED.get(a)-RED.get(b));
-  const pick=()=>{const K=known(),v=q.trim().toLowerCase();return ALL.filter(x=>(!F.g||x.g===F.g)&&(!F.t||x.t===F.t)&&(F.w!=='mark'||nevem('cmd:'+x.key))&&(F.w!=='new'||!K[x.key])&&(!v||(x.a+' '+x.s[1]+' '+x.x+' '+x.t).toLowerCase().includes(v)))};
+  const pick=()=>{const K=known(),v=q.trim().toLowerCase();return ALL.filter(x=>(!F.g||x.g===F.g)&&(!F.T.length||F.T.includes(x.t))&&(F.w!=='mark'||nevem('cmd:'+x.key))&&(F.w!=='new'||!K[x.key])&&(!v||(x.a+' '+x.s[1]+' '+x.x+' '+x.t).toLowerCase().includes(v)))};
   function list(){
     cmdSave(null);DELO=null;
     main.innerHTML=`<section class="band ukz"><h1>Vsi ukazi</h1>
      <p class="lead">${ALL.length} različnih ukazov iz vaj, kartic, scenarijev in plonk listkov. Izberi sklop in jih vtipkaj vrstico po vrstico. Ukazi Cisco so v istem vrstnem redu kot v <a href="#kako">Kako deluje</a>.</p>
      <div class="umark" id="umark"></div>
      <p class="chips" id="ug">${['',...G].map(g=>`<button type="button" class="chip${F.g===g?' on':''}" data-g="${g}" aria-pressed="${F.g===g}">${g||'Vse'} (${ALL.filter(x=>!g||x.g===g).length})</button>`).join('')}</p>
-     <div class="ufil"><label>Tema <select id="ut"></select></label>
-      <label>Pokaži <select id="uw"><option value="">vse ukaze</option><option value="new">samo še neosvojene</option><option value="mark">samo označene z rdečo piko</option></select></label>
+     <details class="ref utd"${store.get('ukazi-odp',true)?' open':''}><summary>Teme <span id="utn"></span></summary><p class="chips" id="ut" role="group" aria-label="Teme (izbereš jih lahko več)"></p></details>
+     <div class="ufil"><label>Pokaži <select id="uw"><option value="">vse ukaze</option><option value="new">samo še neosvojene</option><option value="mark">samo označene z rdečo piko</option></select></label>
       <label class="chk"><input type="checkbox" id="umix" ${F.mix?'checked':''}> Naključni vrstni red</label></div>
      <label class="lbl" for="uq">Išči po ukazu ali pomenu</label><input id="uq" type="search" class="search" placeholder="npr. ospf, vlan, docker" value="${esc(q)}">
-     <p class="lnav wrap"><button type="button" class="btn" id="umem"></button><button type="button" class="ghost" id="ucopy"></button><span class="note" id="ustat"></span></p>
-     <p class="note">Na pamet: vidiš samo nalogo in vtipkaš ukaz. Prepisuj: ukaz je izpisan, ti ga prepišeš (ne šteje v statistiko).</p>
+     ${oblikaHtml()}
+     <p class="lnav wrap"><button type="button" class="btn" id="umem"></button><button type="button" class="ghost" id="ucopy"></button><button type="button" class="ghost" id="uraw" title="Cele naloge izbranih tem: vidiš naslov in vrednosti, ukaze vtipkaš po svoje">Cele naloge brez navodil</button><span class="note" id="ustat"></span></p>
+     <p class="note">Na pamet: vidiš samo nalogo in vtipkaš ukaz. Prepisuj: ukaz je izpisan, ti ga prepišeš (ne šteje v statistiko). Cele naloge brez navodil: samo naslov in vrednosti, vse ukaze naštevaš iz glave, vrstni red je tvoj.</p>
      <div id="ul"></div></section>`;
     const ut=$('#ut'),uw=$('#uw');uw.value=F.w;
-    const topics=()=>{const T=[...new Set(ALL.filter(x=>!F.g||x.g===F.g).map(x=>x.t))];if(!T.includes(F.t))F.t='';ut.innerHTML='<option value="">vse teme</option>'+T.map(t=>`<option>${esc(t)}</option>`).join('');ut.value=F.t};
+    const topics=()=>{const T=[...new Set(ALL.filter(x=>!F.g||x.g===F.g).map(x=>x.t))];F.T=F.T.filter(t=>T.includes(t));ut.innerHTML=`<button type="button" class="chip" data-t="">Vse teme</button>`+T.map(t=>`<button type="button" class="chip" data-t="${esc(t)}">${esc(t)}</button>`).join('');tUI()},
+      tUI=()=>{ut.querySelectorAll('[data-t]').forEach(b=>{const on=b.dataset.t?F.T.includes(b.dataset.t):!F.T.length;b.classList.toggle('on',on);b.setAttribute('aria-pressed',on)});$('#utn').textContent=F.T.length?`(izbrane: ${F.T.length})`:'(vse)';$('#uraw').hidden=!!F.g&&F.g!=='Cisco'||!rawK().length},
+      // kartice izbranih tem za vajo brez navodil
+      rawK=()=>[...new Set((F.T.length?F.T:TOPICS.map(t=>t[0])).flatMap(t=>cardsFor(t)))];
     const keep=()=>store.set('ukazi-f',F);
     function draw(){
       const L=pick(),K=known(),n=L.length,ok=L.filter(x=>K[x.key]).length,by=new Map();L.forEach(x=>{const k=x.g+'|'+x.t;if(!by.has(k))by.set(k,[]);by.get(k).push(x)});
       $('#umem').textContent=`Vadi na pamet (${n})`;$('#ucopy').textContent=`Prepisuj (${n})`;$('#umem').disabled=$('#ucopy').disabled=!n;$('#ustat').textContent=n?`Osvojeno: ${ok} / ${n}`:'';
       $('#ul').innerHTML=n?[...by.entries()].map(([k,X])=>`<section class="utop"><div class="uhead"><h2>${esc(X[0].t)}</h2><span class="note">${X.filter(x=>K[x.key]).length} / ${X.length}</span><button type="button" class="ghost" data-top="${esc(k)}" data-c="">Vadi na pamet</button><button type="button" class="ghost" data-top="${esc(k)}" data-c="1">Prepisuj</button></div>
-       ${kratBox(X[0].t)}<ul class="ulist">${X.map(x=>`<li${K[x.key]?' class="ok"':''}><div><code>${esc(x.a)}</code> <span class="note">${esc(x.s[0])}</span><p>${esc(x.x||x.s[1])}</p></div>${ndot('cmd:'+x.key)}</li>`).join('')}</ul></section>`).join(''):'<p class="note">Ni zadetkov.</p>';
+       ${kratBox(X[0].t)}<ul class="ulist">${X.map(x=>`<li${K[x.key]?' class="ok"':''}><div><code>${esc(x.a)}</code> <span class="note">${esc(x.s[0])}</span><p>${esc(x.x||x.s[1])}</p>${poliHtml((p=>p?[p.t]:[])(poliUkaz(x.SS,x.i,x.m)))}</div>${ndot('cmd:'+x.key)}</li>`).join('')}</ul></section>`).join(''):'<p class="note">Ni zadetkov.</p>';
     }
     const marked=()=>ALL.filter(x=>nevem('cmd:'+x.key)),mk=()=>{const el=$('#umark');if(!el){document.removeEventListener('nevem',mk);return}
       const n=marked().length,Z=markedSek().map(z=>({...z,ukazi:z.ukazi.filter(k=>by.has(k))})),all=new Set([...marked().map(x=>x.key),...Z.flatMap(z=>z.ukazi)]);
@@ -2978,10 +3028,12 @@ function viewUkazi(main){
     mk();document.addEventListener('nevem',mk);
     $('#umark').onclick=e=>{const z=e.target.closest('[data-z]'),b=e.target.closest('[data-m]'),X=k=>poRedu(k.filter(q=>by.has(q))).map(q=>by.get(q));
       if(z)return go(X(markedSek().find(y=>y.key===z.dataset.z).ukazi),false);if(!b)return;
-      if(b.dataset.m==='run')return go(X([...new Set([...marked().map(x=>x.key),...markedSek().flatMap(y=>y.ukazi)])]),false);const on=F.w!=='mark';F.w=on?'mark':'';if(on){F.g='';F.t=''}keep();list()};
+      if(b.dataset.m==='run')return go(X([...new Set([...marked().map(x=>x.key),...markedSek().flatMap(y=>y.ukazi)])]),false);const on=F.w!=='mark';F.w=on?'mark':'';if(on){F.g='';F.T=[]}keep();list()};
     topics();draw();
     $('#ug').onclick=e=>{const b=e.target.closest('[data-g]');if(!b)return;F.g=b.dataset.g;$('#ug').querySelectorAll('[data-g]').forEach(x=>{const on=x===b;x.classList.toggle('on',on);x.setAttribute('aria-pressed',on)});topics();keep();draw()};
-    ut.onchange=()=>{F.t=ut.value;keep();draw()};uw.onchange=()=>{F.w=uw.value;keep();draw()};$('#umix').onchange=e=>{F.mix=e.target.checked;keep()};
+    ut.onclick=e=>{const b=e.target.closest('[data-t]');if(!b)return;const t=b.dataset.t;F.T=!t?[]:F.T.includes(t)?F.T.filter(x=>x!==t):[...F.T,t];tUI();keep();draw()};ut.closest('details').ontoggle=e=>store.set('ukazi-odp',e.target.open);oblikaKlik();
+    $('#uraw').onclick=()=>{OBL_SILA='brez';main.innerHTML='<section class="band narrow"><div class="gtop"><h1 class="utit">Cele naloge brez navodil</h1><button type="button" class="ghost" id="uend">Končaj</button></div><div id="udr"></div></section>';$('#uend').onclick=()=>{OBL_SILA=null;list()};runDrill($('#udr'),shuffle(rawK().slice()).slice(0,10),()=>{OBL_SILA=null})};
+    uw.onchange=()=>{F.w=uw.value;keep();draw()};$('#umix').onchange=e=>{F.mix=e.target.checked;keep()};
     $('#uq').oninput=e=>{q=e.target.value;draw()};
     const go=(L,copy)=>run((F.mix?shuffle(L.slice()):L).map(x=>x.key),copy,null);
     $('#umem').onclick=()=>go(pick(),false);$('#ucopy').onclick=()=>go(pick(),true);
@@ -2993,8 +3045,8 @@ function viewUkazi(main){
     main.innerHTML=`<section class="band narrow"><div class="gtop"><h1 class="utit">${copy?'Prepisovanje ukazov':'Ukazi na pamet'}</h1><span id="ura"></span><button type="button" class="ghost" id="uend">Končaj</button></div><article class="kar"><div id="utr"></div><div id="uend2"></div></article></section>`;
     let rs=0;const ura=uraV('#ura',Ura({mali:()=>rs?naUkaz((Math.round(10*ura.vse()/rs)/10)):''}));
     $('#uend').onclick=list;delo({ime:'vajo ukazov',start:list,shr:'Vajo boš moral začeti znova.',konec:()=>!!last&&last.done.length>=n});
-    const tr=Trainer($('#utr'),{steps:L.map(x=>({step:x.s,lab:x.lab,mode:x.m})),unit:'Ukaz',cur,onSave:keep,nostat:copy,
-      src:i=>L[i],taskHtml:i=>`<span class="src">${esc(L[i].g)} · ${esc(L[i].t!=='HSRP in VRRP'?L[i].t:/vrrp/i.test(L[i].a+L[i].s[0])?'VRRP':'HSRP')}</span>${esc(L[i].s[1])}${copy?`<code class="ucp">${esc(L[i].a)}</code>${L[i].x?`<span class="ucx">${esc(L[i].x)}</span>`:''}`:''}`,
+    const tr=Trainer($('#utr'),{steps:L.map(x=>({step:x.s,lab:x.lab,mode:x.m})),unit:'Ukaz',cur,onSave:keep,nostat:copy,brezPoli:!copy&&oblika()!=='oba',
+      src:i=>L[i],taskHtml:i=>`<span class="src">${esc(L[i].g)} · ${esc(L[i].t!=='HSRP in VRRP'?L[i].t:/vrrp/i.test(L[i].a+L[i].s[0])?'VRRP':'HSRP')}</span>${copy||oblika()==='oba'?esc(L[i].s[1]):(p=>`${esc(p?p.t:L[i].t)}${vredNal([L[i].s])}`)(oblika()==='pola'?poliUkaz(L[i].SS,L[i].i,L[i].m):null)}${copy?`<code class="ucp">${esc(L[i].a)}</code>${L[i].x?`<span class="ucx">${esc(L[i].x)}</span>`:''}`:''}`,
       onTek:()=>ura.del('vse'),onStep:(i,clean,how)=>{if(how!=='skip')rs++;if(copy||how==='skip')return;const K=known();if(clean)K[L[i].key]=1;else if(K[L[i].key])K[L[i].key]=0;store.set('ukazi',K)},
       doneHtml:(ok,m)=>copy?`Prepisanih ukazov: ${m}.`:ok===m?'✓ Vse pravilno v prvo, brez pomoči.':`${ok} od ${m} v prvo, brez napake in pomoči.`,
       onDone:()=>{ura.stoj();const miss=keys.filter((_,i)=>!last||!last.res[i]);$('#uend2').innerHTML=miss.length&&miss.length<n?`<button type="button" class="ghost" id="umiss">Ponovi zgrešene (${miss.length})</button>`:'';const b=$('#umiss');if(b)b.onclick=()=>run(miss,copy,null)},
@@ -3105,19 +3157,24 @@ function viewPT(main,nid){
        ${PT_NOTE[sc.id]?`<p class="ptwarn">⚠ ${esc(PT_NOTE[sc.id])}</p>`:''}
        <div class="sscroll">${scenSVG(T)}</div>${T.legend?`<div class="scroll">${tblHtml(T.legend)}</div>`:''}${out.note?`<p class="note">${esc(out.note)}</p>`:''}
        <h3>1. Postavi naprave in kable</h3>
+       <p class="lnav wrap"><button type="button" class="btn sec" data-ptpkt="${i}">Prenesi topologijo za Packet Tracer (.pkt)</button><label class="chk"><input type="checkbox" data-pthost="${i}" checked> Računalnikom že nastavi naslove</label><span class="note" role="status" data-ptmsg="${i}"></span></p>
+       <p class="note">V datoteki so vse naprave, vrata in kabli s slike, konfiguracija pa je prazna. Lahko pa topologijo postaviš sam po tabelah.</p>
        <div class="scroll">${tblHtml([['Naprava','Model v Packet Tracerju'],...T.nodes.map(d=>[d.id,ptModel(d.t,ifsOf(d.id))])])}</div>
        <div class="scroll">${tblHtml([['Naprava','Vmesnik','Naprava','Vmesnik','Kabel'],...cab.filter(c=>!/tunel/.test(c[4]))])}</div>
        <h3>2. Naslovi</h3><p>Vmesnikom nastavi naslove s slike (».1« = zadnji oktet v omrežju na povezavi). Računalnikom in strežnikom nastavi naslov s slike, masko omrežja in privzeti prehod – vmesnik usmerjevalnika v istem omrežju (kjer piše DHCP ali SLAAC, naj naslov dobijo samodejno).</p>${hosts.length?`<details class="ref"><summary>Rešitev – naslovi računalnikov</summary><div class="scroll">${tblHtml([['Naprava','Naslov IP','Maska','Privzeti prehod'],...hosts])}</div></details>`:''}
-       <h3>3. Zahteve</h3><p class="note pthb"><span>V namigu z rdečo piko označi ukaz, ki ga nisi znal. Označene vadiš v zavihku <a href="#ukazi">Ukazi</a>.</span></p><ol class="ptreq">${osn?`<li>${esc(H.sec)} ${H.data.map(([a,b])=>esc(a)+': '+esc(b)).join(' · ')}.${pom(H.devs[0].steps.slice(0,H.devs[0].steps.length-out.tasks.filter(t=>t.dev===H.devs[0].dev).flatMap(t=>t.steps).length))}<span class="note">Namig in rešitev sta za ${esc(H.devs[0].dev)}; na drugih napravah spremeni samo ime.</span></li>`:''}${work.map(t=>`<li><b>${esc(t.dev)} – ${esc(t.title)}:</b> ${esc(t.req)}${pom(t.steps)}</li>`).join('')}</ol>
+       <h3>3. Zahteve</h3><p class="note pthb"><span>V namigu z rdečo piko označi ukaz, ki ga nisi znal. Označene vadiš v zavihku <a href="#ukazi">Ukazi</a>.</span></p><ol class="ptreq">${osn?`<li>${esc(H.sec)} ${H.data.map(([a,b])=>esc(a)+': '+esc(b)).join(' · ')}.${pom(H.devs[0].steps.slice(0,H.devs[0].steps.length-out.tasks.filter(t=>t.dev===H.devs[0].dev).flatMap(t=>t.steps).length))}<span class="note">Namig in rešitev sta za ${esc(H.devs[0].dev)}; na drugih napravah spremeni samo ime.</span></li>`:''}${work.map(t=>`<li><b>${esc(t.dev)} – ${esc(t.title)}:</b> ${esc(t.req)}${poliHtml(poliNal(t.steps))}${pom(t.steps)}</li>`).join('')}</ol>
        <div class="nav2"><p><b>Cilj</b></p>${navHtml(H,t=>t,null,['OSN','NASL'])}</div>
        <h3>4. Preveri</h3><ul class="ptver">${[...new Set(ver)].map(v=>`<li><code>${esc(v)}</code></li>`).join('')}<li>Ping med računalniki (Command Prompt na PC) – mora uspeti.</li></ul>
        <details class="ref"><summary>Celotna rešitev – konfiguracija po napravah</summary>${sol.map(d=>`<h3>${esc(d.dev)}</h3><pre><code>${esc(cfgText(d.steps))}</code></pre>`).join('')}</details></article>`};
     main.innerHTML=`<section class="band narrow ptsheet"><div class="shead"><h1>Naloga za Packet Tracer</h1><span class="note">št. ${seed} · ${dat(x.t)}</span>
       <label class="chk ptdone"><input type="checkbox" id="ptdone" ${x.done?'checked':''}> Narejeno</label>
       <button type="button" class="ghost" id="ptnew">Nova naloga</button><button type="button" class="ghost" id="ptprint">Natisni</button><button type="button" class="ghost" id="ptback">Vse naloge</button></div>
-      <p class="note">Nasvet: v PT kable povezuj z »Automatic« (ali bakreni ravni/prekrižani). Stikalo 3650 v PT nima napajalnika – dodaj modul AC-POWER-SUPPLY. Imena vmesnikov na sliki so taka, kot jih imajo modeli v tabeli.</p>
+      <p class="note">Nasvet: v PT kable povezuj z »Automatic« (ali bakreni ravni/prekrižani). Če topologijo postavljaš sam: stikalo 3650 v PT nima napajalnika, zato dodaj modul AC-POWER-SUPPLY. Imena vmesnikov na sliki so taka, kot jih imajo modeli v tabeli.</p>
       ${parts.map(part).join('')}</section>`;
-    $('.ptsheet',main).onclick=e=>{const b=e.target.closest('[data-pth]');if(!b)return;const k=b.dataset.pth;
+    $('.ptsheet',main).onclick=async e=>{const k0=e.target.closest('[data-ptpkt]');if(k0){const i=+k0.dataset.ptpkt,{sc,out}=parts[i],M=$(`[data-ptmsg="${i}"]`,main);k0.disabled=true;M.textContent='Pripravljam …';
+        try{const b=await window.PKT.iz(out.topo,ptModel,$(`[data-pthost="${i}"]`,main).checked?ptHosts(out):[]),u=URL.createObjectURL(new Blob([b],{type:'application/octet-stream'})),a=document.createElement('a');a.href=u;a.download=`${sc.id}-${seed}.pkt`;a.click();setTimeout(()=>URL.revokeObjectURL(u),5000);M.textContent='Preneseno: '+a.download}
+        catch(x){console.error(x);M.textContent='Datoteke ni bilo mogoče narediti. Topologijo postavi po tabelah.'}k0.disabled=false;return}
+      const b=e.target.closest('[data-pth]');if(!b)return;const k=b.dataset.pth;
       if(k==='u'){b.nextElementSibling.hidden=false;b.remove();return}
       const p=b.closest('li').querySelector(`[data-p="${k}"]`);p.hidden=!p.hidden;b.setAttribute('aria-expanded',!p.hidden)};
     $('#ptdone').onchange=e=>{ptSet(id,{done:e.target.checked?Date.now():0});if(e.target.checked)dnevDejavnost('Packet Tracer naloga')};
@@ -3137,7 +3194,7 @@ document.addEventListener('click',e=>{const a=e.target.closest('a[href^="#"]');i
 // ime zavihka v brskalniku: »Kako deluje – SloSkills trener«; na podstrani (vaja, razlaga, poglavje …) je spredaj še njeno ime
 function naslovZavihka(main,h){const a=$('.tabs a.on'),z=a?a.textContent.replace(/^\d/,'').trim()||a.title:'',e=LABS[h]||!/^(k|p|n|r)-/.test(h)?null:$('h1',main),p=LABS[h]?LABS[h].title:/^t26-topologija/.test(h)?'Topologija z naslovi':h==='show-napake'?'Najdi napako':h==='show-branje'?'Beri izpise':e?(h[0]==='n'?h.slice(2).replace(/\D+$/,''):'')+[...e.childNodes].filter(x=>x.nodeName!=='BUTTON').map(x=>x.textContent).join('').trim():'';
   document.title=[...new Set([p,z,'SloSkills trener'])].filter(Boolean).join(' – ')}
-function route(){
+function route(){kanSelitev();OBL_SILA=null;
   scShrani();SCZ=null;const D0=DELO;DELO=null;
   vajeSeli();
   const old=$('#main');let main=old.cloneNode(false);old.replaceWith(main);

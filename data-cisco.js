@@ -8,9 +8,9 @@ window.TRACKS.push({id:'net',name:'Omrežje (Cisco)',mode:'ios',labs:[
 theory:['Vsaka naprava: ime, enable secret, lokalni uporabnik s privilege 15, šifrirana gesla, banner.','service password-encryption šifrira le gesla tipa 7 (šibko); enable secret je vedno hash.','Časovni pas CET/CEST in točni časovni žigi so pogosta točka na tekmovanju.'],
 ref:`hostname DSW-01
 no ip domain-lookup
-enable secret SuperGeslo@2027
+enable secret Skills@2027
 service password-encryption
-username netadmin privilege 15 secret SuperGeslo@2027
+username netadmin privilege 15 secret Skills@2027
 banner motd #Dostop samo za pooblascene osebe!#
 clock timezone CET 1 0
 clock summer-time CEST recurring last Sun Mar 2:00 last Sun Oct 3:00
@@ -26,9 +26,9 @@ steps:[
 [R('Switch'),'Vstopi v globalni konfiguracijski način.','configure terminal','krajše: conf t'],
 [R('Switch','c'),'Napravi daj ime DSW-01.','hostname DSW-01'],
 [R('DSW-01','c'),'Izklopi DNS iskanje ob napačno vtipkanih ukazih.','no ip domain-lookup','krajše: no ip domain lookup (na novejših IOS brez vezaja)'],
-[R('DSW-01','c'),'Nastavi enable geslo SuperGeslo@2027 (hash, ne password).','enable secret SuperGeslo@2027'],
+[R('DSW-01','c'),'Nastavi enable geslo Skills@2027 (hash, ne password).','enable secret Skills@2027'],
 [R('DSW-01','c'),'Šifriraj vsa gesla v konfiguraciji.','service password-encryption'],
-[R('DSW-01','c'),'Ustvari uporabnika netadmin s polnimi pravicami (privilegij 15) in geslom SuperGeslo@2027.','username netadmin privilege 15 secret SuperGeslo@2027'],
+[R('DSW-01','c'),'Ustvari uporabnika netadmin s polnimi pravicami (privilegij 15) in geslom Skills@2027.','username netadmin privilege 15 secret Skills@2027'],
 [R('DSW-01','c'),'Nastavi sporočilo dneva »Samo za pooblascene« z ločilom #.',['banner motd #Samo za pooblascene#','banner motd # Samo za pooblascene #']],
 [R('DSW-01','c'),'Nastavi časovni pas CET (+1).',['clock timezone CET 1','clock timezone CET 1 0'],'Najprej ime pasu, nato zamik v urah.'],
 [R('DSW-01','c'),'Nastavi poletni čas CEST (zadnja nedelja marca 2:00 do zadnje nedelje oktobra 3:00).','clock summer-time CEST recurring last Sun Mar 2:00 last Sun Oct 3:00'],
@@ -705,7 +705,7 @@ aaa common-criteria policy URGENT
  upper-case 1
  lower-case 1
  lifetime month 6
-username urgent common-criteria-policy URGENT password Urgent@2027x
+username urgent common-criteria-policy URGENT password Skills@2027
 template UPORABNIK
  switchport mode access
  spanning-tree portfast

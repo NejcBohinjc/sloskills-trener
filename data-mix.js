@@ -74,7 +74,7 @@ function splet(ids,p){
   if(L2){
     const trunk=(o,i,t)=>{o.if(i,t).s('Nastavi trunk način.','switchport mode trunk');if(nv)o.s(`Nastavi native VLAN ${nv}.`,`switchport trunk native vlan ${nv}`).s(`Dovoli VLAN-e ${allow}.`,`switchport trunk allowed vlan ${allow}`);return o};
     const VS=[...V,...(nv?[{id:nv,name:'NATIVE'}]:[])],vlani=o=>{VS.forEach(v=>o.o('vlan',`Ustvari VLAN ${v.id}.`,`vlan ${v.id}`).s(`Poimenuj ga ${v.name}.`,`name ${v.name}`));return o};
-    const M={dom:p.pick(['skills','podjetje','lab']),pw:p.pick(['vtp@123','Skills!27','Vtp2027']),reg:p.pick(['REGIJA1','skills','MST-A']),rev:p.int(1,9)},i1=V.slice(0,pol),i2v=V.slice(pol);
+    const M={dom:p.pick(['skills','podjetje','lab']),pw:p.pick(['Skills@2027','skills@123']),reg:p.pick(['REGIJA1','skills','MST-A']),rev:p.int(1,9)},i1=V.slice(0,pol),i2v=V.slice(pol);
     if(mst){sws.forEach(d=>{const m=d===D1?'server':'client',o=pis(d);
         o.s(`VTP domena ${M.dom}.`,`vtp domain ${M.dom}`).s('VTP verzija 3.','vtp version 3').s(`VTP geslo ${M.pw}.`,`vtp password ${M.pw}`).s(`Način ${m} za VLAN-e.`,`vtp mode ${m}`).s(`Način ${m} za MST.`,`vtp mode ${m} mst`).s('Vklopi MST.','spanning-tree mode mst');
         if(d===D1)o.x('Postani primarni za VLAN-e.',['vtp primary vlan','vtp primary']).x('Postani primarni za MST.','vtp primary mst');
@@ -161,7 +161,7 @@ function splet(ids,p){
   // 7) tunel, IPsec
   if(tun){[[E1,t1,tS||eI,d2s],[E2,t2,tS||fI,d1s]].forEach(([d,m,s,z])=>add(d,'Tunel na '+d,`Na ${d} ustvari ${tu} z naslovom s slike. Izvor tunela je ${pub?'Loopback1 (javni blok, ki ga oglaša BGP)':'vmesnik proti ponudniku'}, cilj pa ${pub?'Loopback1':'javni naslov'} druge strani.`,pis(d).if(tu).s(`Nastavi naslov ${m}/30.`,`ip address ${m} ${tn.mask}`).s(`Izvor tunela ${SH(s)}.`,`tunnel source ${s}`).s(`Cilj tunela ${z}.`,`tunnel destination ${z}`)));
     H.push(NVD('GRE',`Med ${E1} in ${E2} vzpostavi tunel **GRE** (${tu})`,`Izvor in cilj naj bosta ${pub?'naslova Loopback1 (dosegljiva prek BGP)':'javna naslova proti ponudniku'}.`));
-    if(h('ipsec')){const N={pr:p.pick(['PROP','IKE-PROP']),pol:p.pick(['POL','IKE-POL']),kr:p.pick(['KR','IKE-KR']),pf:p.pick(['PROF','IKE-PROF']),ts:p.pick(['TS','TSET']),ip:p.pick(['IPSEC','IPSEC-PROF']),key:p.pick(['Skills@2027','VpnKljuc!27','Tunel#2027'])};
+    if(h('ipsec')){const N={pr:p.pick(['PROP','IKE-PROP']),pol:p.pick(['POL','IKE-POL']),kr:p.pick(['KR','IKE-KR']),pf:p.pick(['PROF','IKE-PROF']),ts:p.pick(['TS','TSET']),ip:p.pick(['IPSEC','IPSEC-PROF']),key:'Skills@2027'};
       [[E1,d2s],[E2,d1s]].forEach(([d,z])=>{add(d,'IKEv2 na '+d,`Na ${d} ustvari IKEv2 proposal, politiko, keyring in profil po tabeli. Keyring ima peer DRUGI z naslovom, ki je cilj tunela, in skupnim ključem; profil ujema ta naslov (maska /32) in obe strani overja s PSK.`,pis(d)
           .o('ikev2-proposal',`Ustvari proposal ${N.pr}.`,`crypto ikev2 proposal ${N.pr}`).s('Šifriranje aes-cbc-256.','encryption aes-cbc-256').s('Integriteta sha256.','integrity sha256').s('DH skupina 14.','group 14')
           .o('ikev2-policy',`Ustvari politiko ${N.pol}.`,`crypto ikev2 policy ${N.pol}`).s(`Uporabi proposal ${N.pr}.`,`proposal ${N.pr}`)

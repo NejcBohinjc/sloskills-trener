@@ -423,7 +423,7 @@ window.SCENS=[
 {id:'hsrp',name:'HSRP',desc:'Dva prehoda za en LAN (eno ali dve stikali, z izhodom k ponudniku ali brez): navidezni naslov, prioriteta, preempt.',gen:p=>{
   const P=plan(p),[A,B]=names(p,2,'R'),pa=rports(p),pb=rports(p),ln=P.lan(p.pick([24,24,25,26])),g=p.pick([1,10,20,100,p.int(2,250)]);
   const vipLast=P.gwLast,vip=vipLast?ln.last:ln.host(1),ipA=vipLast?n2ip(ln.lastN-1):ln.host(2),ipB=vipLast?n2ip(ln.lastN-2):ln.host(3);
-  const prio=p.pick([110,120,150,200]),v2=p.int(0,1)===1,md5=p.int(0,2)===0,key=p.pick(['Skills@2027','HsrpKljuc1','Cisco123!']);
+  const prio=p.pick([110,120,150,200]),v2=p.int(0,1)===1,md5=p.int(0,2)===0,key='Skills@2027';
   // g = število ponudnikov nad prehodoma, s = stikali v LAN-u, k = računalniki
   const O=p.pick([{g:0,s:1,k:1},{g:0,s:2,k:2},{g:1,s:1,k:1},{g:1,s:1,k:2},{g:1,s:2,k:2},{g:2,s:1,k:1},{g:2,s:2,k:2}]),y0=O.g?90:0,xa=200,xb=560;
   const SW=O.s>1?['SW-1','SW-2']:['SW'],sx=O.s>1?[xa,xb]:[380],px=O.k>1?O.s>1?[xa,xb]:[270,490]:[380],nodes=[{id:A,t:'r',x:xa,y:100+y0,sub:['aktiven'],subPos:O.g?'l':'t'},{id:B,t:'r',x:xb,y:100+y0,sub:['rezerva'],subPos:O.g?'r':'t'},...SW.map((d,i)=>({id:d,t:'sw',x:sx[i],y:250+y0,...(i?{}:{sub:['VIP '+vip],subPos:O.s>1?'l':'r'})}))],
@@ -688,7 +688,7 @@ window.SCENS=[
 
 /* ---------- IPsec čez GRE ---------- */
 {id:'ipsec',name:'IPsec (IKEv2) čez GRE',desc:'GRE tuneli med centralo in eno ali dvema podružnicama, zaščiteni z IKEv2 in IPsec profilom, poti čez tunel.',gen:p=>{
-  const P=plan(p),key=p.pick(['Skills@2027','VpnKljuc!27','Tunel#2027']),pr=p.pick(['PROP','IKE-PROP']),pol=p.pick(['POL','IKE-POL']),kr=p.pick(['KR','IKE-KR']),pf=p.pick(['PROF','IKE-PROF']),ts=p.pick(['TS','TSET']),ip2=p.pick(['IPSEC','IPSEC-PROF']);
+  const P=plan(p),key='Skills@2027',pr=p.pick(['PROP','IKE-PROP']),pol=p.pick(['POL','IKE-POL']),kr=p.pick(['KR','IKE-KR']),pf=p.pick(['PROF','IKE-PROF']),ts=p.pick(['TS','TSET']),ip2=p.pick(['IPSEC','IPSEC-PROF']);
   const V=vpn(p,P,'GRE/IPsec'),{L,H,not,vec}=V,T=p.addr?[...V.addr]:[],topo={...V.topo,legend:[['IPsec','Vrednost'],['IKEv2 proposal',`${pr}: aes-cbc-256, sha256, DH 14`],['Politika / keyring / profil',`${pol} / ${kr} / ${pf}`],['Transform-set',`${ts}: esp-aes 256, esp-sha-hmac`],['IPsec profil',ip2],['Skupni ključ',key]]};
   L.forEach((l,i)=>{const d=l.d,Z=V.tun(i),w=l.wan,dv=Z.length>1,za=Z.flatMap(t=>t.za.map(n=>({n,t}))),peer=t=>dv?t.d:'DRUGI';
     T.push({dev:d,title:'Tunel na '+d,req:`${p.addr?'':NOADDR+' '}Na ${d} nastavi privzeto pot proti ponudniku, ustvari ${Z.map(t=>t.tu+(dv?` proti ${t.d}`:'')).join(' in ')} z naslovom s slike (izvor = vmesnik proti ponudniku, cilj = javni naslov druge strani) in nastavi ${za.length>1?'statične poti do vseh oddaljenih LAN-ov':'statično pot do LAN-a druge strani'} čez tunel.`,steps:[
@@ -786,7 +786,7 @@ window.SCENS=[
     {w:760,h:500,s:[[220,110,'l'],[540,110,'r'],[220,290,'l'],[540,290,'r']],e:[[0,1],[0,2],[0,3],[1,2],[1,3]],pc:[[2,220,430],[3,540,430]]}, // obe dostopni stikali na obe jedrni
     {w:760,h:500,s:[[220,110,'l'],[540,110,'r'],[220,290,'l'],[540,290,'r']],e:[[0,1],[0,2],[1,3],[2,3]],pc:[[2,220,430],[3,540,430]]}, // obroč
     {w:860,h:480,s:[[190,110,'l'],[510,110,'r'],[350,290,'b'],[680,290,'t']],e:[[0,1],[0,2],[1,2],[2,3]],pc:[[2,120,290],[3,680,410]]}]; // drugo dostopno stikalo je za prvim
-  const[D1,D2]=p.pick([['DSW-1','DSW-2'],['D1','D2'],['DSW-'+p.pick(CITY),'DSW-B']]),AA=names(p,2,'S'),V=vlans(p,4),dom=p.pick(['skills','podjetje','lab']),pw=p.pick(['vtp@123','Skills!27','Vtp2027']),reg=p.pick(['REGIJA1','skills','MST-A']),rev=p.int(1,9),O=p.pick(S);
+  const[D1,D2]=p.pick([['DSW-1','DSW-2'],['D1','D2'],['DSW-'+p.pick(CITY),'DSW-B']]),AA=names(p,2,'S'),V=vlans(p,4),dom=p.pick(['skills','podjetje','lab']),pw=p.pick(['Skills@2027','skills@123']),reg=p.pick(['REGIJA1','skills','MST-A']),rev=p.int(1,9),O=p.pick(S);
   const i1=V.slice(0,2),i2=V.slice(2),M=SMOD[1],A=AA.slice(0,O.s.length-2),sw=[D1,D2,...A],k=sw.map(()=>0),I=sw.map(()=>[]),links=O.e.map(([a,b])=>{const x=UP4[k[a]++],y=UP4[k[b]++];I[a].push(x);I[b].push(y);return{a:sw[a],b:sw[b],la:SH(x),lb:SH(y),mid:'trunk'}});
   const pc=O.pc.map(([s,x,y],q)=>({s,x,y,id:O.pc.length>1?'PC'+(q+1):'PC',f:M.acc(p.int(1,10)),v:q?i2[0]:i1[0]}));
   const topo={w:O.w,h:O.h,razp:1,nodes:[...sw.map((d,i)=>({id:d,t:'sw',x:O.s[i][0],y:O.s[i][1],sub:i?i>1?['client']:['client','root inst. 2']:['VTP primary','root inst. 1'],subPos:O.s[i][2]})),...pc.map(c=>({id:c.id,t:'pc',x:c.x,y:c.y,sub:['VLAN '+c.v.id]}))],links:[...links,...pc.map(c=>({a:sw[c.s],b:c.id,la:SH(c.f)}))],
@@ -831,7 +831,7 @@ function sirRob(T){const N=Object.fromEntries(T.nodes.map(n=>[n.id,n]));let l=0,
 // nato ga data-dopol.js dopolni z ukazi, ki jih generator sam ne zahteva (v Packet Tracerju ne)
 // navodilo ne pove, da se je treba vrniti v privilegirani način (zahteva uporabnika: to je samoumevno)
 const brezPriv=o=>{o.tasks.forEach(t=>{t.req=t.req.replace(/ se vrni v privilegirani način(\. Prikaži|,| in) /,(_,x)=>x[0]==='.'?' prikaži ':' ')});return o};
-window.SCEN_GEN=(sc,p)=>{const ids=sc.id.split('+');let o;if(p.t27)o=window.SCEN_27(ids,p);else{o=sc.gen(p);if(p.rnd()<0.5)mirrorTopo(o.topo)}sirRob(o.topo);if(!p.addr)o.nn=1;o=brezPriv(p.pt||!window.SCEN_DOP?o:window.SCEN_DOP(o,ids,p));window.VRSTNI.naloge(o.tasks);return o}; // ukazi in naloge v vrstnem redu iz Kako deluje
+window.SCEN_GEN=(sc,p)=>{const ids=sc.id.split('+');let o;if(p.t27)o=window.SCEN_27(ids,p);else{o=sc.gen(p);if(p.rnd()<0.5)mirrorTopo(o.topo)}sirRob(o.topo);if(!p.addr)o.nn=1;o=brezPriv(p.pt||p.brez||!window.SCEN_DOP?o:window.SCEN_DOP(o,ids,p));if(p.t27&&!p.pt&&!p.pravi)o=window.NASLOVI_27(o,p);window.VRSTNI.naloge(o.tasks);return o}; // ukazi in naloge v vrstnem redu iz Kako deluje
 /* ---------- naslovi v tabeli namesto na sliki (kot na tekmovanju) ---------- */
 // TOPO_TAB(topo) -> {topo: slika brez naslovov IP, tab: [{dev, rows:[[vmesnik, naslov, povezano z]]}]}
 // oznaka vmesnika »G0/1 .5« + omrežje povezave → 10.0.0.5/30; Loopback0, RID in naslovi računalnikov so v node.sub
@@ -863,8 +863,8 @@ window.TAB_TXT=t=>String(t||'').replace(/kot kaže slika/g,'po tabeli naslovov')
 /* ---------- izpit (težki način): samo navodila, celotna konfiguracija vsake naprave ---------- */
 // SCEN_HARD(sc, out, {osn}) -> {goal, sec, data, osn, nasl, devs:[{dev, t, steps, nal, pre}]}; nal = naslov naloge za vsak korak (za vrstni red namigov); koraki = ime + varnost (osn) + vse naloge naprave (brez preverjanja).
 // osn:false = ime, SSH, gesla in sporočilo dneva so že nastavljeni (pre = njihovi koraki, da jih show pokaže)
-const HARD_DATA=[['Domena','skills.local'],['Lokalni uporabnik','netadmin (privilegij 15)'],['Geslo uporabnika in enable','SuperGeslo@2027'],['Sporočilo dneva','Samo za pooblascene']];
-const HARD_OSN=['Vsako napravo poimenuj tako, kot je na sliki.','Omogoči samo varen oddaljen dostop prek SSH različice 2 (ključ RSA 2048 bitov). Domena je [[skills.local]].','Prijava prek SSH in konzole naj bo mogoča samo z lokalnim uporabnikom [[netadmin]] s polnimi pravicami (privilegij 15), prek SSH samo na prvih pet navideznih terminalnih povezav. Na ostalih (5–15) prepovej vse protokole.','Zaščiti privilegirani način in šifriraj vsa gesla. Geslo uporabnika in privilegiranega načina je [[SuperGeslo@2027]].','Pred prijavo naj se izpiše sporočilo dneva »Samo za pooblascene« (ločilo naj bo #).'];
+const HARD_DATA=[['Domena','skills.local'],['Lokalni uporabnik','netadmin (privilegij 15)'],['Geslo uporabnika in enable','Skills@2027'],['Sporočilo dneva','Samo za pooblascene']];
+const HARD_OSN=['Vsako napravo poimenuj tako, kot je na sliki.','Omogoči samo varen oddaljen dostop prek SSH različice 2 (ključ RSA 2048 bitov). Domena je [[skills.local]].','Prijava prek SSH in konzole naj bo mogoča samo z lokalnim uporabnikom [[netadmin]] s polnimi pravicami (privilegij 15), prek SSH samo na prvih pet navideznih terminalnih povezav. Na ostalih (5–15) prepovej vse protokole.','Zaščiti privilegirani način in šifriraj vsa gesla. Geslo uporabnika in privilegiranega načina je [[Skills@2027]].','Pred prijavo naj se izpiše sporočilo dneva »Samo za pooblascene« (ločilo naj bo #).'];
 // razdelki so taki kot na poli 2024 (sklop A): [naslov, ključi točk po vrsti]
 const NAV_R=[['Osnovne nastavitve in upravljanje',['OSN']],['Osnovna povezljivost omrežnih naprav',['VTP','VLAN','EC','STP']],['Osnovna IP-povezljivost',['NASL','SVI','HSRP','IPV6','DHCP']],['Napredna IP-povezljivost in usmerjanje',['STAT','OSPF','EIGRP','BGP','RED','PBR']],['Zagotavljanje varne povezljivosti med lokacijami',['GRE','IPSEC']],['Varnost in upravljanje',['VRATA','L2SEC','NAT','ACL','UPR','TFTP','DOD']]];
 const NAV_IME={VTP:'VTP',VLAN:'povezav in vrat na stikalih',EC:'EtherChannel',STP:'STP',SVI:'usmerjanja med VLAN-i',HSRP:'HSRP',IPV6:'IPv6',DHCP:'DHCP',STAT:'statičnih poti',OSPF:'OSPF',EIGRP:'EIGRP',BGP:'BGP',RED:'redistribucije',GRE:'tunelov',IPSEC:'IPsec',VRATA:'uporabniških vrat',L2SEC:'zaščite L2',NAT:'NAT',ACL:'ACL',UPR:'upravljanja',TFTP:'TFTP'};
@@ -880,9 +880,9 @@ window.NAVODILA=H=>{
 function secSteps(d){const c=R(d,'c');return window.VRSTNI.uredi([
   [c,`Nastavi ime ${d}.`,`hostname ${d}`],
   [c,'Nastavi domeno skills.local.',['ip domain name skills.local','ip domain-name skills.local']],
-  [c,'Zaščiti privilegirani način z zgoščenim geslom.','enable secret SuperGeslo@2027'],
+  [c,'Zaščiti privilegirani način z zgoščenim geslom.','enable secret Skills@2027'],
   [c,'Šifriraj gesla v konfiguraciji.','service password-encryption'],
-  [c,'Ustvari lokalnega uporabnika netadmin s privilegijem 15.','username netadmin privilege 15 secret SuperGeslo@2027'],
+  [c,'Ustvari lokalnega uporabnika netadmin s privilegijem 15.','username netadmin privilege 15 secret Skills@2027'],
   [c,'Nastavi sporočilo dneva »Samo za pooblascene« z ločilom #.',['banner motd #Samo za pooblascene#','banner motd # Samo za pooblascene #']],
   [c,'Ustvari RSA ključ 2048 za SSH.',['crypto key generate rsa modulus 2048','crypto key generate rsa general-keys modulus 2048']],
   [c,'Dovoli samo SSH verzijo 2.','ip ssh version 2'],
@@ -897,6 +897,12 @@ function secSteps(d){const c=R(d,'c');return window.VRSTNI.uredi([
 function naslTocka(out){const D=[],lo=[],us=[],pod=[],en=(L,d)=>{if(!L.includes(d))L.push(d)};
   out.tasks.forEach(t=>{const nas=t.title==='Naslovi vmesnikov';let i='';t.steps.forEach(s=>{const c=[].concat(s[2])[0],m=/^interface (\S+)$/.exec(c);if(m)i=m[1];if(/^ip address \d/.test(c)&&(nas||/^(Gig|Fast|Ten)[^.]*$/.test(i))){en(D,t.dev);if(i==='Loopback0')en(lo,t.dev)}if(nas&&c==='no switchport')en(us,t.dev);if(nas&&/^encapsulation dot1Q/.test(c))pod.push(`Na ${t.dev} za VLAN ${c.split(' ')[2]} uporabi podvmesnik z oznako 802.1Q.`)})});
   return D.length?{u:`Na ${inn(D)} nastavi naslove vmesnikov${lo.length===D.length?' in Loopback0':''} s slike ter vmesnike vklopi`,z:[lo.length&&lo.length<D.length?`Na ${inn(lo)} nastavi tudi Loopback0.`:'',us.length?`Na ${inn(us)} povezave proti usmerjevalnikom nastavi kot usmerjana vrata (L3).`:'',...pod].filter(Boolean)}:null}
+/* Velikost topologije (zahteva uporabnika: ekstremno na preprosti topologiji, okoli 3 naprave in 10 ukazov na napravo): nov(i) vrne nov načrt p.
+   preprosta = brez dodatkov teme, med osnutki najbližji 3 napravam po 10 ukazov (težje teme jih imajo nekaj več); zahtevna = z vsemi dodatnimi ukazi teme, največji osnutek */
+const velSt=(sc,o)=>window.SCEN_HARD(sc,o,{osn:false}).devs.map(d=>d.steps.filter(x=>!/^(do )?(show|ping|traceroute|end|exit|conf)\b/.test([].concat(x[2])[0])).length);
+window.SCEN_VEL=(sc,vel,nov,cas=300)=>{const kon=Date.now()+cas,pre=vel==='preprosta',K=[];
+  for(let i=0;i<(pre?60:14)&&(i<4||Date.now()<kon);i++){const p=nov(i);if(pre)p.brez=1;else p.dod={...p.dod,vsi:true};const o=window.SCEN_GEN(sc,p),L=velSt(sc,o),t=pre?Math.abs(L.length-3)*4+L.reduce((q,x)=>q+Math.abs(x-10),0)/L.length:-L.reduce((q,x)=>q+x,0);K.push([t,o])}
+  const m=Math.min(...K.map(x=>x[0])),D=K.filter(x=>x[0]<=m+(pre?2.5:-m*.12)),o=D[Math.floor(Math.random()*D.length)][1];o.vel=vel;return o}; // med skoraj enako dobrimi naključna, da se topologije ne ponavljajo
 window.SCEN_HARD=(sc,out,o={})=>{
   const types={},osn=o.osn!==false;out.topo.nodes.forEach(n=>types[n.id]=n.t);
   const order=[...new Set(out.tasks.map(t=>t.dev))];

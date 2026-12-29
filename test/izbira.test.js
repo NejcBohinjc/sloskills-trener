@@ -1,0 +1,22 @@
+// Test izbire algoritmov (izbira.js): referenčna rešitev in vsaka druga veljavna izbira izpolnita vse zahteve, navodila algoritmov ne izdajo,
+// boljša izbira prinese več točk, neenaki napravi jih izgubita. Zagon: node test/izbira.test.js [del/delov]
+const fs=require('fs'),path=require('path'),vm=require('vm');
+const root=path.join(__dirname,'..'),read=f=>fs.readFileSync(path.join(root,f),'utf8'),ctx={window:{},console,setInterval(){},store:{get:(k,d)=>d}};vm.createContext(ctx);
+for(const m of read('index.html').matchAll(/<script[^>]*src="([^"?]+)/g))if(/^(data-|vrstni-red)/.test(m[1]))vm.runInContext(read(m[1]),ctx,{filename:m[1]});
+const app=read('app.js'),cut=(a,b)=>{const i=app.indexOf(a),j=app.indexOf(b,i);if(i<0||j<0)throw new Error('V app.js ne najdem: '+a);return app.slice(i,j)};
+vm.runInContext(cut('/* ---------- normalizacija Cisco','/* ---------- trener')+'\n'+cut('const ADDR=','\nfunction icon(')+'\n'+read('mreza.js')+'\n'+read('izbira.js')+'\nvar IZBIRA=window.IZBIRA;this.API={seeded,simNova,simVnos,simOceni,simOstane,examModel,ansOf,IZBIRA};',ctx);
+const W=ctx.window,{seeded,simNova,simVnos,simOceni,simOstane,examModel,ansOf,IZBIRA}=ctx.API,fails=new Set();let n=0;const ok=(t,a)=>{n++;if(!a)fails.add(t)};
+const reseno=(o,sc,f)=>{const H=W.SCEN_HARD(sc,o,{osn:true});let z=true;const D=H.devs.map((d,k)=>{const s=simNova(d.t),M=examModel(d.steps);M.izb=true;simVnos(s,'configure terminal');
+    d.steps.forEach(x=>{const c=ansOf(x),g=/\(/.test(x[0]);if(g&&s.lvl==='exec')simVnos(s,'configure terminal');else if(!g&&s.lvl!=='exec')simVnos(s,'end');[].concat(f(c,k)).filter(Boolean).forEach(y=>simVnos(s,y))});const r=simOceni(M,s.log);r.rows.filter(y=>!y.ok).forEach(y=>{z=false;if(fails.size<40)fails.add(`${sc.id} ${d.dev}: ${ansOf(y.it.s)} ni sprejet`)});r.extra.forEach(e=>{z=false;if(fails.size<40)fails.add(`${sc.id} ${d.dev}: odveč ${e.e.r}`)});n++;return{dev:d.dev,steps:d.steps,E:simOstane(s.log)}});return IZBIRA.oceni(D)};
+// najboljša, slabša in mešana izbira
+const NAJ=c=>/^encryption /.test(c)?'encryption aes-gcm-256':/^integrity /.test(c)?'prf sha512':/^group \d/.test(c)?'group 21':/^crypto ipsec transform-set/.test(c)?c.replace(/(set \S+) .*/,'$1 esp-gcm 256'):/^channel-group/.test(c)?c.replace(/mode .*/,'mode active'):/v3 auth/.test(c)?c.replace('aes 128','aes 256'):/^crypto key generate rsa/.test(c)?c.replace(/\d+$/,'4096'):c;
+const SLAB=c=>/^encryption /.test(c)?'encryption 3des':/^integrity /.test(c)?'integrity md5':/^group \d/.test(c)?'group 2':/^crypto ipsec transform-set/.test(c)?c.replace(/(set \S+) .*/,'$1 esp-3des esp-md5-hmac'):/^channel-group/.test(c)?c.replace(/mode .*/,'mode on'):/v3 auth/.test(c)?c.replace('auth sha','auth md5').replace('aes 128','des'):/^cryptographic-algorithm/.test(c)?'cryptographic-algorithm hmac-sha-1':/^authentication mode hmac/.test(c)?'authentication mode md5':c;
+const [DEL,DELOV]=(process.argv[2]||'0/1').split('/').map(Number);
+for(const id of ['ipsec','ospf','eigrp','etherchannel','mgmt','gre','redist'].filter((_,i)=>i%DELOV===DEL))for(let s=1;s<=8;s++)for(const z of [false,true]){const p=W.SCEN_P(seeded(s),true);p.t27=z;p.dod={vsi:s%2===0,n:{}};const sc=W.SCEN_ID(id),o=IZBIRA.skrij(W.SCEN_GEN(sc,p));
+  const T=o.hard+' '+JSON.stringify([o.topo.legend,o.topo.legends]);ok(`${id}#${s}: navodila izdajo algoritem: ${(/(aes-cbc\S*|esp-aes\S*|hmac-sha\S*|HMAC\S*|AES 128|protokol (LACP|PAgP)|s HMAC|OSPF[^.]*MD5)/.exec(T)||[])[0]}`,!/aes-cbc|esp-aes|hmac-sha|HMAC|AES 128|protokol (LACP|PAgP)|OSPF[^.|"]*MD5/.test(T));
+  const a=reseno(o,sc,c=>c),b=reseno(o,sc,NAJ),d=reseno(o,sc,SLAB);if(!a.vrste.length)continue;
+  ok(`${id}#${s}: najboljša izbira ${b.t} ni nad slabo ${d.t}`,b.t>d.t);ok(`${id}#${s}: najboljša nima vsaj toliko kot referenčna`,b.t>=a.t);
+  if(id==='ipsec'){const m=reseno(o,sc,(c,k)=>k?NAJ(c):c);ok(`${id}#${s}: neenaki napravi morata izgubiti točke`,m.t<b.t)}
+  // OSPF: ključ MD5 namesto obeska in obratno
+  if(/ospf|redist/.test(id)){const key=(/key-string (\S+)/.exec(JSON.stringify(o.tasks.flatMap(t=>t.steps.map(ansOf))).replace(/"/g,' '))||[])[1];if(key)reseno(o,sc,c=>/^(key chain|key \d|key-string|cryptographic-algorithm|exit)/.test(c)?null:/^ip ospf authentication key-chain/.test(c)?['ip ospf authentication message-digest','ip ospf message-digest-key 1 md5 '+key]:c)}}
+console.log(`izbira: ${n} preverjanj`);if(fails.size){console.log([...fails].slice(0,40).map(f=>'  ✗ '+f.slice(0,260)).join('\n'));console.log(`✗ ${fails.size} napak`);process.exit(1)}console.log('✓ izbira v redu');

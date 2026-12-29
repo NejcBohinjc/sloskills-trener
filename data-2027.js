@@ -3,6 +3,13 @@
    PLAN26 (data-igra.js), torej enako kot v Konfiguraciji 2027. Izsek je vedno v celoti nastavljeno in delujoče omrežje:
    kar sodi k izbranim temam, so naloge (T), vse drugo je že nastavljeno (PRE). Žreb izbere, kateri del topologije dobiš.
    Slika je topologija iz PDF, obrnjena na stran: dostopna stikala levo, distribucija, robna usmerjevalnika, ponudnik, podružnici desno. */
+/* Naslovi izseka so vsakič drugi (zahteva uporabnika: čim bolj raznoliki): celi bloki se zamenjajo povsod enako (ukazi, slika, tabele, navodila),
+   zadnja okteta ostaneta, zato povzetki, maske in sosedstva držijo. p.pravi = pravi naslovi iz Konfiguracije 2027 (izbira »Samo topologija SloSkills 2027«). */
+window.NASLOVI_27=(o,p)=>{
+  const V=new Set(['10.1','10.0','10.10','10.20','10.255','172.16']),nov=()=>{let x;do x=p.int(0,3)===0?'172.'+p.int(17,31):'10.'+p.int(2,250);while(V.has(x));V.add(x);return x},J=p.shuffle(['192.0.2','198.51.100','203.0.113']),h6=()=>p.int(2,9)+p.pick(['','a','c','f','0','5']),a=h6();let b=h6();while(b===a)b=h6();
+  const M={'10.0.1':nov()+'.'+p.int(1,60),'10.1':nov(),'10.10.100':nov()+'.100','10.20.100':nov()+'.100','10.255.0':nov()+'.'+p.int(0,250),'172.16':nov(),'198.51.100':J[0],'203.0.113':J[1],'2001:db8:0:':`2001:db8:${a}:`,'2001:db8:1:':`2001:db8:${b}:`};
+  const re=/(?<![\d.])(?:(10\.0\.1|10\.10\.100|10\.20\.100|10\.255\.0|198\.51\.100|203\.0\.113)(?=\.\d)|(10\.1|172\.16)(?=\.\d+\.\d))|(2001:db8:[01]:)/g,z=t=>t.replace(re,x=>M[x]||x);
+  const gre=(x,S)=>{if(!x||typeof x!=='object'||S.has(x))return;S.add(x);for(const k of Object.keys(x)){const v=x[k];if(typeof v==='string')x[k]=z(v);else gre(v,S)}};gre(o,new Set());return o};
 (function(){
 const {NVD,Net,ip2n,SH,ifSteps,pis}=window.SCEN_LIB,{KEY,LO,VL,L3,ISP,TU}=window.PLAN26;
 const in_=(a,b)=>a.length>1?a.slice(0,-1).join(', ')+' '+(b||'in')+' '+a[a.length-1]:a[0]||'',G='GigabitEthernet',W0='GigabitEthernet0/1/0',oct=ip=>'.'+ip.split('.')[3],l27=(i,ip)=>SH(i)+(ip?' '+oct(ip):'');
