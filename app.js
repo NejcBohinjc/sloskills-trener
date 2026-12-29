@@ -1157,15 +1157,17 @@ function termFit(host,inp,hist){
 /* ---------- rezultat po ukazih ---------- */
 // B = [{c: g v prvo | o po napaki ali s pomočjo | r ni šlo (rešitev, 3 napake, manjka) | s ni rešeno ali preskočeno, a: ukaz, z: razlog, t: tema, k: ključ za rdečo piko}]
 const RAZ_C=[['g','v prvo'],['o','z napako ali pomočjo'],['r','ni šlo'],['s','ni rešeno']];
-const razU=(SS,i,m,c,z,lab)=>({c,a:ansOf(SS[i]),z,t:(classify(SS,i,m,lab)||{}).t||'',k:cmdKey(SS,i,m)}),razPrazen=(SS,m='ios')=>SS.map((_,i)=>razU(SS,i,m,'s','ni rešeno'));
+// podnačin, v katerega spada ukaz; izpiše se pri ukazih, ki so v seznamu večkrat (summary-address pod vsakim tunelom)
+const RAZ_M=new WeakMap(),razPod=(SS,i)=>{if(!RAZ_M.has(SS))RAZ_M.set(SS,examModel(SS));const M=RAZ_M.get(SS),it=M.items.find(x=>x.I.includes(i)),p=it&&it.ctx&&it.ctx!=='#'&&M.items.find(x=>x.path===it.ctx);return p?ansOf(p.s):''};
+const razU=(SS,i,m,c,z,lab)=>({c,a:ansOf(SS[i]),z,t:(classify(SS,i,m,lab)||{}).t||'',k:cmdKey(SS,i,m),...(m==='ios'?{p:razPod(SS,i)}:{})}),razPrazen=(SS,m='ios')=>SS.map((_,i)=>razU(SS,i,m,'s','ni rešeno'));
 const razN=B=>{const n={g:0,o:0,r:0,s:0};B.forEach(x=>n[x.c]++);return n},razP=B=>{const n=razN(B);return B.length?Math.floor(100*n.g/B.length):0};
 // barva cele naloge: vse v prvo = ok, vsaj polovica v prvo = help, manj = no, nič rešeno = ''
 const razB=B=>{const n=razN(B),v=B.length-n.s;return!v?'':n.g===B.length?'ok':n.g*2>=v?'help':'no'},razZ={'':'–',ok:'✓',help:'!',no:'✗'};
 const razTrak=B=>{const n=razN(B);return`<span class="rtr" role="img" aria-label="${RAZ_C.filter(([k])=>n[k]).map(([k,t])=>`${t}: ${n[k]}`).join(', ')}">${RAZ_C.map(([k,t])=>n[k]?`<i class="${k}" style="flex-grow:${n[k]}" title="${t}: ${n[k]}"></i>`:'').join('')}</span>`};
-const razVrsta=(ime,op,B,pik='')=>{const b=razB(B),L=['r','o','s','g'].flatMap(c=>B.filter(x=>x.c===c)),g=`<span class="st">${razZ[b]}</span><b>${esc(ime)}</b><span class="note">${esc(op)}</span><span class="rpc">${b?razP(B)+' %':''}</span>${razTrak(B)}`;
-  return`<li class="${b}">${L.length?`<details><summary>${g}</summary><ul class="rul">${L.map(x=>`<li class="${x.c}"><i></i><div><code>${esc(x.a)}</code> <span class="note">${esc(x.z||(x.c==='g'?'v prvo':''))}</span></div>${x.k?ndot('cmd:'+x.k):''}</li>`).join('')}</ul></details>`:`<div class="rv">${g}</div>`}${pik}</li>`};
+const razVrsta=(ime,op,B,pik='')=>{const b=razB(B),kje=x=>B.some(y=>y!==x&&y.a===x.a)?[x.n,x.p&&'pod '+x.p].filter(Boolean).join(', '):'',L=['r','o','s','g'].flatMap(c=>B.filter(x=>x.c===c)),g=`<span class="st">${razZ[b]}</span><b>${esc(ime)}</b><span class="note">${esc(op)}</span><span class="rpc">${b?razP(B)+' %':''}</span>${razTrak(B)}`;
+  return`<li class="${b}">${L.length?`<details><summary>${g}</summary><ul class="rul">${L.map(x=>`<li class="${x.c}"><i></i><div><code>${esc(x.a)}</code> <span class="note">${esc([kje(x),x.z||(x.c==='g'?'v prvo':'')].filter(Boolean).join(', '))}</span></div>${x.k?ndot('cmd:'+x.k):''}</li>`).join('')}</ul></details>`:`<div class="rv">${g}</div>`}${pik}</li>`};
 // D = [{ime, op, B, pik}]: skupni trak z legendo, vrstica za vsako nalogo (klik pokaže vse ukaze: najprej tiste, ki niso šli, nato zelene), pri več temah še po temah
-function razHtml(D){const A=D.flatMap(d=>d.B),n=razN(A),T=new Map();A.forEach(x=>{if(x.t&&x.c!=='s')T.set(x.t,[...(T.get(x.t)||[]),x])});
+function razHtml(D){const A=D.flatMap(d=>D.length>1?d.B.map(x=>({...x,n:d.ime})):d.B),n=razN(A),T=new Map();A.forEach(x=>{if(x.t&&x.c!=='s')T.set(x.t,[...(T.get(x.t)||[]),x])});
   const te=[...T].sort((a,b)=>razP(a[1])-razP(b[1])||b[1].length-a[1].length);
   return`<div class="raz">${razTrak(A)}<p class="rleg">${RAZ_C.filter(([k])=>k!=='s'||n.s).map(([k,t])=>`<span class="${k}"><i></i><b>${n[k]}</b> ${t}</span>`).join('')}</p></div>
    <ul class="sum rsum">${D.map(d=>razVrsta(d.ime,d.op||'',d.B,d.pik)).join('')}</ul>${te.length>1?`<h3>Po temah</h3><ul class="sum rsum">${te.map(([t,B])=>razVrsta(t,`${B.length} ${B.length===1?'ukaz':B.length===2?'ukaza':B.length<5?'ukazi':'ukazov'}`,B,nalPika(t,[...new Set(B.map(x=>x.k).filter(Boolean))]))).join('')}</ul>`:''}`}
@@ -1467,7 +1469,7 @@ function Trainer(host,opts){
     const d=document.createElement('div');d.className='hl qm';
     let h=`<span class="pr">${esc(poziv())}</span> <span>${esc(raw)}?</span>`;
     if(!o.list.length&&!o.cr)h+=`<div class="opl"><div><b>%</b><span>${o.leaf?'Ukaz obstaja, a njegova nadaljevanja v trenerju niso popisana.':C.mode==='ios'?'Unrecognized command':raw.trim()?'Ni znanih nadaljevanj – preveri dosedanji del ukaza.':'Ni znanih ukazov v tem načinu.'}</span></div></div>`;
-    else h+=`<div class="opl${many?' many':''}">${o.list.map(x=>`<div><b>${esc(x.w)}</b>${many?'':`<span>${esc(x.d)}</span>`}</div>`).join('')}${o.cr?'<div><b>&lt;cr&gt;</b>'+(many?'':'<span>Ukaz je lahko že končan – Enter.</span>')+'</div>':''}</div>${vecHtml(o)}`;
+    else h+=`<div class="opl${many?' many':''}">${o.list.map(x=>`<div><b>${esc(x.w)}</b>${many?'':`<span>${esc(x.d)}</span>`}</div>`).join('')}${o.cr?'<div><b>&lt;cr&gt;</b>'+(many?'':'<span>Ukaz je lahko že končan – Enter.</span>')+'</div>':''}</div>`;
     d.innerHTML=h;hist.appendChild(d);while(hist.children.length>40)hist.firstChild.remove();msg.innerHTML='';izpisNa(hist);
   }
   function show(){if(odNo()){msg.innerHTML='';const x=odv.prvi(),c=x.z?x.zc:'no '+x.c,I=odv.imena(x),S=free?I.filter((_,k)=>{const p=x.x.slice(0,k+1).join('>');return N.path!==p&&!N.path.startsWith(p+'>')}):[];nam.daj('odv',`Rešitev: ${potHtml((free&&N.lvl==='exec'?['configure terminal']:[]).concat(S).map(c=>({c})))}<code>${esc(c)}</code>`);return foc()}
@@ -2009,7 +2011,7 @@ function Exam(host,opts){
     nam.daj(it,`Rešitev${zaU(t)}: ${potHtml(pot)}<code>${esc(it.c.src[0])}</code>`)}
   function help(){st.help++;st.h=true;const raw=inp.value,o=options((brezDo(raw,prompt())?'do ':'')+raw,prompt(),'ios',rhint()),many=o.partial,d=document.createElement('div');d.className='hl qm';
     d.innerHTML=`<span class="pr">${esc(prompt())}</span> <span>${esc(raw)}?</span>`+(!o.list.length&&!o.cr?`<div class="opl"><div><b>%</b><span>${o.leaf?'Ukaz obstaja, a njegova nadaljevanja v trenerju niso popisana.':'Unrecognized command'}</span></div></div>`
-      :`<div class="opl${many?' many':''}">${o.list.map(x=>`<div><b>${esc(x.w)}</b>${many?'':`<span>${esc(x.d)}</span>`}</div>`).join('')}${o.cr?'<div><b>&lt;cr&gt;</b></div>':''}</div>${vecHtml(o)}`);
+      :`<div class="opl${many?' many':''}">${o.list.map(x=>`<div><b>${esc(x.w)}</b>${many?'':`<span>${esc(x.d)}</span>`}</div>`).join('')}${o.cr?'<div><b>&lt;cr&gt;</b></div>':''}</div>`);
     hist.appendChild(d);msg.innerHTML='';izpisNa(hist)}
   // en ukaz nazaj (tudi exit, interface …): način, poziv in opravljeni ukazi so taki kot pred njim; po »Končaj« se terminal samo znova odpre
   function nazaj(){
@@ -2128,8 +2130,7 @@ function viewNaloga(main,pid){
 
 /* ---------- zavihek Show: vadba in »Najdi napako« ---------- */
 // ukazi, ki jih naprava sprejme tudi iz podnačina (v pravem IOS jih »?« tam ne izpiše): zaprt seznam pod možnostmi
-const vecHtml=o=>o.partial||!(o.more||[]).length?'':`<details class="ovec"><summary>Globalni ukazi, ki delujejo tudi od tu (${o.more.length})</summary><div class="opl many">${o.more.slice().sort((p,q)=>p.w.localeCompare(q.w)).map(x=>`<div><b>${esc(x.w)}</b></div>`).join('')}</div></details>`;
-const optHtml=o=>!o.list.length&&!o.cr?`<div class="opl"><div><b>%</b><span>${o.leaf?'Ukaz obstaja, a njegova nadaljevanja v trenerju niso popisana.':'Unrecognized command'}</span></div></div>`:`<div class="opl${o.partial?' many':''}">${o.list.map(x=>`<div><b>${esc(x.w)}</b>${o.partial?'':`<span>${esc(x.d)}</span>`}</div>`).join('')}${o.cr?'<div><b>&lt;cr&gt;</b></div>':''}</div>${vecHtml(o)}`;
+const optHtml=o=>!o.list.length&&!o.cr?`<div class="opl"><div><b>%</b><span>${o.leaf?'Ukaz obstaja, a njegova nadaljevanja v trenerju niso popisana.':'Unrecognized command'}</span></div></div>`:`<div class="opl${o.partial?' many':''}">${o.list.map(x=>`<div><b>${esc(x.w)}</b>${o.partial?'':`<span>${esc(x.d)}</span>`}</div>`).join('')}${o.cr?'<div><b>&lt;cr&gt;</b></div>':''}</div>`;
 // terminal samo za show: run(vnos) → {k, t, note, cls}; vrne {focus, say(html), lock()}
 function ShowTerm(host,dev,run,onHelp){
   const pr=dev+'#';
@@ -2281,7 +2282,7 @@ function Sim(host,opts){
     else{let j=s.zg.length-1;while(j>=0&&JE_SHOW.test(s.zg[j][1].trim()))j--;if(j<0||s.zg.length>=400)return;const q=opts.nova(dev),Z=s.zg.slice(0,j);mrPonovi(q,Z);Object.assign(s,{shr:undefined,vd:0,br:null,rel:null},q,{zg:Z});hist.innerHTML='';Z.forEach(([p,r])=>zapis(p,r))}
     inp.value='';paint();poziv();opts.shrani();foc()}
   function pomoc(){const raw=inp.value,o=options(raw,simPoziv(s),'ios',simHint(s)),many=o.partial;
-    zapis(simPoziv(s),raw+'?',!o.list.length&&!o.cr?'<div class="opl"><div><b>%</b><span>Unrecognized command</span></div></div>':`<div class="opl${many?' many':''}">${o.list.map(x=>`<div><b>${esc(x.w)}</b>${many?'':`<span>${esc(x.d)}</span>`}</div>`).join('')}${o.cr?'<div><b>&lt;cr&gt;</b></div>':''}</div>${vecHtml(o)}`);izpisNa(hist)}
+    zapis(simPoziv(s),raw+'?',!o.list.length&&!o.cr?'<div class="opl"><div><b>%</b><span>Unrecognized command</span></div></div>':`<div class="opl${many?' many':''}">${o.list.map(x=>`<div><b>${esc(x.w)}</b>${many?'':`<span>${esc(x.d)}</span>`}</div>`).join('')}${o.cr?'<div><b>&lt;cr&gt;</b></div>':''}</div>`);izpisNa(hist)}
   const vp=Vprasanja({host,inp,hist,hs,paint,poziv:()=>simPoziv(s),ios:()=>true,sim:1,sme:()=>true,izvedi:vnos,mod:()=>mrNeshr(s),save:()=>{const w=(s.lvl==='exec'?'':'do ')+'write memory',p=simPoziv(s);simVnos(s,w);s.zg.push([p,w]);return''}});
   inp.addEventListener('input',paint);inp.addEventListener('scroll',()=>{ov.scrollLeft=inp.scrollLeft});
   lepljenje(inp,()=>true,L=>vnesiVse(L));

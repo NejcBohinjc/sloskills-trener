@@ -1,7 +1,7 @@
 // Izvoz v Packet Tracer (pkt.js): šifriranje, načrt vrat in kablov, XML brez ostankov predloge.  node test/pkt.test.js
 const fs=require('fs'),vm=require('vm'),path=require('path');
 const root=path.join(__dirname,'..'),read=f=>fs.readFileSync(path.join(root,f),'utf8');
-const ctx={window:{},console,Uint8Array,Uint32Array,DataView,TextEncoder,TextDecoder,Blob,Response,CompressionStream,DecompressionStream,atob,crypto,ansOf:s=>[].concat(s[2])[0].trim()};vm.createContext(ctx);
+const ctx={window:{},console,Uint8Array,Uint32Array,DataView,TextEncoder,TextDecoder,Blob,Response,CompressionStream,DecompressionStream,atob,crypto:globalThis.crypto||require('crypto').webcrypto,ansOf:s=>[].concat(s[2])[0].trim()};vm.createContext(ctx);
 for(const f of['data-potek.js','vrstni-red.js','data-igra.js','data-t26.js','data-scen.js','data-mix.js','data-2027.js','data-dopol.js','pkt.js','data-pkt.js'])vm.runInContext(read(f),ctx);
 const app=read('app.js'),kos=(a,b)=>app.slice(app.indexOf(a),app.indexOf(b,app.indexOf(a)));
 vm.runInContext(kos('function seeded(','\n')+'\n'+kos('function ptModel','\n}')+'\n}\n'+kos('function ptHosts(','/* ---------- trener')+'\nthis.A={seeded,ptModel,ptHosts}',ctx);

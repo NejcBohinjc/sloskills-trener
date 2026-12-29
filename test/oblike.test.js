@@ -22,5 +22,10 @@ W.SCENS.forEach(({id})=>{const M=oblike(id,{}),P=oblike(id,{pt:true},120),Z=obli
   ok(`${id} v Packet Tracerju: samo ${P.length} oblik`,P.length>=(m>4?4:3));ok(`${id}@2027: samo ${Z.length} oblik`,Z.length>=3)});
 const PARI=['ospf+eigrp','ospf+bgp','bgp+gre','gre+ipsec','static+ospf','eigrp+gre','ospf+nat','nat+acl','dhcp+hsrp','vlan+stp','vlan+intervlan','etherchannel+stp','ospf+bgp+gre','eigrp+ipsec+nat'];
 PARI.forEach(id=>{const M=oblike(id,{},100),Z=oblike(id,{t27:true},100);vrsta(id,M,100);vrsta(id+' @2027',Z,100);ok(`${id}: samo ${M.length} oblik (najmanj 3)`,M.length>=3)});
+// izseki 2027: tunel ima na obeh koncih isto številko; tunel (in SVI pri HSRP) je naloga na napravah, kjer tema teče po njem
+['eigrp','static','ipsec','gre','redist'].forEach(id=>{for(let k=1;k<=60;k++){const o=gen(id,k,{t27:true}),im=(L,d)=>(L||[]).some(t=>t.dev===d&&t.title==='Tunel na '+d);
+  o.topo.links.filter(l=>l.dash).forEach(l=>{const[x,y]=[l.la,l.lb].map(q=>/Tu\d+/.exec(JSON.stringify(q))[0]);ok(`${id}@2027 #${k}: ${l.a} ${x}, ${l.b} ${y}`,x===y);
+    [l.a,l.b].forEach(d=>{const n=id!=='redist'||/HQ/.test(d);ok(`${id}@2027 #${k}: tunel na ${d} ni ${n?'naloga':'že nastavljen'}`,im(n?o.tasks:o.pre,d))})})}});
+for(let k=1;k<=30;k++){const o=gen('hsrp',k,{t27:true}),D=o.tasks.filter(t=>/^HSRP na/.test(t.title)).map(t=>t.dev);ok(`hsrp@2027 #${k}: SVI ni naloga`,D.length>0&&D.every(d=>o.tasks.some(t=>t.dev===d&&/^Usmerjanje med VLAN-i/.test(t.title))))}
 console.log(`oblike: ${checks} preverjanj`);
 if(fails.length){console.log(fails.map(f=>'  ✗ '+f).join('\n'));console.log(`✗ ${fails.length} napak`);process.exit(1)}console.log('✓ raznolikost v redu');
