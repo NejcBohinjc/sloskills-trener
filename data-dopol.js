@@ -22,7 +22,7 @@ function Mod(out,ids,p){
   // blok = {d, x:[odpiralci], c:[{c,t,i}], t, i (korak odpiralca), pre}
   K.beri=()=>{const B=K.B=[];[[out.pre,true],[out.tasks,false],[K.N,false]].forEach(([TT,pre])=>TT.forEach(t=>{let x=[],b;const nov=i=>{b={d:t.dev,x:x.slice(),c:[],t,i,pre};B.push(b)};nov(-1);
       t.steps.forEach((s,i)=>{const c=u1(s);if(c==='end'||!/\(/.test(s[0])){x=[];return nov(i)}if(VRH.test(c)){x=[c];return nov(i)}if(NOTER.test(c)){x=x.slice(0,/^(af-interface|topology)/.test(c)?2:1).concat(c);return nov(i)}if(/^exit/.test(c)){x.pop();return nov(i)}b.c.push({c,t,i})})}));
-    K.vse=[...new Set(B.map(b=>b.d))];K.dev=[...new Set(out.tasks.map(t=>t.dev))];K.A={};return K};
+    K.vse=[...new Set(B.map(b=>b.d))];K.dev=[...new Set(out.tasks.map(t=>t.dev))].filter(d=>!out.nap||!K.teme||K.teme.some(x=>!out.nap[x]||out.nap[x].includes(d)));K.A={};return K}; // izbrano število naprav (data-napr.js): dodatek samo tja, kjer nastaviš njegovo temo
   K.bl=(d,re,samoT)=>K.B.filter(b=>(!d||b.d===d)&&(!samoT||!b.pre)&&b.x.length&&re.test(b.x[0]));
   K.ima=(d,re,samoT)=>K.B.some(b=>b.d===d&&(!samoT||!b.pre)&&(b.x.some(y=>re.test(y))||b.c.some(y=>re.test(y.c))));
   K.kje=(re,d,samoT)=>{for(const b of K.B)if((!d||b.d===d)&&(!samoT||!b.pre))for(const y of b.c){const m=re.exec(y.c);if(m)return{...y,m,d:b.d,x:b.x,pre:b.pre}}return null};
@@ -46,7 +46,7 @@ function Mod(out,ids,p){
   // nova naloga; v = [zakaj, ukaz za preverjanje, kaj se je zgodilo]. Naprava, ki v scenariju ni naloga, dobi iste ukaze med že nastavljene
   K.nal=(d,title,req,o,v,T,pred)=>{if(!o.L.length)return;const t={dev:d,title,req,steps:o.L};if(T===false||!K.dev.includes(d)){out.pre.push(t);return}
     const I=o.L.map(s=>/^interface (?!range)(\S+)/.exec(u1(s))).filter(Boolean).map(m=>m[1]),L=[...new Set(K.pov(d).filter(l=>I.includes(l.i)).map(l=>topo.links.indexOf(l.L)))];
-    Object.assign(t,{vod:{z:v[0],c:v[1],g:v[2]},dop:K.id,obm:{ime:K.kratko,L,N:L.length?[]:[d]}});if(pred)out.tasks.splice(out.tasks.indexOf(pred),0,t);else K.N.push(t)};
+    Object.assign(t,{vod:{z:v[0],c:v[1],g:v[2]},dop:K.id,tem:K.teme,obm:{ime:K.kratko,L,N:L.length?[]:[d]}});if(pred)out.tasks.splice(out.tasks.indexOf(pred),0,t);else K.N.push(t)};
   // ukazi, vrinjeni za korak i naloge t v istem načinu
   K.vrini=(t,i,L,po)=>{t.steps.splice(i+1,0,...L.map(([x,c])=>[po||t.steps[i][0],x,c]))};
   K.zahteva=(t,s)=>{if(!t.req.includes(s))t.req+=' '+s};
@@ -367,7 +367,7 @@ const shOpis=c=>{for(const[r,t]of SHT){const m=r.exec(c);if(m)return typeof t===
 window.SCEN_DOPIME=Object.fromEntries(X.map(x=>[x.id,x.ime]));window.SCEN_DODATKI=X.map(x=>({id:x.id,t:x.t,ime:x.ime,st:!!x.st}));
 window.SCEN_DOP=(out,ids,p)=>{
   const K=Mod(out,ids,p),dop=[],stalno=x=>typeof x.st==='function'?x.st(K):!!x.st,cl=out.tasks.length;out.hard=out.hard||'';
-  const zazeni=x=>{K.id=x.id;K.teme=x.t.filter(K.h);K.kratko=x.kratko||x.ime;const ok=x.f(K)!==false;if(ok){K.beri();dop.push(x)}return ok},prosto=x=>!dop.includes(x)&&!(x.ne&&dop.some(y=>y.ne===x.ne));
+  const zazeni=x=>{K.id=x.id;K.teme=x.t.filter(K.h);if(out.nap)K.beri();K.kratko=x.kratko||x.ime;const ok=x.f(K)!==false;if(ok){K.beri();dop.push(x)}return ok},prosto=x=>!dop.includes(x)&&!(x.ne&&dop.some(y=>y.ne===x.ne));
   X.filter(x=>stalno(x)&&x.t.some(K.h)).forEach(zazeni);
   // menjava: najprej, kar je uporabnik najmanjkrat videl (p.dod.n), sicer naključno
   const N=(p.dod||{}).n||{},vsi=(p.dod||{}).vsi,samo=(p.dod||{}).samo,vrsta=p.shuffle(X.filter(x=>!stalno(x)&&x.t.some(K.h)&&(!samo||samo.includes(x.id)))).map((x,i)=>[x,(N[x.id]||0)*1000+i]).sort((a,b)=>a[1]-b[1]).map(x=>x[0]),kvota=vsi||samo?99:ids.length===1?3:ids.length===2?2:1,izb=[];
@@ -377,7 +377,7 @@ window.SCEN_DOP=(out,ids,p)=>{
   const T=out.tasks;let m=T.length;while(m&&/^Preveri/.test(T[m-1].title))m--;T.splice(m,0,...K.N);
   const vsiS=vsi&&!samo,S=K.S.slice(),im=new Set(S.map(x=>x[2]));T.filter(t=>t.dop).forEach(t=>{const c=t.vod.c,o=shOpis(c);if(o&&!im.has(c)&&(vsiS||S.length<4)){im.add(c);S.push([t.dev,o,c])}});
   // izpisi iz PK; naprava, na kateri je to nastavljeno (tudi z nalogami, ki so bile pravkar dodane)
-  K.beri();const izp=[],ze=new Set(T.flatMap(t=>t.steps.map(u1)));p.shuffle(PK.filter(x=>x.t.some(K.h))).map((x,i)=>[x,(N[x.id]||0)*1000+i]).sort((a,b)=>a[1]-b[1]).forEach(([x])=>{if(!vsiS&&izp.length>1||samo)return;const D=K.dev.filter(d=>K.ima(d,x.re)&&T.some(t=>t.dev===d));if(!D.length)return;const d=p.pick(D),c=typeof x.c==='string'?x.c:x.c(K,d);
+  K.teme=null;K.beri();const izp=[],ze=new Set(T.flatMap(t=>t.steps.map(u1)));p.shuffle(PK.filter(x=>x.t.some(K.h))).map((x,i)=>[x,(N[x.id]||0)*1000+i]).sort((a,b)=>a[1]-b[1]).forEach(([x])=>{if(!vsiS&&izp.length>1||samo)return;const D=K.dev.filter(d=>K.ima(d,x.re)&&T.some(t=>t.dev===d));if(!D.length)return;const d=p.pick(D),c=typeof x.c==='string'?x.c:x.c(K,d);
     if(!c||S.some(y=>y[2]===c)||izp.some(y=>y[2]===c)||ze.has(c))return;const o=x.o||shOpis(c);if(o)izp.push([d,o,c,x.id])});
   const Z=new Map();[...S.slice(0,vsiS?99:4),...izp].forEach(([d,o,c])=>{let t=T.find(x=>x.dev===d&&/^Preveri/.test(x.title));if(!t)T.push(t={dev:d,title:'Preveri na '+d,req:`Na ${d} se vrni v privilegirani način.`,nov:1,steps:[[R(d,'c'),'Vrni se v privilegirani način.','end']]});if(t.steps.some(s=>u1(s)===c))return;t.steps.push([R(d),`Prikaži ${o}.`,c]);Z.set(t,[...(Z.get(t)||[]),o])});Z.forEach((L,t)=>{t.req+=` Prikaži ${t.nov?'':'še '}${in_(L)}.`;delete t.nov});
   out.dop=[...dop.map(x=>x.id),...izp.map(x=>x[3])];const V=dop.filter(x=>!stalno(x)).map(x=>x.ime);if(V.length)out.note=(out.note?out.note+' ':'')+'Dodatki v tej topologiji: '+V.join(', ')+'.';return out};

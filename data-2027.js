@@ -21,19 +21,19 @@ const L2T=['vlan','etherchannel','stp','vtpmst','l2sec'];
 window.SCEN_27=(ids,p)=>{
   const h=x=>ids.includes(x),any=(...a)=>a.some(h),l2=any(...L2T),samoL2=ids.every(x=>L2T.includes(x)),velik=ids.length>3;
   const stb=h('ospfstub'),ospfT=stb||any('ospf','ospfarea'),eigT=h('eigrp'),sta=h('static'),mg=h('mgmt'),tf=h('tftp'),nat=h('nat'),acl=h('acl'),dhcp=h('dhcp'),v6=h('ipv6'),hsrp=h('hsrp'),mst=h('vtpmst'),bgp=h('bgp'),sec=h('ipsec');
-  const wan=any('eigrp','redist','gre','ipsec','static'),rob=!ids.every(x=>L2T.includes(x)||x==='hsrp'||x==='intervlan');
-  /* ---------- izsek topologije ---------- */
+  const F=p.sila||{},sila=(k,v)=>k in F?F[k]:v,wan=any('eigrp','redist','gre','ipsec','static')||!!F.wan,rob=!ids.every(x=>L2T.includes(x)||x==='hsrp'||x==='intervlan');
+  /* ---------- izsek topologije (p.sila = {H2, B2, D2, pet, wan}: oblika za izbrano število naprav, data-napr.js) ---------- */
   p.int(0,9);const z=p.int(0,2),y=p.int(0,1),q0=p.int(0,1),w=p.int(0,11);
   // EIGRP potrebuje centralo z VLAN-i (povzetek 10.1.0.0/18)
   const jedro=any('static','ospf','ospfarea','ospfstub','eigrp','redist','nat','acl','dhcp','ipv6','mgmt','tftp','hsrp','intervlan')||l2||(bgp&&!wan&&z>0)||(any('gre','ipsec')&&w%3===0);
   /* izsek stikal (iz): kv = obe DSW z ASW-02 in ASW-03 (obroč), pet = vseh pet stikal, trio = samo dostopna stikala, dol = obe DSW, dostopno stikalo pa samo ASW-02,
      ver = veriga ena DSW – ASW-02/03 – ASW-01, pol = ena DSW nad trikotnikom dostopnih stikal. STP in MST potrebujeta zanko, EtherChannel vsaj eno združeno povezavo. */
   const zanka=any('stp','vtpmst'),IZ=rob?['kv','kv','dol']:hsrp?['kv','pet','dol']:zanka?['kv',...(ids.length<3?['pet','pol']:[])]:['kv',...(samoL2&&!h('l2sec')?['trio','trio']:[]),'dol',...(h('etherchannel')?ids.length<3?['pol']:[]:['ver'])],
-   iz=velik?'kv':IZ[w%IZ.length],trio=iz==='trio',pet=iz==='pet',ver=iz==='ver',pol=iz==='pol',dol=iz==='dol',q=mst&&pol?0:q0;
-  const D2=!ver&&!pol&&(any('hsrp','vtpmst','stp','etherchannel')||samoL2||(!wan&&!velik&&(z>0)));
+   iz=F.pet?'pet':F.pet===false||velik?'kv':IZ[w%IZ.length],trio=iz==='trio',pet=iz==='pet',ver=iz==='ver',pol=iz==='pol',dol=iz==='dol',q=mst&&pol?0:q0;
+  const D2=!ver&&!pol&&(any('hsrp','vtpmst','stp','etherchannel')||samoL2||sila('D2',!wan&&!velik&&(z>0)));
   const D=!jedro||trio?[]:D2?[D01,D02]:[[D01,D02][q]];
   // stub: centrala za enim HQ (ABR) je območje cA, v area 0 je samo HQ; pri dveh HQ bi bilo area 0 razdeljeno
-  const H2=rob&&!velik&&!sta&&!stb&&(D.length?(ospfT&&D.length<2)||z===(wan?1:2)||z===0&&!wan:z<2),B2=wan&&!velik&&!sta&&!H2&&(!D.length||z===0);
+  const H2=rob&&!sta&&!stb&&sila('H2',!velik&&(D.length?(ospfT&&D.length<2)||z===(wan?1:2)||z===0&&!wan:z<2)),B2=wan&&sila('B2',!velik&&!sta&&!H2&&(!D.length||z===0));
   const H=!rob?[]:H2?['RTR-HQ-01','RTR-HQ-02']:[mg||tf?'RTR-HQ-01':['RTR-HQ-01','RTR-HQ-02'][y]],B=!wan?[]:B2?['RTR-BR-01','RTR-BR-02']:[dhcp?'RTR-BR-01':['RTR-BR-01','RTR-BR-02'][y^q]];
   const A=trio||pet||pol?['ASW-01','ASW-02','ASW-03']:dol&&D2&&D.length?['ASW-02']:[...(ver?['ASW-01']:[]),...D.map(d=>d===D01?'ASW-02':'ASW-03')],S=[...D,...A],isp=wan||bgp||nat||stb||(ospfT&&q===1),po=(a,b,L)=>L.includes(a)&&L.includes(b),pD=po(D01,D02,D),pA=po('ASW-02','ASW-03',A);
   const lk=L3.filter(l=>D.includes(l[0])&&H.includes(l[2])),tu=TU.filter(t=>H.includes(t[0])&&B.includes(t[2])).map(t=>{const i=t[H.length>1?3:1];return B.length>1&&H.length>1?t:[t[0],i,t[2],i,...t.slice(4)]}); // v izseku ima tunel na obeh koncih isto številko; v celi topologiji (4 tuneli) to s Tunnel1 in 2 ne gre
@@ -194,7 +194,7 @@ window.SCEN_27=(ids,p)=>{
     if(obe)ln('ASW-02','ASW-03',{n:2,la:'G1/0/23–24',lb:'G1/0/23–24',mid:'Po10'})}
   const xD=xA+185;D.forEach(d=>{nd(d,'l3',xD,yy(D,d),l3?lo(d):[],pos(D,d));const a=d===D01?'ASW-02':'ASW-03';if(A.includes(a))ln(a,d,{la:SH(G+'1/0/1'),lb:SH(G+'1/0/3'),mid:'trunk'})});
   if(pD)ln(D01,D02,{n:4,la:'G1/0/21–24',lb:'G1/0/21–24',mid:'Po10'});
-  const xR=D.length?xD+265:130,yP=(D.length>1?Y2:YM)+225,xB=lv?xR+430:xR+(H.length>1||B.length>1?500:420);H.forEach(d=>nd(d,'r',xR,yy(H,d),[...(bgp?['AS 65001']:[]),...lo(d)],pr?'t':pos(H,d)));
+  const xR=D.length?xD+265:130,yP=(D.length>1?Y2:YM)+(pet?280:225),xB=lv?xR+430:xR+(H.length>1||B.length>1?500:420);H.forEach(d=>nd(d,'r',xR,yy(H,d),[...(bgp?['AS 65001']:[]),...lo(d)],pr?'t':pos(H,d)));
   lk.forEach(l=>ln(l[0],l[2],{la:l27(l[1],l[6]),lb:l27(l[3],l[5]),mid:l[4]+'/30'}));
   if(isp){const ena=H.length===1&&B.length===1,xI=pr?xR:lv?xR+185:!B.length?xR+230:ena?(xR+xB)/2:H.length>1?xR+200:xB-200;nd('RTR-ISP','cloud',xI,pr?yP:ena?YM-150:YM,bgp?['AS 64496']:[],bgp&&ena&&!pr?'r':undefined);[...H,...B].forEach(d=>ln(d,'RTR-ISP',{la:l27(W0,ISP[d][0]),lb:oct(ISP[d][1]),mid:Net(ip2n(ISP[d][0])-2,30).cidr,w:1}))}
   tu.forEach(t=>ln(t[0],t[2],{la:l27(t[1],t[5]),lb:l27(t[3],t[6]),mid:`${t[4]}/30 (${sec?'GRE/IPsec':'GRE'})`,dash:1}));

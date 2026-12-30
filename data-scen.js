@@ -831,7 +831,7 @@ function sirRob(T){const N=Object.fromEntries(T.nodes.map(n=>[n.id,n]));let l=0,
 // nato ga data-dopol.js dopolni z ukazi, ki jih generator sam ne zahteva (v Packet Tracerju ne)
 // navodilo ne pove, da se je treba vrniti v privilegirani način (zahteva uporabnika: to je samoumevno)
 const brezPriv=o=>{o.tasks.forEach(t=>{t.req=t.req.replace(/ se vrni v privilegirani način(\. Prikaži|,| in) /,(_,x)=>x[0]==='.'?' prikaži ':' ')});return o};
-window.SCEN_GEN=(sc,p)=>{const ids=sc.id.split('+');let o;if(p.t27)o=window.SCEN_27(ids,p);else{o=sc.gen(p);if(p.rnd()<0.5)mirrorTopo(o.topo)}sirRob(o.topo);if(!p.addr)o.nn=1;o=brezPriv(p.pt||p.brez||!window.SCEN_DOP?o:window.SCEN_DOP(o,ids,p));if(p.t27&&!p.pt&&!p.pravi)o=window.NASLOVI_27(o,p);window.VRSTNI.naloge(o.tasks);return o}; // ukazi in naloge v vrstnem redu iz Kako deluje
+window.SCEN_GEN=(sc,p)=>{const ids=sc.id.split('+');let o;if(p.t27)o=window.SCEN_27(ids,p);else{o=sc.gen(p);if(p.rnd()<0.5)mirrorTopo(o.topo)}sirRob(o.topo);if(!p.addr)o.nn=1;if(p.nap&&window.SCEN_NAP)window.SCEN_NAP(o,ids,p);o=brezPriv(p.pt||p.brez||!window.SCEN_DOP?o:window.SCEN_DOP(o,ids,p));if(p.t27&&!p.pt&&!p.pravi)o=window.NASLOVI_27(o,p);window.VRSTNI.naloge(o.tasks);return o}; // ukazi in naloge v vrstnem redu iz Kako deluje
 /* ---------- naslovi v tabeli namesto na sliki (kot na tekmovanju) ---------- */
 // TOPO_TAB(topo) -> {topo: slika brez naslovov IP, tab: [{dev, rows:[[vmesnik, naslov, povezano z]]}]}
 // oznaka vmesnika »G0/1 .5« + omrežje povezave → 10.0.0.5/30; Loopback0, RID in naslovi računalnikov so v node.sub
@@ -900,9 +900,9 @@ function naslTocka(out){const D=[],lo=[],us=[],pod=[],en=(L,d)=>{if(!L.includes(
 /* Velikost topologije (zahteva uporabnika: ekstremno na preprosti topologiji, okoli 3 naprave in 10 ukazov na napravo): nov(i) vrne nov načrt p.
    preprosta = brez dodatkov teme, med osnutki najbližji 3 napravam po 10 ukazov (težje teme jih imajo nekaj več); zahtevna = z vsemi dodatnimi ukazi teme, največji osnutek */
 const velSt=(sc,o)=>window.SCEN_HARD(sc,o,{osn:false}).devs.map(d=>d.steps.filter(x=>!/^(do )?(show|ping|traceroute|end|exit|conf)\b/.test([].concat(x[2])[0])).length);
-window.SCEN_VEL=(sc,vel,nov,cas=300)=>{const kon=Date.now()+cas,pre=vel==='preprosta',K=[];
-  for(let i=0;i<(pre?60:14)&&(i<4||Date.now()<kon);i++){const p=nov(i);if(pre)p.brez=1;else p.dod={...p.dod,vsi:true};const o=window.SCEN_GEN(sc,p),L=velSt(sc,o),t=pre?Math.abs(L.length-3)*4+L.reduce((q,x)=>q+Math.abs(x-10),0)/L.length:-L.reduce((q,x)=>q+x,0);K.push([t,o])}
-  const m=Math.min(...K.map(x=>x[0])),D=K.filter(x=>x[0]<=m+(pre?2.5:-m*.12)),o=D[Math.floor(Math.random()*D.length)][1];o.vel=vel;return o}; // med skoraj enako dobrimi naključna, da se topologije ne ponavljajo
+window.SCEN_VEL=(sc,vel,nov,cas=300)=>{const kon=Date.now()+cas,pre=vel==='preprosta',K=[];let ne=0; // ne = naprav manjka ali je preveč pri najboljšem do zdaj (izbrano število naprav, data-napr.js)
+  for(let i=0;(i<(pre?60:14)||ne&&i<150)&&(i<4||Date.now()<kon);i++){const p=nov(i);if(pre)p.brez=1;else p.dod={...p.dod,vsi:true};const o=window.SCEN_GEN(sc,p),L=velSt(sc,o),t=pre?Math.abs(L.length-3)*4+L.reduce((q,x)=>q+Math.abs(x-10),0)/L.length:-L.reduce((q,x)=>q+x,0),r=p.nap?window.SCEN_NAPM(o,sc.id.split('+'),p.nap):0;ne=i?Math.min(ne,r):r;K.push([t+1000*r,o])}
+  const m=Math.min(...K.map(x=>x[0])),D=K.filter(x=>x[0]<=m+(pre?2.5:Math.abs(m)*.12)),o=D[Math.floor(Math.random()*D.length)][1];o.vel=vel;return o}; // med skoraj enako dobrimi naključna, da se topologije ne ponavljajo
 window.SCEN_HARD=(sc,out,o={})=>{
   const types={},osn=o.osn!==false;out.topo.nodes.forEach(n=>types[n.id]=n.t);
   const order=[...new Set(out.tasks.map(t=>t.dev))];
