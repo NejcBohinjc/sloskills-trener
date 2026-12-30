@@ -18,7 +18,7 @@ function pis(d){let m='c';const L=[],o={L,
   g:(t,a)=>{if(m!=='c'){L.push([R(d,m),'Vrni se v globalni način.','exit']);m='c'}L.push([R(d,'c'),t,a]);return o},
   x:(t,a)=>{if(m){L.push([R(d,m),'Vrni se v privilegirani način.','end']);m=''}L.push([R(d),t,a]);return o},
   conf:()=>{L.push([R(d),'Vstopi v globalni nastavitveni način.','configure terminal']);m='c';return o},exec:()=>{m='';return o},
-  nac:n=>{m=n;return o},if:(i,t)=>o.o('if',t||`Odpri ${SH(i)}.`,'interface '+i)};return o}
+  nac:n=>{m=n;return o},if:(i,t)=>o.o(/\.\d+$/.test(i)?'subif':'if',t||`Odpri ${SH(i)}.`,'interface '+i)};return o}
 window.SCEN_LIB.pis=pis; // tudi za data-2027.js
 
 function splet(ids,p){

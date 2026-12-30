@@ -47,7 +47,7 @@ const KARTICE={
  ikeprop:'show crypto ikev2 proposal',ikekey:'show running-config | section crypto ikev2 keyring',ikeprof:'show crypto ikev2 profile',ipsec:'show crypto ipsec sa',
  roas:'show ip interface brief',dhcp:'show ip dhcp pool',pe02:'show ip interface brief',natpool:'show ip nat statistics',edge:'show running-config interface IF1',
  storm:'show running-config | include storm-control',template:'show running-config interface IF1',rootguard:'show running-config interface IF',snoop:'show ip dhcp snooping',
- snoop82:'show ip dhcp snooping',snooprate:'show errdisable recovery',dai:'show ip arp inspection',relay:'show ip interface Vlan110',psec:'show port-security interface IF',
+ snoop82:'show ip dhcp snooping',snooprate:'show errdisable recovery',dai:'show ip arp inspection',relay:'show ip interface Vlan110',relayvrata:'show ip interface IF',relaypod:'show ip interface IF',pol3:'show etherchannel summary',psec:'show port-security interface IF',
  ntpmaster:'show ntp associations',vtyacl:'show access-lists',psticky:'show port-security interface IF',errbpdu:'show errdisable recovery',aclseq:'show access-lists',
  syslog:'show logging',snmpv3:'show running-config | include snmp',ntpauth:'show ntp associations',tftpkop:'show running-config | section archive',
  tftpsrv:'show running-config | include tftp',ipsla:'show ip sla statistics',bgpfilter:'show running-config | section router bgp',

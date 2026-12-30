@@ -208,6 +208,13 @@ ip ospf network point-to-point :: Velja za ta vmesnik.
 > (config-router)#
 default-information originate :: Ostali, tudi jedrna stikala, dobijo O*E2 0.0.0.0/0. Če privzete poti v lastni tabeli nimaš, je ne oglašaš (razen z [[always]]).
 default-information originate metric 10 metric-type 1 :: Različica E1: k metriki 10 se prišteva še pot do robnega usmerjevalnika.
++ Pazi: Loopback, ki predstavlja celo omrežje | OSPF ga vedno oglašuje kot en naslov (/32), čeprav ima masko /24.
+> (config)#
+interface Loopback10 :: Preskusno omrežje.
+> (config-if)#
+ip address 172.24.10.1 255.255.255.0 :: Maska celega omrežja.
+ip ospf network point-to-point :: Zdaj oglašuje celo omrežje /24. Samo na tem usmerjevalniku.
+ip ospf 1 area 0 :: Vključi ga v OSPF.
 + Prilagodi stroške | Privzeto sta 1 Gb/s in 10 Gb/s enaka (strošek 1).
 auto-cost reference-bandwidth 10000 :: Računaj glede na 10 Gb/s. Enako na vseh usmerjevalnikih.
 > (config-if)#
@@ -632,6 +639,16 @@ switchport trunk allowed vlan 110,120,130,140 :: Dovoljeni VLAN-i.
 = Prižgi vrata | Zdaj se začne pogajanje.
 > (config-if-range)#
 no shutdown :: Na obeh straneh.
++ Pazi: povezava brez VLAN-ov (usmerjana skupina) | Vrata morajo biti usmerjana, preden gredo v skupino. Naslov IP ima skupina.
+> (config)#
+interface range GigabitEthernet1/0/21-22 :: Vsa vrata skupine.
+> (config-if-range)#
+no switchport :: Najprej. Vrata L2 in skupina L3 se ne združijo.
+channel-group 20 mode active :: Port-channel20 nastane kot usmerjan.
+> (config)#
+interface Port-channel20 :: Logični vmesnik.
+> (config-if)#
+ip address 10.0.0.1 255.255.255.252 :: Samo tu, na posameznih vratih naslova ni.
 + Dodatne nastavitve | Porazdelitev je globalna, ostalo na vmesnikih.
 > (config)#
 port-channel load-balance src-dst-ip :: Promet deli po izvornem in ciljnem naslovu IP.
@@ -640,7 +657,7 @@ lacp system-priority 4096 :: Nižja vrednost odloča, katera vrata so aktivna.
 lacp rate fast :: LACP vsako sekundo namesto vsakih 30.
 > (config-if)#
 port-channel min-links 2 :: Pod Port-channel: vsaj dve povezavi, sicer se skupina ugasne.
-? show etherchannel summary :: Po10(SU) in (P) pri vsakih vratih.
+? show etherchannel summary :: Po10(SU) in (P) pri vsakih vratih. Pri usmerjani skupini piše (RU).
 ? show etherchannel load-balance :: Način porazdelitve.
 ? show interfaces trunk :: V seznamu je Po10, ne posamezna vrata.
 ! (I) ali (s) pri vratih :: Drug način, VLAN ali hitrost na eni strani.
@@ -774,7 +791,12 @@ ip nat inside source list NAT-LAN pool JAVNI overload :: Uporabi bazen, s PAT.
 + Objavi strežnik | Da ga dosežejo iz interneta.
 ip nat inside source static 10.1.250.10 198.51.100.2 :: Cel naslov ena na ena.
 ip nat inside source static tcp 10.1.30.50 443 198.51.100.2 443 extendable :: Samo HTTPS. extendable dovoli več preslikav istega javnega naslova.
++ Pazi: notranji vmesnik je podvmesnik | Promet VLAN-a pride na njegov podvmesnik. Oznaka na fizičnem vmesniku ne naredi nič.
+interface GigabitEthernet0/0/1.110 :: Na vsakem podvmesniku posebej.
+> (config-subif)#
+ip nat inside :: Notranja stran za ta VLAN.
 + Omeji prevajalno tabelo | Zaščita naprave.
+> (config)#
 ip nat translation max-entries 2000 :: Največ toliko prevodov.
 ip nat translation tcp-timeout 1800 :: Neaktivne povezave TCP pobriši po 30 minutah.
 ? show ip nat translations :: Notranji in javni naslov z vrati.
@@ -869,6 +891,29 @@ client-identifier 0152.5400.1234.56 :: 01 in nato naslov MAC.
 interface Vlan110 :: Prehod odjemalcev, ne strežnika.
 > (config-if)#
 ip helper-address 10.1.250.10 :: Zahteve pošlje strežniku. Bazen na strežniku mora imeti omrežje tega vmesnika.
++ Pazi: prehod je na stikalu L3 | Posrednik mora biti tam, kamor zahteva pride. Na stikalu je to vmesnik VLAN ali usmerjana vrata.
+> (config)#
+ip routing :: Brez tega stikalo med omrežji ne usmerja.
+interface Vlan110 :: Odjemalci so v VLAN-u: naslov in posrednik sta na vmesniku VLAN, vrata ostanejo L2.
+> (config-if)#
+ip address 10.1.10.1 255.255.255.0 :: Prehod odjemalcev.
+ip helper-address 10.1.250.10 :: Posrednik na istem vmesniku.
+> (config)#
+interface GigabitEthernet1/0/5 :: Odjemalci niso v VLAN-u: prehod so kar vrata.
+> (config-if)#
+no switchport :: Vedno prvi. Dokler so vrata L2, stikalo naslov IP zavrne.
+ip address 10.1.50.1 255.255.255.0 :: Prehod odjemalcev.
+ip helper-address 10.1.250.10 :: Posrednik na istih vratih.
++ Pazi: prehod je podvmesnik usmerjevalnika | Fizični vmesnik nima naslova, zato posrednik na njem ne pomaga.
+> (config)#
+interface GigabitEthernet0/0/1.110 :: Za vsak VLAN svoj podvmesnik.
+> (config-subif)#
+encapsulation dot1Q 110 :: Vedno prvi. Brez oznake VLAN-a podvmesnik naslov zavrne.
+ip address 10.1.10.1 255.255.255.0 :: Prehod odjemalcev.
+ip helper-address 10.1.250.10 :: Na vsakem podvmesniku posebej.
++ Pazi: strežnik potrebuje pot nazaj | Odgovor pošlje na naslov prehoda odjemalcev. Če poti ne pozna, naslova ne dobi nihče.
+> (config)#
+ip route 10.1.10.0 255.255.255.0 10.1.0.2 :: Na strežniku, kadar poti ne dobi od OSPF ali EIGRP.
 ? show ip dhcp binding :: Oddani naslovi in MAC.
 ? show ip dhcp pool :: Velikost bazena in zasedenost.
 ? show ip dhcp conflict :: Naslovi, ki so že v uporabi.
@@ -1440,10 +1485,10 @@ M('ospf','notranja naprava | robni usmerjevalnik',`
 3 a network 10.255.0.1 0.0.0.0 area 0
 5 a default-information originate metric 10 metric-type 1
 5 2 *
-6 a ip ospf cost 20
-7 a bfd all-interfaces
-7 a ip ospf hello-interval 1
-7 a ip ospf dead-interval 4`,'eno povezavo in Loopback0');
+7 a ip ospf cost 20
+8 a bfd all-interfaces
+8 a ip ospf hello-interval 1
+8 a ip ospf dead-interval 4`,'eno povezavo in Loopback0');
 M('ospfobm','',`
 3 a area 51 stub no-summary
 3 n area 1 default-cost 10
