@@ -15,7 +15,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;600&family=Source+Serif+4:opsz,wght@8..60,600&display=swap" rel="stylesheet">
 <!-- v glavi in brez defer: tema se nastavi pred prvim izrisom, da stran ne utripne -->
-<script src="tema.js?v=121"></script>
+<script src="tema.js?v=122"></script>
 <style>
 :root{color-scheme:light dark;
 --bg:light-dark(#fff,#10191e);--ink:light-dark(#121212,#e8eef1);--mut:light-dark(#4a5560,#9fb0ba);
@@ -297,6 +297,7 @@ svg.scen{max-height:calc(100vh - 170px);border:1px solid var(--line);border-radi
 .stabs{display:flex;flex-wrap:wrap;gap:6px;margin-right:auto}.stabs .chip{font:600 14px "JetBrains Mono",monospace;min-height:34px}
 .sdev.sim{cursor:pointer}.sdev.izb .dv{stroke:var(--red);stroke-width:4}.oddano .sdev.sim{cursor:default}.oddano .sdev.izb .dv{stroke:none}
 .simr{border-top:1px solid var(--line);padding:8px 0}.simr summary{cursor:pointer;font-size:17px}.simr .dobro{color:var(--ok);font-weight:600}.simr .slabo{color:var(--bad);font-weight:600}
+.simt{margin:8px 0}.simh{margin:0 0 8px}.simh summary{font-size:15px;color:var(--mut)}.simh ul{list-style:none;margin:6px 0;padding:0;max-height:320px;overflow:auto}.simh li{display:flex;gap:8px;font-size:14px;line-height:1.5}.simh code{background:none;padding:0;overflow-wrap:anywhere}.simh .pr{color:var(--mut)}.simh .st{flex:none;width:1.1em;font-weight:700}.simh .ok .st{color:var(--ok)}.simh .ni .st,.simh .ni code{color:var(--bad)}.simh li.st code{color:var(--mut);text-decoration:line-through}
 .simc{margin:8px 0 2px;color:var(--mut)}.simc.odv{color:var(--bad)}.simu{list-style:none;margin:0;padding:0}.simu.zam{padding-left:1.2em}
 .simu li{display:flex;gap:8px;align-items:flex-start;padding:2px 0;font-size:15px}.simu li>div{flex:1;min-width:0}.simu code{overflow-wrap:anywhere;background:none;padding:0}.simu .st{flex:none;width:1.1em;font-weight:700}.simu .ok .st{color:var(--ok)}.simu .ni .st{color:var(--bad)}.simu .ti{display:block;color:var(--mut);font-size:14px}.simu .ti code{color:var(--bad)}
 /* ozek zaslon: diagram ohrani vsaj 80 % velikosti (berljive oznake) in se pomika vodoravno */
@@ -530,34 +531,34 @@ label.chk{cursor:pointer}label.chk:hover{background:color-mix(in srgb,var(--slat
  <p id="pmsg" class="pmsg" aria-live="polite"></p>
  <p class="lnav"><span></span><button type="button" class="ghost" id="pclose">Zapri</button></p></dialog>
 <!-- ?v= ob vsaki spremembi poveča, da brskalnik ne uporabi stare različice iz predpomnilnika -->
-<script src="data-potek.js?v=121"></script><script src="vrstni-red.js?v=121"></script>
-<script src="data-cisco.js?v=121"></script>
-<script src="data-win.js?v=121"></script>
-<script src="data-linux.js?v=121"></script>
-<script src="data-topo.js?v=121"></script>
-<script src="data-igra.js?v=121"></script>
-<script src="data-t26.js?v=121"></script>
-<script src="data-preveri.js?v=121"></script>
-<script src="data-scen.js?v=121"></script>
-<script src="data-mix.js?v=121"></script>
-<script src="data-2027.js?v=121"></script><script src="data-dopol.js?v=121"></script><script src="data-napr.js?v=121"></script>
-<script src="data-vodeno.js?v=121"></script>
-<script src="data-prip.js?v=121"></script>
-<script src="data-ios.js?v=121"></script>
-<script src="data-anim.js?v=121"></script>
+<script src="data-potek.js?v=122"></script><script src="vrstni-red.js?v=122"></script>
+<script src="data-cisco.js?v=122"></script>
+<script src="data-win.js?v=122"></script>
+<script src="data-linux.js?v=122"></script>
+<script src="data-topo.js?v=122"></script>
+<script src="data-igra.js?v=122"></script>
+<script src="data-t26.js?v=122"></script>
+<script src="data-preveri.js?v=122"></script>
+<script src="data-scen.js?v=122"></script>
+<script src="data-mix.js?v=122"></script>
+<script src="data-2027.js?v=122"></script><script src="data-dopol.js?v=122"></script><script src="data-napr.js?v=122"></script>
+<script src="data-vodeno.js?v=122"></script>
+<script src="data-prip.js?v=122"></script>
+<script src="data-ios.js?v=122"></script>
+<script src="data-anim.js?v=122"></script>
 
-<script src="data-razlage.js?v=121"></script>
-<script src="data-kratice.js?v=121"></script>
-<script src="data-ukazi.js?v=121"></script>
-<script src="data-naloga.js?v=121"></script><script src="data-pola.js?v=121"></script>
-<script src="data-show.js?v=121"></script>
-<script src="data-reset.js?v=121"></script>
-<script src="mreza.js?v=121"></script><script src="izbira.js?v=121"></script>
-<script src="pkt.js?v=121"></script>
-<script src="reset.js?v=121"></script><script src="ucinek.js?v=121"></script><script src="ucinek-sistem.js?v=121"></script>
-<script src="pregled.js?v=121"></script><script src="data-vrednosti.js?v=121"></script><script src="naslovi.js?v=121"></script>
-<script src="data-branje.js?v=121"></script><script src="data-branje-leks.js?v=121"></script>
-<script src="branje.js?v=121"></script>
-<script src="data-selitev.js?v=121"></script><script src="app.js?v=121"></script>
+<script src="data-razlage.js?v=122"></script>
+<script src="data-kratice.js?v=122"></script>
+<script src="data-ukazi.js?v=122"></script>
+<script src="data-naloga.js?v=122"></script><script src="data-pola.js?v=122"></script>
+<script src="data-show.js?v=122"></script>
+<script src="data-reset.js?v=122"></script>
+<script src="mreza.js?v=122"></script><script src="izbira.js?v=122"></script>
+<script src="pkt.js?v=122"></script>
+<script src="reset.js?v=122"></script><script src="ucinek.js?v=122"></script><script src="ucinek-sistem.js?v=122"></script>
+<script src="pregled.js?v=122"></script><script src="data-vrednosti.js?v=122"></script><script src="naslovi.js?v=122"></script>
+<script src="data-branje.js?v=122"></script><script src="data-branje-leks.js?v=122"></script>
+<script src="branje.js?v=122"></script>
+<script src="data-selitev.js?v=122"></script><script src="app.js?v=122"></script>
 </body>
 </html>

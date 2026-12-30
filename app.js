@@ -75,6 +75,8 @@ function compile(step,mode,prompt){
   let A=Array.isArray(step[2])?step[2].slice():[step[2]];
   if(mode==='ios'){
     const conf=/\(config/.test(prompt);
+    // zapisa, ki ju IOS shrani enako: unicast je privzet, police brez besede cir
+    A.slice().forEach(a=>{const b=a.replace(/^(address-family ipv4) unicast (autonomous-system )/,'$1 $2').replace(/^(police) cir (\d+)$/,'$1 $2');if(b!==a)A.push(b)});
     A.slice().forEach(a=>{if(conf&&/^show\b/.test(a))A.push('do '+a);if(!conf&&/^do show\b/.test(a))A.push(a.slice(3))});
     return{mode,src:A,specs:A.map(specIos),ctx:ctxOf(prompt,mode)};
   }
@@ -558,7 +560,9 @@ const EX_NAV=/^(end|exit(-\S+)?$|do |show |ping |traceroute |write( |$)|copy |co
 const EX_OK=/^(no ip domain[- ]lookup|banner |logging synchronous|exec-timeout |description |no sh(u(t(d(o(wn?)?)?)?)?)?$|clock |service timestamps|no logging console|history size|ip ssh time-out|ip ssh authentication-retries|login block-for)/i;
 // linije VTY, ki jih naloga ne omenja (npr. 5–15 zaprte, kot na poli 2024), smeš nastaviti povsod: ni napaka in ni odvečen ukaz
 const VTY=/^line vty ([05]) (4|14|15)$/i,VTY_POD=/^(transport input (none|ssh)|login local)$/i,vtyProsto=(M,c)=>{const m=VTY.exec(c);return!!m&&!M.items.some(it=>ansOf(it.s).startsWith(`line vty ${m[1]} `))};
-const EX_EXEC=/^(vtp primary|copy running-config tftp|copy tftp)/i; // zahtevani ukazi privilegiranega načina
+const EX_EXEC=/^(vtp primary|copy running-config tftp|copy tftp|write( memory)?$|copy running-config startup-config$)/i; // zahtevani ukazi privilegiranega načina
+// shranjevanje konfiguracije (zahteva uporabnika: pogoj na vsaki napravi): šteje samo, če po njem konfiguracije nisi več spreminjal
+const SHRANI=/^(write( memory)?|copy running-config startup-config)$/i,jeShr=it=>it.ctx==='#'&&SHRANI.test(ansOf(it.s)),SHR_SE='Shranjeno do sem. Ko nastaviš še ostalo, shrani znova.';
 const exMode=p=>{const m=p.match(/\(([^)]+)\)#\s*$/);return m?m[1]:'exec'};
 function exCanon(a){return a.toLowerCase().replace(/\s+/g,' ').trim()}
 function examModel(steps){
@@ -590,7 +594,7 @@ function examInput(M,st,raw){
   if(/^end$/i.test(t)){st.lvl='exec';st.path='';return{k:'nav'}}
   if(/^exi?t?$/i.test(t)){if(st.path)st.path=st.path.split('>').slice(0,-1).join('>');else st.lvl='exec';return{k:'nav'}}
   if(/^exit-(address-family|af-interface|af-topology)$/i.test(t)&&st.path.includes('>')){st.path=st.path.split('>').slice(0,-1).join('>');return{k:'nav'}}
-  if(/^do \S/i.test(t))return{k:'neutral'};
+  if(/^do \S/i.test(t)){const x=M.items.find(it=>jeShr(it)&&evaluate(t.slice(3),it.c,true).state==='done');if(!x)return{k:'neutral'};const fresh=!st.done.has(x);st.done.add(x);return{k:fresh?'ok':'again',it:x}}
   const hit=it=>evaluate(t,it.c,true).state==='done',segs=st.path?st.path.split('>'):[];
   // najprej trenutni način, nato nadrejeni (kot IOS: globalni ukaz iz podnačina zapusti podnačin)
   // cela prva beseda ima prednost pred okrajšavo: »zone security« v vmesniku ni okrajšan »zone-member security«
@@ -602,7 +606,8 @@ function examInput(M,st,raw){
   if(vtyProsto(M,kan)){st.path=kan.toLowerCase();M.child[st.path]=devOf(M.items[0].s)+'(config-line)#';return{k:'neutral'}}
   if(vtyProsto(M,st.path)&&VTY_POD.test(kan))return{k:'neutral'};
   if((EX_OK.test(t)||EX_OK.test(kan))&&!miss)return{k:'neutral'};
-  const other=M.items.find(hit);return other?{k:'bad',why:'ctx',it:other}:M.adr&&drugPot(M,st,t,kan)||{k:'bad'};
+  const other=M.items.find(hit);if(other&&M.adr&&/^network /i.test(kan)){const z=drugPot(M,st,t,kan);if(z&&z.k==='ok')return z} // »network« z masko je lahko tudi vrstica bazena DHCP
+  return other?{k:'bad',why:'ctx',it:other}:M.adr&&drugPot(M,st,t,kan)||{k:'bad'};
 }
 /* Druga pot do istega (zahteva uporabnika: svoj postopek; pri napaki mora vedeti, zakaj): ukaz je veljaven, naloga pa ga nima v rešitvi.
    M.adr() = vmesniki naprave [{ctx, n: ime, ip}] (mrAdr), M.strogo = naloga hoče prav to obliko, st.alt = že sprejeti taki ukazi.
@@ -613,8 +618,13 @@ function drugPot(M,st,raw,kan){
     slabo=(zakaj,cilj)=>({k:'bad',why:'pot',zakaj,cilj}),dela=(opomba,cilj)=>({k:'neutral',opomba,cilj}),zad=x=>tokIos(x).pop().s,se=L=>L.find(it=>!st.done.has(it))||L[0];let m;
   // vmesnik, ki na napravi je, se lahko odpre, tudi če na njem ni naloge
   if(/^interface \S/.test(c)&&!/^interface range/.test(c)){const k=simClani(kan)[0];if(!A.some(a=>a.ctx===k))return null;st.path=k;M.child[k]=devOf(M.items[0].s)+'(config-if)#';return{k:'nav'}}
-  const ro=/^router (ospf|eigrp) (\S+)$/.exec(pot),vm=/^interface /.test(pot);
-  if(!(ro?/^(network \S+ \S+ area \S+|(no )?passive-interface \S+|bfd all-interfaces)$/:vm?/^ip ospf (\S+ area \S+|bfd)$/:/^$/).test(c))return null;
+  // drug zapis istega ukaza (naslov namesto vmesnika, obseg iz delov …): šteje vedno, tudi kjer naloga sicer hoče svojo obliko
+  const en=ENAKO_RE.test(c)?kan:ENAKO_RE.test(iosPolno(raw,'X(config)#',null))?iosPolno(raw,'X(config)#',null):null;
+  if(en){const gl=/^(ip (dhcp|arp)|spanning-tree vlan)/i.test(en),e={r:raw,c:en,x:gl||!pot?[]:pot.split('>')},alt=st.alt||[],L0=mrIzM(M,it=>st.done.has(it)).concat(alt),R=L=>simOceni(M,L).rows.filter(x=>x.ok).map(x=>x.it),r0=new Set(R(L0)),nov=R(L0.concat(e)).filter(it=>!r0.has(it)&&!st.done.has(it));
+    if(nov.length){if(gl)st.path='';st.alt=alt.concat(e);nov.forEach(it=>st.done.add(it));return{k:'ok',it:nov[0],its:nov,alt:true}}
+    if(/^ip dhcp excl/i.test(en)&&!alt.some(y=>y.c===en)){const X=M.items.filter(it=>/^ip dhcp excluded-address /i.test(ansOf(it.s))&&!st.done.has(it)),ob=t=>{const y=t.split(' ').slice(3).map(ipN);return[y[0],y[1]??y[0]]},[p,q]=ob(en),d=X.find(it=>{const[a,b]=ob(ansOf(it.s));return p>=a&&q<=b&&p<=q});if(d){st.path='';st.alt=alt.concat(e);return dela('Pravilno. Zahteva bo izpolnjena, ko bo izključen cel obseg.',d)}}}
+  const ro=/^router (ospf|eigrp) (\S+)(>address-family ipv4 [^>]+)?$/.exec(pot),vm=/^interface /.test(pot);
+  if(!(ro?/^(network \S+ \S+ area \S+|network \S+( \S+)?|(no )?passive-interface \S+|bfd all-interfaces)$/:vm?/^ip ospf (\S+ area \S+|bfd)$/:/^$/).test(c))return null;
   const e={r:raw,c:kan,x:pot.split('>')},alt=st.alt||[],L0=mrIzM(M,it=>st.done.has(it)).concat(alt),R=L=>new Set(simOceni(M,L).rows.filter(x=>x.ok).map(x=>x.it)),r0=R(L0),nov=[...R(L0.concat(e))].filter(it=>!r0.has(it)&&!st.done.has(it));
   if(nov.length){if(M.strogo)return dela('Rezultat bi bil enak, naloga pa hoče drugo obliko ukaza.',nov[0]);st.alt=alt.concat(e);nov.forEach(it=>st.done.add(it));return{k:'ok',it:nov[0],its:nov,alt:true}}
   const vkl=(ip,a,w)=>{const v=ipN(w)+1;return Math.floor(ipN(ip)/v)===Math.floor(ipN(a)/v)},ipv=x=>/^\d+(\.\d+){3}$/.test(x),obm=it=>/ area (\S+)$/.exec(ansOf(it.s))[1],so=i=>/^Loopback/.test(i.n)?'':' Sosed bi bil v drugem območju, zato se sosedstvo ne bi vzpostavilo.';
@@ -653,6 +663,7 @@ function prostModel(steps){
 function prostVnos(P,N,raw,ima){
   const t=raw.trim();if(!t)return{k:'empty'};
   const b=t.replace(/^do\s+/i,''),V=N.lvl==='exec'?[t,'do '+t]:b!==t?[t,b]:JE_SHOW.test(t)?[t,'do '+t]:[],E=P.items.filter(it=>it.ctx==='#'&&V.some(v=>evaluate(v,it.c,true).state==='done')),e=E.find(it=>!ima(it))||E[0];
+  if(e&&jeShr(e)&&!ima(e)&&!P.red&&P.items.some(it=>it.ctx!=='#'&&it.s.k===e.s.k&&!ima(it)))return{k:'neutral',opomba:SHR_SE};
   if(e){const z=P.red&&!ima(e)&&prostPred(P,e,ima);return z?{k:'red',it:e,pred:z}:{k:ima(e)?'again':'ok',it:e}}
   const C={items:P.items.filter(it=>it.ctx!=='#'),child:P.child,adr:P.adr,strogo:P.strogo},st={lvl:N.lvl,path:N.path,done:new Set(C.items.filter(ima)),need:new Set(C.items),alt:N.alt},r=examInput(C,st,raw);
   if(r.k==='ok'){const z=prostPred(P,r.it,ima);if(z)return{k:'red',it:r.it,pred:z}}
@@ -861,9 +872,16 @@ function simVnos(s,raw){
   if(/^exit-(address-family|af-interface|af-topology)$/i.test(t)){s.path=s.path.slice(0,-1);return{k:'nav'}}
   if(/^do /i.test(t)){const d=t.slice(3);let c=d;for(const T of iosTrees('exec')){const r=iosKanon(T,d);if(r)c=r.txt}if(EX_EXEC.test(c))s.log.push({r:d,c,x:['#']});{const u=mrUpr(d,'#');if(u)mrUcinek(s,u)}return{k:'cmd'}}
   // trenutni način, nato nadrejeni (kot IOS: globalni ukaz iz podnačina zapusti podnačin); odloči najbolj popolno ujemanje
-  let best=null;
+  const isci=t=>{let best=null;
   for(let n=s.path.length;n>=0;n--){const m=n?s.path[n-1].m:'config',ctx=ctxOf(`X(${m})#`,'ios');
     for(const T of iosTrees(ctx,simHint(s))){const r=iosKanon(T,t);if(!r)continue;const w=r.txt.split(' ')[0].toLowerCase()===t.split(' ')[0].toLowerCase()?1:0;if(!best||r.v>best.v||(r.v===best.v&&(w>best.w||(w===best.w&&(r.z||99)>(best.z||99)))))best={...r,n,w}}}
+  // napačna vrednost ostane v načinu, ki ukaz pozna dlje (bfd interval … multiplier 2 na vmesniku), in ga ne zapusti zaradi delnega ujemanja v globalnem
+  if(best&&best.v===1&&best.n<s.path.length){const W=t.split(' '),dol=n=>{const T=iosTrees(ctxOf(`X(${n?s.path[n-1].m:'config'})#`,'ios'),simHint(s));let q=0;T.forEach(x=>{for(let k=W.length;k>0;k--){const r=iosKanon(x,W.slice(0,k).join(' '));if(r){q=Math.max(q,r.v===1?r.z:k);break}}});return q};for(let n=s.path.length;n>best.n;n--)if(dol(n)>best.z)return{txt:t,n}}
+  return best};
+  let best=isci(t);
+  // »no« razveljavi ukaz v načinu, v katerem ukaz je: popoln ukaz tega načina ne sme odpreti nadrejenega (no bfd interval … na vmesniku)
+  if(/^no \S/i.test(t)){const z=t.slice(3).trim().toLowerCase(),p=isci(z),Z=[z,p&&p.txt.toLowerCase()].filter(Boolean);
+    for(let n=s.path.length;n>(best?best.n:-1);n--){const k=s.path.slice(0,n).map(y=>y.k).join('>'),q=Z.find(q=>s.log.some(e=>e.x.join('>')===k&&[e.c,e.r].some(c=>(c+' ').toLowerCase().startsWith(q+' '))));if(q){best={txt:'no '+(p&&q===Z[1]?p.txt:t.slice(3).trim()),n};break}}}
   if(!best&&mrUpr(t,'#'))return{k:'cmd',t:"% Invalid input detected at '^' marker."}; // clear, reload … brez »do« v konfiguracijskem načinu ne obstajajo
   const n=best?best.n:s.path.length,c=best?best.txt:t,P=s.path.slice(0,n);
   {const a=/^router bgp (\S+)/i.exec(c),b=a&&simOstane(s.log).find(e=>e.o&&/^router bgp /i.test(e.c)&&e.c.split(' ')[2]!==a[1]);if(b)return{k:'cmd',t:'BGP is already running; AS is '+b.c.split(' ')[2]}}
@@ -874,9 +892,9 @@ function simVnos(s,raw){
   if(/^hostname \S/i.test(c))s.name=c.split(' ')[1];
   return{k:'cmd'}}
 // kar na napravi ostane: »no« odstrani prejšnji ukaz, nova vrednost zamenja staro
-const SIM_ENA=/^(hostname|ip address|router-id|eigrp router-id|bgp router-id|bandwidth(?! percent)|description|tunnel (source|destination|mode)|encapsulation|switchport mode|switchport access vlan|switchport trunk native vlan|switchport trunk allowed vlan(?! (add|remove))|channel-group|standby version|standby \d+ (ip|priority|authentication)|vrrp \d+ (ip|priority)|ip ospf (cost|priority|network|hello-interval|dead-interval)|ip domain name|enable secret|vtp (domain|password|version)|pre-shared-key( local| remote)?|spanning-tree mode|revision|name|network(?= \S+ \S+$)(?<=^network)(?!.*area)|ip ssh version|login(?= local$|$)|transport input|bfd interval|ip mtu|ntp master|ip helper-address(?!.*))/i;
+const SIM_ENA=/^(hostname|ip address|router-id|eigrp router-id|bgp router-id|bandwidth percent|bandwidth(?! percent)|description|tunnel (source|destination|mode)|encapsulation|switchport mode|switchport access vlan|switchport trunk native vlan|switchport trunk allowed vlan(?! (add|remove))|channel-group|standby version|standby \d+ (ip|priority|authentication)\b|vrrp \d+ (ip|priority)\b|ip ospf (cost|priority|network|hello-interval|dead-interval)\b|ip domain name|enable secret|vtp (domain|password|version)|pre-shared-key( local| remote)?|spanning-tree mode|revision|name|network(?= \S+ \S+$)(?<=^network)(?!.*area)|ip ssh version|login(?= local$|$)|transport input|bfd interval|ip mtu|ntp master|ip helper-address(?!.*))/i;
 function simOstane(log){
-  let E=[];const kx=e=>e.x.join('>').toLowerCase(),lc=t=>t.toLowerCase();
+  let E=[];const kx=e=>e.x.join('>').toLowerCase(),lc=t=>t.toLowerCase(),sam=/^(switchport port-security|ip dhcp snooping|ip arp inspection|spanning-tree portfast)$/; // »no« teh ukazov izklopi samo funkcijo, njene nastavitve ostanejo
   log.forEach(e=>{const K=kx(e),c=lc(e.c);
     if(e.o){if(!E.some(y=>y.o&&kx(y)===K&&lc(y.c)===c))E.push(e);return}
     // default interface: z vmesnika izgine vse (tudi del, ki je bil vpisan z interface range); crypto key zeroize: ključev ni več
@@ -885,7 +903,7 @@ function simOstane(log){
     // »no 10« v ACL: tudi vrstica, vpisana brez številke, ima zaporedno številko (10, 20 …)
     if(/access-list/.test(K)&&/^no \d+$/.test(c)){let q=0;const v=E.find(y=>{if(kx(y)!==K||!/^(\d+ )?(permit|deny) /i.test(y.c))return false;const w=/^\d+/.exec(y.c);q=w?+w[0]:q+10;return q===+c.slice(3)});if(v&&!/^\d/.test(v.c)){E=E.filter(y=>y!==v);E.push({...e,s:1});return}}
     if(/^no /.test(c)){const z=c.slice(3),pod=(K?K+'>':'')+z,n0=E.length;
-      E=E.filter(y=>!(kx(y)===K&&!/^no /i.test(y.c)&&(lc(y.c)===z||lc(y.c).startsWith(z+' ')))&&!(kx(y)===pod||kx(y).startsWith(pod+'>')));
+      E=E.filter(y=>!(kx(y)===K&&!/^no /i.test(y.c)&&(lc(y.c)===z||!sam.test(z)&&lc(y.c).startsWith(z+' ')))&&!(kx(y)===pod||kx(y).startsWith(pod+'>')));
       E=E.filter(y=>!(kx(y)===K&&lc(y.c)===c));E.push(E.length<n0?{...e,s:1}:e);return}
     E=E.filter(y=>!(kx(y)===K&&(lc(y.c)==='no '+c||lc(y.c)===c)));
     const m=/dhcp pool/.test(K)&&/^network /.test(c)?['network']:/^network /.test(c)?null:SIM_ENA.exec(e.c);
@@ -926,23 +944,41 @@ function odvBrisi(L,q,povsod){
     q.items.forEach(it=>{if(it.ctx==='#'||!q.ima(it)||/^no /i.test(ansOf(it.s)))return;const u=odvIt(it);if(!simOstane([u,{c,x}]).includes(u)&&!R.some(e=>e.zc===u.c&&odvX(e)===odvX(u)))R.push({...u,z:it.s[1],zc:u.c,nic:1})});
     return{L:R,x}}
   const t=L.find(e=>!e.nic&&!simOstane([e,{c,x:e.x}]).includes(e));return t?{tuj:t}:null}
+/* Enakovreden zapis istega ukaza (zahteva uporabnika: kar da isti rezultat, mora šteti povsod): seznam VLAN v drugem vrstnem redu ali kot obseg, /24 namesto maske v bazenu DHCP, exec-timeout brez sekund.
+   enakoZap(c) = enotna oblika ali null, če ukaz drugih zapisov nima. Kar je odvisno od naslovov naprave (tunnel source, excluded-address, network), primerja simOceni. */
+const vlanSez=t=>[...new Set(t.split(',').flatMap(x=>{const[a,b]=x.split('-').map(Number);return Array.from({length:Math.max(1,Math.min(4094,(b||a)-a+1))},(_,i)=>a+i)}))].sort((a,b)=>a-b).join(',');
+function enakoZap(c){c=c.toLowerCase().trim();let m;
+  if(m=/^((?:no )?(?:switchport trunk allowed vlan(?: add| remove)?|ip dhcp snooping vlan|ip arp inspection vlan|spanning-tree vlan|instance \d+ vlan|vlan)) (\d[\d,-]*)(.*)$/.exec(c))return m[1]+' '+vlanSez(m[2])+m[3];
+  if(m=/^network (\S+) \/(\d+)$/.exec(c))return`network ${m[1]} ${ipS(2**32-2**(32-m[2]))}`;if(/^network \S+ 255\.\S+$/.test(c))return c;
+  if(m=/^exec-timeout (\d+)( 0)?$/.exec(c))return`exec-timeout ${m[1]} 0`;return null}
+// omrežje iz »network A [W]«: maska namesto wildcarda (EIGRP jo obrne sam), brez obojega razredno omrežje; {a, w: število naslovov − 1}
+const omrEigrp=(a,w)=>{if(!/^\d+(\.\d+){3}$/.test(a)||w&&!/^\d+(\.\d+){3}$/.test(w))return null;const q=+a.split('.')[0];w=w||(q<128?'0.255.255.255':q<192?'0.0.255.255':'0.0.0.255');const v=ipN(w),x=v>=2**31&&v<2**32-1?2**32-1-v:v;return x+1&x?null:{a:ipN(a),w:x}};
+// ukazi, pri katerih drugačen zapis vedno šteje (tudi v karticah in navodilih)
+const ENAKO_RE=/^(tunnel source|ip dhcp excluded-address|(no )?switchport trunk allowed vlan|ip dhcp snooping vlan|ip arp inspection vlan|spanning-tree vlan|instance \d+ vlan|exec-timeout|network \S+ \/\d)/i;
 // ocena: M = examModel(koraki naprave), log = vneseni ukazi. Vrne {rows:[{it, ok, e, zakaj}], extra:[{e, zakaj}], n, ok}
-function simOceni(M,log){
-  const E=simOstane(log),upor=new Set(),op=p=>M.items.find(it=>it.path===p),je=(t,c)=>evaluate(t,c,true).state==='done',ujema=(e,it)=>je(e.r,it.c)||je(e.c,it.c);
+function simOceni(M,log,shr){
+  const E=simOstane(log),upor=new Set(),op=p=>M.items.find(it=>it.path===p),je=(t,c)=>evaluate(t,c,true).state==='done',zap=(e,it)=>{const x=enakoZap(e.c);return!!x&&x===enakoZap(ansOf(it.s))},ujema=(e,it)=>je(e.r,it.c)||je(e.c,it.c)||zap(e,it);let manj=null; // manj = vmesniki iz obsega, na katerih ukaza ni
   // ali kontekst vnosa pokrije zahtevani kontekst; pri obsegih vrne, katere vmesnike
   const segs=c=>{const S=c?c.split('>'):[];return S.map((_,i)=>S.slice(0,i+1).join('>'))};
   const pokrije=(x,ctx)=>{if(ctx==='#')return x[0]==='#'?['#']:null;if(x[0]==='#')return null;const S=segs(ctx);if(S.length!==x.length)return null;if(!S.length)return[''];let R=null;
     for(let i=0;i<S.length;i++){const o=op(S[i]),k=S[i].split('>').pop();if(o&&(je(x[i],o.c)||M.izb&&IZBIRA.odpre(ansOf(o.s),x[i]))){R=simClani(k);continue}
       const A=simClani(k),B=simClani(x[i]);R=A.filter(y=>B.includes(y));if(!R.length)return null}
     return R};
-  const isci=(ctx,f)=>{const need=ctx&&ctx!=='#'?simClani(ctx.split('>').pop()):[ctx||''],got=new Set(),used=[];E.forEach((e,i)=>{if(!f(e))return;const R=pokrije(e.x,ctx);if(R){R.forEach(y=>got.add(y));used.push([e,i])}});return need.every(y=>got.has(y))||(got.size&&!/interface range/i.test(ctx))?used:null};
+  const isci=(ctx,f)=>{const need=ctx&&ctx!=='#'?simClani(ctx.split('>').pop()):[ctx||''],got=new Set(),used=[];E.forEach((e,i)=>{if(!f(e))return;const R=pokrije(e.x,ctx);if(R){R.forEach(y=>got.add(y));used.push([e,i])}});manj=got.size?need.filter(y=>!got.has(y)):null;return need.every(y=>got.has(y))||(got.size&&!/interface range/i.test(ctx))?used:null};
   const rows=[],leaf=M.items.filter(it=>!(it.path&&M.items.some(x=>x.ctx===it.path||x.ctx.startsWith(it.path+'>')))&&!(/^shutdown$/i.test(ansOf(it.s))&&M.items.some(x=>x.ctx===it.ctx&&/^no shutdown$/i.test(ansOf(x.s))))); // shutdown pred channel-group: na koncu velja no shutdown
   const ipOf=M.items.map(it=>({it,m:/^ip address (\S+) (\S+)/i.exec(ansOf(it.s))})).filter(x=>x.m).map(x=>({ctx:x.it.ctx,ip:x.m[1]}));if(M.adr)M.adr().forEach(a=>{if(a.ip&&!ipOf.some(x=>x.ip===a.ip))ipOf.push(a)}); // naslovi, ki so že nastavljeni
   const v=(ip,n,w)=>{const mask=2**32-1-ipN(w);return Math.floor(ipN(ip)/(ipN(w)+1))===Math.floor(ipN(n)/(ipN(w)+1))&&mask>=0};
   const hran=u=>{u.forEach(([e])=>upor.add(e));return u};
-  leaf.forEach(it=>{const a=ansOf(it.s).toLowerCase();let u=isci(it.ctx,e=>ujema(e,it));
-    if(!u){let m; // enakovredne rešitve pri OSPF
-      if((m=/^network (\S+) (\S+) area (\S+)$/.exec(a))&&/^router ospf (\S+)$/.test(it.ctx)){const pid=it.ctx.split(' ')[2],I=ipOf.filter(x=>v(x.ip,m[1],m[2]));
+  leaf.forEach(it=>{const a=ansOf(it.s).toLowerCase();let u=isci(it.ctx,e=>ujema(e,it));const mj=u?null:manj;
+    if(!u){let m; // enakovredne rešitve
+      if(m=/^tunnel source (\S+)$/.exec(a)){const X=ipOf.filter(x=>x.ctx==='interface '+m[1]||x.ip===m[1]);u=isci(it.ctx,e=>{const y=/^tunnel source (\S+)$/i.exec(e.c);return!!y&&X.some(x=>x.ip===y[1]||x.ctx==='interface '+y[1].toLowerCase())})}
+      else if(m=/^ip dhcp excluded-address (\S+)(?: (\S+))?$/.exec(a)){ // isti obseg iz več delov; naslova omrežja (.0) med izključenimi ne sprejme (odločitev uporabnika 30. 12. 2026)
+        const ob=c=>{const y=/^ip dhcp excluded-address (\d[\d.]+)(?: (\d[\d.]+))?$/i.exec(c);return y&&[ipN(y[1]),ipN(y[2]||y[1])]},[od,kon]=ob(a)||[0,-1],ZA=M.items.map(x=>ob(ansOf(x.s))).filter(Boolean),          vse=(p,q,L)=>{for(let i=p;i<=q;){const z=L.find(x=>x[0]<=i&&x[1]>=i);if(!z)return false;i=z[1]+1}return true};
+        const V=kon>=od?isci('',e=>{const y=ob(e.c);return!!y&&y[0]<=y[1]&&y[0]<=kon&&y[1]>=od&&vse(y[0],y[1],ZA)}):null;if(V&&vse(od,kon,V.map(([e])=>ob(e.c))))u=V}
+      else if(m=/^switchport trunk allowed vlan ([\d,-]+)$/.exec(a)){const V=isci(it.ctx,e=>/^switchport trunk allowed vlan /i.test(e.c)),T=new Set();if(V){V.forEach(([e])=>{const y=/ vlan (add |remove )?(\d[\d,-]*)$/i.exec(e.c);if(!y)return;if(!y[1])T.clear();vlanSez(y[2]).split(',').forEach(x=>/^r/i.test(y[1]||'')?T.delete(x):T.add(x))});if([...T].sort((p,q)=>p-q).join(',')===vlanSez(m[1]))u=V}}
+      else if(/^router eigrp /.test(it.ctx)&&(m=/^network (\S+)(?: (\S+))?$/.exec(a))){const Q=omrEigrp(m[1],m[2]),v=(x,q)=>Math.floor(ipN(x.ip)/(q.w+1))===Math.floor(q.a/(q.w+1)),I=Q?ipOf.filter(x=>v(x,Q)):[],Z=M.items.map(z=>z.ctx===it.ctx&&/^network (\S+)(?: (\S+))?$/.exec(ansOf(z.s))).filter(Boolean).map(z=>omrEigrp(z[1],z[2])).filter(Boolean),got=new Set();
+        if(I.length){const V=isci(it.ctx,e=>{const y=/^network (\S+)(?: (\S+))?$/i.exec(e.c),q=y&&omrEigrp(y[1],y[2]);if(!q)return false;const J=ipOf.filter(x=>v(x,q));if(!J.some(x=>I.includes(x))||!J.every(x=>Z.some(z=>v(x,z))))return false;J.forEach(x=>got.add(x));return true});if(V&&I.every(x=>got.has(x)))u=V}}
+      else if((m=/^network (\S+) (\S+) area (\S+)$/.exec(a))&&/^router ospf (\S+)$/.test(it.ctx)){const pid=it.ctx.split(' ')[2],I=ipOf.filter(x=>v(x.ip,m[1],m[2]));
         const U=I.map(x=>isci(x.ctx,e=>new RegExp(`^ip ospf ${pid} area ${m[3]}$`,'i').test(e.c)));if(I.length&&U.every(Boolean))u=U.flat();
         if(!u&&I.length)u=isci(it.ctx,e=>{const y=/^network (\S+) (\S+) area (\S+)$/i.exec(e.c);if(!y||y[3]!==m[3]||!/^[\d.]+$/.test(y[1]+y[2]))return false;const Z=ipOf.filter(q=>v(q.ip,y[1],y[2])); // širši network, ki ne zajame tujih vmesnikov
           return I.every(x=>Z.includes(x))&&Z.every(q=>M.items.some(z=>{const w=z.ctx===it.ctx&&/^network (\S+) (\S+) area (\S+)$/.exec(ansOf(z.s));return w&&w[3]===y[3]&&v(q.ip,w[1],w[2])}))});
@@ -951,20 +987,41 @@ function simOceni(M,log){
       else if(/^ip ospf bfd$/.test(a))u=isci((M.items.find(x=>/^router ospf /i.test(ansOf(x.s))&&x.path)||{path:'router ospf ?'}).path,e=>/^bfd all-interfaces$/i.test(e.c))}
     // algoritem ali protokol izbere uporabnik (izbira.js): zahtevo izpolni vsaka veljavna izbira, točke zanjo so posebej
     if(!u&&M.izb)u=isci(it.ctx,e=>IZBIRA.nad(ansOf(it.s),e.c))||(IZBIRA.manjka(it,E)?[]:null);
-    if(u)hran(u);rows.push({it,ok:!!u,i:u&&u.length?u[u.length-1][1]:-1})});
+    if(u)hran(u);rows.push({it,ok:!!u,i:u&&u.length?u[u.length-1][1]:-1,...(!u&&mj&&mj.length?{manj:mj}:{})})});
+  // shranjeno velja, če je shranjeno vse (shr = mrShr naprave; brez njega: za zadnjim shranjevanjem v dnevniku ni konfiguracije)
+  rows.filter(r=>jeShr(r.it)).forEach(r=>{const bil=r.ok,z=log.map(e=>e.x[0]==='#'&&SHRANI.test(e.c)).lastIndexOf(true),k=log.map(e=>e.x[0]!=='#').lastIndexOf(true);r.ok=k>=0&&(shr===undefined?z>k:shr);if(bil&&!r.ok&&k>=0)r.zakaj='po shranjevanju si konfiguracijo še spreminjal'});
   // vrstni red vrstic istega ACL
   const O={};rows.forEach(r=>{const k=ordKey(r.it.s);if(k&&r.ok)(O[k+'|'+r.it.ctx]=O[k+'|'+r.it.ctx]||[]).push(r)});
   Object.values(O).forEach(L=>{let mx=-1;L.forEach(r=>{if(r.i<mx){r.ok=false;r.zakaj='napačen vrstni red vrstic v ACL'}else mx=r.i})});
   // odveč ali napačno: odpiralci uporabljenih načinov, nevtralni ukazi in »no«, ki je le počistil, ne štejejo
   const vCtx=new Set([...upor].flatMap(e=>e.x.map((_,i)=>e.x.slice(0,i+1).join('>').toLowerCase())));
   const pas=E.some(e=>/^passive-interface default$/i.test(e.c)&&upor.has(e)),extra=[];
-  E.forEach(e=>{if(upor.has(e)||e.s||M.izb&&IZBIRA.dovoli(M,e))return;const pod=[...e.x,e.c].join('>').toLowerCase();if(e.o&&(vCtx.has(pod)||E.some(y=>y!==e&&y.x.join('>').toLowerCase().startsWith(pod))||M.items.some(it=>it.path&&ujema(e,it))))return;
+  E.forEach(e=>{if(upor.has(e)||e.s||e.x[0]==='#'&&SHRANI.test(e.c)||M.izb&&IZBIRA.dovoli(M,e))return;const pod=[...e.x,e.c].join('>').toLowerCase();if(e.o&&(vCtx.has(pod)||E.some(y=>y!==e&&y.x.join('>').toLowerCase().startsWith(pod))||M.items.some(it=>it.path&&ujema(e,it))))return;
     if(e.o?vtyProsto(M,e.c):vtyProsto(M,e.x[0]||'')&&VTY_POD.test(e.c))return;
     if(EX_OK.test(e.c)||(pas&&/^no passive-interface /i.test(e.c)))return;extra.push({e})});
   // k manjkajočemu ukazu pripiši najbolj podoben napačen vnos
-  rows.filter(r=>!r.ok&&!r.zakaj).forEach(r=>{const A=tokIos(ansOf(r.it.s)).map(t=>t.s);let b=null,bs=0;extra.forEach(x=>{if(x.k)return;const B=tokIos(x.e.c).map(t=>t.s);if(A[0]!==B[0])return;let q=0;while(q<A.length&&A[q]===B[q])q++;const sc=q/Math.max(A.length,B.length)+(pokrije(x.e.x,r.it.ctx)?.5:0);if((q>1||A.length<3||pokrije(x.e.x,r.it.ctx))&&sc>bs){bs=sc;b=x}});
+  rows.filter(r=>!r.ok&&!r.zakaj).forEach(r=>{const A=tokIos(ansOf(r.it.s)).map(t=>t.s);let b=null,bs=0;extra.forEach(x=>{if(x.k)return;const B=tokIos(x.e.c).map(t=>t.s);if(A[0]!==B[0]||/^(ip|ipv6|no)$/.test(A[0])&&A[1]!==B[1])return;let q=0;while(q<A.length&&A[q]===B[q])q++;const sc=q/Math.max(A.length,B.length)+(pokrije(x.e.x,r.it.ctx)?.5:0);if((q>1||A.length<3||pokrije(x.e.x,r.it.ctx))&&sc>bs){bs=sc;b=x}});
     if(b&&bs>=.4){r.e=b.e;b.k=r;if(ujema(b.e,r.it))r.zakaj='pravi ukaz v napačnem načinu'}});
-  return{rows,extra,n:rows.length,ok:rows.filter(r=>r.ok).length}}
+  return{rows,extra,upor,E,n:rows.length,ok:rows.filter(r=>r.ok).length}}
+/* Zakaj zahteva po oddaji ni izpolnjena (zahteva uporabnika: ob »napačno« mora vedno pisati razlog). x = vrstica iz simOceni, log = vsi vnosi naprave.
+   Vrne {ti: kaj je vpisal ali '', t: razlog}. Po oddaji sme pisati tudi prava vrednost. */
+const vnosKje=x=>{const z=x.filter(y=>y!=='#');return z.length?z.join(' → '):'globalni način'};
+function simZakaj(M,x,log){const it=x.it,a=ansOf(it.s),kje=it.ctx==='#'?'privilegirani način (#)':it.ctx?nacPot(M,it.ctx).replace(/[»«]/g,''):'globalni način',isto=e=>evaluate(e.r,it.c,true).state==='done'||evaluate(e.c,it.c,true).state==='done',nac=e=>e.x.join('>').toLowerCase()===it.ctx.toLowerCase();
+  if(jeShr(it))return{ti:'',t:x.zakaj||(log.some(e=>e.x[0]!=='#')?'konfiguracije nisi shranil':'naprave nisi nastavil')};
+  if(x.manj&&x.manj.length)return{ti:'',t:'ukaza ni na: '+x.manj.map(y=>y.replace(/^interface /,'')).join(', ')};
+  if(x.e){const e=x.e,ti=e.r,kam=CAKE.find(([re])=>re.test(a)),dr=!nac(e)&&!simClani(e.x[e.x.length-1]||'').some(y=>simClani(it.ctx.split('>').pop()).includes(y));
+    if(x.zakaj&&!dr)return{ti,t:x.zakaj};const A=a.split(' '),B=e.c.split(' '),en=(p,q)=>p.toLowerCase()===q.toLowerCase(),R=[];
+    if(dr)R.push(`vpisal si ga v »${vnosKje(e.x)}«, spada pa v »${kje}«${kam?'. '+kam[1]:''}`);
+    if(!isto(e)){let p=0;while(p<A.length&&p<B.length&&en(A[p],B[p]))p++;let k=0;while(k<A.length-p&&k<B.length-p&&en(A[A.length-1-k],B[B.length-1-k]))k++;const mA=A.slice(p,A.length-k).join(' '),mB=B.slice(p,B.length-k).join(' ');
+      R.push(mA&&mB?`»${mB}« ni prav, prav je »${mA}«`:mA?`manjka »${mA}«`:mB?`»${mB}« je odveč`:'velike in male črke se morajo ujemati')}
+    return{ti,t:R.join('. ')||x.zakaj||'vrednost ni prava'}}
+  if(x.zakaj)return{ti:'',t:x.zakaj};
+  // vpisan je bil, a ga na koncu ni več: kateri ukaz ga je odstranil ali zamenjal
+  for(let i=log.length-1;i>=0;i--){const e=log[i];if(e.o||!isto(e)||!nac(e))continue;for(let j=i+1;j<log.length;j++)if(!simOstane(log.slice(i,j+1)).includes(e))return{ti:e.r,t:`vpisal si ga, nato pa ga je ${/^(no|default) /i.test(log[j].c)?'odstranil':'zamenjal'} »${log[j].r}«`};break}
+  const zapr=it.ctx&&it.ctx!=='#'?it.ctx.split('>').findIndex((_,i,S)=>!log.some(e=>simClani([...e.x,e.o?e.c:''].filter(Boolean)[i]||'').includes(simClani(S[i])[0])&&e.x.length+(e.o?1:0)>i)):-1; // prvi način na poti, ki ga ni odprl
+  return{ti:'',t:'ukaza nisi vpisal'+(zapr<0?'':`, načina »${kje.split(' → ')[zapr]}« nisi odprl`)}}
+// zakaj ukaz spada prav tja: pogosti pasti posameznih tem
+const CAKE=[[/^ip helper-address /,'Zahteva DHCP pride na vmesnik, kjer so odjemalci, zato mora biti posrednik tam, ne na povezavi proti strežniku']];
 
 // cela konfiguracija naenkrat (prilepljena v terminal ali napisana v polje »Cel config«): besedilo → vrstice za terminal.
 // Odpadejo pozivi, komentarji in glava running-config, večvrstični banner se združi, odgovor na vprašanje pri ključu postane modulus
@@ -1077,7 +1134,7 @@ function cmdCat(){
 // [{k:ime, a:prvi korak, n:število}] ali null, če koraki nimajo sekcij
 /* Napredek po temah v scenarijih (zahteva uporabnika: vidi, kateri del je končan, kot sekcije v Konfiguraciji 2027).
    Ime odseka je kratko: najprej po imenu naloge (GRE in IPsec imata isto temo statistike), nato po temi. */
-const ODS_IME=[[/^Preveri( |:|$)/,'Preveri'],[/^(Naslovi vmesnikov|Opisi povezav)/,'Naslovi'],[/^(IKEv2|IPsec|Zaznavanje mrtvega)/,'IPsec'],[/TFTP|^(Kopija|Prenos|Arhiv)/,'TFTP'],[/VTP/,'VTP'],[/MST/,'MST'],[/^(BFD za privzeto|PBR)/,'Poti']],
+const ODS_IME=[[/^Preveri( |:|$)/,'Preveri'],[/^(Naslovi vmesnikov|Opisi povezav)/,'Naslovi'],[/^(IKEv2|IPsec|Zaznavanje mrtvega)/,'IPsec'],[/TFTP|^(Kopija|Prenos|Arhiv)/,'TFTP'],[/VTP/,'VTP'],[/MST/,'MST'],[/^(BFD za privzeto|PBR)/,'Poti'],[/^Shranjevanje/,'Shrani']],
   ODS_TEMA={'Osnove in dostop':'Osnove','Naslovi vmesnikov':'Naslovi','VLAN, trunk in VTP':'VLAN','STP in MST':'STP','L3 stikalo in SVI':'SVI','Router-on-a-stick':'Podvmesniki','HSRP in VRRP':'HSRP','Statično usmerjanje':'Poti','Redistribucija in route-map':'Redistribucija','GRE in IPsec':'GRE','NTP in upravljanje':'Upravljanje','Preverjanje (show)':'Preveri'};
 const odsIme=(ime,tema)=>(ODS_IME.find(([re])=>re.test(ime))||[0,ODS_TEMA[tema]||tema||'Drugo'])[1];
 // odsek vsake naloge scenarija (Vaja, Vodeno)
@@ -1102,15 +1159,16 @@ function markedSek(N=store.get('nevem',{}),Q=store.get('nevem-nal',{})){
 // ime naloge brez naprave in številk, da ista naloga na drugi topologiji ostane označena; »Preveri« dobi še temo
 function nalIme(t,tema){const n=t.title.split(t.dev).join('').replace(/ (na|do|za)?\s*$/,'').replace(/^Bazen .*/,'Bazen DHCP').replace(/^(Tip območja) \d+/,'$1').replace(/ proti \S*[A-Z]\S*$/,'').trim();return n==='Preveri'&&tema?'Preveri: '+tema:n}
 // ukazi nalog brez premikanja med načini
-const nalUkazi=(L,sam)=>{const U=re=>[...new Set(L.flatMap(t=>t.steps.map((_,i)=>i).filter(i=>re(ansOf(t.steps[i]))&&(!sam||(classify(t.steps,i,'ios')||{}).t===sam)).map(i=>cmdKey(t.steps,i,'ios'))))],A=U(a=>/^(do )?show /.test(a)||!EX_NAV.test(a));
+const nalUkazi=(L,sam)=>{const U=re=>[...new Set(L.flatMap(t=>t.steps.map((_,i)=>i).filter(i=>re(ansOf(t.steps[i]))&&(!sam||(classify(t.steps,i,'ios')||{}).t===sam)).map(i=>cmdKey(t.steps,i,'ios'))))],A=U(a=>/^(do )?show /.test(a)||!EX_NAV.test(a)&&!SHRANI.test(a));
   return A.length?A:U(a=>!/^(end|exit|conf)/.test(a))}; // naloga je lahko samo ping ali copy
 // točka navodil Izpita → [ime, naloge, ki spadajo k njej]; dodatke poveže out.dopT/dopU (data-dopol.js)
 const TOC={VTP:['VTP',/VTP|MST/],VLAN:['VLAN',/^VLAN-i|Trunk|Dostopna|^Povezava/],EC:['EtherChannel',/EtherChannel|Porazdelitev/],STP:['STP',/^STP|Vrata proti računalniku/],NASL:['Naslovi vmesnikov',/^Naslovi/],SVI:['Usmerjanje med VLAN-i',/SVI|Router-on|usmerjanje|Usmerjanje|^Vrata$|^Povezava|Trunk proti/],HSRP:['HSRP',/HSRP/],IPV6:['IPv6',/IPv6/],DHCP:['DHCP',/^Bazen|^DHCP( posredovanje)?$|Izključeni/],
- STAT:['Statične poti',/^(Poti?|Rezervna|Privzeta)\b(?!.*IPv6)/],OSPF:['OSPF',/OSPF|^ABR|^BFD|Tip območja|Strošek|Točka|Zunanje poti|partnerja/],EIGRP:['EIGRP',/EIGRP/],BGP:['BGP',/BGP/],RED:['Redistribucija',/Redistribucija|uvoz/],GRE:['Tunel',/[Tt]unel/],IPSEC:['IPsec',/IKEv2|IPsec/],VRATA:['Vrata uporabnikov',/Vrata uporabnikov|Zaščita vrat|Dostopna/],L2SEC:['Zaščita L2',/snooping|ARP|Vrata strežnika/],NAT:['NAT',/NAT|PAT|Notranji/],ACL:['ACL',/ACL/],UPR:['Upravljanje',/NTP|Upravlj|Odjemalec/],TFTP:['TFTP',/TFTP|Kopija|Prenos/]};
+ STAT:['Statične poti',/^(Poti?|Rezervna|Privzeta)\b(?!.*IPv6)/],OSPF:['OSPF',/OSPF|^ABR|^BFD|Tip območja|Strošek|Točka|Zunanje poti|partnerja/],EIGRP:['EIGRP',/EIGRP/],BGP:['BGP',/BGP/],RED:['Redistribucija',/Redistribucija|uvoz/],GRE:['Tunel',/[Tt]unel/],IPSEC:['IPsec',/IKEv2|IPsec/],VRATA:['Vrata uporabnikov',/Vrata uporabnikov|Zaščita vrat|Dostopna/],L2SEC:['Zaščita L2',/snooping|ARP|Vrata strežnika/],NAT:['NAT',/NAT|PAT|Notranji/],ACL:['ACL',/ACL/],UPR:['Upravljanje',/NTP|Upravlj|Odjemalec/],TFTP:['TFTP',/TFTP|Kopija|Prenos/],SHR:['Shranjevanje',/^Shranjevanje/]};
 const TOC_OSN=[['Ime naprave',/^hostname/],['SSH',/^(ip domain|crypto key|ip ssh|transport input ssh)/],['Uporabnik in linije',/^(username|line|login|transport)/],['Gesla',/^(enable|service password|username)/],['Sporočilo dneva',/^banner/]];
 function tockaNal(H,out,x){
   const id=(out.dopU||{})[x.r],o=x.k==='OSN'?H.osn.indexOf(x.r):-1;
   if(o>=0&&TOC_OSN[o]){const S=H.devs[0].steps,[n,re]=TOC_OSN[o];return[n,[...new Set(S.map((_,i)=>i).filter(i=>H.devs[0].nal[i]==='Osnove'&&re.test(ansOf(S[i]))).map(i=>cmdKey(S,i,'ios')))]]}
+  if(x.k==='SHR'){const S=H.devs[0].steps,i=S.findIndex(s=>SHRANI.test(ansOf(s)));return[TOC.SHR[0],i<0?[]:[cmdKey(S,i,'ios')]]}
   if(id){const L=out.tasks.filter(t=>t.dop===id);return[L.length?nalIme(L[0]):window.SCEN_DOPIME[id],nalUkazi(L)]}
   const T=TOC[x.k];if(!T)return null;const N=out.tasks.filter(t=>!/^Preveri/.test(t.title)),U=nalUkazi(N.filter(t=>t.dop?(out.dopT||{})[t.dop]===x.k:T[1].test(nalIme(t))));
   if(x.k==='STAT'&&!U.length){const P=N.filter(t=>nalIme(t)==='Upravljalski naslov');if(P.length)return['Upravljalski naslov',nalUkazi(P)]} // samo privzeti prehod stikal
@@ -1939,7 +1997,7 @@ const obmKje=(T,r)=>{const L=r.L.map(i=>T.links[i].a+' ↔ '+T.links[i].b).conca
 function cfgText(steps){
   // ukazi, ki odprejo nov način na prvem nivoju (interface, vlan, router …), so vedno na levem robu, tudi če so vtipkani iz drugega načina
   const top=/^(interface|vlan \d|router |ipv6 router |line |ip access-list|ip dhcp pool|key chain|crypto |spanning-tree mst configuration|template )/i;
-  return steps.filter(s=>!/^do |^show |^end$/i.test(ansOf(s))&&(/\(config/.test(s[0])||EX_EXEC.test(ansOf(s)))).map(s=>{if(!/\(/.test(s[0]))return'! privilegirani način: '+ansOf(s);const m=s[0].match(/\(config-?([^)]*)\)#/),k=m?m[1]:'',a=ansOf(s);
+  return steps.filter(s=>!/^do |^show |^end$/i.test(ansOf(s))&&(/\(config/.test(s[0])||EX_EXEC.test(ansOf(s)))).map(s=>{if(!/\(/.test(s[0]))return SHRANI.test(ansOf(s))?'end\n'+ansOf(s):'! privilegirani način: '+ansOf(s);const m=s[0].match(/\(config-?([^)]*)\)#/),k=m?m[1]:'',a=ansOf(s);
     if(top.test(a))return a;
     const deep=/^(keychain-key|router-af-interface|router-af-topology|ikev2-keyring-peer)$/.test(k);return(k?(deep?'  ':' '):'')+a}).join('\n');
 }
@@ -1949,6 +2007,8 @@ function Exam(host,opts){
   const SS=opts.steps,M=opts.M||examModel(SS),need=opts.need||null,Q=need?[...need]:M.items,N=Q.length,dev=opts.dev;
   const st={lvl:'exec',path:'',done:new Set(),need,err:0,help:0,w:0,h:false,sol:0,nap:new Map(),pom:new Map(),res:new Set(),zad:null,tema:null,name:opts.named?dev:opts.t==='r'?'Router':'Switch',end:false};
   if(!M.adr&&typeof mrIzM!=='undefined'){M.adr=mrAdr(dev,M,opts.t!=='r',{mreza:opts.mreza&&(()=>opts.mreza(mrIzM(M)))});M.strogo=!opts.mreza}
+  // shranjevanje je opravljeno, ko je shranjeno vse; vsaka poznejša sprememba ga razveljavi
+  const shr=Q.find(jeShr),jeVse=()=>!odv.caka()&&Q.every(it=>it===shr||st.done.has(it)),neshr=()=>{st.shr=false;if(shr&&st.done.delete(shr)&&!opts.brezSt)return zakajHtml('Shrani znova.','Konfiguracija se je po shranjevanju spremenila.');return''};
   const nd=()=>need?Q.filter(it=>st.done.has(it)).length:st.done.size,TRd=TemeRed(M,SS,opts.nal),ost=()=>Q.filter(it=>!st.done.has(it)),sol=need?needSteps(M,need):SS;
   const rhint=()=>rHintOf(st.path.split('>')[0]);
   const prompt=()=>st.lvl==='exec'?st.name+'#':!st.path?st.name+'(config)#':(M.child[st.path]||dev+'(config)#').replace(/^[^(#]+/,st.name);
@@ -1988,20 +2048,22 @@ function Exam(host,opts){
   function oddaj(){
     if(JE_SHOW.test(inp.value)){const raw=inp.value,ima=it=>st.done.has(it)||!!(opts.ima&&opts.ima(it)),e=stanjeShow(raw,dev,M,ima,opts.t!=='r',{dod:odv.na(),mreza:opts.mreza&&(()=>opts.mreza(mrIzM(M,ima).concat(odv.na())))});
       if(e.k==='out'){showHist(hist,prompt(),raw,e);inp.value='';judged=null;paint();term.classList.remove('err');msg.innerHTML=''}else msg.innerHTML=`<span class="${e.k==='na'?'h':'r'}">${esc(e.t)}</span>`;return}
-    const pr=prompt(),raw=inp.value,u={lvl:st.lvl,path:st.path,name:st.name,tema:st.tema,alt:st.alt,od:odv.L(),done:new Set(st.done)},r=examInput(M,st,raw);if(r.k==='empty')return;
+    const pr=prompt(),raw=inp.value,u={lvl:st.lvl,path:st.path,name:st.name,tema:st.tema,alt:st.alt,shr:st.shr,od:odv.L(),done:new Set(st.done)};let r=examInput(M,st,raw);if(r.k==='empty')return;
+    if(shr&&r.it===shr){st.shr=true;if(!jeVse()){st.done.delete(shr);r={k:'neutral',shr:1,opomba:opts.brezSt?'':SHR_SE}}}
     if(r.k==='bad'&&odv.L().length&&st.lvl==='config'){const b=odvBrisi(odv.L(),odQ(raw));
-      if(b&&b.L){odv.daj(b.L);if(!b.x.length)st.path='';U.push(u);u.n=line('qm',pr,raw,'✓ odstranjeno');inp.value='';judged=null;msg.innerHTML='';term.classList.remove('err');paint();upd();return konec()}
+      if(b&&b.L){odv.daj(b.L);if(!b.x.length)st.path='';U.push(u);u.n=line('qm',pr,raw,'✓ odstranjeno');inp.value='';judged=null;msg.innerHTML=neshr();term.classList.remove('err');paint();upd();return konec()}
       if(b){judged=raw;paint();msg.innerHTML=odvTuj(odv.pod,b.tuj);return}}
-    if(r.k==='bad'){judged=raw;paint();st.err++;const t=r.why==='pot'?r.cilj:r.why==='ctx'&&!st.done.has(r.it)?r.it:cilj(raw);if(t)st.nap.set(t,(st.nap.get(t)||0)+1);else st.w++;st.zad={raw:r.why==='pot'?'':raw,it:t};const uc=r.why?null:UCINEK.oceni(raw,pr,rhint(),t?ansOf(t.s):null);term.classList.remove('err');void term.offsetWidth;term.classList.add('err');
+    if(r.k==='bad'){judged=raw;paint();st.err++;const t=r.why==='pot'?r.cilj:r.why==='ctx'&&!st.done.has(r.it)?r.it:cilj(raw);if(t)st.nap.set(t,(st.nap.get(t)||0)+1);else st.w++;st.zad={raw:r.why==='pot'?'':raw,it:t};const uc=r.why?null:UCINEK.oceni(raw,pr,rhint(),t?ansOf(t.s):null,ipNap(M));term.classList.remove('err');void term.offsetWidth;term.classList.add('err');
       msg.innerHTML=`<span class="r">${r.why==='exec'?'% Najprej odpri konfiguracijski način.':r.why==='ctx'?`% Ukaz je pravilen, a spada ${r.it.ctx==='#'?'v privilegirani način':r.it.ctx?`pod ${esc(nacPot(M,r.it.ctx))}`:'v globalni konfiguracijski način'}.`:r.why==='pot'?'% Ukaz ne ustreza nalogi.':'% '+exBad(raw,uc)}</span>${r.why==='pot'?zakajHtml('Zakaj:',r.zakaj):UCINEK.html(uc)}`;
-      if(!st.lep&&st.lvl==='config'&&r.why!=='exec'){const n=odvNov(odQ(raw));if(n){odv.dodaj(n);if(n.t)msg.insertAdjacentHTML('beforeend',odvTiho)}}return}
+      if(!st.lep&&st.lvl==='config'&&r.why!=='exec'){const n=odvNov(odQ(raw));if(n){neshr();odv.dodaj(n);if(n.t)msg.insertAdjacentHTML('beforeend',odvTiho)}}return}
     if(r.k!=='nav'&&u.lvl==='config'){const s=UCINEK.polno(raw,pr,rHintOf(u.path.split('>')[0]));odv.po(r.it&&r.it.ctx!=='#'?odvIt({...r.it,s:[0,0,s.c]}):{c:s.c,x:s.g||!u.path?[]:u.path.split('>')});(r.its||[]).forEach(it=>odv.po(odvIt(it)))}
-    msg.innerHTML=r.opomba?zakajHtml(r.cilj?'Dela, a še ne šteje.':'Sprejeto.',r.opomba):'';judged=null;term.classList.remove('err');U.push(u);if(r.cilj)st.zad={raw:'',it:r.cilj};
+    const sz=u.lvl==='config'&&(r.k==='ok'&&r.it!==shr||r.k==='neutral'&&!r.shr&&!/^\s*do /i.test(raw))?neshr():'';
+    msg.innerHTML=(r.opomba?zakajHtml(r.cilj?'Dela, a še ne šteje.':'Sprejeto.',r.opomba):'')+sz;judged=null;term.classList.remove('err');U.push(u);if(r.cilj)st.zad={raw:'',it:r.cilj};
     if(r.it){if(!st.zadIt||!/^interface /i.test(ansOf(r.it.s)))st.zadIt=r.it;st.tema=TRd.po(r.it,st.tema,ost());if(st.zad&&st.zad.it&&!TRd.je(st.zad.it,st.tema))st.zad=null}
     if(r.k==='ok'&&need&&!need.has(r.it)){const p=opts.pid(r.it);u.n=line('qm',pr,raw,p?`sprejeto – to je del točke ${p}`:'',r.it.i);if(/^hostname /i.test(ansOf(r.it.s)))st.name=dev}
     else if(r.k==='ok'){const nap=(st.nap.get(r.it)||0)+st.w,pom=st.h||st.pom.has(r.it),sol=st.res.has(r.it),c=!nap&&!pom&&!sol;if(!bar.has(r.it))bar.set(r.it,sol?['r','prikazana rešitev']:nap>=3?['r',`napačnih poskusov: ${nap}`]:c?['g','']:['o',nap?`napačnih poskusov: ${nap}${pom?', s pomočjo':''}`:'s pomočjo']);if(!prv.has(r.it)&&!st.lep)recordStat(classify(SS,r.it.i,'ios'),c,nap+(sol?1:0),pom||sol,true);st.w=0;st.h=false;if(st.zad&&st.zad.it===r.it)st.zad=null;
       if(/^hostname /i.test(ansOf(r.it.s)))st.name=dev;u.n=line(sol?'sol':c?'ok':'okh',pr,raw,sol?'✗ prikazana rešitev':c?'✓':pom?'✓ s pomočjo':'✓ po napaki',r.it.i)}
-    else u.n=line('qm',pr,raw,r.k==='again'?'že nastavljeno':r.k==='neutral'?r.opomba?'sprejeto':'sprejeto – naloga tega ne zahteva':'');
+    else u.n=line('qm',pr,raw,r.k==='again'?'že nastavljeno':r.k==='neutral'?r.shr?'':r.opomba?'sprejeto':'sprejeto – naloga tega ne zahteva':'');
     if(r.its)r.its.slice(1).forEach(it=>{if(!bar.has(it))bar.set(it,bar.get(r.it)||['g',''])});
     if(r.k!=='bad')odziv(hist,raw,()=>({}),dev);inp.value='';paint();upd();konec();
   }
@@ -2036,10 +2098,10 @@ function Exam(host,opts){
   function nazaj(){
     const dal=st.end&&st.dal;if(st.end){st.end=st.dal=false;$('.tr',host).classList.remove('konc');$('.line',host).hidden=false;const x=$('.xsol',host);x.hidden=true;x.open=false;msg.innerHTML=''}
     if(!dal){const u=U.pop();if(!u){if(opts.back)opts.back();return}
-      st.done.forEach(it=>{if(!u.done.has(it))prv.add(it)});st.lvl=u.lvl;st.path=u.path;st.name=u.name;st.tema=u.tema;st.alt=u.alt;st.done=u.done;st.zad=null;st.nz=0;if(u.od)odv.daj(u.od);histNazaj(hist,u.n)}
+      st.done.forEach(it=>{if(!u.done.has(it))prv.add(it)});st.lvl=u.lvl;st.path=u.path;st.name=u.name;st.tema=u.tema;st.alt=u.alt;st.shr=u.shr;st.done=u.done;st.zad=null;st.nz=0;if(u.od)odv.daj(u.od);histNazaj(hist,u.n)}
     judged=null;inp.value='';msg.innerHTML='';paint();upd();foc()}
   $('.xsol',host).addEventListener('toggle',e=>{if(e.target.open)st.vid=true}); // rešitev je bila pogledana: poznejše dopolnjevanje rezultata ne spremeni
-  function finish(){if(st.end)return;st.end=true;cel(false);nam.preveri();$('.line',host).hidden=true;st.dal=nd()<N;
+  function finish(){if(st.end)return;if(shr&&st.shr&&!st.done.has(shr)&&Q.some(it=>it!==shr&&st.done.has(it))){st.done.add(shr);if(!bar.has(shr))bar.set(shr,['g',''])}st.end=true;cel(false);nam.preveri();$('.line',host).hidden=true;st.dal=nd()<N;
     const res={ok:nd()===N&&!st.err&&!st.help,done:nd(),n:N,err:st.err,help:st.help,sol:st.sol,B:Q.map(it=>{const b=st.done.has(it)&&bar.get(it)||['r','manjka'];return razU(SS,it.i,'ios',b[0],b[1])}).concat(odv.L().filter(x=>!x.t&&!x.nic).map(x=>({c:'r',a:x.c,z:'napačen ukaz je ostal na napravi',t:'',k:''})))};
     $('.cnt',host).textContent=res.ok?`${dev}: ✓ vse brez napak in pomoči`:`${dev}: ${res.done} / ${N} ukazov · napak ${res.err} · pomoči ${res.help}${st.sol?` · z rešitvijo ${st.sol}`:''}`;
     $('.xsol',host).hidden=false;
@@ -2062,9 +2124,9 @@ function Exam(host,opts){
     if(k==='give')finish();if(k==='next'){opts.next();return}foc()});
   // za osvežitev strani: ukazi so zapisani kot mesta v M.items
   const ix=it=>it?M.items.indexOf(it):-1,na=i=>M.items[i]||null;
-  const stanje=()=>{const S=x=>[...x].map(ix),L=[...hist.children].slice(-80);return{n:M.items.length,st:{lvl:st.lvl,path:st.path,name:st.name,err:st.err,help:st.help,w:st.w,h:st.h,sol:st.sol,tema:st.tema,alt:st.alt,kon:st.kon,vid:st.vid,nz:st.nz},end:st.end,ch:M.child[st.path]||null,done:S(st.done),res:S(st.res),nap:[...st.nap].map(([i,v])=>[ix(i),v]),pom:[...st.pom].map(([i,v])=>[ix(i),v]),zad:st.zad?[st.zad.raw,ix(st.zad.it)]:null,zi:ix(st.zadIt),bar:[...bar].map(([i,v])=>[ix(i),v]),prv:S(prv),
+  const stanje=()=>{const S=x=>[...x].map(ix),L=[...hist.children].slice(-80);return{n:M.items.length,st:{lvl:st.lvl,path:st.path,name:st.name,err:st.err,help:st.help,w:st.w,h:st.h,sol:st.sol,tema:st.tema,alt:st.alt,shr:st.shr,kon:st.kon,vid:st.vid,nz:st.nz},end:st.end,ch:M.child[st.path]||null,done:S(st.done),res:S(st.res),nap:[...st.nap].map(([i,v])=>[ix(i),v]),pom:[...st.pom].map(([i,v])=>[ix(i),v]),zad:st.zad?[st.zad.raw,ix(st.zad.it)]:null,zi:ix(st.zadIt),bar:[...bar].map(([i,v])=>[ix(i),v]),prv:S(prv),
     U:U.slice(-60).map(u=>({...u,done:S(u.done),n:L.indexOf(u.n)})),odv:odv.L(),nam:(x=>x&&x[0]!=='odv'?[ix(x[0]),x[1]]:null)(nam.vzemi()),H:L.map(e=>e.outerHTML).join(''),v:inp.value}};
-  {const c=opts.cur;if(c&&c.n===M.items.length){const Y=L=>new Set(L.map(na).filter(Boolean)),Z=L=>L.filter(([i])=>na(i)).map(([i,v])=>[na(i),v]);
+  {const c=opts.cur;if(c&&(c.n===M.items.length||c.n===M.items.length-1&&jeShr(M.items[c.n]))){const Y=L=>new Set(L.map(na).filter(Boolean)),Z=L=>L.filter(([i])=>na(i)).map(([i,v])=>[na(i),v]);
     Object.assign(st,c.st,{done:Y(c.done),res:Y(c.res),nap:new Map(Z(c.nap)),pom:new Map(Z(c.pom)),zad:c.zad&&{raw:c.zad[0],it:na(c.zad[1])},zadIt:na(c.zi)});if(st.path&&c.ch&&!M.child[st.path])M.child[st.path]=c.ch;Z(c.bar).forEach(([i,v])=>bar.set(i,v));Y(c.prv).forEach(i=>prv.add(i));
     odv.daj(c.odv);hist.innerHTML=c.H;c.U.forEach(u=>U.push({...u,done:Y(u.done),n:hist.children[u.n]||null}));if(c.nam&&na(c.nam[0]))nam.daj(na(c.nam[0]),c.nam[1]);inp.value=c.v||'';hist.scrollTop=hist.scrollHeight;if(c.end){upd();finish()}}}
   if(!st.end){upd();paint()}
@@ -2267,6 +2329,7 @@ addEventListener('pagehide',scShrani);document.addEventListener('visibilitychang
 const SIMK='sloskills-ekstrem';
 const simShrani=o=>{try{o?localStorage.setItem(SIMK,JSON.stringify(o)):localStorage.removeItem(SIMK)}catch(e){}};
 const simNalozi=()=>{try{const o=JSON.parse(localStorage.getItem(SIMK));return o&&o.out&&o.S&&window.SCEN_ID(o.id)?o:null}catch(e){return null}};
+const ipNap=M=>M.adr?M.adr().map(a=>a.ip).filter(Boolean):undefined; // naslovi naprave za UCINEK.oceni
 const simStej=o=>Object.values(o.S).reduce((n,s)=>n+s.log.length,0);
 // en terminal za vse naprave; opts: {stanje(d), model(d), sw(d), shrani()}; vrne {izberi(d)}
 function Sim(host,opts){
@@ -2313,16 +2376,22 @@ function Sim(host,opts){
     else if(e.key==='Tab'){e.preventDefault();tabTipka(inp,simPoziv(s),'ios',simHint(s),paint)}});
   term.addEventListener('click',()=>{if(!String(getSelection()))foc()});
   return{nazaj,vnesiVse,izberi(d){vp.preklic('');if(dev)stare[dev]=[...hist.childNodes];dev=d;s=opts.stanje(d);hist.innerHTML='';if(stare[d]){hist.append(...stare[d]);hist.scrollTop=hist.scrollHeight}else s.zg.forEach(([p,r])=>zapis(p,r));inp.value='';paint();poziv();if(window.innerWidth>900)foc()}}}
-const simBarve=(d,r,pm)=>r.rows.map(x=>{const h=pm.has(d.dev+'|'+x.it.i);return razU(d.steps,x.it.i,'ios',x.ok?h?'o':'g':'r',x.ok?h?'s pomočjo':'':x.e?'napačno':'manjka')});
+const zakajT=z=>z.ti?`ti: »${z.ti}«. Zakaj: ${z.t}`:z.t,simBarve=(d,r,pm,M,log)=>r.rows.map(x=>{const h=pm.has(d.dev+'|'+x.it.i);return razU(d.steps,x.it.i,'ios',x.ok?h?'o':'g':'r',x.ok?h?'s pomočjo':'':(x.e?'napačno, ':'manjka, ')+zakajT(simZakaj(M,x,log)))});
 const zakajHtml=(b,t)=>`<span class="uc"><b>${b}</b> ${esc(t)}</span>`;
 // pregled oddaje ene naprave: zahtevana konfiguracija po načinih, pri napačnih še uporabnikov vnos
-function simPregled(d,M,r){
+function simPregled(d,M,r,s){
   const G=new Map();r.rows.forEach(x=>{const k=x.it.ctx;if(!G.has(k))G.set(k,[]);G.get(k).push(x)});
   const glava=c=>!c||c==='#'?'':c.split('>').map((_,i,A)=>{const it=M.items.find(y=>y.path===A.slice(0,i+1).join('>'));return it?ansOf(it.s):A[i]}).join(' → ');
-  const odvec=r.extra.filter(x=>!x.k),uc=(e,it)=>{const z=e.x.filter(y=>y!=='#'),o=z.length&&SIM_ODPRI.filter(([re])=>re.test(z[z.length-1])).pop();if(!it&&M.adr&&z.length){const p=drugPot(M,{path:z.map(exCanon).join('>'),done:new Set(r.rows.filter(x=>x.ok).map(x=>x.it)),alt:[]},e.r,e.c),t=p&&(p.zakaj||p.opomba);if(t)return zakajHtml(p.zakaj?'Zakaj:':'Dela, a ne šteje.',t)}return e.x[0]==='#'||z.length&&!o?'':UCINEK.html(UCINEK.oceni(e.r,`X(${o?o[1]:'config'})#`,rHintOf(z[0]),it?ansOf(it.s):null))};
+  const zak=x=>{const z=simZakaj(M,x,s.log);return`<span class="ti">${z.ti?`ti: <code>${esc(z.ti)}</code> `:''}${esc(z.t)}${x.e&&!x.zakaj?uc(x.e,x.it):''}</span>`};
+  const odvec=r.extra.filter(x=>!x.k),uc=(e,it)=>{const z=e.x.filter(y=>y!=='#'),o=z.reduce((P,k)=>[...P,SIM_ODPRI.find(([re,,p])=>re.test(k)&&(!p||P.some(y=>y&&y[1]===p)))],[]).pop();if(!it&&M.adr&&z.length){const p=drugPot(M,{path:z.map(exCanon).join('>'),done:new Set(r.rows.filter(x=>x.ok).map(x=>x.it)),alt:[]},e.r,e.c),t=p&&(p.zakaj||p.opomba);if(t)return zakajHtml(p.zakaj?'Zakaj:':'Dela, a ne šteje.',t)}return e.x[0]==='#'||z.length&&!o?'':UCINEK.html(UCINEK.oceni(e.r,`X(${o?o[1]:'config'})#`,rHintOf(z[0]),it?ansOf(it.s):null,ipNap(M)))};
   return`<details class="simr" data-dev="${esc(d.dev)}"${r.ok===r.n&&!odvec.length?'':' open'}><summary><b>${esc(d.dev)}</b> <span class="${r.ok===r.n?'dobro':'slabo'}">${r.ok} / ${r.n}</span></summary>
-   ${[...G].map(([c,L])=>`${glava(c)?`<p class="simc"><code>${esc(glava(c))}</code></p>`:''}<ul class="simu${glava(c)?' zam':''}">${L.map(x=>`<li class="${x.ok?'ok':'ni'}"><span class="st" aria-label="${x.ok?'pravilno':'manjka ali napačno'}">${x.ok?'✓':'✗'}</span><div><code>${esc(ansOf(x.it.s))}</code>${x.ok?'':`<span class="ti">${x.e?`ti: <code>${esc(x.e.r)}</code>${x.zakaj?` – ${esc(x.zakaj)}${x.e.x.length?` (${esc(x.e.x.join(' → '))})`:' (globalni način)'}`:uc(x.e,x.it)}`:x.zakaj?esc(x.zakaj):'manjka'}</span>`}</div>${x.ok?'':ndot('cmd:'+cmdKey(d.steps,x.it.i,'ios'))}</li>`).join('')}</ul>`).join('')}
+   <p class="simt"><button type="button" class="ghost" data-term="${esc(d.dev)}">Odpri terminal</button></p>${simVpisi(s,r)}
+   ${[...G].map(([c,L])=>`${glava(c)?`<p class="simc"><code>${esc(glava(c))}</code></p>`:''}<ul class="simu${glava(c)?' zam':''}">${L.map(x=>`<li class="${x.ok?'ok':'ni'}"><span class="st" aria-label="${x.ok?'pravilno':'manjka ali napačno'}">${x.ok?'✓':'✗'}</span><div><code>${esc(ansOf(x.it.s))}</code>${x.ok?'':zak(x)}</div>${x.ok?'':ndot('cmd:'+cmdKey(d.steps,x.it.i,'ios'))}</li>`).join('')}</ul>`).join('')}
    ${odvec.length?`<p class="simc odv">Napačno ali odveč (tega rešitev nima):</p><ul class="simu zam">${odvec.map(x=>`<li class="ni"><span class="st">!</span><div><code>${esc(x.e.r)}</code><span class="ti">${esc(x.e.x.filter(y=>y!=='#').join(' → ')||'globalni način')}${uc(x.e)}</span></div></li>`).join('')}</ul>`:''}</details>`}
+// kaj je uporabnik na napravi vpisal, vrstico za vrstico (zahteva: po oddaji preveriti, ali je ukaz res izpustil): ✓ šteje, ✗ napačno, ↺ pozneje odstranjeno ali zamenjano
+function simVpisi(s,r){if(!s.zg.length)return'';const X=new Set(r.extra.map(x=>x.e)),V=new Set(r.E),nv=t=>t.trim().replace(/\s+/g,' '),Z=[];let p=s.log.length-1;
+  for(let i=s.zg.length-1;i>=0;i--){const[pr,raw]=s.zg[i],t=nv(raw);let k='';if(p>=0&&(s.log[p].r===t||s.log[p].r===t.replace(/^do /i,''))){const e=s.log[p--];k=X.has(e)?'ni':r.upor.has(e)?'ok':!V.has(e)&&!e.o&&e.x[0]!=='#'&&!/^no /i.test(e.c)?'st':''}Z.unshift([pr,raw,k])}
+  return`<details class="simh"><summary>Kaj si vpisal (${Z.length})</summary><ul>${Z.map(([pr,raw,k])=>`<li class="${k}"><span class="st"${k?` role="img" aria-label="${{ok:'šteje',ni:'napačno',st:'pozneje odstranjeno ali zamenjano'}[k]}"`:''}>${{ok:'✓',ni:'✗',st:'↺'}[k]||''}</span><code><span class="pr">${esc(pr)}</span> ${esc(raw)}</code></li>`).join('')}</ul><p class="note">✓ šteje, ✗ napačno, ↺ pozneje odstranjeno ali zamenjano. Vrstice brez oznake samo odprejo način ali kaj pokažejo.</p></details>`}
 // točke za izbiro algoritmov in protokolov (izbira.js)
 const izbTab=o=>!o.vrste.length?'':`<h3>Tvoja izbira: ${o.t} / ${o.max} točk</h3><div class="scroll"><table class="dtab izbt"><thead><tr><th>Kaj</th><th>Izbral si</th><th>Točke</th><th>Zakaj</th></tr></thead><tbody>${o.vrste.map(x=>`<tr><th scope="row">${esc(x.ime)}</th><td>${x.ti.map(t=>`<code>${esc(t)}</code>`).join(', ')||'–'}</td><td>${x.t} / 5</td><td>${esc(x.zakaj)}${x.boljse?`. Največ točk: <code>${esc(x.boljse)}</code>`:''}</td></tr>`).join('')}</tbody></table></div><p class="note">Lestvica je po Ciscovih priporočilih za šifriranje. Ocenjevalec na tekmovanju ima lahko svojo.</p>`;
 // tabela naslovov po napravah (kot na tekmovanju); slika je takrat brez naslovov
@@ -2533,19 +2602,20 @@ function viewScen(main){
     const o=(sv&&sv.o)||oi||{...izbire('ekstrem'),osn:sv?true:izbire('ekstrem').osn,nac:'ekstrem'},ime=NAC_IME[o.nac]||'Ekstremno';
     const sc=dobi(id),out=sv?sv.out:nova(id,store.get('scen-addr',true));if(o.izb&&!sv)IZBIRA.skrij(out);const H=window.SCEN_HARD(sc,out,{osn:o.osn});if(out.izb)H.osn=H.osn.map(IZBIRA.txt);const Q=naslovi(out),nov=d=>{const s=simNova(d.t);if(!o.osn)s.name=s.ime0=d.dev;return s};
     const D=H.devs,IM=D.map(d=>d.dev),KD=mrKd(sc,out),PR=Object.fromEntries(D.map(d=>[d.dev,d.pre?mrPolna(d.pre):[]])),mreza=()=>mrScen(out,d=>st[d]?PR[d].concat(st[d].log):KD[d],d=>KD[d]),Md={},model=d=>{if(!Md[d]){const M=Md[d]=examModel(D.find(x=>x.dev===d).steps);M.izb=!!out.izb;M.adr=mrAdr(d,M,false,{mreza:()=>mrScen(out,x=>(PR[x]||[]).concat(KD[x]||[]),x=>KD[x])})}return Md[d]},st=sv?sv.S:Object.fromEntries(D.map(d=>[d.dev,nov(d)])),pm=new Set(sv&&sv.pm||[]);
-    let cur=sv&&st[sv.cur]?sv.cur:D[0].dev,odd=!!(sv&&sv.odd);const mj=sv&&sv.mj||meja(id,out,o.nac),ura=Ura({meja:mj,D:sv&&sv.D}),shrani=()=>{simShrani({res:!!main.querySelector('.oddano'),id,out,S:st,cur,odd,o,pm:[...pm],mj,D:ura.D});stevec();namOsv()},stej=()=>simStej({S:st});delo({ime:o.nac==='izpit'?'izpit':o.nac==='cel'?'nalogo':'ekstremno nalogo',start,shr:'Napredek je shranjen, nadaljuješ na začetni strani.',konec:()=>!!main.querySelector('.oddano')});
+    let cur=sv&&st[sv.cur]?sv.cur:D[0].dev,odd=!!(sv&&sv.odd),ogled=null;const podpis=()=>JSON.stringify(D.map(d=>st[d.dev].log.map(e=>[e.x,e.c]))); // ogled = nastavitve ob ogledu terminala po oddaji: čas teče šele, ko uporabnik kaj spremeni
+    const mj=sv&&sv.mj||meja(id,out,o.nac),ura=Ura({meja:mj,D:sv&&sv.D}),shrani=()=>{if(ogled!==null&&podpis()!==ogled){ogled=null;$('#oddaj').textContent='Oddaj znova';ura.del(cur)}simShrani({res:!!main.querySelector('.oddano'),id,out,S:st,cur,odd,o,pm:[...pm],mj,D:ura.D});stevec();namOsv()},stej=()=>simStej({S:st});delo({ime:o.nac==='izpit'?'izpit':o.nac==='cel'?'nalogo':'ekstremno nalogo',start,shr:'Napredek je shranjen, nadaljuješ na začetni strani.',konec:()=>!!main.querySelector('.oddano')});
     main.innerHTML=`<section class="band scen-wrap xwork ekst"><div class="scol"><div class="shead"><h1>${ime}: ${esc(sc.name)}</h1>${zn27(out)}${pika(sc)}${Q.gumb()}<button type="button" class="ghost" id="snew">Nova topologija</button><button type="button" class="ghost" id="sback">Teme</button></div>
       ${Q.leva()}</div>
       <div class="sright"><div class="gtop"><div class="stabs" role="group" aria-label="Naprava">${D.map(d=>`<button type="button" class="chip" data-tab="${esc(d.dev)}">${esc(d.dev)}</button>`).join('')}</div>${o.pom?'<button type="button" class="ghost" id="xnam" title="Namig za prvi ukaz, ki na izbrani napravi še manjka">Namig</button><button type="button" class="ghost" id="xres" title="Prvi ukaz, ki na izbrani napravi še manjka">Rešitev</button>':''}<button type="button" class="ghost" id="xnaz" title="En ukaz nazaj na izbrani napravi">↶ Nazaj</button><span id="ura"></span><button type="button" class="btn" id="oddaj">Oddaj</button></div>
        <div class="xgoal" tabindex="0" role="region" aria-label="Navodila naloge"></div>
        <article class="kar" id="kar"></article></div></section>`;
     const W=main.querySelector('.xwork');xwSee(W);uraV('#ura',ura);let sim=null;const namigi=Namigi();const GU=()=>['#oddaj','#xnaz','#xnam','#xres'].map(x=>$(x)).filter(Boolean),NM={},povej=()=>{const e=$('#xmsg'),h=NM[cur];if(e){e.innerHTML=h?h.h:'';e.hidden=!h}},
-      namOsv=()=>{const h=NM[cur];if(h&&(!h.it||simOceni(model(cur),st[cur].log).rows.some(y=>y.it===h.it&&y.ok))){delete NM[cur];povej()}};
+      namOsv=()=>{const h=NM[cur];if(h&&(!h.it||simOceni(model(cur),st[cur].log,mrShr(st[cur])).rows.some(y=>y.it===h.it&&y.ok))){delete NM[cur];povej()}};
     const zaht={},stevec=()=>{const e=$('#xcnt');if(!e)return;const n=zaht[cur]=zaht[cur]||simOceni(model(cur),[]).n;e.textContent=`${cur}: vpisanih ukazov ${st[cur].log.length}, zahtev ${n}`};
-    const oznaci=()=>napOznaci(W,IM,cur),izberi=d=>{cur=d;ura.del(d);W.querySelectorAll('[data-tab]').forEach(b=>{const on=b.dataset.tab===d;b.classList.toggle('on',on);b.setAttribute('aria-pressed',on)});oznaci();povej();sim.izberi(d);polje();shrani()};
+    const oznaci=()=>napOznaci(W,IM,cur),izberi=d=>{cur=d;if(ogled===null)ura.del(d);W.querySelectorAll('[data-tab]').forEach(b=>{const on=b.dataset.tab===d;b.classList.toggle('on',on);b.setAttribute('aria-pressed',on)});oznaci();povej();sim.izberi(d);polje();shrani()};
     // namig in rešitev veljata za ukaz, ki je vtipkan, sicer za naslednjo neizpolnjeno zahtevo teme, ki jo uporabnik nastavlja (zadnji vpisan ukaz)
     const TRd={},tr=d=>TRd[d]||(TRd[d]=TemeRed(model(d),D.find(x=>x.dev===d).steps,D.find(x=>x.dev===d).nal)),temaZad=L=>{const I=model(cur).items;let t=null;for(const e of st[cur].log){const p=e.x[0]==='#'?'#':e.x.map(exCanon).join('>'),it=I.find(y=>y.ctx===p&&(evaluate(e.r,y.c,true).state==='done'||evaluate(e.c,y.c,true).state==='done'));if(it)t=tr(cur).po(it,t,L)}return t};
-    const pomoc=res=>{const L=simOceni(model(cur),st[cur].log).rows.filter(y=>!y.ok).map(y=>y.it),s=st[cur],raw=($('#ktr .inp')||{}).value||'',pot=s.path.map(y=>y.k).join('>'),tz=temaZad(L),dp=raw.trim()&&s.lvl!=='exec'?drugPot(model(cur),{path:pot,done:new Set(model(cur).items.filter(y=>!L.includes(y))),alt:[]},raw.trim(),iosPolno(raw.trim(),simPoziv(s),simHint(s))):null,it=ciljUkaz(raw,L,s.lvl==='exec'?'#':pot,tz==null?undefined:y=>tr(cur).je(y,tz))||dp&&L.find(y=>y===dp.cilj)||tr(cur).nasl(L,tz,s.lvl==='exec'?'':pot);if(!it){NM[cur]={h:'Na tej napravi ne manjka noben ukaz.'};return povej()}const c=ansOf(it.s),kje=it.ctx==='#'?cur+'#':it.ctx?nacPot(model(cur),it.ctx).replace(/[»«]/g,''):'globalni način';pm.add(cur+'|'+it.i);shrani();
+    const pomoc=res=>{const L=simOceni(model(cur),st[cur].log,mrShr(st[cur])).rows.filter(y=>!y.ok).map(y=>y.it),s=st[cur],raw=($('#ktr .inp')||{}).value||'',pot=s.path.map(y=>y.k).join('>'),tz=temaZad(L),dp=raw.trim()&&s.lvl!=='exec'?drugPot(model(cur),{path:pot,done:new Set(model(cur).items.filter(y=>!L.includes(y))),alt:[]},raw.trim(),iosPolno(raw.trim(),simPoziv(s),simHint(s))):null,it=ciljUkaz(raw,L,s.lvl==='exec'?'#':pot,tz==null?undefined:y=>tr(cur).je(y,tz))||dp&&L.find(y=>y===dp.cilj)||tr(cur).nasl(L,tz,s.lvl==='exec'?'':pot);if(!it){NM[cur]={h:'Na tej napravi ne manjka noben ukaz.'};return povej()}const c=ansOf(it.s),kje=it.ctx==='#'?cur+'#':it.ctx?nacPot(model(cur),it.ctx).replace(/[»«]/g,''):'globalni način';pm.add(cur+'|'+it.i);shrani();
       NM[cur]={it,h:res?`Rešitev: ${potHtml(prostPot(model(cur),{lvl:s.lvl,path:pot},it))}<code>${esc(c)}</code>`:`Namig (${esc(kje)}): ${esc(namigi(cur+'|'+it.i,ciljUkaz(raw,[it],it.ctx)?raw:'',it.c,Q.tx(it.s[1])))}`};povej()};
     // polje za celo konfiguracijo: v načinu »Cel config« je odprto, dokler naprava nima ukazov; besedilo (txt) se shrani, tv = nazadnje vneseno
     const PO={},odprto=()=>PO[cur]??(o.nac==='cel'&&!st[cur].log.length),polje=()=>{const e=$('#xcfg');if(!e)return;const x=odprto(),b=$('#xcel'),d=cur;e.hidden=!x;$('#ktr').hidden=x;$('#xnaz').disabled=x;b.textContent=x?'Terminal':'Cel config';b.setAttribute('aria-pressed',x);
@@ -2557,27 +2627,30 @@ function viewScen(main){
     if(o.pom){$('#xnam').onclick=()=>pomoc(false);$('#xres').onclick=()=>pomoc(true)}
     const vaja=()=>{W.classList.remove('oddano');$('#kar').innerHTML=`<div class="xtop">${o.st?'<p class="note xst" id="xcnt"></p>':''}<button type="button" class="ghost" id="xcel" title="Prilepi ali napiši celo konfiguracijo naprave naenkrat">Cel config</button></div>${o.pom?'<p class="xmsg" id="xmsg" aria-live="polite" hidden></p>':''}<div class="cfgp" id="xcfg" hidden></div><div id="ktr"></div>`;GU().forEach(b=>{b.hidden=false});$('#xcel').onclick=()=>{PO[cur]=!odprto();polje();if(!PO[cur])sim.izberi(cur)};sim=Sim($('#ktr'),{stanje:d=>st[d],nova:d=>nov(D.find(x=>x.dev===d)),mreza,shrani});izberi(cur)};
     W.addEventListener('click',e=>{const b=e.target.closest('[data-tab]'),g=e.target.closest('.sdev.sim'),d=b?b.dataset.tab:g&&g.dataset.sim;if(!d)return;if(!W.classList.contains('oddano'))return izberi(d);
-      const x=[...W.querySelectorAll('.simr')].find(y=>y.dataset.dev===d);if(x){x.open=true;$('#kar').scrollTo({top:x.offsetTop-$('#kar').offsetTop-8})}});
+      const x=[...W.querySelectorAll('.simr')].find(y=>y.dataset.dev===d);if(x){x.open=true;$('#kar').scrollTo({top:x.offsetTop-$('#kar').offsetTop-8});gledam(d)}});
+    // po oddaji je označena naprava, ki jo uporabnik v rezultatu gleda (pri skupnem rezultatu nobena), ne zadnja iz terminala
+    const gledam=d=>{W.querySelectorAll('[data-tab]').forEach(b=>{const on=b.dataset.tab===d;b.classList.toggle('on',on);b.setAttribute('aria-pressed',on)});napOznaci(W,IM,d)};
+    $('#kar').addEventListener('scroll',()=>{if(!W.classList.contains('oddano'))return;const K=$('#kar'),v=K.getBoundingClientRect().top+K.clientHeight/3,L=[...K.querySelectorAll('.simr')].filter(y=>y.getBoundingClientRect().top<v);gledam(L.length?L[L.length-1].dataset.dev:null)},{passive:true});
     navPrikaz(W,H,Q,out);Q.vklopi(main,()=>{navPrikaz(W,H,Q,out);oznaci()});$('#snew').onclick=()=>{if(!odd&&stej()&&!confirm('Vpisani ukazi se bodo zavrgli. Začnem z novo topologijo?'))return;playEkst(id,null,o)};$('#sback').onclick=start;
     $('#xnaz').onclick=()=>sim.nazaj();
-    $('#oddaj').onclick=()=>{const N=D.map(d=>d.dev).filter(d=>odprtoB(d));if(N.length){const c=cur;N.forEach(d=>vnesi(cfgRazdeli(st[d].txt,IM,d)));izberi(c)}const P=D.filter(d=>!st[d.dev].log.length).map(d=>d.dev);if(!P.length||confirm(`Brez ukazov: ${P.join(', ')}. Vseeno oddam?`))oddaj()};
+    $('#oddaj').onclick=()=>{const N=D.map(d=>d.dev).filter(d=>odprtoB(d));if(N.length){const c=cur;N.forEach(d=>vnesi(cfgRazdeli(st[d].txt,IM,d)));izberi(c)}const P=D.filter(d=>!st[d.dev].log.length).map(d=>d.dev);if(!P.length||odd||confirm(`Brez ukazov: ${P.join(', ')}. Vseeno oddam?`))oddaj()};
     function oddaj(){
       ura.stoj();
-      const R=D.map(d=>({d,r:simOceni(model(d.dev),st[d.dev].log)})),ok=R.reduce((n,x)=>n+x.r.ok,0),n=R.reduce((q,x)=>q+x.r.n,0),odv=R.reduce((q,x)=>q+x.r.extra.filter(y=>!y.k).length,0);
+      const R=D.map(d=>({d,r:simOceni(model(d.dev),st[d.dev].log,mrShr(st[d.dev]))})),ok=R.reduce((n,x)=>n+x.r.ok,0),n=R.reduce((q,x)=>q+x.r.n,0),odv=R.reduce((q,x)=>q+x.r.extra.filter(y=>!y.k).length,0);
       const lep=o.nac==='cel'||D.some(d=>st[d.dev].lep);if(!odd){odd=true;R.filter(({d})=>!st[d.dev].lep).forEach(({d,r})=>r.rows.forEach(x=>{const h=pm.has(d.dev+'|'+x.it.i);recordStat(classify(d.steps,x.it.i,'ios'),x.ok&&!h,x.ok?0:1,h,true)}));if(!pm.size){const kl=lep?'scen-cel-res':'scen-ekst-res',E=store.get(kl,{});E[id]={ok,n};store.set(kl,E)}dnevDejavnost(`${ime}: ${sc.name} (${Math.round(100*ok/n)} %)`)}
       W.classList.add('oddano');shrani();GU().forEach(b=>{b.hidden=true});main.querySelector('.sscroll').innerHTML=scenSVG(out.topo);
-      const BR=R.map(({d,r})=>simBarve(d,r,pm));
+      const BR=R.map(({d,r})=>simBarve(d,r,pm,model(d.dev),st[d.dev].log));
       $('#kar').innerHTML=`<h2>${Math.round(100*ok/n)} % – ${ok} od ${n} zahtev</h2><p class="note">${poMeji(ura.vse(),mj)}</p>${razHtml(R.map(({d,r},i)=>({ime:d.dev,op:`${uraF(ura.s(d.dev))} · ${r.ok} / ${r.n} zahtev`,B:BR[i]})))}<p class="note">${ok===n&&!odv?'Vse je pravilno. Bravo!':`Zelena ✓ je izpolnjena zahteva, rdeči ✗ manjka ali je napačen.${odv?` Odvečnih ali napačnih ukazov: ${odv}.`:''} Klikni rdečo piko pri ukazih, ki jih moraš ponoviti.`}${pm.size?` Ukazov z namigom ali rešitvijo: ${pm.size}.`:''}</p>
        ${out.izb?izbTab(IZBIRA.oceni(D.map(d=>({dev:d.dev,steps:d.steps,E:simOstane(st[d.dev].log)})))):''}
-       <p class="lnav wrap"><button type="button" class="btn" id="xpop">${ok===n&&!odv?'Nazaj v terminal':'Popravi in oddaj znova'}</button><button type="button" class="ghost" id="xnova">Nova topologija</button><button type="button" class="ghost" id="xist">Ista topologija od začetka</button></p>${R.map(x=>simPregled(x.d,model(x.d.dev),x.r)).join('')}`;
-      $('#kar').scrollTop=0;$('#xpop').onclick=()=>{main.querySelector('.sscroll').innerHTML=Q.slika();vaja()};$('#xnova').onclick=()=>playEkst(id,null,o);$('#xist').onclick=()=>playEkst(id,{out,S:Object.fromEntries(D.map(d=>[d.dev,nov(d)])),cur:D[0].dev,o});$('#xpop').focus({preventScroll:true})}
+       <p class="lnav wrap"><button type="button" class="btn" id="xpop">${ok===n&&!odv?'Nazaj v terminal':'Popravi in oddaj znova'}</button><button type="button" class="ghost" id="xnova">Nova topologija</button><button type="button" class="ghost" id="xist">Ista topologija od začetka</button></p>${R.map(x=>simPregled(x.d,model(x.d.dev),x.r,st[x.d.dev])).join('')}`;
+      gledam(null);const vTerm=(d,t)=>{if(d)cur=d;ogled=d?podpis():null;main.querySelector('.sscroll').innerHTML=Q.slika();$('#oddaj').textContent=t;vaja()};$('#kar').scrollTop=0;$('#xpop').onclick=()=>vTerm(null,'Oddaj znova');$('#kar').querySelectorAll('[data-term]').forEach(b=>{b.onclick=()=>vTerm(b.dataset.term,'Nazaj na rezultat')});$('#xnova').onclick=()=>playEkst(id,null,o);$('#xist').onclick=()=>playEkst(id,{out,S:Object.fromEntries(D.map(d=>[d.dev,nov(d)])),cur:D[0].dev,o});$('#xpop').focus({preventScroll:true})}
     vaja();SCZ=null;scDaj(sessionStorage,'{"nac":"E"}');if(kaz)oddaj()}
   // izpit: navodila po točkah, vsaka naprava v celoti brez korakov; naprave (in na koncu »Preveri«) izbiraš v poljubnem vrstnem redu
   function playHard(id,again,sv){
     delo({ime:'izpit',start,shr:SHR,konec:()=>konec});const o=sv?sv.o:izbire('izpit'),sc=dobi(id),out=again||nova(id,store.get('scen-addr',true)),H=window.SCEN_HARD(sc,out,{osn:o.osn}),Q=naslovi(out),tx=t=>Q.tx(t);
     const devs=H.devs.map(d=>({...d,res:null})),IM=devs.map(d=>d.dev),n=devs.length,KD=mrKd(sc,out),EX=[],CU=sv?sv.T.map(x=>x.cur):[];let k=sv?sv.k:0,konec=false,zap=!!(sv&&sv.zap);
     // po konfiguraciji vseh naprav še naloge »Preveri« iz scenarija (show, ping)
-    const pv=out.tasks.filter(t=>t.steps.some(s=>/^(do )?(show|ping) /.test(ansOf(s)))).map(t=>({...t,res:null})),vse=[...devs,...pv];if(sv)sv.T.forEach((x,i)=>{vse[i].res=x.res});
+    const pv=out.tasks.filter(t=>t.steps.some(s=>/^(do )?(show|ping) /.test(ansOf(s)))).map(t=>({...t,steps:t.steps.filter(s=>!SHRANI.test(ansOf(s))),req:t.req.replace(window.SHR_REQ,''),res:null})),vse=[...devs,...pv];if(sv)sv.T.forEach((x,i)=>{vse[i].res=x.res});
     main.innerHTML=`<section class="band scen-wrap xwork izpit${izbRaz(o)}"><div class="scol"><div class="shead"><h1>Izpit: ${esc(sc.name)}</h1>${zn27(out)}${pika(sc)}${Q.gumb()}<button type="button" class="ghost" id="snew">Nova topologija</button><button type="button" class="ghost" id="sback">Teme</button></div>
       ${Q.leva()}</div>
       <div class="sright"><div class="gtop"><div class="stabs" role="group" aria-label="Naprave za nastaviti">${IM.map((d,i)=>`<button type="button" class="chip" data-k="${i}">${esc(d)}</button>`).join('')}${pv.length?`<button type="button" class="chip" data-k="${n}">Preveri</button>`:''}</div><span class="note" id="xst" aria-live="polite"></span><span id="ura"></span><button type="button" class="ghost" id="quit">Končaj</button></div>

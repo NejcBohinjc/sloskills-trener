@@ -708,7 +708,8 @@ function mrVpr(raw,poziv,mod){
   if(m=/^reload\b(?: (in|at) (\S+))?/.exec(c))return[...(mod?[{q:'System configuration has been modified. Save? [yes/no]: ',t:'yn',k:'save'}]:[]),{p:m[1]==='in'?`Reload scheduled in ${/:/.test(m[2])?m[2].replace(':',' hours and ')+' minutes':m[2]+' minutes'} by console\nReload reason: Reload Command`:m[1]?`Reload scheduled for ${m[2]}:00 by console\nReload reason: Reload Command`:'',q:'Proceed with reload? [confirm]',t:'c'}];
   return null}
 // shranjena in trenutna konfiguracija naprave v simulatorju se razlikujeta
-const mrNeshr=s=>{const a=s.log,b=s.shr||[],k=e=>e.x.join('>')+'|'+e.c;return a.length!==b.length||a.some((e,i)=>k(e)!==k(b[i]))};
+const mrNeshr=s=>{const f=L=>L.filter(e=>e.x[0]!=='#'),a=f(s.log),b=f(s.shr||[]),k=e=>e.x.join('>')+'|'+e.c;return a.length!==b.length||a.some((e,i)=>k(e)!==k(b[i]))};
+const mrShr=s=>!!s.shr&&!mrNeshr(s); // tekoča konfiguracija je v celoti shranjena
 // kaj clear pobriše iz izpisov show; velja do naslednjega nastavitvenega ukaza ali pinga (s.br)
 const MR_BR=[[/^clear ip nat translation/,'nat'],[/^clear (arp-cache|ip arp \d)/,'arp'],[/^clear mac address-table dynamic/,'mac'],[/^clear logging/,'log'],[/^clear ip dhcp binding/,'dhcp'],[/^clear ip route/,'pot'],[/^clear ip dhcp conflict/,'konf'],[/^clear ip dhcp snooping binding/,'snoop'],[/^clear (ip )?access-list counters/,'acl'],[/^clear counters/,'stevci'],[/^clear port-security (all|dynamic|sticky)/,'psec'],[/^clear (crypto (session|ikev2 sa|sa))/,'sa'],[/^clear ip bgp \S+$/,'bgp'],[/^clear ip eigrp (\d+ )?neighbors(?!.*soft)/,'eigrp'],[/^clear (ip|ipv6) ospf (\d+ )?process/,'ospf']];
 // učinek ukaza privilegiranega načina na stanje naprave s (simNova): log = tekoča, shr = shranjena konfiguracija, vd = vlan.dat izbrisan
@@ -830,7 +831,7 @@ function mrObmocja(T,tab,K0,pre){
   const ob=(d,l,o)=>{const u=ukazi(d,l).map(c=>c.match(/^ip ospf \d+ area (\S+)/)).find(Boolean);if(u)return u[1];const m=pokr(d,/^router ospf/,naslov(d,l,o));return m?m[3]:null},A={};
   T.links.forEach((L,i)=>{const a=ob(L.a,L.la,L.b),b=ob(L.b,L.lb,L.a);if(a!==null&&b!==null)(A[a]=A[a]||[]).push(i);else if((a!==null||b!==null)&&obaS(L,(d,l,o)=>ob(d,l,o)!==null)){const y=a!==null?a:b;(A[y]=A[y]||[]).push(i)}});
   const ar=Object.keys(A).sort();ar.forEach(a=>dodaj('ospf','OSPF area '+a,A[a],[]));if(!ar.length)dodaj('ospf','OSPF',[],naprave(d=>ima(d,/^router ospf/i)));
-  const eas=naprave(()=>1).map(d=>D[d].G.map(([,c])=>c.match(/^(?:router eigrp|address-family ipv4 unicast autonomous-system) (\d+)$/)).find(Boolean)).find(Boolean),eL=povez(L=>obaS(L,(d,l,o)=>!!pokr(d,/^router eigrp/,naslov(d,l,o))));
+  const eas=naprave(()=>1).map(d=>D[d].G.map(([,c])=>c.match(/^(?:router eigrp|address-family ipv4(?: unicast)? autonomous-system) (\d+)$/)).find(Boolean)).find(Boolean),eL=povez(L=>obaS(L,(d,l,o)=>!!pokr(d,/^router eigrp/,naslov(d,l,o))));
   dodaj('eigrp','EIGRP'+(eas?' AS '+eas[1]:''),eL,eL.length?[]:naprave(d=>ima(d,/^router eigrp/i)));
   dodaj('redist','redistribucija',[],naprave(d=>ima(d,/^redistribute (ospf|eigrp|bgp)/i)));
   dodaj('bgp','BGP',povez(L=>eden(L,(d,l,o,ol)=>{const a=naslov(o,ol,d);return!!a&&D[d]&&D[d].G.some(([p,c])=>/^router bgp/.test(p)&&c.startsWith('neighbor '+a+' remote-as'))})),[]);

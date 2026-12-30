@@ -323,6 +323,7 @@ const UKAZI=[
 [/^path tftp/,'Kam gre kopija: strežnik in ime datoteke. **$h** naprava zamenja s svojim imenom, zato je ukaz na vseh napravah enak, datoteke pa se ne prepišejo.'],
 [/^write-memory$/,'Kopija nastane ob vsakem shranjevanju konfiguracije, torej po vsaki potrjeni spremembi.'],
 [/^time-period (\d+)/,'Kopija nastane še vsakih **$1 minut**, tudi če nihče ne shrani.'],
+[/^(write memory|copy running-config startup-config)$/,'Tekoča konfiguracija je samo v RAM-u in ob izpadu elektrike izgine. Ukaz jo zapiše v **startup-config**, iz katere se naprava zažene.'],
 [/^copy running-config tftp/,'Ročna kopija, takoj. Najprej **kaj** (tekoča konfiguracija), nato **kam** (strežnik in ime datoteke). Ukaz je v privilegiranem načinu.'],
 [/^copy tftp/,'Obratna smer: najprej **od kod** (strežnik in datoteka), nato **kam** (flash te naprave). Ime ostane isto.'],
 [/^tftp-server /,'{dev} odslej sam odgovarja na zahteve TFTP, a samo za **to datoteko** in samo naslovom iz ACL na koncu.'],

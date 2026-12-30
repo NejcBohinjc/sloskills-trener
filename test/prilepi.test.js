@@ -27,7 +27,7 @@ const ids=W.SCENS.map(s=>s.id),L=[];ids.forEach(id=>{for(let s=1;s<=6;s++)for(co
 let napr=0;
 L.forEach(([I,sd,z],n)=>{if(n%DELOV!==DEL)return;const p=W.SCEN_P(A.seeded(sd),true);p.t27=z;const sc=W.SCEN_MIX(I),H=W.SCEN_HARD(sc,W.SCEN_GEN(sc,p)),D=H.devs.map(d=>d.dev),kje=`${I.join('+')}${z?'@27':''}#${sd}`;
   // koraki po ukazu v privilegiranem načinu nimajo svojega conf t: v konzoli ga uporabnik vpiše
-  const vrs=(d,poz)=>{let ex=false;return d.steps.flatMap(s=>{const c=A.ansOf(s),e=!/\(/.test(s[0]),R=[];if(ex&&!e)R.push((poz?d.dev+'#':'')+'conf t');ex=(e||/^end$/.test(c))&&!/^conf/.test(c);R.push((poz?s[0].replace(/^(Router|Switch)(?=[(#>])/,d.dev)+' ':'')+c);return R}).join('\n')};
+  const vrs=(d,poz)=>{let ex=false;return d.steps.flatMap(s=>{const c=A.ansOf(s),e=!/\(/.test(s[0]),R=[];if(ex&&!e)R.push((poz?d.dev+'#':'')+'conf t');if(e&&!ex)R.push((poz?d.dev+'(config)#':'')+'end');ex=(e||/^end$/.test(c))&&!/^conf/.test(c);R.push((poz?s[0].replace(/^(Router|Switch)(?=[(#>])/,d.dev)+' ':'')+c);return R}).join('\n')};
   [H.devs.map(d=>`! ${d.dev}\n${vrs(d)}\nend`).join('\n!\n'),H.devs.map(d=>vrs(d,true)).join('\n')].forEach((t,v)=>{
     const B=A.cfgRazdeli(t,D,D[0]);ok(`${kje} (${v}): naprave`,D.every(d=>B.some(x=>x[0]===d)));
     B.forEach(([d,V])=>{napr++;const x=H.devs.find(y=>y.dev===d),M=A.examModel(x.steps),s=A.simNova(x.t);A.cfgZac(V,true).forEach(c=>A.simVnos(s,c));const r=A.simOceni(M,s.log);
