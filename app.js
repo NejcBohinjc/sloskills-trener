@@ -1115,9 +1115,25 @@ function tockaNal(H,out,x){
   const T=TOC[x.k];if(!T)return null;const N=out.tasks.filter(t=>!/^Preveri/.test(t.title)),U=nalUkazi(N.filter(t=>t.dop?(out.dopT||{})[t.dop]===x.k:T[1].test(nalIme(t))));
   if(x.k==='STAT'&&!U.length){const P=N.filter(t=>nalIme(t)==='Upravljalski naslov');if(P.length)return['Upravljalski naslov',nalUkazi(P)]} // samo privzeti prehod stikal
   return[T[0],U.length?U:nalUkazi(N,{NASL:'Naslovi vmesnikov',STAT:'Statično usmerjanje',SVI:'L3 stikalo in SVI'}[x.k])]} // nastavitev je del druge naloge: izberi ukaze po temi
+// posamezna zahteva pod točko navodil: ime brez naprav, naslovov, vmesnikov in številk, da ostane označena tudi na drugi topologiji (D = imena naprav na sliki)
+function zahIme(z,D){const d=[...D].sort((a,b)=>b.length-a.length).map(x=>x.replace(/[.-]/g,'\\$&')).join('|')||'$^';
+  return z.replace(/\*\*/g,'').replace(/ po teh zahtevah:?$/,'').replace(new RegExp(`(?<![\\w-])(${d})(?![\\w-])`,'g'),'…').replace(/\b(G|Te|Fa)\d[\d/.–-]*(?<=\d)/g,'…').replace(/\b(Tunnel|Tu|LAN|Port-channel)\d+/g,'$1…').replace(/(naj nima dostopa do … prek|prepreči dostop do … prek) \S+( \(tcp \d+\))?/,'$1 …').replace(/^\S+(?= naj nima dostopa)/,'…').replace(/(ACL) [A-Z][A-Z0-9]*(-[A-Z0-9]+)*(?=[ ,.])/g,'$1 …').replace(/\b([Bb]azen[ua]?) [A-Z]+…?(?=[ ,.)])/g,'$1 …')
+   .replace(/(?<![\w…@–-])(?!802\.1)\d[\d.,:/–]*(?![\w])/g,m=>'…'+(/[.,:]$/.test(m)?m.slice(-1):'')).replace(/…((, | in | )…)+/g,'…').trim()}
+// ukazi za eno zahtevo: med ukazi točke U tisti, ki jih besedilo omenja [zahteva, ključ ukaza]; če nobeden, vsi ukazi točke
+const ZAH_U=[[/router-id/i,/router-id|\|eigrp \* \*$/],[/BFD/,/bfd|fall-over/],[/točka-točka/,/point-to-point/],[/overi|zaščiti z|MD5|HMAC/,/authentication|key|password/],[/Hello|vsako sekundo|zadržanja/,/hello|dead|hold|timers|rate fast/],[/Gb\/s/,/auto-cost/],[/strošek OSPF/i,/ospf cost/],[/pasivn|Prepreči pošiljanje/,/passive|af-interface/],[/stub|NSSA|Območje/i,/stub|nssa|default-cost/],[/povzet/i,/summary|range|ip route/],[/po zagonu/,/max-metric/],[/prioritet|DR na/,/priority/],
+ [/privzet[aoe]? pot/i,/default-information|ip route|ipv6 route/],[/izključi/i,/excluded/],[/bazen|Odjemalci/i,/dhcp pool|\|network|address prefix|default-router|dns|domain-name|nat pool|overload/],[/rezerviraj/,/\|host |client-identifier/],[/posreduj/,/helper/],[/opcijo|najem/,/option|lease/],[/pasovn/,/bandwidth/],[/segment TCP/,/mtu|mss/],[/Izvor (in cilj|tunela)|Tu(nnel)?\d/,/tunnel (source|dest)|interface/],[/geslom iz/,/password/],[/opiši/i,/description/],[/enega skoka/,/ttl/],[/javni blok/,/null0|network|prefix/],[/route-map/,/route-map|set /],
+ [/statični NAT|javnem naslovu/,/source static/],[/standardn\S* .*ACL|ACL-?.*NAT|razširjen/,/access-list|permit|deny|access-group/],[/dovoli|zavrzi|prepove/i,/permit|deny|drop|allowed|inspect/],[/zunanjega vmesnika/,/overload|nat outside/],[/največ .*prevodov/,/translation/],[/IP SLA/,/sla|track|icmp|frequency/],[/dvakratno metriko/,/variance/],[/imenovani način|klasični način/,/router eigrp|address-family|auto-summary/],[/IKEv2 naj/,/dpd/],[/oglase RA/,/nd ra/],[/ACL V6/,/ipv6 (access-list|traffic)|deny|permit/],[/naslove s slike/,/address|unicast/],[/HSRP za IPv6/,/ipv6/],[/Oglašuj/,/\|network|area \*/],[/PortFast|posredovati/,/portfast|bpduguard/],[/priklopom stikala/,/bpduguard/],[/prižgejo sama/,/errdisable/],[/postala vrh/,/guard root/],[/pred zanko/,/loopguard/],[/Vrh |vrh obeh/,/priority|root primary|root secondary/],[/predlogo/,/template|portfast|bpduguard/],
+ [/port security/,/port-security/],[/broadcast omeji/,/storm-control broadcast|limit rate/],[/Multicast/,/multicast level|trap|load-interval/],[/RA Guard/,/raguard|device-role/],[/802\.1X/,/dot1x|radius|port-control|\|address|\|key/],[/izoliraj/,/protected|block/],[/dodeljene prek DHCP/,/verify source/],[/Zaščiti VLAN/,/snooping|inspection/],[/uRPF/,/verify unicast/],[/redirects/,/redirects|proxy-arp/],[/glasovni/,/voice/],[/private VLAN/,/private-vlan/],[/(Ustvari|ustvari|ustvari SVI).*VLAN|VLAN.*ustvari/,/\|vlan \*|\|name|interface/],[/ v VLAN|dostopna/,/access/],
+ [/Zbiralnik/,/flow exporter|\|destination|transport/],[/monitor PROMET/,/monitor|record|exporter|\|source/],[/politiko OMEJI/,/police|policy/],[/razredom GOSTI/,/class-map|match|access-list|permit/],[/Območji sta/,/zone/],[/HTTPS, vklopi LLDP/,/http|lldp|cdp/],[/prednostni/,/ntp/],[/podpora/,/username|privilege/],[/ponuja|ponudi/,/tftp-server|access-list|permit/],[/lokalnim uporabnikom|in geslo/,/username|login|enable secret/],[/povezave proti usmerj/,/switchport/],[/podvmesnik/,/podvmesnik|encapsulation/],[/LACP|PAgP|pogajanje|Združi|protokola/,/channel-group|lacp/],[/kot trunk|native/,/trunk/],[/porazdeli/i,/load-balance/],[/UDLD/,/udld/],[/DTP/,/nonegotiate/],[/enkapsulacij/,/encapsulation/],[/zaupaj/i,/trust/],[/vezavo MAC/,/binding/],
+ [/stratum|strežnik \*\*NTP/,/\bntp/],[/syslog/,/logging/],[/AAA/,/aaa/],[/RADIUS/,/radius/],[/SNMP/,/snmp/],[/arhiviraj|kopiraj/i,/archive|path|tftp|write|time-period/],[/konzola odjavi/,/exec-timeout|logging sync/],[/blokiraj prijavo/,/login/],[/časovni pas/i,/clock/],[/Pred zapise/,/timestamps/],[/Dnevnik povečaj/,/buffered/],[/sporočilo dneva/i,/banner|domain lookup/],[/zgoščeno geslo za/,/enable/],[/uporabnika netadmin/,/username|password-encryption/],[/SSH različice/,/ssh|transport/],[/Domena je|domeno skills/,/domain name|crypto key|hostname/],[/Geslo naj ima/,/policy|-case|length|lifetime/],
+ [/GLAS/,/glas|signal|priority|bandwidth|dscp/],[/oblikuj/i,/shape|service-policy/],[/pravično/,/fair|class-default/],[/enako številki|Skupino|Navidezn|navidezni/i,/standby \* (ip|version)|vrrp/],[/vlogo nazaj/,/preempt/],[/izpade/,/track/],[/VTP/,/vtp/],[/MST/,/mst/],[/redistrib|uvoz/i,/redistribute|default-metric/],[/transportni|tunelski/,/mode t/],[/[Pp]eer/,/peer|address/],[/upravljalski naslov/,/ip address|default-gateway/]];
+const zahUkazi=(z,U)=>{const R=ZAH_U.filter(x=>x[0].test(z)).map(x=>x[1]),L=U.filter(k=>R.some(re=>re.test(k)));return L.length?L:U};
+// navodila Izpita in Ekstremnega: vsaka točka in vsaka zahteva pod njo ima svojo oznako; vrne funkcijo (točka, številka zahteve ali -1) → [ime, ukazi]
+function tockeOzn(H,out){const V=window.NAVODILA(H).flatMap(r=>r.L),D=out.topo.nodes.map(n=>n.id),M=new Map(),st={},ime=n=>{st[n]=(st[n]||0)+1;return st[n]>1?`${n} (${st[n]})`:n};const T=V.map(t=>[t,tockaNal(H,out,t)]),kol={};T.forEach(([,x])=>{if(x)kol[x[0]]=(kol[x[0]]||0)+1});
+  T.forEach(([t,x])=>{if(x)M.set(t.u,[[ime(kol[x[0]]>1?`${x[0]}: ${zahIme(t.u,D)}`:x[0]),x[1]],...t.z.map(z=>[ime(`${x[0]}: ${zahIme(z,D)}`),zahUkazi(z,x[1])])])});return(t,i=-1)=>(M.get(t.u)||[])[i+1]}
 // pika; ukazi naloge se ob oznaki shranijo (store 'nevem-nal'), da jih zavihek Ukazi ponudi za vajo
 const NAL_U={};
-const nalPika=(ime,U,lbl)=>{const k='nlg:'+ime;NAL_U[k]=U;return ndot(k,lbl)};
+const nalPika=(ime,U,lbl)=>{const k='nlg:'+ime;NAL_U[k]=U;return ndot(k,lbl)},nalTekst=(ime,U,html)=>{const k='nlg:'+ime;NAL_U[k]=U;return pikT(k,html)};
 
 // Packet Tracer: naslovi računalnikov in strežnikov [ime, IP, maska, prehod]; prehod je navidezni naslov (HSRP) ali naslov usmerjevalnika/L3 stikala v istem omrežju
 function ptHosts(out){
@@ -1345,7 +1361,7 @@ function Trainer(host,opts){
     else{$('.cnt',host).textContent=`${opts.unit||'Korak'} ${k+1} / ${opts.steps.length}`;$('.bar i',host).style.width=(k/opts.steps.length*100)+'%'}
     const task=$('.task',host);task.hidden=free&&!opts.koraki;
     $('.tkrat',host).innerHTML=free?'':kratBox(s.step[1]);
-    task.innerHTML=opts.taskHtml?opts.taskHtml(curIdx()):(s.lab&&opts.showLab?`<span class="src">${esc(s.lab.title)}</span>`:'')+esc(s.step[1]);
+    task.innerHTML=opts.taskHtml?opts.taskHtml(curIdx()):(s.lab&&opts.showLab?`<span class="src">${esc(s.lab.title)}</span>`:'')+(opts.koraki?pikT('cmd:'+cmdKey(opts.steps.map(x=>x.step),curIdx(),'ios'),esc(s.step[1])):esc(s.step[1]));
     {const o=orig(curIdx()),np=task.hidden||opts.brezPoli||st.cis?null:poliUkaz(o.SS,o.i,o.m);$('.tpoli',host).innerHTML=np?poliHtml([np.t]):''}
     if(st.cis){$('.cnt',host).textContent='Vsi ukazi so vpisani';const b=$('.bar i',host);if(b)b.style.width='100%';$('.tkrat',host).innerHTML='';if(!task.hidden)task.textContent=odvKonec}
     $('.line .pr',host).textContent=poziv();
@@ -1725,8 +1741,11 @@ document.addEventListener('click',e=>{if(!e.target.closest||!e.target.closest('[
 document.addEventListener('beforeinput',e=>{const t=e.target;if(!t.matches||!t.matches('.inp')||e.data!=='?')return;if(!t.dispatchEvent(new KeyboardEvent('keydown',{key:'?',bubbles:true,cancelable:true})))e.preventDefault()});
 const nevem=k=>store.get('nevem',{})[k]>0; // vrednost: čas oznake, negativna = odznačeno (mergeData vzame novejšo)
 const ndot=(k,lbl)=>`<button type="button" class="ndot${nevem(k)?' on':''}" data-nevem="${esc(k)}" aria-pressed="${nevem(k)}" title="${nevem(k)?'Označeno: to mi ne gre (klikni za odznačitev)':'Označi z rdečo piko: to mi ne gre ali ne razumem'}"><span aria-hidden="true"></span>${lbl?`<em>${lbl}</em>`:''}</button>`;
-function pikaStanje(x){const on=nevem(x.dataset.nevem);x.classList.toggle('on',on);x.setAttribute('aria-pressed',on);x.title=on?'Označeno: to mi ne gre (klikni za odznačitev)':'Označi z rdečo piko: to mi ne gre ali ne razumem'}
-document.addEventListener('click',e=>{const b=e.target.closest('[data-nevem]');if(!b)return;e.preventDefault();e.stopPropagation();
+// besedilo v scenarijih (točka navodil, naslov naloge, navodilo koraka): klik nanj ga označi, pika se pokaže šele ob oznaki (zahteva uporabnika)
+const pikT=(k,html)=>`<span class="pikt${nevem(k)?' on':''}" role="button" tabindex="0" data-nevem="${esc(k)}" aria-pressed="${nevem(k)}">${html}</span>`;
+document.addEventListener('keydown',e=>{if((e.key==='Enter'||e.key===' ')&&e.target.matches&&e.target.matches('.pikt')){e.preventDefault();e.target.click()}});
+function pikaStanje(x){const on=nevem(x.dataset.nevem);x.classList.toggle('on',on);x.setAttribute('aria-pressed',on);if(!x.matches('.pikt'))x.title=on?'Označeno: to mi ne gre (klikni za odznačitev)':'Označi z rdečo piko: to mi ne gre ali ne razumem'}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-nevem]');if(!b||b.matches('.pikt')&&!getSelection().isCollapsed)return;e.preventDefault();e.stopPropagation();
   const N=store.get('nevem',{}),k=b.dataset.nevem;const on=!(N[k]>0);N[k]=on?Date.now():-Date.now();store.set('nevem',N);if(on&&NAL_U[k])store.set('nevem-nal',{...store.get('nevem-nal',{}),[k]:NAL_U[k]});
   document.querySelectorAll('[data-nevem]').forEach(x=>{if(x.dataset.nevem===k)pikaStanje(x)});
   const tr=b.closest('.tr')||window.innerWidth>980&&b.closest('.xwork .sright'),p=tr&&tr.querySelector('.inp');if(p)p.focus({preventScroll:true});document.dispatchEvent(new CustomEvent('nevem'))},true);
@@ -2318,8 +2337,8 @@ function navHtml(H,tx,out,brez=[]){
   const D=H.devs.map(d=>d.dev),re=new RegExp('(?<![\\w-])('+[...D].sort((a,b)=>b.length-a.length).map(x=>x.replace(/[.-]/g,'\\$&')).join('|')+')(?![\\w-])','g'),T=t=>fmt(tx(t)).replace(re,'<span class="nd">$1</span>');
   const nas=out&&out.nn&&window.TOPO_TAB(out.topo).tab.some(t=>D.includes(t.dev)&&t.rows.some(x=>/^(G|Te|Fa|Lo)[\d/]+$/.test(x[0])&&/^\d+\./.test(x[1])));
   const glava=out?`<p class="navd"><b>Nastavi ${D.length} ${naprSt(D.length)}:</b> ${D.map(d=>`<span class="nd">${esc(d)}</span>`).join(', ')}.${out.topo.nodes.some(n=>/^(r|l3|sw|cloud)$/.test(n.t)&&!D.includes(n.id))?' Ostale naprave na sliki so že nastavljene.':''}${nas?' Naslovi IPv4 fizičnih vmesnikov in Loopback0 so že nastavljeni.':''}${H.osn.length?'':' Imena, SSH, gesla in sporočilo dneva so že nastavljeni.'}</p>`:'';
-  const pk=t=>{const x=out&&tockaNal(H,out,t);return x?' '+nalPika(...x):''}; // rdeča pika ob točki
-  return glava+window.NAVODILA(H).filter(x=>!brez.includes(x.k[0])).map((x,i)=>{const h=`${i+1}. ${esc(x.h)}`,l=`<ol class="navc">${x.L.map(t=>`<li>${T(t.u)}${pk(t)}${t.z.length?`<ol class="zah">${t.z.map(z=>`<li>${T(z)}</li>`).join('')}</ol>`:''}</li>`).join('')}</ol>`;
+  const oz=out&&tockeOzn(H,out),pk=(t,h,i)=>{const x=oz&&oz(t,i);return x?nalTekst(...x,h):h}; // klik na besedilo točke jo označi z rdečo piko
+  return glava+window.NAVODILA(H).filter(x=>!brez.includes(x.k[0])).map((x,i)=>{const h=`${i+1}. ${esc(x.h)}`,l=`<ol class="navc">${x.L.map(t=>`<li>${pk(t,T(t.u))}${t.z.length?`<ol class="zah">${t.z.map((z,i)=>`<li>${pk(t,T(z),i)}</li>`).join('')}</ol>`:''}</li>`).join('')}</ol>`;
     return x.k[0]==='OSN'&&H.osn.length?`<details class="navo"${store.get('nav-osn',true)?' open':''}><summary>${h} (vse naprave, ki jih nastavljaš)</summary>${l}</details>`:`<h3>${h}</h3>${l}`}).join('')}
 // okno z navodili v delovnem prostoru W: vsebina, zaprt prvi razdelek ostane zaprt, višino daljših navodil lahko uporabnik poveča
 function navPrikaz(W,H,Q,out){const g=W.querySelector('.xgoal');g.innerHTML=navHtml(H,Q.tx,out);const o=g.querySelector('.navo');if(o)o.addEventListener('toggle',()=>store.set('nav-osn',o.open));
@@ -2423,7 +2442,7 @@ function viewScen(main){
   const SHR='Napredek je shranjen, nadaljuješ na začetni strani.';
   // vodeno: razlaga teme, nato ukaz za ukazom (kaj, zakaj, od kod je vrednost – data-vodeno.js); show kaže samo to, kar je uporabnik že vpisal na vseh napravah
   function playVod(id,addr,again,sv){
-    const V=window.VODENO,sc=dobi(id),pikaN=t=>nalPika(nalIme(t,sc.name),nalUkazi([t]));delo({ime:'vodeni scenarij',start,shr:SHR,konec:()=>k>=tasks.length});const ids=id.split('+'),out=again||nova(id,addr),Q=naslovi(out,true,T=>({...T,zones:(T.zones||[]).filter(z=>!/^(OSPF|EIGRP|area)/.test(z.label))})),TT=Q.TT,tx=t=>Q.tx(t);
+    const V=window.VODENO,sc=dobi(id),pikaT=(t,h)=>nalTekst(nalIme(t,sc.name),nalUkazi([t]),esc(h));delo({ime:'vodeni scenarij',start,shr:SHR,konec:()=>k>=tasks.length});const ids=id.split('+'),out=again||nova(id,addr),Q=naslovi(out,true,T=>({...T,zones:(T.zones||[]).filter(z=>!/^(OSPF|EIGRP|area)/.test(z.label))})),TT=Q.TT,tx=t=>Q.tx(t);
     const tasks=out.tasks.map(t=>({...t,steps:V.koraki(t),v:V.korak(t)||{z:'',g:''},ime:t.title.endsWith(' '+t.dev)?t.title.slice(0,-t.dev.length-1).replace(/ na$/,''):t.title,kon:false,fin:false})),CU=[];let k=-1,zad=-1,zap=!!(sv&&sv.zap);if(sv)sv.T.forEach((x,i)=>{Object.assign(tasks[i],{kon:x.kon,fin:x.fin});CU[i]=x.cur});const nasl=()=>naslK(k,tasks.length,i=>tasks[i].fin);
     const KD=mrKd(sc,out),TM={},OD=[],ST={};tasks.forEach((t,i)=>{const S=ST[t.dev]=ST[t.dev]||[];OD[i]=S.length;S.push(...t.steps)});Object.keys(ST).forEach(d=>{TM[d]=examModel(ST[d])});
     const mreza=(j,done,dod)=>{const G={};tasks.forEach((t,i)=>{const S=G[t.dev]=G[t.dev]||new Set();const x=niz.tr(i)||(CU[i]&&{ima:q=>CU[i].done.includes(q)});t.steps.forEach((_,q)=>{if(i<j||(i===j?done(q):x&&x.ima(q)))S.add(OD[i]+q)})});return mrVodeno(out,KD,TM,(d,it)=>it.I.some(q=>G[d].has(q)),dod)};
@@ -2442,7 +2461,7 @@ function viewScen(main){
       W.querySelectorAll('.lgd td').forEach(c=>{const on=N.some(x=>(' '+c.textContent+' ').split(/[ ,;/]+/).includes(x));c.classList.toggle('vr',on);if(on)prva=prva||c});
       const L=W.querySelector('.xleg');if(L&&prva&&L.scrollHeight>L.clientHeight){const b=prva.getBoundingClientRect(),o=L.getBoundingClientRect();if(b.top<o.top||b.bottom>o.bottom)L.scrollTop+=b.top-o.top-L.clientHeight/3}};
     const ukaz=(t,i)=>{const c=ansOf(t.steps[i]),K=V.kje(c,t.dev,TT.tab,out.topo),x=V.ukaz(c,t.dev,t.title)||(explain(c,'ios')||{}).t||'';t.K=K;oznaci(t.dev,K);
-      return`<b class="vn">${esc(tx(t.steps[i][1]))}</b><code class="vc">${esc(c)}</code><span class="vz">${fmt(x)}</span>${K.length?`<span class="vk">${K.map(y=>`<span><code>${esc(y.v)}</code> ${esc(y.t)}</span>`).join('')}</span>`:''}`};
+      return`<b class="vn">${pikT('cmd:'+cmdKey(t.steps,i,'ios'),esc(tx(t.steps[i][1])))}</b><code class="vc">${esc(c)}</code><span class="vz">${fmt(x)}</span>${K.length?`<span class="vk">${K.map(y=>`<span><code>${esc(y.v)}</code> ${esc(y.t)}</span>`).join('')}</span>`:''}`};
     // uvod: kakšno težavo tema rešuje, kako deluje, pojmi in načrt dela
     function uvod(){
       const nacrt=[];tasks.forEach(t=>{const g=nacrt.find(x=>x[0]===t.ime);g?g[1].includes(t.dev)||g[1].push(t.dev):nacrt.push([t.ime,[t.dev]])});const j=k<0?zad:k;zad=j;k=-1;dots();oznaci('');akt=null;obm(OT);const zak=new Set();
@@ -2453,7 +2472,7 @@ function viewScen(main){
     function card(){
       if(k>=tasks.length)return konec();
       dots();obm(obmN(tasks[k]));if(niz.ima(k)){akt=niz.odpri(k);oznaci(tasks[k].dev,tasks[k].K);return akt.focus()}const t=tasks[k],j=k,p=tasks.findIndex((x,i)=>i<j&&x.ime===t.ime&&x.v.c===t.v.c),z=fmt(t.v.z);
-      kar.innerHTML=`<div class="khead"><span class="kdev">${esc(t.dev)}</span><h2>${esc(t.ime)}</h2>${pikaN(t)}<span class="knum">${k+1} / ${tasks.length}</span></div>
+      kar.innerHTML=`<div class="khead"><span class="kdev">${esc(t.dev)}</span><h2>${pikaT(t,t.ime)}</h2><span class="knum">${k+1} / ${tasks.length}</span></div>
        ${!z?'':p<0?`<p class="vzakaj">${z}</p>`:`<details class="vzakaj"><summary>Enako kot na ${esc(tasks[p].dev)}, vrednosti veljajo za ${esc(t.dev)}. Zakaj ta korak?</summary>${z}</details>`}<div id="ktr"></div>`;
       const tr=Trainer($('#ktr'),{steps:t.steps.map(st=>({step:st,mode:'ios'})),unit:'Ukaz',nostat:true,cur:CU[j],taskHtml:i=>ukaz(t,i),preveri:t.v.c,back:()=>{if(!j)return uvod();k=j-1;tasks[k].kon=tasks[k].fin=false;if(!niz.ima(k))return card();dots();obm(obmN(tasks[k]));akt=niz.odpri(k);akt.nazaj()},mreza:(done,dod)=>mreza(j,done,dod),nextLabel:()=>nasl()<tasks.length?'Naslednji korak':'Zaključi',
         doneHtml:()=>`<b class="vn">Kaj se je zgodilo${t.v.c?` <code>${esc(t.v.c)}</code>`:''}</b><span class="vz">${fmt(t.v.g)}</span>`,
@@ -2465,14 +2484,14 @@ function viewScen(main){
       if(n>=tasks.length/2&&!zap){zap=true;const R=store.get('scen-vod',{});ids.forEach(x=>{R[x]=1});R[id]=1;store.set('scen-vod',R);dnevDejavnost('Vodeno: '+sc.name)}
       kar.innerHTML=`<div class="vuvod"><h2>Omrežje deluje</h2><p>Zdaj isto nastavi še sam: v načinu Vaja dobiš na isti topologiji samo navodila, brez ukazov.</p>
        <h3>Bistvo</h3>${ids.map(x=>`${ids.length>1?`<p><b>${esc(window.SCEN_IME[x])}</b></p>`:''}<ul>${V.UVOD[x].k.map(y=>`<li>${fmt(y)}</li>`).join('')}</ul>`).join('')}
-       <h3>Koraki in preverjanje</h3><ol class="vplan">${tasks.map(t=>`<li>${esc(t.title)}${t.v.c?` <code>${esc(t.v.c)}</code>`:''}${t.kon?'':' <span class="note">preskočeno</span>'} ${pikaN(t)}</li>`).join('')}</ol></div>
+       <h3>Koraki in preverjanje</h3><ol class="vplan">${tasks.map(t=>`<li>${pikaT(t,t.title)}${t.v.c?` <code>${esc(t.v.c)}</code>`:''}${t.kon?'':' <span class="note">preskočeno</span>'}</li>`).join('')}</ol></div>
        <p class="lnav wrap vgo"><button type="button" class="btn" id="vsam">Zdaj sam: Vaja →</button><button type="button" class="ghost" id="vnova">Nova topologija</button><button type="button" class="ghost" id="vteme">Teme</button></p>`;
       kar.scrollTop=0;$('#vsam').onclick=()=>{store.set('scen-nacin','vaja');play(id,addr,out)};$('#vnova').onclick=()=>playVod(id,addr);$('#vteme').onclick=start;$('#vsam').focus({preventScroll:true})}
     if(sv)zad=sv.zad;if(sv&&sv.k>=0){k=sv.k;card()}else uvod();
     scOdpri(W,{nac:'vodeno',id,addr,out},()=>({k,zad,zap,T:tasks.map((t,i)=>({kon:t.kon,fin:t.fin,cur:niz.tr(i)?niz.tr(i).stanje():CU[i]||null}))}),()=>k>=tasks.length,()=>k>=0||zad>=0);
   }
   function play(id,addr,again,sv){
-    const sc=dobi(id),out=again||nova(id,addr),pikaN=t=>nalPika(nalIme(t,sc.name),nalUkazi([t]));delo({ime:'scenarij',start,shr:SHR,konec:()=>k>=tasks.length});
+    const sc=dobi(id),out=again||nova(id,addr),pikaN=t=>nalPika(nalIme(t,sc.name),nalUkazi([t])),pikaT=(t,h)=>nalTekst(nalIme(t,sc.name),nalUkazi([t]),esc(h));delo({ime:'scenarij',start,shr:SHR,konec:()=>k>=tasks.length});
     const Q=naslovi(out),tx=t=>Q.tx(t),polna=()=>{if(!Q.naSliki)main.querySelector('.sscroll').innerHTML=scenSVG(out.topo)};
     const tasks=out.tasks.map((t,i)=>({...t,res:sv?sv.T[i].res:null,b:sv?sv.T[i].b:undefined})),CU=sv?sv.T.map(x=>x.cur):[];let k=sv?sv.k:0,zap=!!(sv&&sv.zap),pol=false;const nasl=()=>naslK(k,tasks.length,i=>tasks[i].res!==null);
     // show: ostale naprave so nastavljene v celoti, trenutna do te naloge
@@ -2487,7 +2506,7 @@ function viewScen(main){
       if(pol){pol=false;main.querySelector('.sscroll').innerHTML=Q.slika()} // z rezultata nazaj na nalogo
       tasks[k].res===null?ura.del(k):ura.stoj();dots();if(niz.ima(k))return niz.odpri(k).focus();const t=tasks[k],j=k;
       $('#kar').innerHTML=`<div class="khead"><span class="kdev">${esc(t.dev)}</span><span class="ktema">${esc(sc.name)}</span><span class="knum">${k+1} / ${tasks.length}</span></div>
-       <h2>${esc(t.title)} ${pikaN(t)}</h2><p class="req" data-tx="${esc(t.req)}">${esc(tx(t.req))}</p>${kratBox(sc.name+' '+t.title+' '+t.req)}<div id="ktr"></div>`;
+       <h2>${pikaT(t,t.title)}</h2><p class="req" data-tx="${esc(t.req)}">${esc(tx(t.req))}</p>${kratBox(sc.name+' '+t.title+' '+t.req)}<div id="ktr"></div>`;
       const tr=Trainer($('#ktr'),{steps:t.steps.map(st=>({step:st,mode:'ios'})),unit:'Korak',free:true,koraki:true,cur:CU[j],back:j?()=>{k=j-1;if(!niz.ima(k))return card();ura.del(k);dots();niz.odpri(k).nazaj()}:null,mreza:(done,dod)=>mreza(t,j,done,dod),nextLabel:()=>nasl()<tasks.length?'Naslednja naloga':'Rezultat',
         doneHtml:(ok,n)=>ok===n?'✓ Naloga rešena brez napak in pomoči.':`Naloga rešena, ${n-ok} od ${n} ukazov z napako ali pomočjo (?, namig, rešitev).`,
         onDone:(ok,n,_,B)=>{ura.stoj();t.res=ok===n;t.b=B;dots()},next:()=>{k=nasl();card()}});niz.shrani(k,tr);
