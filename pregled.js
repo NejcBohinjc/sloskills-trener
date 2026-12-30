@@ -279,7 +279,7 @@ const krep=t=>esc(t).replace(/\*\*(.+?)\*\*/g,'<b>$1</b>');
 const S={ip:true,ip6:false,tab:true,pl:['ospf'],nac:'plasti',izb:null,odp:'',vir:'PC-110',cilj:'PC-PE',k:0,cel:false};
 function view(main,o){
   o=o||{};const mir=()=>window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches;let G=null,Z=null,tok=0,ura=null;const DEV=o.DEV||{};
-  main.innerHTML=`<section class="band prg"><div class="pggl">${o.glava||''}<h1>Topologija 2027</h1><button type="button" class="ghost" data-a="cel">⛶ Celozaslonsko</button></div><div class="pgm"><div class="pgs" tabindex="-1"></div><aside class="pgd2"></aside></div></section>`;
+  main.innerHTML=`<section class="band prg"><div class="pggl">${o.glava||''}<h1>Topologija 2027</h1><button type="button" class="ghost" data-a="cel">⛶ Celozaslonsko</button>${o.izvoz||''}</div><div class="pgm"><div class="pgs" tabindex="-1"></div><aside class="pgd2"></aside></div></section>`;
   const sek=main.querySelector('.prg'),sl=main.querySelector('.pgs'),pan=main.querySelector('.pgd2');
   const N=()=>mrezaBrez(S.nac==='pot'?S.odp:'');
   const slika=()=>{const M=N(),pot=S.nac==='pot';Z=pot?sled(M,S.vir,S.cilj):null;G=risi(M,{...S,pl:pot?[]:S.pl,odp:pot?S.odp:'',tab:S.tab,tu:!pot&&S.pl.some(p=>PL(p).tu)});sl.innerHTML=G.svg;sl.classList.toggle('potn',pot);if(pot)potSlika()};
@@ -353,5 +353,9 @@ function kartSlika(dev,U,cela){const p=karticaPl(U,dev),tu=!!(p&&p.tu)||U.some(u
   const kl=[dev,p&&p.id,tu,!!cela].join();if(!KSL.has(kl))KSL.set(kl,risi(osnova(),{ip:true,ip6:false,tab:!!cela,pl:p?[p.id]:[],odp:'',tu,izb:dev,brezVr:1,tih:1,samo:cela?null:samo}).svg);
   return{svg:KSL.get(kl),plast:p&&p.ime,tu}}
 
-window.PREGLED={kartSlika,view,risi,razporedi,sled,mrezaBrez,osnova,spremembe,topo:TT,obm,PLASTI,VIR,CILJ,naslov};
+// topologija za izvoz v Packet Tracer: prazno = samo imena, kabli in računalniki, sicer s celo konfiguracijo
+function izvoz(prazno){const N=osnova(),P=razporedi(N,{ip:true,ip6:false,tab:false,pl:[],odp:''}).P,n=N.net,nas=(v,ip)=>v.replace(/^Gi(?=\d)/,'G')+(ip?' .'+ip.split('.').pop():'');
+  return{ime:'topologija-2027'+(prazno?'-prazna':''),T:{nodes:TT().nodes.map(d=>({id:d.id,t:d.t,x:P[d.id].x,y:P[d.id].y,sub:[]})),links:TT().links.map(l=>({a:l.a,b:l.b,la:nas(l.la,l.ia),lb:nas(l.lb,l.ib),n:l.n,mid:l.mid||'',dash:!!l.tu}))},
+    X:{N:{...n,naprave:prazno?[]:n.naprave},K:Object.fromEntries(n.naprave.map(d=>[d.id,d.L])),prazno,naslov:'Topologija 2027'+(prazno?' (brez konfiguracije)':'')}}}
+window.PREGLED={izvoz,kartSlika,view,risi,razporedi,sled,mrezaBrez,osnova,spremembe,topo:TT,obm,PLASTI,VIR,CILJ,naslov};
 })();
