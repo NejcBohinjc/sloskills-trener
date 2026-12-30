@@ -368,7 +368,7 @@ window.SCEN_DOPIME=Object.fromEntries(X.map(x=>[x.id,x.ime]));window.SCEN_DODATK
 window.SCEN_DOP=(out,ids,p)=>{
   const K=Mod(out,ids,p),dop=[],stalno=x=>typeof x.st==='function'?x.st(K):!!x.st,cl=out.tasks.length;out.hard=out.hard||'';
   const zazeni=x=>{K.id=x.id;K.teme=x.t.filter(K.h);if(out.nap)K.beri();K.kratko=x.kratko||x.ime;const ok=x.f(K)!==false;if(ok){K.beri();dop.push(x)}return ok},prosto=x=>!dop.includes(x)&&!(x.ne&&dop.some(y=>y.ne===x.ne));
-  X.filter(x=>stalno(x)&&x.t.some(K.h)).forEach(zazeni);
+  X.filter(x=>stalno(x)&&x.t.some(K.h)&&!(x.id==='ospfkey'&&p.ospfkey===false)).forEach(zazeni); // uporabnik izbere OSPF s šifriranjem ali brez (store 'scen-ospfkey')
   // menjava: najprej, kar je uporabnik najmanjkrat videl (p.dod.n), sicer naključno
   const N=(p.dod||{}).n||{},vsi=(p.dod||{}).vsi,samo=(p.dod||{}).samo,vrsta=p.shuffle(X.filter(x=>!stalno(x)&&x.t.some(K.h)&&(!samo||samo.includes(x.id)))).map((x,i)=>[x,(N[x.id]||0)*1000+i]).sort((a,b)=>a[1]-b[1]).map(x=>x[0]),kvota=vsi||samo?99:ids.length===1?3:ids.length===2?2:1,izb=[];
   ids.forEach(t=>{let n=0;vrsta.filter(x=>x.t.includes(t)).forEach(x=>{if(n>=kvota||!prosto(x)||izb.includes(x))return;if(x.zad){izb.push(x);n++}else if(zazeni(x))n++})});
