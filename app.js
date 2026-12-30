@@ -1236,11 +1236,14 @@ const nalPika=(ime,U,lbl)=>{const k='nlg:'+ime;NAL_U[k]=U;return ndot(k,lbl)},na
 
 // Topologija kot datoteka .pkt (pkt.js) ob vsaki sliki omrežja: V = [[napis, () => ({ime datoteke, T: topologija, X: nastavitve naprav})]]
 const PTX=new Map();let ptxN=0;
-function ptxGumb(V){return V.map(([n,fn])=>{const k='x'+(++ptxN);PTX.set(k,fn);if(PTX.size>40)PTX.delete(PTX.keys().next().value);return`<button type="button" class="ghost" data-izvoz="${k}" title="Prenesi topologijo kot datoteko za Cisco Packet Tracer (.pkt)">⤓ ${esc(n)}</button>`}).join('')+'<span class="note ptxs" role="status"></span>'}
+function ptxGumb(V){return V.map(([n,fn])=>{const k='x'+(++ptxN);PTX.set(k,fn);if(PTX.size>40)PTX.delete(PTX.keys().next().value);return`<button type="button" class="ghost" data-izvoz="${k}" title="Prenesi topologijo za Cisco Packet Tracer (.pkt) in navodila (.txt)">⤓ ${esc(n)}</button>`}).join('')+'<span class="note ptxs" role="status"></span>'}
 // naloga scenarija: začetno stanje, torej nastavljeno je vse, česar naloga ne zahteva
-const ptxScen=(sc,out,osn)=>()=>{const K=mrKd(sc,out),st=Object.fromEntries(window.SCEN_HARD(sc,out,{osn}).devs.map(d=>[d.dev,examModel(d.steps)]));return{ime:sc.id.replace(/\+/g,'-'),T:out.topo,X:{N:mrVodeno(out,K,st,()=>false).net,K,naslov:'Naloga: '+sc.name}}};
-const ptx27=()=>[['Packet Tracer: nastavljena',()=>PREGLED.izvoz(false)],['prazna',()=>PREGLED.izvoz(true)]];
-async function ptxDat(k){const o=PTX.get(k)();return{b:await window.PKT.iz(o.T,ptModel,[],o.X),ime:o.ime+'.pkt',ne:o.X.izpusceno||[]}}
+const ptxScen=(sc,out,osn)=>()=>{const K=mrKd(sc,out),st=Object.fromEntries(window.SCEN_HARD(sc,out,{osn}).devs.map(d=>[d.dev,examModel(d.steps)]));return{ime:sc.id.replace(/\+/g,'-'),T:out.topo,X:{N:mrVodeno(out,K,st,()=>false).net,K,naslov:'Naloga: '+sc.name},txt:(X,ime)=>window.NAVTXT.scen(sc,out,osn,X,{ime})}};
+const ptx27=()=>[['Packet Tracer: nastavljena',false],['prazna',true]].map(([n,p])=>[n,()=>({...PREGLED.izvoz(p),txt:(X,ime)=>window.NAVTXT.nal27(X,{ime})})]);
+async function ptxDat(k){const o=PTX.get(k)(),b=await window.PKT.iz(o.T,ptModel,[],o.X),ime=o.ime+'.pkt';return{b,ime,ne:o.X.izpusceno||[],txt:o.txt(o.X,ime)}} // o.txt po izvozu: takrat je znano, česa PT ne podpira
+// topologija in zraven navodila (navodila-txt.js); druga datoteka malo pozneje, ker brskalnik dveh hkratnih prenosov ne naredi vedno. Vrne imeni.
+function ptxShrani(b,ime,txt){const daj=(v,n,tip)=>{const u=URL.createObjectURL(new Blob([v],{type:tip})),a=document.createElement('a');a.href=u;a.download=n;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),60000)},n=ime.replace(/\.pkt$/,'')+'-navodila.txt';
+  daj(b,ime,'application/octet-stream');setTimeout(()=>daj(window.NAVTXT.dat(txt),n,'text/plain;charset=utf-8'),400);return ime+' in '+n}
 
 // Packet Tracer: naslovi računalnikov in strežnikov [ime, IP, maska, prehod]; prehod je navidezni naslov (HSRP) ali naslov usmerjevalnika/L3 stikala v istem omrežju
 function ptHosts(out){
@@ -1845,7 +1848,7 @@ const planHtml=()=>`<table class="plan"><tbody>${window.PLAN.map(([a,b])=>`<tr><
 document.addEventListener('mousedown',e=>{if(e.target.closest&&e.target.closest('[data-tabst]'))e.preventDefault()}); // kazalec ostane v terminalu
 // klik na »⤓ Packet Tracer« (ptxGumb)
 document.addEventListener('click',async e=>{const g=e.target.closest&&e.target.closest('[data-izvoz]');if(!g||!PTX.has(g.dataset.izvoz))return;const M=g.parentElement.querySelector('.ptxs');g.disabled=true;M.textContent='Pripravljam …';
-  try{const{b,ime,ne}=await ptxDat(g.dataset.izvoz),u=URL.createObjectURL(new Blob([b],{type:'application/octet-stream'})),a=document.createElement('a');a.href=u;a.download=ime;a.click();setTimeout(()=>URL.revokeObjectURL(u),5000);M.textContent=`Preneseno: ${ime}.${ne.length>5?` Česa Packet Tracer ne podpira (${ne.length}), piše v datoteki pod sliko.`:ne.length?` Izpuščeno, ker Packet Tracer ne podpira: ${ne.join(', ')}.`:''}`}
+  try{const{b,ime,ne,txt}=await ptxDat(g.dataset.izvoz);M.textContent=`Preneseno: ${ptxShrani(b,ime,txt)}.${ne.length>5?` Česa Packet Tracer ne podpira (${ne.length}), piše v navodilih.`:ne.length?` Izpuščeno, ker Packet Tracer ne podpira: ${ne.join(', ')}.`:''}`}
   catch(x){console.error(x);M.textContent='Datoteke ni bilo mogoče narediti.'}g.disabled=false});
 document.addEventListener('click',e=>{if(!e.target.closest||!e.target.closest('[data-tabst]'))return;store.set('tab-na',!tabNa());document.querySelectorAll('[data-tabst]').forEach(b=>{b.outerHTML=tabGumb()})});
 // »?«, ki pride brez pritiska tipke (tipkovnica na telefonu, vnos prek programa), odpre pomoč enako kot tipka
@@ -2458,11 +2461,9 @@ function naslTab(tab){if(!tab.length)return'';const enost=d=>d.rows.every(r=>r[0
   return`<div class="ntab">${A.map(d=>T(d.dev,['Vmesnik','Naslov'],d.rows)).join('')}${B.length?T('Ostale naprave',['Naprava','Naslov'],B.flatMap(d=>d.rows.map(r=>[d.dev+(d.rows.length>1?` (proti ${r[2].split(' ')[0]})`:''),r[1]]))):''}</div>`}
 const legHtml=(tt,out,tx)=>tt.tab.length||out.topo.legend||out.note?`<div class="xleg">${naslTab(tt.tab)}${[out.topo.legend,...(out.topo.legends||[])].filter(Boolean).map(L=>`<div class="scroll lgd">${tblHtml(L)}</div>`).join('')}${out.note?`<p class="note">${esc(tx(out.note))}</p>`:''}</div>`:'';
 // navodila naloge po točkah kot na poli 2024: 1. razdelek → a. točka → i. zahteva (NAVODILA, data-scen.js); tx = popravek besedila (naslovi na sliki ali v tabeli)
-const naprSt=n=>n===1?'napravo':n===2?'napravi':n<5?'naprave':'naprav';
 function navHtml(H,tx,out,brez=[]){
   const D=H.devs.map(d=>d.dev),re=new RegExp('(?<![\\w-])('+[...D].sort((a,b)=>b.length-a.length).map(x=>x.replace(/[.-]/g,'\\$&')).join('|')+')(?![\\w-])','g'),T=t=>fmt(tx(t)).replace(re,'<span class="nd">$1</span>');
-  const nas=out&&out.nn&&window.TOPO_TAB(out.topo).tab.some(t=>D.includes(t.dev)&&t.rows.some(x=>/^(G|Te|Fa|Lo)[\d/]+$/.test(x[0])&&/^\d+\./.test(x[1])));
-  const glava=out?`<p class="navd"><b>Nastavi ${D.length} ${naprSt(D.length)}:</b> ${D.map(d=>`<span class="nd">${esc(d)}</span>`).join(', ')}.${out.topo.nodes.some(n=>/^(r|l3|sw|cloud)$/.test(n.t)&&!D.includes(n.id))?' Ostale naprave na sliki so že nastavljene.':''}${nas?' Naslovi IPv4 fizičnih vmesnikov in Loopback0 so že nastavljeni.':''}${H.osn.length?'':' Imena, SSH, gesla in sporočilo dneva so že nastavljeni.'}</p>`:'';
+  const glava=out?`<p class="navd">${T(window.NAVTXT.glava(H,out))}</p>`:'';
   const oz=out&&tockeOzn(H,out),pk=(t,h,i)=>{const x=oz&&oz(t,i);return x?nalTekst(...x,h):h}; // klik na besedilo točke jo označi z rdečo piko
   return glava+window.NAVODILA(H).filter(x=>!brez.includes(x.k[0])).map((x,i)=>{const h=`${i+1}. ${esc(x.h)}`,l=`<ol class="navc">${x.L.map(t=>`<li>${pk(t,T(t.u))}${t.z.length?`<ol class="zah">${t.z.map((z,i)=>`<li>${pk(t,T(z),i)}</li>`).join('')}</ol>`:''}</li>`).join('')}</ol>`;
     return x.k[0]==='OSN'&&H.osn.length?`<details class="navo"${store.get('nav-osn',true)?' open':''}><summary>${h} (vse naprave, ki jih nastavljaš)</summary>${l}</details>`:`<h3>${h}</h3>${l}`}).join('')}
@@ -2946,7 +2947,7 @@ function animView(host,A,opt={}){
   if(!A.topo){host.innerHTML=`<div class="anim">${opt.head?`<h2>${esc(A.title)}</h2>`:''}<p class="lead">${fmt(A.desc||'')}</p>${kratBox(A.title+' '+A.desc)}${skok}${potek}</div>`;return{stop:()=>kon.abort()}}
   const N=Object.fromEntries(A.topo.nodes.map(n=>[n.id,n]));let k=0,tok=0,auto=null; // kon: okno #how isti element uporabi za vse animacije
   host.innerHTML=`<div class="anim">${opt.head?`<h2>${esc(A.title)}</h2>`:''}${A.intro?`<p class="lead">${fmt(A.intro)}</p>`:''}${kratBox(A.title+' '+A.intro)}${skok}
-    <div class="astage" data-del="anim">${animSVG(A)}</div><p class="lnav wrap">${ptxGumb([['Packet Tracer',()=>{const s=window.PKT.slika(A.topo,ptModel);s.X.naslov=A.title+': nastavljeni so naslovi in VLAN-i s slike, protokol nastavi sam.';return{ime:A.id,...s}}]])}</p>
+    <div class="astage" data-del="anim">${animSVG(A)}</div><p class="lnav wrap">${ptxGumb([['Packet Tracer',()=>{const s=window.PKT.slika(A.topo,ptModel);s.X.naslov=A.title+': nastavljeni so naslovi in VLAN-i s slike, protokol nastavi sam.';return{ime:A.id,...s,txt:(X,ime)=>window.NAVTXT.slika(A.title,[A.intro,'Nastavljeni so naslovi in VLAN-i s slike, protokol nastavi sam. Ukazi po vrsti so v trenerju v zavihku Kako deluje.'],s.T,X,{ime,koraki:((window.POTEK||{})[A.id]||{koraki:[]}).koraki.map(k=>`${k.h}${k.izb?' (izbirno)':''}: ${k.p}`)})}}]])}</p>
     <div class="acap"><div class="ahead"><b class="at"></b><span class="an"></span></div><div class="ap"></div>
      <p class="lnav wrap actl"><button type="button" class="ghost" data-x="prev">← Nazaj</button><button type="button" class="ghost" data-x="again">⟳ Ponovi</button><button type="button" class="ghost tog" data-x="auto">▶ Samodejno</button><button type="button" class="btn" data-x="next">Naprej →</button></p></div>
     ${potek}
@@ -3243,11 +3244,7 @@ function viewSearch(main){
 const PT_CATS=[['Usmerjanje',['static','ospf','ospfarea','ospfstub','eigrp','redist','bgp','ipv6']],['Stikala',['vlan','intervlan','etherchannel','stp','hsrp','vtpmst','l2sec']],
   ['WAN in VPN',['gre','ipsec']],['Upravljanje',['mgmt','dhcp']],['Dodatno – ni bilo na poli 2024',window.DODATNO.scen]];
 // česa Packet Tracer ne podpira (ali samo delno)
-const PT_NOTE={tftp:'Packet Tracer nima ukazov archive, ip tftp in tftp-server – v PT na strežniku vklopi storitev TFTP in konfiguracijo kopiraj z ukazom copy running-config tftp: (naslov in ime vpišeš, ko vpraša).',
-  ipsec:'Packet Tracer ne podpira IKEv2 – v PT nastavi GRE tunel in poti, IPsec del preskoči (ali uporabi IKEv1: crypto isakmp).',
-  vtpmst:'Packet Tracer ne podpira VTP v3 in MST – uporabi vtp version 2 in spanning-tree mode rapid-pvst z vlan … priority.',
-  l2sec:'Dynamic ARP Inspection v Packet Tracerju morda ni na voljo – preskoči ga, če ukaz ne obstaja.',
-  eigrp:'Packet Tracer nima imenovanega EIGRP (router eigrp IME) – če naloga zahteva imenovanega, uporabi klasični router eigrp AS.'};
+const PT_NOTE=window.NAVTXT.PT;
 const PT_OFF=new Set(['ipsec','vtpmst','tftp']); // privzeto izključeni (PT jih ne podpira v celoti)
 function ptModel(t,ifs){
   if(t==='pc')return'PC-PT';if(t==='srv')return'Server-PT';if(t==='cloud')return'Router 2911 (ponudnik, samo naslov s slike)';
@@ -3317,7 +3314,7 @@ function viewPT(main,nid){
        ${PT_NOTE[sc.id]?`<p class="ptwarn">⚠ ${esc(PT_NOTE[sc.id])}</p>`:''}
        <div class="sscroll">${scenSVG(T)}</div>${T.legend?`<div class="scroll">${tblHtml(T.legend)}</div>`:''}${out.note?`<p class="note">${esc(out.note)}</p>`:''}
        <h3>1. Postavi naprave in kable</h3>
-       <p class="lnav wrap"><button type="button" class="btn sec" data-ptpkt="${i}">Prenesi topologijo za Packet Tracer (.pkt)</button><label class="chk"><input type="checkbox" data-pthost="${i}" checked> Računalnikom že nastavi naslove</label><span class="note" role="status" data-ptmsg="${i}"></span></p>
+       <p class="lnav wrap"><button type="button" class="btn sec" data-ptpkt="${i}">Prenesi topologijo (.pkt) in navodila (.txt)</button><label class="chk"><input type="checkbox" data-pthost="${i}" checked> Računalnikom že nastavi naslove</label><span class="note" role="status" data-ptmsg="${i}"></span></p>
        <p class="note">V datoteki so vse naprave, vrata in kabli s slike, konfiguracija pa je prazna. Lahko pa topologijo postaviš sam po tabelah.</p>
        <div class="scroll">${tblHtml([['Naprava','Model v Packet Tracerju'],...T.nodes.map(d=>[d.id,ptModel(d.t,ifsOf(d.id))])])}</div>
        <div class="scroll">${tblHtml([['Naprava','Vmesnik','Naprava','Vmesnik','Kabel'],...cab.filter(c=>!/tunel/.test(c[4]))])}</div>
@@ -3332,7 +3329,7 @@ function viewPT(main,nid){
       <p class="note">Nasvet: v PT kable povezuj z »Automatic« (ali bakreni ravni/prekrižani). Če topologijo postavljaš sam: stikalo 3650 v PT nima napajalnika, zato dodaj modul AC-POWER-SUPPLY. Imena vmesnikov na sliki so taka, kot jih imajo modeli v tabeli.</p>
       ${parts.map(part).join('')}</section>`;
     $('.ptsheet',main).onclick=async e=>{const k0=e.target.closest('[data-ptpkt]');if(k0){const i=+k0.dataset.ptpkt,{sc,out}=parts[i],M=$(`[data-ptmsg="${i}"]`,main);k0.disabled=true;M.textContent='Pripravljam …';
-        try{const b=await window.PKT.iz(out.topo,ptModel,$(`[data-pthost="${i}"]`,main).checked?ptHosts(out):[]),u=URL.createObjectURL(new Blob([b],{type:'application/octet-stream'})),a=document.createElement('a');a.href=u;a.download=`${sc.id}-${seed}.pkt`;a.click();setTimeout(()=>URL.revokeObjectURL(u),5000);M.textContent='Preneseno: '+a.download}
+        try{const b=await window.PKT.iz(out.topo,ptModel,$(`[data-pthost="${i}"]`,main).checked?ptHosts(out):[]),ime=`${sc.id.replace(/\+/g,'-')}-${seed}.pkt`;M.textContent='Preneseno: '+ptxShrani(b,ime,window.NAVTXT.scen(sc,out,osn,null,{ime,prazno:true,gostje:$(`[data-pthost="${i}"]`,main).checked}))+'.'}
         catch(x){console.error(x);M.textContent='Datoteke ni bilo mogoče narediti. Topologijo postavi po tabelah.'}k0.disabled=false;return}
       const b=e.target.closest('[data-pth]');if(!b)return;const k=b.dataset.pth;
       if(k==='u'){b.nextElementSibling.hidden=false;b.remove();return}
