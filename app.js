@@ -1083,12 +1083,22 @@ const CAKE=[[/^ip helper-address /,'Zahteva DHCP pride na vmesnik, kjer so odjem
 // cela konfiguracija naenkrat (prilepljena v terminal ali napisana v polje »Cel config«): besedilo → vrstice za terminal.
 // Odpadejo pozivi, komentarji in glava running-config, večvrstični banner se združi, odgovor na vprašanje pri ključu postane modulus
 const CFG_EXEC=/^(en|ena\w*|disa\w*|conf\w*( t\w*)?|sh\w* .*|ping .*|trace\w* .*|wr\w*( \w+)?|copy .*|clear .*|debug .*|undebug .*|u all|terminal .*|reload.*|erase .*|delete .*|dir.*|clock set .*|vtp primary.*|exit?|end|do .*)$/i,CFG_NAV=/^(en|ena\w*|conf\w*( t\w*)?|end)$/i;
+// besedilo iz Beležnice, Worda, spletne strani ali terminala: znaki, ki jih urejevalnik zamenja sam (dolgi vezaj, narekovaji), in nevidni znaki nazaj v navadne
+const cfgCist=t=>String(t).replace(/\r\n?|[\u2028\u2029\u0085\v\f]/g,'\n').replace(/\x03/g,'^C').replace(/[\u00ad\u200b-\u200f\u202a-\u202e\u2060-\u2064\ufeff]/g,'').replace(/[\t\u00a0\u1680\u2000-\u200a\u202f\u205f\u3000]/g,' ')
+  .replace(/[\u2010-\u2015\u2212]/g,'-').replace(/[\u201c-\u201f\u00ab\u00bb]/g,'"').replace(/[\u2018-\u201b]/g,"'").replace(/\u2026/g,'...').replace(/[\x00-\x08\x0e-\x1f\x7f]/g,'');
+const CFG_POZIV=/^\s*[\w.-]+(\([\w-]+\))?[#>] */,CFG_ALINEJA=/^\s*(\d+[.)]|[•●▪·*-])\s+(?=\S)/;
+// vrstice, ki jih v kopiji terminala izpiše naprava sama (napake, dnevnik, vprašanja)
+const CFG_NAPR=/^(%|[*.]?\w{3} +\d+ +(\d{4} +)?\d\d:\d\d:\d\d|\^$|enter configuration commands|building configuration|current configuration ?:|destination filename|the name for the keys will be|choose the size of the key|general purpose keys\.|a decimal number between|\[ok\]|version \d+(\.\d+)?$|boot-(start|end)-marker$)/i;
 function cfgVrstice(t){
-  const R=[];let b=null;
-  String(t).replace(/\r\n?/g,'\n').replace(/[\u00a0\t]/g,' ').split('\n').forEach(v=>{
+  const R=[];let b=null,iz=false;
+  cfgCist(t).split('\n').forEach(v=>{
     if(b){const i=v.indexOf(b.z);b.t+=' '+(i<0?v:v.slice(0,i)).trim();if(i>=0){R.push(b.g+b.t.trim()+'#');b=null}return}
-    v=v.replace(/^\s*[\w.-]+(\([\w-]+\))?[#>] */,'').trim();
-    if(!v||v[0]==='!'||/^(building configuration|current configuration ?:|version \d+(\.\d+)?$|boot-(start|end)-marker$)/i.test(v))return;
+    v=v.replace(CFG_ALINEJA,'');const po=CFG_POZIV.test(v);v=v.replace(CFG_POZIV,'').trim();
+    // pod ukazom show s pozivom je izpis naprave, ne ukazi (running-config so ukazi)
+    if(po)iz=/^(do )?(sh\w* (?!run|start)|pi\w* |tr\w* )/i.test(v);else if(iz){if(!/^(en|ena\w*|conf\w*( t\w*)?)$/i.test(v))return;iz=false}
+    const kb=/^how many bits in the modulus \[\d+\]: *(\d+)$/i.exec(v);if(kb)v=kb[1];
+    if(!PROSTO_B.test(v))v=v.replace(/\s+(!|#|\/\/)\s.*$/,'');
+    if(!v||/^([!#;]|\/\/|[-=*~_]{2})/.test(v)||/^[\w-]+:$/.test(v)||CFG_NAPR.test(v))return;
     const m=/^(banner \w+ )(\^C|\S)(.*)$/i.exec(v);if(m){const i=m[3].indexOf(m[2]);if(i<0){b={g:m[1]+'#',z:m[2],t:m[3]};return}if(m[2]==='^C')v=m[1]+'#'+m[3].slice(0,i)+'#'}
     const p=R[R.length-1]||'';if(/^crypto key generate rsa/i.test(p)&&/^\d+$/.test(v)){if(!/modulus/i.test(p))R[R.length-1]=p+' modulus '+v;return}
     if(/^(y|n|yes|no)$/i.test(v))return;
@@ -1097,15 +1107,22 @@ function cfgVrstice(t){
 // besedilo za več naprav hkrati: naprava se začne s hostname, z vrstico »! ime« ali s pozivom »ime(config)#«; brez tega vse velja za napravo cur
 function cfgRazdeli(t,devs,cur){
   const D=new Map(),daj=(d,v)=>{if(!D.has(d))D.set(d,[]);D.get(d).push(v)},ime=x=>devs.find(d=>d.toLowerCase()===String(x).toLowerCase());let d=cur;
-  String(t).replace(/\r\n?/g,'\n').split('\n').forEach(v=>{
-    const o=ime(v.replace(/^[\s!#=*:[\]-]+|[\s!#=*:[\]-]+$/g,'')),h=/^\s*(?:[\w.-]+(?:\([\w-]+\))?[#>] *)?hostname (\S+)\s*$/i.exec(v),p=/^\s*([\w.-]+)(?:\([\w-]+\))?[#>]/.exec(v);
+  cfgCist(t).split('\n').forEach(v=>{
+    const o=ime(v.replace(/^[\s!#=*:;/[\]-]+|[\s!#=*:;/[\]-]+$/g,'')),h=/^\s*(?:[\w.-]+(?:\([\w-]+\))?[#>] *)?hostname (\S+)\s*$/i.exec(v),p=/^\s*([\w.-]+)(?:\([\w-]+\))?[#>]/.exec(v);
     if(o){d=o;return}
     if(h&&ime(h[1])&&ime(h[1])!==d){const L=D.get(d)||[],z=[];while(L.length&&(CFG_NAV.test(L[L.length-1].trim())||!L[L.length-1].trim()))z.unshift(L.pop());d=ime(h[1]);z.forEach(x=>daj(d,x))}
     else if(p&&ime(p[1]))d=ime(p[1]);
     daj(d,v)});
   return[...D].map(([x,L])=>[x,cfgVrstice(L.join('\n'))]).filter(x=>x[1].some(y=>!CFG_NAV.test(y)))}
 // naprava je v privilegiranem načinu, besedilo pa se začne z nastavitvami (npr. kopija running-config)
+// en in conf t sta v prilepljenem besedilu odveč, če je konfiguracijski način že odprt
+const cfgOdvec=(v,exec)=>!exec&&/^(en|ena\w*|conf\w*( t\w*)?)$/i.test(v);
 const cfgZac=(L,exec)=>exec&&L.length&&!CFG_EXEC.test(L[0])?['configure terminal',...L]:L;
+
+// prilepljeni ukazi za Linux, Windows in SQL: brez pozivov in komentarjev, nadaljevanje vrstice (\ ali `) se združi
+function vrsticeOS(t,m){
+  const P=m==='ps'?/^\s*(PS )?[A-Z]:\\[^>]*> ?/i:m==='sql'?/^\s*(mysql|MariaDB \[[^\]]*\])> ?/i:/^\s*(\[[^\]]*@[^\]]*\][#$]|[\w.-]+@[\w.-]+:[^$#]*[#$]|\$(?= )) ?/,K=m==='sql'?/^(--|#)/:/^#(?!!)/;
+  return cfgCist(t).replace(m==='ps'?/ *`\n\s*/g:/ *\\\n\s*/g,' ').split('\n').map(v=>v.replace(P,'').trim()).filter(v=>v&&!K.test(v))}
 
 /* ---------- kratice ---------- */
 // KR: kratica → [polno ime, pomen, samo v seznamu]; v ukazih se iščejo tudi z malimi črkami (vsaj 3 znaki)
@@ -1327,8 +1344,20 @@ const naslK=(k,n,kon)=>{for(let i=1;i<=n;i++){const j=(k+i)%n;if(j!==k&&!kon(j))
 function Niz(box){const N=[];return{tr:k=>N[k]&&N[k].tr,shrani:(k,tr)=>{N[k]={e:[...box.childNodes],tr}},ima:k=>{box.querySelectorAll('.hist').forEach(histPoz);return!!N[k]},odpri:k=>{box.replaceChildren(...N[k].e);box.querySelectorAll('.hist').forEach(histVrni);box.querySelectorAll('[data-nevem]').forEach(pikaStanje);return N[k].tr}}}
 // iz zgodovine terminala odstrani ukaz (vrstica n) in vse za njim
 const histNazaj=(hist,n)=>{if(!n||n.parentNode!==hist)return;while(n.nextSibling)n.nextSibling.remove();n.remove()};
-// prilepljenih več vrstic se izvede po vrsti kot v konzoli prave naprave
-const lepljenje=(inp,velja,fn)=>inp.addEventListener('paste',e=>{const t=e.clipboardData?e.clipboardData.getData('text'):'';if(!velja()||!/\S[^\n]*\r?\n\s*\S/.test(t))return;e.preventDefault();const L=cfgVrstice(t);if(!L.length)return;if(DELO)DELO.vnos=true;fn(L)});
+/* Lepljenje v terminal: besedilo se očisti (cfgCist); vrstica z znakom za novo vrsto se izvede, več vrstic po vrsti kot v konzoli prave naprave.
+   Že vtipkano se nadaljuje s prvo prilepljeno vrstico, razen če je bilo zavrnjeno. fn(vrstice, besedilo) */
+const vstavi=(inp,t)=>{inp.focus({preventScroll:true});let ok=false;try{ok=document.execCommand('insertText',false,t)}catch(e){}if(!ok){inp.setRangeText(t,inp.selectionStart,inp.selectionEnd,'end');inp.dispatchEvent(new Event('input',{bubbles:true}))}};
+const lepljenje=(inp,velja,fn,mode)=>{let zavr=''; // vrstica, ki po Enter ostane v polju, je bila zavrnjena
+  inp.addEventListener('keydown',e=>{if(e.key==='Enter')Promise.resolve().then(()=>{zavr=inp.value})});
+  inp.lepi=t=>{if(!velja())return;const m=mode?mode():'ios',ios=m==='ios',a=inp.selectionStart,err=!!zavr&&inp.value===zavr;t=cfgCist(t);if(!/\S/.test(t))return;
+    const pred=err?'':inp.value.slice(0,a);
+    if(/\S[^\n]*\n/.test(t)){const c=pred.trim()?pred+t+inp.value.slice(inp.selectionEnd):t,L=ios?cfgVrstice(c):vrsticeOS(c,m);if(!L.length)return;if(DELO)DELO.vnos=true;fn(L,t);zavr=inp.value;return}
+    if(!pred.trim())t=t.trimStart().replace(ios?/^[\w.-]+(\([\w-]+\))?[#>] *(?=\S)/:/^$/,'');
+    if(err&&a===inp.value.length)inp.select();vstavi(inp,t.replace(/\n/g,' '))};
+  inp.addEventListener('paste',e=>{const t=e.clipboardData?e.clipboardData.getData('text'):'';if(!t||!velja())return;e.preventDefault();e.stopPropagation();inp.lepi(t)})};
+// Ctrl+V brez klika v vnosno vrstico (npr. po označevanju izpisa) gre v vidni terminal
+document.addEventListener('paste',e=>{const c=e.target,t=e.clipboardData?e.clipboardData.getData('text'):'';if(!t||c.closest&&c.closest('input,textarea,select,[contenteditable]')||document.querySelector('dialog[open]'))return;
+  const V=[...document.querySelectorAll('.term .inp')].filter(x=>x.lepi&&x.offsetParent),x=V.find(y=>c.closest&&y.closest('.term')===c.closest('.term'))||V[0];if(!x)return;e.preventDefault();x.focus({preventScroll:true});x.lepi(t)});
 // polje za celo konfiguracijo naprave; o = {dev, txt, shr(besedilo), vnesi(besedilo)}
 function CfgPolje(host,o){
   host.innerHTML=`<label class="cfgl" for="cfgt">Cela konfiguracija: <b>${esc(o.dev)}</b></label><textarea class="cfgt" id="cfgt" spellcheck="false" autocomplete="off" autocapitalize="off" wrap="off" placeholder="hostname ${esc(o.dev)}&#10;interface …&#10; ip address …"></textarea>
@@ -1655,13 +1684,16 @@ function Trainer(host,opts){
   const hs={i:null,draft:''},vp=Vprasanja({host,inp,hist,hs,paint,poziv,ios:()=>C.mode==='ios',izvedi:submit,mod:()=>!!opts.neshr&&opts.neshr(imaI),save:()=>opts.save?opts.save(imaI):'',
     sme:raw=>free?/^(ok|again|neutral)$/.test(prostVnos(P,{...N},raw,ima).k):evaluate(raw,C,true).state==='done'||vzdr(raw)});
   // prilepljene vrstice po vrsti; pri prvi napačni se ustavi, da jo popraviš
-  lepljenje(inp,()=>!ended()&&C.mode==='ios',L=>{vp.preklic('');st.lep=true;try{for(const v of free?cfgZac(L,N.lvl==='exec'):L){if(ended())break;inp.value=v;submit();if(!ended()&&inp.value)break}}finally{st.lep=false}});
+  // premik med načini, ki ga korak ne zahteva (en, conf t, exit …), se v prilepljenem besedilu preskoči; vrstice za napačno (rep) počakajo na popravek
+  let rep=[];const lepi=L=>{rep=[];vp.preklic('');st.lep=true;let i=0;try{for(;i<L.length&&!ended();i++){const v=L[i];if(C.mode==='ios'&&/^(en|ena\w*|conf\w*( t\w*)?|end|exi?t?)$/i.test(v)&&(free?!/^(ok|again|neutral|nav)$/.test(prostVnos(P,{...N},v,ima).k):evaluate(v,C,true).state!=='done'))continue;inp.value=v;submit();if(!ended()&&inp.value)break}}finally{st.lep=false}
+    if(ended()||!inp.value)return;rep=L.slice(i+1);if(rep.length)msg.insertAdjacentHTML('beforeend',`<span class="h lepc">Popravi to vrstico in pritisni Enter – ostale prilepljene (${rep.length}) se vnesejo same.</span>`)};
+  lepljenje(inp,()=>!ended(),L=>lepi(free?cfgZac(L,N.lvl==='exec'):L),()=>C.mode);
   inp.addEventListener('keydown',e=>{
     if(ended())return e.preventDefault(); // hiter Enter po zadnjem ukazu: vrstica je že skrita, koraka ni več
     if(vp.tipka(e)||histKey(e,inp,hs,paint))return;
-    if(e.key==='Enter'){e.preventDefault();CMDH.add(inp.value);hs.i=null;submit()}
+    if(e.key==='Enter'){e.preventDefault();CMDH.add(inp.value);hs.i=null;submit();if(rep.length&&!inp.value&&!ended())lepi(rep)}
     else if(e.key==='?'){e.preventDefault();help()}
-    else if(e.key==='Escape'){inp.value='';paint()}
+    else if(e.key==='Escape'){rep=[];inp.value='';paint()}
     else if(e.key==='Tab'){e.preventDefault();tabTipka(inp,poziv(),C.mode,rh(),paint,h=>{msg.innerHTML=h})}
   });
   host.addEventListener('click',e=>{const a=e.target.closest('[data-a]');if(!a)return;const k=a.dataset.a;
@@ -2147,7 +2179,7 @@ function Exam(host,opts){
   function konec(){if(nd()<N||opts.brezSt)return;if(!odv.caka())return finish();if(!msg.innerHTML)msg.innerHTML='<span class="h">Vse zahteve so izpolnjene. '+odvKonec+'</span>'}
   // cela konfiguracija: vrstice gredo skozi submit, napačne ostanejo rdeče v terminalu; »Nazaj« razveljavi vse skupaj
   function vnesiVse(L){vp.preklic('');const k=U.length,n0=nd();let n=0,bad=0;st.lep=true;
-    try{for(const v of cfgZac(L,st.lvl==='exec')){if(st.end)break;const pr=prompt(),x=st.err;inp.value=v;submit();n++;if(st.err>x){bad++;const t=$('.msg .r',host);line('sol',pr,v,'✗ '+(t?t.textContent.replace(/^% /,''):''))}inp.value=''}}finally{st.lep=false}
+    try{for(const v of cfgZac(L,st.lvl==='exec')){if(st.end)break;if(cfgOdvec(v,st.lvl==='exec'))continue;const pr=prompt(),x=st.err;inp.value=v;submit();n++;if(st.err>x){bad++;const t=$('.msg .r',host);line('sol',pr,v,'✗ '+(t?t.textContent.replace(/^% /,''):''))}inp.value=''}}finally{st.lep=false}
     if(U.length>k+1)U.splice(k+1);judged=null;paint();term.classList.remove('err');
     const d=document.createElement('div');d.className='hl qm';d.innerHTML=`<em>Vneseno: ${n} vrstic, izpolnjenih zahtev ${nd()-n0}, napačnih vrstic ${bad}.</em>`;hist.appendChild(d);hist.scrollTop=hist.scrollHeight;if(!st.end){msg.innerHTML=bad?`<span class="r">Napačnih vrstic: ${bad} – v terminalu so rdeče.</span>`:'';upd()}}
   let polje=null;const cel=o=>{const p=$('.cfgp',host),b=$('[data-a="cel"]',host);if(!b)return;p.hidden=!o;$('.tr',host).classList.toggle('cfgo',o);b.textContent=o?'Terminal':'Cel config';b.setAttribute('aria-pressed',o);if(o){polje=polje||CfgPolje(p,{dev,shr:()=>{},vnesi:t=>opts.cfg(t)});polje.focus()}};
@@ -2185,7 +2217,7 @@ function Exam(host,opts){
     $('.tr',host).classList.add('konc');const mk=N-res.done;msg.innerHTML=(opts.brezSt&&st.dal?`<span class="h">Manjka še ${mk} ${mk===1?'ukaz':mk===2?'ukaza':mk<5?'ukazi':'ukazov'}.</span> <button type="button" class="btn sec" data-a="nazaj">Dopolni</button> `:'')+(opts.next?`<button type="button" class="btn" data-a="next">${esc((typeof opts.nextLabel==='function'?opts.nextLabel():opts.nextLabel)||'Naprej')} →</button>${opts.again&&(st.sol||res.done<N)?' <button type="button" class="btn sec" data-a="again">Poskusi znova</button>':''}`:'')+' <button type="button" class="btn sec" data-a="term">Odpri terminal</button>';st.gumbi=' '+msg.innerHTML.replace(/ <button[^>]*data-a="term".*$/,'');const nb=$('[data-a="next"]',host);if(nb)nb.focus({preventScroll:true})}
   inp.addEventListener('input',paint);inp.addEventListener('scroll',()=>{ov.scrollLeft=inp.scrollLeft});
   const hs={i:null,draft:''},vp=Vprasanja({host,inp,hist,hs,paint,poziv:prompt,ios:()=>true,izvedi:submit,mod:()=>true,save:()=>'',sme:raw=>examInput(M,{...st,done:new Set(st.done)},raw).k!=='bad'});
-  lepljenje(inp,()=>!st.end,vnesiVse);
+  lepljenje(inp,()=>!st.end,(L,t)=>{if(!opts.vec||!opts.vec(t))vnesiVse(L)});
   inp.addEventListener('keydown',e=>{
     if(vp.tipka(e)||histKey(e,inp,hs,paint))return;
     if(e.key==='Enter'){e.preventDefault();CMDH.add(inp.value);hs.i=null;submit()}
@@ -2305,6 +2337,7 @@ function ShowTerm(host,dev,run,onHelp){
       term.classList.remove('err');const d=add(r.cls||'',cmd(raw,r.note)+`<pre class="sout">${esc(r.k==='na'?'':r.t||'')}</pre>`);if(r.k==='na')msg.innerHTML=`<span class="h">${esc(r.t)}</span>`;
       else if(!r.t)$('.sout',d).textContent=PRAZNO;
       inp.value='';paint();hist.scrollTop=Math.max(0,d.offsetTop-4)};
+  lepljenje(inp,()=>!$('.line',host).hidden,L=>{vp.preklic('');for(const v of L){if(CFG_NAV.test(v))continue;inp.value=v;vnos();if(inp.value){paint();break}}});
   inp.addEventListener('keydown',e=>{if(vp.tipka(e)||histKey(e,inp,hs,paint))return;
     if(e.key==='Enter'){e.preventDefault();if(!inp.value.trim())return;CMDH.add(inp.value);hs.i=null;vnos()}
     else if(e.key==='?'){e.preventDefault();if(onHelp)onHelp();add('qm',cmd(inp.value+'?')+optHtml(options(inp.value,pr,'ios')));msg.innerHTML='';izpisNa(hist)}
@@ -2432,7 +2465,7 @@ function Sim(host,opts){
   // več vrstic naenkrat; znova = naprava se nastavi od začetka samo s temi vrsticami. »Nazaj« razveljavi vse skupaj
   function vnesiVse(L,znova){vp.preklic('');const u=posnetek();
     if(znova){u.H=[...hist.childNodes];hist.innerHTML='';Object.assign(s,{shr:undefined,vd:0,br:null,rel:null},opts.nova(dev))}
-    cfgZac(L,s.lvl==='exec').forEach(v=>{const{n}=izvedi(v);u.n=u.n||n});s.lep=1;if(znova)s.cl=s.log.length;
+    cfgZac(L,s.lvl==='exec').forEach(v=>{if(cfgOdvec(v,s.lvl==='exec'))return;const{n}=izvedi(v);u.n=u.n||n});s.lep=1;if(znova)s.cl=s.log.length;
     (RZ[dev]=RZ[dev]||[]).push(u);hist.scrollTop=hist.scrollHeight;inp.value='';paint();poziv();opts.shrani()}
   // en ukaz nazaj (show se preskoči); po osvežitvi strani stanje sestavi iz zapisanih ukazov brez zadnjega
   function nazaj(){vp.preklic('');const u=(RZ[dev]||[]).pop();
@@ -2443,7 +2476,7 @@ function Sim(host,opts){
     zapis(simPoziv(s),raw+'?',!o.list.length&&!o.cr?'<div class="opl"><div><b>%</b><span>Unrecognized command</span></div></div>':`<div class="opl${many?' many':''}">${o.list.map(x=>`<div><b>${esc(x.w)}</b>${many?'':`<span>${esc(x.d)}</span>`}</div>`).join('')}${o.cr?'<div><b>&lt;cr&gt;</b></div>':''}</div>`);izpisNa(hist)}
   const vp=Vprasanja({host,inp,hist,hs,paint,poziv:()=>simPoziv(s),ios:()=>true,sim:1,sme:()=>true,izvedi:vnos,mod:()=>mrNeshr(s),save:()=>{const w=(s.lvl==='exec'?'':'do ')+'write memory',p=simPoziv(s);simVnos(s,w);s.zg.push([p,w]);return''}});
   inp.addEventListener('input',paint);inp.addEventListener('scroll',()=>{ov.scrollLeft=inp.scrollLeft});
-  lepljenje(inp,()=>true,L=>vnesiVse(L));
+  lepljenje(inp,()=>true,(L,t)=>{if(!opts.vec||!opts.vec(t))vnesiVse(L)});
   inp.addEventListener('keydown',e=>{if(vp.tipka(e)||histKey(e,inp,hs,paint))return;
     if(e.key==='Enter'){e.preventDefault();CMDH.add(inp.value);hs.i=null;vnos()}
     else if(e.key==='?'){e.preventDefault();pomoc()}
@@ -2699,7 +2732,7 @@ function viewScen(main){
     const vnesi=B=>{const R=B.filter(([d])=>{const s=st[d];return!s.log.length||s.log.length===s.cl||confirm(`${d}: ukazi, ki si jih vpisal v terminal, se izbrišejo in naprava se nastavi samo s to konfiguracijo. Nadaljujem?`)});
       R.forEach(([d,L])=>{sim.izberi(d);sim.vnesiVse(L,true);if(B.length>1)st[d].txt=L.join('\n');st[d].tv=st[d].txt;PO[d]=false});return R.map(x=>x[0])};
     if(o.pom){$('#xnam').onclick=()=>pomoc(false);$('#xres').onclick=()=>pomoc(true)}
-    const vaja=()=>{W.classList.remove('oddano');$('#kar').innerHTML=`<div class="xtop">${o.st?'<p class="note xst" id="xcnt"></p>':''}<button type="button" class="ghost" id="xcel" title="Prilepi ali napiši celo konfiguracijo naprave naenkrat">Cel config</button></div>${o.pom?'<p class="xmsg" id="xmsg" aria-live="polite" hidden></p>':''}<div class="cfgp" id="xcfg" hidden></div><div id="ktr"></div>`;GU().forEach(b=>{b.hidden=false});$('#xcel').onclick=()=>{PO[cur]=!odprto();polje();if(!PO[cur])sim.izberi(cur)};sim=Sim($('#ktr'),{stanje:d=>st[d],nova:d=>nov(D.find(x=>x.dev===d)),mreza,shrani});izberi(cur)};
+    const vaja=()=>{W.classList.remove('oddano');$('#kar').innerHTML=`<div class="xtop">${o.st?'<p class="note xst" id="xcnt"></p>':''}<button type="button" class="ghost" id="xcel" title="Prilepi ali napiši celo konfiguracijo naprave naenkrat">Cel config</button></div>${o.pom?'<p class="xmsg" id="xmsg" aria-live="polite" hidden></p>':''}<div class="cfgp" id="xcfg" hidden></div><div id="ktr"></div>`;GU().forEach(b=>{b.hidden=false});$('#xcel').onclick=()=>{PO[cur]=!odprto();polje();if(!PO[cur])sim.izberi(cur)};sim=Sim($('#ktr'),{stanje:d=>st[d],nova:d=>nov(D.find(x=>x.dev===d)),mreza,shrani,vec:t=>{const B=cfgRazdeli(t,IM,cur),z=cur;if(B.length<2)return false;B.forEach(([d,L])=>{izberi(d);sim.vnesiVse(L)});izberi(z);return true}});izberi(cur)};
     W.addEventListener('click',e=>{const b=e.target.closest('[data-tab]'),g=e.target.closest('.sdev.sim'),d=b?b.dataset.tab:g&&g.dataset.sim;if(!d)return;if(!W.classList.contains('oddano'))return izberi(d);vTerm(d,'Nazaj na rezultat')}); // tudi po oddaji zavihek in slika odpreta napravo (zahteva uporabnika 30. 12. 2026)
     function vTerm(d,t){if(d)cur=d;ogled=d?podpis():null;main.querySelector('.sscroll').innerHTML=Q.slika();$('#oddaj').textContent=t;vaja()}
     // po oddaji je označena naprava, ki jo uporabnik v rezultatu gleda (pri skupnem rezultatu nobena), ne zadnja iz terminala
@@ -2750,7 +2783,8 @@ function viewScen(main){
           doneHtml:(ok,m)=>ok===m?'✓ Preverjeno brez napak in pomoči.':`Preverjeno, ${m-ok} od ${m} ukazov z napako ali pomočjo.`,onDone:(ok,m,_,B)=>{d.res={ok:ok===m,n:m,done:m,B};stanje();if(vse.every(x=>x.res))ura.stoj()},next:naprej});niz.shrani(k,tr);
         if(window.innerWidth>900)tr.focus();return}
       $('#kar').innerHTML='<div id="ktr"></div>';const pre=d.pre?mrPolna(d.pre):[];
-      const ex=EX[j]=Exam($('#ktr'),{dev:d.dev,cfg:t=>{const B=cfgRazdeli(t,IM,d.dev);B.forEach(([x,L])=>{k=IM.indexOf(x);card();EX[k].vnesiVse(L)});if(B.length){k=B.some(x=>x[0]===d.dev)?j:IM.indexOf(B[0][0]);card()}},t:d.t,cur:CU[j],steps:d.steps,nal:d.nal,named:!o.osn,brezSt:!o.st,back:nazaj(j),mreza:L=>mrScen(out,x=>x===d.dev?pre.concat(L):KD[x],x=>KD[x]),nextLabel:napis,onDone:r=>{d.res=r;stanje();if(vse.every(x=>x.res))ura.stoj()},next:naprej});niz.shrani(k,ex);
+      const cfg=t=>{const B=cfgRazdeli(t,IM,d.dev);B.forEach(([x,L])=>{k=IM.indexOf(x);card();EX[k].vnesiVse(L)});if(B.length){k=B.some(x=>x[0]===d.dev)?j:IM.indexOf(B[0][0]);card()}};
+      const ex=EX[j]=Exam($('#ktr'),{dev:d.dev,cfg,vec:t=>cfgRazdeli(t,IM,d.dev).length>1&&(cfg(t),true),t:d.t,cur:CU[j],steps:d.steps,nal:d.nal,named:!o.osn,brezSt:!o.st,back:nazaj(j),mreza:L=>mrScen(out,x=>x===d.dev?pre.concat(L):KD[x],x=>KD[x]),nextLabel:napis,onDone:r=>{d.res=r;stanje();if(vse.every(x=>x.res))ura.stoj()},next:naprej});niz.shrani(k,ex);
       if(window.innerWidth>900)ex.focus();
     }
     function summary(){
