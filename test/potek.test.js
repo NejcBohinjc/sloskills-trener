@@ -17,6 +17,7 @@ for(const p of Object.values(P)){const v=`${p.id}:`;ok(v+' ni mesta v omrežju (
   p.koraki.forEach(k=>{ok(`${v} korak »${k.h}« brez razlage ali ukazov`,k.h&&k.p&&k.c.length);
     k.c.forEach(x=>{ok(`${v} »${x.c}« brez razlage`,x.e&&x.e.length>3);ok(`${v} »${x.c}« brez načina`,/^\([\w-]+\)#$|^#$/.test(x.m));ok(`${v} »${x.c}« ni znan ukaz (explain)`,/^clear /.test(x.c)||A.explain(x.c,'ios'));VSI.add(vz(x.c));[...x.e.matchAll(/\[\[(.+?)\]\]/g)].forEach(m=>VSI.add(vz(m[1])))})});
   p.preveri.forEach(x=>{ok(`${v} preverjanje »${x.c}«`,/^(show|ping|traceroute)\b/.test(x.c)&&x.e);VSI.add(vz(x.c.split(' | ')[0]))});p.napake.forEach(x=>ok(`${v} napaka »${x.h}«`,x.h&&x.e));
+  p.koraki.forEach(k=>ok(`${v} korak »${k.h}«: kdaj ga potrebuješ (kdaj v data-potek.js)`,k.izb?/^če \S/.test(k.kdaj||''):!k.kdaj));ok(v+' odveč kdaj',!p.kdajX);
   const T=JSON.stringify(p);ok(v+' ostanek zapisa ali smeti',!/ :: |undefined|NaN/.test(T))}
 // kopiranje koraka: vsi ukazi po vrsti, pred ukazom načina # je end, brez vprašanja za ime datoteke pred naslednjim ukazom
 vm.runInContext(cut('const ptkUkazi=','const ptkUkaz=')+'\nthis.KOP=ptkUkazi;',ctx);

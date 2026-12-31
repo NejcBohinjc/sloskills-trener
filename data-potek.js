@@ -1633,4 +1633,35 @@ M('pbr','',``);
 M('zbf','',`
 3 n class class-default
 3 n drop log`,'dva dovoljena protokola');
+// kdaj potrebuješ korak »po potrebi« (tabela »Koliko ukazov ima vsak del« v Kako deluje): po vrsti za vse korake »+« postopka
+Object.entries({
+ssh:'naloga omeji, od kod je dovoljen SSH|naloga zahteva omejitev poskusov prijave|naloga zahteva pozdravno sporočilo',
+aaa:'naloga predpiše dolžino in sestavo gesel|naloga omenja strežnik RADIUS|naloga zahteva uporabnika z omejenimi pravicami',
+ip:'naloga zahteva izklop prostih vrat|naloga zahteva zaščito proti ponudniku',
+static:'naloga zahteva rezervno pot|mora pot izginiti, ko internet ne dela|naloga pri statični poti zahteva BFD|javni blok oglašuješ v BGP',
+ospf:'Loopback predstavlja celo omrežje (/24)|naloga predpiše strošek ali referenčno hitrost|naloga zahteva hitro zaznavo izpada|naloga določi, kdo je DR|naloga izrecno zahteva MD5|naloga zahteva, da naprava po zagonu počaka s prometom',
+ospfobm:'naloga zahteva povzetek med območji|naloga zahteva stub ali totally stubby|naloga zahteva NSSA ali je v območju stub redistribucija',
+ospfkey:'naloga izrecno zahteva MD5',
+eigrp:'naloga zahteva povzetek|naloga zahteva overjanje, časovnike ali BFD|naloga zahteva stub|naloga zahteva variance ali redistribucijo|naloga zahteva router eigrp s številko',
+redist:'poti uvažata dve napravi',
+bgp:'naloga zahteva geslo ali zaščito seje|imaš dva izhoda in naloga določi glavnega|naloga določi, po kateri povezavi pride promet noter|imata BGP dva tvoja usmerjevalnika',
+vlan:'naloga zahteva ločene naprave v istem VLAN-u',
+vtp:'naloga zahteva MST prek VTP',
+stp:'naj zaščita velja za vsa dostopna vrata naenkrat|naloga zahteva zaščito vrha ali povezav',
+etherchannel:'ima skupina naslov IP|naloga predpiše porazdelitev, LACP ali najmanj povezav',
+intervlan:'stikalo L2 upravljaš na daljavo',
+hsrp:'naloga zahteva overjanje|naloga zahteva preklop ob izpadu povezave navzgor|naloga predpiše časovnike|ima VLAN tudi IPv6',
+vrrp:'naloga zahteva overjanje|naloga zahteva VRRPv3 ali IPv6',
+nat:'naloga da javni bazen naslovov|mora biti strežnik dosegljiv iz interneta|je prehod podvmesnik|naloga omeji število ali čas prevodov',
+acl:'naloga predpiše številke vrstic|naloga blokira samo eno storitev|pravilo velja samo ob določenem času|je v omrežju IPv6',
+dhcp:'naloga zahteva stalen naslov za eno napravo|je prehod stikalo L3|je prehod podvmesnik usmerjevalnika|je strežnik v drugem omrežju',
+snooping:'naloga zahteva ARP inspection|imajo naprave stalen naslov|naloga zahteva IP Source Guard|naj se vrata po kršitvi sama prižgejo',
+l2sec:'naloga zahteva ločena vrata|naj se vrata po kršitvi sama prižgejo|ima več vrat enake nastavitve|je v omrežju IPv6',
+gre:'naloga zahteva DPD',
+ipv6:'naloga zahteva DNS prek DHCPv6|naj naslove deli DHCPv6',
+ntp:'naloga zahteva overjen NTP',
+uprav:'naloga zahteva SNMPv2c|naloga zahteva samodejno shranjevanje na strežnik|naj naprava drugim ponudi datoteko',
+tftp:'naj naprava drugim ponudi datoteko|datoteko prenašaš z druge naprave',
+qos:'naloga omeji hitrost gostom'
+}).forEach(([id,t])=>{const K=P[id].koraki.filter(k=>k.izb);t.split('|').forEach((x,i)=>{if(K[i])K[i].kdaj='če '+x;else P[id].kdajX=x})});
 })();

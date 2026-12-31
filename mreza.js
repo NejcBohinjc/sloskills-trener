@@ -125,7 +125,7 @@ function mrNaredi(net){
   const D=N.D,ids=Object.keys(D),pk=(d,p)=>d+'|'+p.toLowerCase();pov.forEach(([a,A,b,B])=>{N.P[pk(a,A)]=[b,B];N.P[pk(b,B)]=[a,A]});
   const peer=(d,p)=>N.P[pk(d,p)]||null,I=(d,p)=>D[d]&&D[d].ifs.get(p.toLowerCase());N.peer=peer;N.I=I;
   // VTP: odjemalec dobi VLAN-e strežnika iste domene
-  ids.filter(i=>D[i].sw&&D[i].vtp.mode==='client'&&D[i].vtp.dom).forEach(i=>{const s=ids.map(j=>D[j]).find(x=>x.sw&&x.vtp.mode==='server'&&x.vtp.dom===D[i].vtp.dom&&(x.vtp.pas||'')===(D[i].vtp.pas||''));if(s)s.vlan.forEach((n,v)=>{if(!D[i].vlan.has(v))D[i].vlan.set(v,n)})});
+  ids.filter(i=>D[i].sw&&/^(client|server)$/.test(D[i].vtp.mode)&&!D[i].vtp.prim&&D[i].vtp.dom).forEach(i=>{const s=ids.map(j=>D[j]).find(x=>x!==D[i]&&x.sw&&x.vtp.mode==='server'&&x.vtp.dom===D[i].vtp.dom&&(x.vtp.pas||'')===(D[i].vtp.pas||''));if(s)s.vlan.forEach((n,v)=>{if(!D[i].vlan.has(v))D[i].vlan.set(v,n)})});
   ids.filter(i=>D[i].sw&&/^(client|server)$/.test(D[i].vtp.mst||'')&&!D[i].vtp.primm&&D[i].vtp.dom).forEach(i=>{const s=ids.map(j=>D[j]).find(x=>x.sw&&x.vtp.primm&&x.vtp.dom===D[i].vtp.dom);if(s&&!Object.keys(D[i].stp.mst.inst).length)D[i].stp.mst=s.stp.mst});
   const fiz=i=>/^(Gig|Fast|Ten|Eth|Ser)/.test(i.n)&&!/\.\d+$/.test(i.n);
   ids.forEach(d=>D[d].ifs.forEach(i=>{if(!fiz(i))return;const q=peer(d,i.n);i.lnk=!!q;const r=q&&I(q[0],q[1]);i.up=i.adm&&!i.errd&&!!q&&(!D[q[0]]||!!(r&&r.adm))}));
@@ -200,6 +200,7 @@ function mrOspf(N,fam,prej){
       F.i[d].push({d,i,a,pid,P,rid:r,cost,lo,net:lo&&!i.o_net?'lo':i.o_net==='point-to-point'||(!i.o_net&&tu)?'p2p':'bc',hi:i.o_hell||10,de:i.o_dead||4*(i.o_hell||10),pas:lo||!!P.pas[i.k]||(P.pd&&!P.npas[i.k]),pri:i.o_prio===undefined?1:i.o_prio})})})});
   const au=x=>{const i=x.i,K=i.o_auth==='kc'?N.D[x.d].kc.get((i.o_kc||'').toLowerCase()):null,t=mrAv(x);return t==='kc'?'kc'+(K?JSON.stringify(Object.entries(K.k).map(([n,y])=>[n,y.s,y.a])):'-'):t==='md5'?'md5'+(i.o_md5||''):t==='text'?'text':''};
   const stub=(x)=>{const A=x.P.area[x.a]||{};return(A.stub?'s':'')+(A.nssa?'n':'')};
+  F.au=au;F.stub=stub;
   ids.forEach(d=>F.i[d].forEach(x=>{if(x.pas)return;N.seg(d,x.i).forEach(s=>{if(!s.d||s.d===d)return;const y=F.i[s.d].find(z=>z.i===s.i);if(!y||y.pas||y.a!==x.a||y.rid===x.rid||y.hi!==x.hi||y.de!==x.de||stub(x)!==stub(y))return;
     if(!six&&(au(x)!==au(y)||x.i.l!==y.i.l||!mrV(x.i.ip,y.i.ip,x.i.l)))return;const mt=(x.i.mtu||1500)!==(y.i.mtu||1500)&&!x.i.o_mi&&!y.i.o_mi;F.nb[d].push({x,y,d:s.d,mt})})}));
   // DR/BDR v omrežjih broadcast
@@ -576,7 +577,7 @@ function mrDodatki(N){
   const D=N.D;let naj=null;
   N.najem=()=>{if(naj)return naj;naj=[];const zas={};Object.values(N.K).filter(k=>k.vez&&k.ip.length).forEach(k=>k.p.forEach(p=>{const q=N.peer(k.id,p),i=q&&N.I(q[0],q[1]);if(i&&i.up)naj.push({k,ip:k.ip[0][1],d:null,poti:[q]})}));Object.values(N.K).filter(k=>k.dhcp).forEach(k=>{k.p.forEach(p=>{const q=N.peer(k.id,p);if(!q)return;
       // prvi L3 vmesnik v segmentu računalnika
-      let e=q[0],port=q[1],poti=[];const nav=N.K[e]&&N.K[e].t==='sw',I0=N.I(e,port);if(!nav&&(!I0||!I0.up))return;const kand=[];if(nav||N.swp(e,I0)){Object.keys(D).forEach(x=>D[x].ifs.forEach(i=>{if(i.ip&&i.lin&&N.seg(x,i).some(s=>s.k===N.K[k.id]))kand.push([x,i])}));if(!nav)poti.push([e,port])}else kand.push([e,I0]);
+      let e=q[0],port=q[1],poti=[];const nav=N.K[e]&&N.K[e].t==='sw',I0=N.I(e,port);if(!nav&&(!I0||!I0.up))return;const kand=[];if(nav||N.swp(e,I0)){Object.keys(D).forEach(x=>D[x].ifs.forEach(i=>{if(i.ip&&i.lin&&N.seg(x,i).some(s=>s.k===N.K[k.id]))kand.push([x,i])}));if(!nav)poti.push([e,port])}else if(I0.ip)kand.push([e,I0]);
       for(const[x,i]of kand){const cilji=[[x,i.ip]];(i.help||[]).forEach(h=>{const o=N.last(h);if(o)cilji.push([o.d,h])});for(const[s,ip]of cilji){if(s!==x&&!mrDoseg(N,x,i.ip,ip,'udp').ok)continue;/* strežnik mora poznati tudi pot nazaj do prehoda */const P=[...D[s].dpool.values()].find(y=>y.net&&mrV(i.ip,y.net,y.l));if(!P)continue;let a=mrN(P.net)+1;const pr=n=>D[s].izk.some(([u,v])=>n>=mrN(u)&&n<=mrN(v))||n===mrN(i.ip)||(zas[s+P.ime]||[]).includes(n)||(P.gw&&n===mrN(P.gw));while(pr(a))a++;if(!mrV(mrS(a),P.net,P.l))return;(zas[s+P.ime]=zas[s+P.ime]||[]).push(a);const vm=s===x?i:N.I(s,((N.pot(s,i.ip)||{nh:[{}]}).nh[0]||{}).i||'')||N.last(ip).i;N.K[k.id].lease=mrS(a);naj.push({k,ip:mrS(a),d:s,pool:P,vmes:vm.n,poti});return}}})});return naj};
   N.prevodi=d=>{const R=[];D[d].nats.forEach(s=>{const ig=/^\d/.test(s.ig)?s.ig:(N.I(d,mrIf(s.ig))||{}).ip||s.ig;R.push(s.p?{p:s.p,ig:ig+':'+s.igp,il:s.il+':'+s.ilp,ol:'---',og:'---',s:1}:{p:'---',ig,il:s.il,ol:'---',og:'---',s:1})});
     if([...D[d].ifs.values()].some(i=>i.nat==='outside'&&i.lin&&i.ip))N.najem(),Object.values(N.K).filter(k=>k.t==='pc').forEach(k=>{const ip=((k.ip||[])[0]||[])[1]||N.K[k.id].lease;if(!ip)return;const r=N.pot(d,ip);if(!r||r.l===0)return;const h=r.nh[0],izh=h.i||((N.pot(d,h.via)||{nh:[{}]}).nh[0]||{}).i,g=mrNat(N,d,ip,izh);if(!g||!N.pot(d,'8.8.8.8'))return;const p=mrH(ip,50000)+10000;R.push({p:'tcp',ig:`${g}:${mrH(ip,60000)+1024}`,il:`${ip}:${p}`,ol:'8.8.8.8:443',og:'8.8.8.8:443'},{p:'icmp',ig:`${g}:${mrH(ip,9)+1}`,il:`${ip}:${mrH(ip,9)+1}`,ol:'8.8.8.8:'+(mrH(ip,9)+1),og:'8.8.8.8:'+(mrH(ip,9)+1)})});return R};
@@ -646,7 +647,7 @@ function mrOsnova(dev,M,pok){
 // scenarij po korakih: vse naprave so nastavljene, na trenutni manjka to, kar naloge še zahtevajo
 function mrScenVaja(out,K,dev,T,ima,dod){const lc=t=>t.toLowerCase(),k=e=>lc(e.x.join('>')+'|'+e.c),X=new Set(mrRazsiri(mrIzM(T)).map(k)),B=mrRazsiri(K[dev]||[]).filter(e=>!X.has(k(e))||(e.o&&MR_FIZ.test(e.c)));return mrScen(out,d=>d===dev?B.concat(mrRazsiri(mrIzM(T,ima)),dod||[]):K[d],d=>K[d])}
 // vodeno: na nobeni napravi še ni tega, kar bodo naloge šele zahtevale; T = {naprava: model njenih nalog}, ima(naprava, ukaz) = že vpisano
-function mrVodeno(out,K,T,ima,dod){const lc=t=>t.toLowerCase(),k=e=>lc(e.x.join('>')+'|'+e.c);return mrScen(out,d=>{if(!T[d])return K[d];const X=new Set(mrRazsiri(mrIzM(T[d])).map(k));return mrRazsiri(K[d]||[]).filter(e=>!X.has(k(e))||(e.o&&MR_FIZ.test(e.c))).concat(mrRazsiri(mrIzM(T[d],it=>ima(d,it))),dod&&dod.d===d?dod.L:[])},d=>K[d])}
+function mrVodeno(out,K,T,ima,dod){const DD=[].concat(dod||[]);const lc=t=>t.toLowerCase(),k=e=>lc(e.x.join('>')+'|'+e.c);return mrScen(out,d=>{if(!T[d])return K[d];const X=new Set(mrRazsiri(mrIzM(T[d])).map(k));return mrRazsiri(K[d]||[]).filter(e=>!X.has(k(e))||(e.o&&MR_FIZ.test(e.c))).concat(mrRazsiri(mrIzM(T[d],it=>ima(d,it))),...DD.filter(x=>x.d===d).map(x=>x.L))},d=>K[d])}
 // celotne rešitve naprav scenarija (z imenom, varnostjo in naslovi)
 // naprave brez nalog, ki so v celoti že nastavljene (out.pre), dobijo samo ime
 const mrKd=(sc,out)=>{const K=Object.fromEntries(window.SCEN_HARD(sc,out).devs.map(d=>[d.dev,mrIzM(examModel(d.steps))]));(out.pre||[]).forEach(t=>{if(!K[t.dev])K[t.dev]=mrPolna([[t.dev+'(config)#','','hostname '+t.dev]])});return K};
