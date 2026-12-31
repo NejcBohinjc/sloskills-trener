@@ -2316,7 +2316,7 @@ function viewNaloga(main,pid){
     const P=store.get('naloga',{}),S=T.map(t=>tockaSt(t,P)),dn=S.filter(s=>s.ok).length,nx=T[S.findIndex(s=>!s.ok)]||T[0];
     main.innerHTML=`<section class="band narrow nal">${nacin('nav')}<h1>Navodila 2027 – modul A</h1>
      <p class="lead">Navodila v slogu naloge 2024 za topologijo 2027. Točka pove, kaj mora delovati – ukaze poiščeš sam in jih vtipkaš na pravi napravi.</p>
-     <p class="note">Vadbeno besedilo, ni uradna naloga. Vrednosti so iz vzorčnega plana tega trenerja, politika gesel je dodana po nalogi 2024. Sklopi 1–6 sledijo zahtevam pole 2024, sklop 7 so zahteve, ki jih tam ni bilo (NAT, TFTP, IP SLA …).</p>
+     <p class="note">Vadbeno besedilo, ni uradna naloga. Vrednosti so iz vzorčnega plana tega trenerja, politika gesel je dodana po nalogi 2024. Sklopi 1–6 sledijo zahtevam pole 2024, sklop 7 so zahteve, ki jih tam ni bilo (NAT, TFTP, IP SLA …), točke z oznako 2022 so prirejene po nalogi SloSkills 2022.</p>
      <p class="lnav wrap"><a class="btn" href="#n-${nx.id}">${dn?`Nadaljuj: ${nx.id} ${esc(nx.h)}`:'Začni s točko 1a'} →</a><span class="note">${dn} / ${T.length} točk opravljenih</span>${dn||Object.keys(P).length?'<button type="button" class="ghost" id="nreset">Začni znova</button>':''}</p>
      ${N.SKLOPI.map(s=>`<h2>${s.n}. ${esc(s.h)}</h2>${s.p?`<p class="note">${esc(s.p)}</p>`:''}<ol class="ntoc">${s.t.map(t=>{const x=S[T.findIndex(y=>y.id===t.id)];return`<li class="${x.ok?'ok':''}"><a href="#n-${t.id}"><b>${t.id.slice(1)}. ${esc(t.h)} ${znL(t.l22,2022)}</b><i>${mark(x)}</i></a>${ndot('nal:'+t.id,'ne gre mi')}${tockaHtml(t)}</li>`}).join('')}</ol>`).join('')}
      <h2>Tabele</h2>${Object.values(N.TAB).map(([h,r])=>`<h3>${esc(h)}</h3><div class="scroll">${tblHtml(r)}</div>`).join('')}</section>`;
@@ -2481,7 +2481,7 @@ function Sim(host,opts){
   const inp=$('.inp',host),ov=$('.ov',host),hist=$('.hist',host),term=$('.term',host),foc=termFit(host,inp,hist),hs={i:null,draft:''},stare={},RZ={};let dev=null,s=null; // RZ: po napravah stanje pred vsakim ukazom za »Nazaj«
   // stare: vrstice terminala po napravah (z izpisi), da ob preklopu ostanejo
   const paint=()=>{ov.innerHTML=esc(inp.value)+' ';ov.scrollLeft=inp.scrollLeft};
-  const zapis=(pr,raw,html)=>{const d=document.createElement('div'),tz=html?'':tujIzpis(pr,raw);d.className='hl';d.innerHTML=`<span class="pr">${esc(pr)}</span> <span>${esc(raw)}</span>${html||(tz?`<pre class="sout tuj">${esc(tz)}</pre>`:'')}`;hist.appendChild(d);if(tz&&d.children[1].getClientRects().length>1)d.lastChild.textContent=tz.split('\n')[1]; // v prelomljeni vrstici strešica ne bi kazala na pravi znak
+  const zapis=(pr,raw,html)=>{const d=document.createElement('div'),tz=html?'':tujIzpis(pr,raw);d.className='hl';d.innerHTML=`<span class="pr">${esc(pr)}</span> <span>${esc(raw)}</span>${html||(tz?`<pre class="sout tuj">${esc(tz)}</pre>`:'')}`;hist.appendChild(d);if(tz&&d.children[1].getClientRects().length>1)d.lastChild.textContent=tz.split('\n').pop(); // v prelomljeni vrstici strešica ne bi kazala na pravi znak
     while(hist.children.length>600)hist.firstChild.remove();hist.scrollTop=hist.scrollHeight;return d};
   const poziv=()=>{$('.line .pr',host).textContent=simPoziv(s)};
   const posnetek=()=>({lvl:s.lvl,path:s.path.slice(),name:s.name,log:s.log.slice(),zg:s.zg.slice(),shr:s.shr,vd:s.vd,br:s.br,rel:s.rel,cl:s.cl,lep:s.lep});
