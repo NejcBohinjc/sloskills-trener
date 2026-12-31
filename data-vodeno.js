@@ -323,6 +323,7 @@ const UKAZI=[
 // upravljanje
 [/^ip tftp source-interface (\S+)/,'Vsi paketi TFTP iz {dev} imajo za izvor naslov vmesnika **$1**. Strežnik zato vedno vidi isti naslov, tudi če se pot spremeni.'],
 [/^archive$/,'Odpre nastavitve samodejnega arhiva. Sam še ne naredi nič, dokler ne poveš, kam in kdaj.'],
+[/^path (boot)?flash:/,'Kopija ostane na sami napravi. **$h** naprava zamenja s svojim imenom, **$t** s časom, zato nobena kopija ne prepiše prejšnje.'],
 [/^path tftp/,'Kam gre kopija: strežnik in ime datoteke. **$h** naprava zamenja s svojim imenom, zato je ukaz na vseh napravah enak, datoteke pa se ne prepišejo.'],
 [/^write-memory$/,'Kopija nastane ob vsakem shranjevanju konfiguracije, torej po vsaki potrjeni spremembi.'],
 [/^time-period (\d+)/,'Kopija nastane še vsakih **$1 minut**, tudi če nihče ne shrani.'],

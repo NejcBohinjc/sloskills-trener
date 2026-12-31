@@ -60,8 +60,8 @@ const SKLOPI=[
  {id:'6d',h:'Zaščita pred nepooblaščenimi strežniki DHCP',p:'Na ASW-01, ASW-02 in ASW-03 vklopite zaščito pred nepooblaščenimi strežniki DHCP za VLAN-a 110 in 120.',z:['Zaupanja vredne so vse povezave do drugih stikal (združena povezava na logičnem vmesniku).','Stikalo naj zahtevam ne dodaja opcije 82.'],tab:[3]},
  {id:'6e',h:'Hitro zaznavanje izpada',p:'Na povezavah med distribucijo in robnima usmerjevalnikoma omogočite protokol dvosmernega zaznavanja (BFD) za OSPF.',z:['Interval pošiljanja in najmanjši interval sprejemanja 300 ms, večkratnik tri (3).'],tab:[4]},
  {id:'6f',h:'Shranjevanje konfiguracije',p:'Na vseh napravah shranite konfiguracijo, da ostane tudi po ponovnem zagonu.'}]},
-{n:7,h:'Dodatno (teh zahtev v nalogi 2024 ni bilo)',p:'Zahteve, ki bi se na tekmovanju lahko pojavile ali jih je dobro znati. To ni napoved vsebine naloge.',t:[
- {id:'7a',h:'Varnostna kopija na strežnik TFTP',p:'Strežnik TFTP je na naslovu 10.1.30.50. RTR-HQ-01 in RTR-HQ-02 naj nanj shranjujeta svojo konfiguracijo.',z:['Promet TFTP naj ima za izvor vmesnik Loopback0.','Konfiguracija naj se samodejno arhivira na strežnik v datoteko z imenom naprave: ob vsakem shranjevanju in vsakih 1440 minut.','Trenutno konfiguracijo shranite na strežnik še ročno, v datoteko z imenom naprave in končnico .cfg (celoten naslov datoteke podajte v enem ukazu).']},
+{n:7,h:'Dodatno (teh zahtev v nalogi 2024 ni bilo)',p:'Zahteve, ki bi se na tekmovanju lahko pojavile ali jih je dobro znati. Točke z oznako 2022 so prirejene po nalogi SloSkills 2022. To ni napoved vsebine naloge.',t:[
+ {id:'7a',l22:1,h:'Varnostna kopija konfiguracije',p:'Na RTR-HQ-01 in RTR-HQ-02 zagotovite varnostno kopiranje konfiguracije.',z:['Kopija naj se ob vsakem shranjevanju konfiguracije samodejno shrani lokalno, v pomnilnik flash naprave.','Ime datoteke naj sestavljajo ime naprave, vezaj in časovni žig. Če se ime naprave spremeni, naj se spremeni tudi v imenu datoteke.','Strežnik TFTP je na naslovu 10.1.30.50. Promet TFTP naj ima za izvor vmesnik Loopback0.','Trenutno konfiguracijo shranite na strežnik še ročno, v datoteko z imenom naprave in končnico .cfg (celoten naslov datoteke podajte v enem ukazu).']},
  {id:'7b',h:'Usmerjevalnik kot strežnik TFTP',p:'RTR-HQ-01 naj novim napravam prek protokola TFTP ponuja datoteko »zacetna.cfg« iz pomnilnika bootflash.',z:['Dostop dovolite samo omrežju MGMT 10.1.30.0/24 z oštevilčenim standardnim seznamom 20.']},
  {id:'7c',h:'Centralni dnevnik',enako:1,p:'DSW-01, DSW-02, RTR-HQ-01 in RTR-HQ-02 naj dnevniške zapise pošiljajo na strežnik syslog 10.1.30.50.',z:['Pošiljajo naj se zapisi stopnje »informational« in resnejši.','Izvor naj bo vmesnik Loopback0.']},
  {id:'7d',h:'Nadzor s SNMPv3',enako:1,p:'Na DSW-01, DSW-02, RTR-HQ-01 in RTR-HQ-02 omogočite nadzor zgolj s protokolom SNMP verzije 3.',z:['Skupina »SKILLS-GRP« naj zahteva overjanje in šifriranje.',`Uporabnik »snmpadmin« v tej skupini naj uporablja overjanje SHA in šifriranje AES 128, obakrat s ključem »${KEY}«.`]},
@@ -75,8 +75,9 @@ const SKLOPI=[
  {id:'7l',h:'Zrcaljenje prometa',p:'Na ASW-01 omogočite analizo prometa uporabnika.',z:['Seja ena (1): promet vrat Gi1/0/10 v obe smeri se kopira na vrata Gi1/0/20, kjer je analizator.']},
  {id:'7m',h:'Nepotrebne storitve',enako:1,p:'Na RTR-HQ-01, RTR-HQ-02, RTR-BR-01 in RTR-BR-02 zmanjšajte količino podatkov, ki jih naprave razkrivajo.',z:['Izklopite spletni vmesnik naprave (HTTP in HTTPS).','Za odkrivanje sosedov vklopite nelastniški protokol.','Na vmesniku Gi0/1/0 proti ponudniku izklopite Ciscov lastniški protokol za odkrivanje sosedov.']},
  {id:'7n',h:'Dostop do interneta',p:'Na RTR-HQ-01 in RTR-HQ-02 omogočite, da notranji naslovi dostopajo do interneta prek enega javnega naslova – naslova vmesnika proti ponudniku.',z:['Notranji vmesniki so vsi proti distribuciji, zunanji je proti ponudniku.','Prevajajo naj se naslovi 10.0.0.0/8, določeni s standardnim poimenovanim seznamom »NAT-LAN«.'],tab:[4,5]},
- {id:'7o',h:'Strežnik DHCP na PE-01',p:'RTR-BR-01 naj deli naslove v omrežju VLAN 100 (10.10.100.0/24).',z:['Uporabite bazen »PE-100« s privzetim prehodom 10.10.100.1.','Naslovi od 10.10.100.1 do 10.10.100.10 se ne delijo.'],tab:[1]},
- {id:'7p',h:'Omejitev po naslovih MAC',p:'Na uporabniških vratih Gi1/0/10–13 stikal ASW-01, ASW-02 in ASW-03 omejite dostop po naslovih MAC.',z:['Ob kršitvi naj se vrata ugasnejo.','Vrata, ki jih ugasne zaščita po MAC naslovih ali zaščita STP, naj se samodejno prižgejo po 30 sekundah.']}]}
+ {id:'7o',l22:1,h:'Strežnik DHCP na PE-01',p:'RTR-BR-01 naj deli naslove v omrežju VLAN 100 (10.10.100.0/24).',z:['Uporabite bazen »PE-100« s privzetim prehodom 10.10.100.1.','Naslovi od 10.10.100.1 do 10.10.100.10 se ne delijo.'],tab:[1]},
+ {id:'7p',h:'Omejitev po naslovih MAC',p:'Na uporabniških vratih Gi1/0/10–13 stikal ASW-01, ASW-02 in ASW-03 omejite dostop po naslovih MAC.',z:['Ob kršitvi naj se vrata ugasnejo.','Vrata, ki jih ugasne zaščita po MAC naslovih ali zaščita STP, naj se samodejno prižgejo po 30 sekundah.']},
+ {id:'7r',l22:1,h:'Zaščita vrat na PE-01',p:'Uporabniška vrata Gi1/0/10–13 stikala ASW-BR-01 (kot obseg) dodatno zaščitite.',z:['Na vsaka vrata se lahko priključita največ dve (2) napravi.','Ob kršitvi naj se sproži samo sistemski dnevniški zapis, vrata naj ostanejo prižgana.','Proti poplavljanju naj bo promet broadcast in multicast omejen na 20 % kapacitete vmesnika.']}]}
 ];
 // ukazi, ki jih vzorčna konfiguracija (data-t26.js) nima: politika gesel in dodatne teme
 const dod=d=>[
@@ -86,7 +87,7 @@ const dod=d=>[
 // sklop 7
 function dod7(d){const S=[],c=(t,a)=>S.push([R(d,'c'),t,a]),s=(m,t,a)=>S.push([R(d,m),t,a]),SRV='10.1.30.50';
  const hq=/^RTR-HQ/.test(d),br=/^RTR-BR/.test(d),dsw=/^DSW/.test(d),asw=/^ASW-0/.test(d);
- if(hq){c('Izvor TFTP je Loopback0.','ip tftp source-interface Loopback0');c('Odpri arhiv konfiguracij.','archive');s('archive','Arhiviraj na TFTP z imenom naprave.',`path tftp://${SRV}/$h`);s('archive','Arhiviraj ob vsakem shranjevanju.','write-memory');s('archive','Arhiviraj vsakih 1440 minut.','time-period 1440');
+ if(hq){c('Odpri arhiv konfiguracij.','archive');s('archive','Arhiviraj v flash z imenom naprave, vezajem in časovnim žigom.','path flash:$h-$t');s('archive','Arhiviraj ob vsakem shranjevanju.','write-memory');c('Izvor TFTP je Loopback0.','ip tftp source-interface Loopback0');
   s('','Shrani trenutno konfiguracijo na TFTP.',`copy running-config tftp://${SRV}/${d}.cfg`)}
  if(d==='RTR-HQ-01'){c('ACL 20: dovoli MGMT.','access-list 20 permit 10.1.30.0 0.0.0.255');c('Ponudi datoteko zacetna.cfg prek TFTP z ACL 20.',['tftp-server bootflash:zacetna.cfg 20','tftp-server flash:zacetna.cfg 20']);
   c('Objavi TCP 443.',`ip nat inside source static tcp ${SRV} 443 198.51.100.2 443 extendable`)}
@@ -105,6 +106,8 @@ function dod7(d){const S=[],c=(t,a)=>S.push([R(d,'c'),t,a]),s=(m,t,a)=>S.push([R
   c('Zaženi meritev takoj in brez konca.',['ip sla schedule 1 life forever start-time now','ip sla schedule 1 start-time now life forever']);c('Objekt 10 sledi dosegljivosti.','track 10 ip sla 1 reachability');
   c('Odstrani staro privzeto pot.',`no ip route 0.0.0.0 0.0.0.0 ${p}`);c('Privzeta pot, odvisna od objekta 10.',`ip route 0.0.0.0 0.0.0.0 ${p} track 10`);
   c('Seznam predpon JAVNI.','ip prefix-list JAVNI seq 5 permit 198.51.100.0/29');c('Odpri BGP.','router bgp 65001');s('router','Filtriraj odhodne oglase.',`neighbor ${p} prefix-list JAVNI out`)}
+ if(d==='ASW-BR-01'){c('Odpri uporabniška vrata.','interface range GigabitEthernet1/0/10-13');s('if-range','Dovoli največ dve napravi.','switchport port-security maximum 2');s('if-range','Ob kršitvi samo zapiši v dnevnik.','switchport port-security violation restrict');s('if-range','Vklopi port security.','switchport port-security');
+  s('if-range','Omeji broadcast na 20 %.','storm-control broadcast level 20');s('if-range','Omeji multicast na 20 %.','storm-control multicast level 20')}
  if(d==='ASW-01'){c('Izvor SPAN.','monitor session 1 source interface GigabitEthernet1/0/10 both');c('Cilj SPAN.','monitor session 1 destination interface GigabitEthernet1/0/20')}
  return S}
 // ukaz → točka; p = odprti načini (npr. »router eigrp wan>address-family …«), oba z malimi črkami
@@ -122,6 +125,7 @@ function kam(d,p,a){
   if(!/^interface /.test(t))return null;const i=t.slice(10);
   const o=hit(/^ip arp inspection/,'7f',/^standby \d+ track/,'7h',/^no cdp/,'7m',/^(bfd |ip ospf bfd)/,'6e',/^ip ospf authentication/,'4b',/^ip ospf /,'4a',/^ip nat /,'7n',/^spanning-tree guard root/,'6b',/^ip dhcp snooping trust/,'6d',/^tunnel protection/,'5b',/^bandwidth/,'5c',/^ip helper-address/,'3e',/^(ipv6 address|ipv6 nd)/,'3d');if(o)return o;
   if(/^loopback0/.test(i))return'1b';if(/^loopback1/.test(i))return'3g';if(/^tunnel/.test(i))return'5a';
+  if(d==='ASW-BR-01'&&/^(switchport port-security|storm-control)/.test(a))return'7r';
   if(/^range .*1\/0\/2[13]-24/.test(i))return'2a';if(/^range .*1\/0\/10-13/.test(i))return/^switchport port-security/.test(a)?'7p':/^switchport (mode|access)/.test(a)?'2f':'6c';
   if(/^vlan/.test(i))return dsw?'3c':'3a';
   if(/1\/0\/1[0-3]$/.test(i))return'2f';

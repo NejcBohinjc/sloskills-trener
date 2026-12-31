@@ -991,12 +991,43 @@ window.CARDS=[
  steps:[[R(d,'c'),'Ustvari par NZ: iz NOTRI v ZUNAJ.','zone-pair security NZ source NOTRI destination ZUNAJ'],
   [R(d,'sec-zone-pair'),'Uporabi politiko NOTRI-ZUNAJ.','service-policy type inspect NOTRI-ZUNAJ']]}}},
 /* ---------- upravljanje ---------- */
-{id:'arhiv',tema:'dod',title:'Samodejni arhiv konfiguracije',gen:p=>{const d=p.pick(ALL),t=p.pick([60,720,1440]);return{dev:d,
- req:`Na ${d} nastavi samodejno arhiviranje konfiguracije v flash:arhiv ob vsakem shranjevanju in vsakih ${t} minut.`,
+{id:'arhiv',tema:'dod',title:'Samodejni arhiv konfiguracije',gen:p=>{const d=p.pick(ALL);return{dev:d,
+ req:`Na ${d} zagotovi varnostno kopijo konfiguracije v pomnilniku flash naprave ob vsakem shranjevanju. Ime datoteke naj sestavljajo ime naprave, vezaj in časovni žig; oboje naj vstavi naprava sama, tudi po spremembi imena.`,
  steps:[[R(d,'c'),'Odpri nastavitve arhiva.','archive'],
-  [R(d,'archive'),'Shranjuj v flash:arhiv.','path flash:arhiv'],
-  [R(d,'archive'),'Arhiviraj ob vsakem shranjevanju.','write-memory'],
-  [R(d,'archive'),`Arhiviraj vsakih ${t} minut.`,`time-period ${t}`]]}}},
+  [R(d,'archive'),'Kopijo shrani v flash z imenom naprave, vezajem in časovnim žigom.','path flash:$h-$t'],
+  [R(d,'archive'),'Arhiviraj ob vsakem shranjevanju.','write-memory']]}}},
+/* ---------- zahteve s pole SloSkills 2022 ---------- */
+{id:'rpvst',tema:'l2',title:'Rapid PVST+: vrh po VLAN-ih',gen:p=>{const d=p.pick(['DSW-01','DSW-02']),[V,W]=d==='DSW-01'?['110,120','130,140']:['130,140','110,120'],in_=x=>x.replace(',',' in ');return{dev:d,
+ req:`Stikala naj uporabljajo protokol 802.1w z ločenim drevesom za vsak VLAN. ${d} naj bo vedno vrh vpetega drevesa za VLAN-a ${in_(V)} (prioriteta 4096) in rezerva za VLAN-a ${in_(W)} (prioriteta 8192). Oba VLAN-a nastavi z enim ukazom.`,
+ steps:[[R(d,'c'),'Vklopi hitro vpeto drevo za vsak VLAN posebej.','spanning-tree mode rapid-pvst'],
+  [R(d,'c'),`Prioriteta 4096 za VLAN ${in_(V)}.`,`spanning-tree vlan ${V} priority 4096`],
+  [R(d,'c'),`Prioriteta 8192 za VLAN ${in_(W)}.`,`spanning-tree vlan ${W} priority 8192`]]}}},
+{id:'vrata22',tema:'dod',title:'Zaščita vrat: dve napravi, 20 %',gen:p=>{const d=p.pick(ASW);return{dev:d,
+ req:'Na uporabniških vratih Gi1/0/10–13 dovoli na vsaka vrata največ dve napravi. Ob kršitvi naj se samo zapiše v sistemski dnevnik, vrata naj ostanejo prižgana. Promet broadcast in multicast omeji na 20 % kapacitete vrat.',
+ steps:[[R(d,'c'),'Odpri Gi1/0/10 do 13.','interface range GigabitEthernet1/0/10-13'],
+  [R(d,'if-range'),'Dovoli največ dve napravi.','switchport port-security maximum 2'],
+  [R(d,'if-range'),'Ob kršitvi samo zapiši v dnevnik.','switchport port-security violation restrict'],
+  [R(d,'if-range'),'Vklopi port security.','switchport port-security'],
+  [R(d,'if-range'),'Omeji broadcast na 20 %.','storm-control broadcast level 20'],
+  [R(d,'if-range'),'Omeji multicast na 20 %.','storm-control multicast level 20']]}}},
+{id:'vrfsvi',tema:'dod',title:'Gosti v svojem VRF na distribuciji',gen:p=>{const d=p.pick(['DSW-01','DSW-02']),z=d==='DSW-01'?2:3;return{dev:d,
+ req:`Omrežje gostov (VLAN 120) loči od globalne usmerjevalne tabele: na ${d} ustvari VRF GOSTI z družino naslovov IPv4, vanj prestavi vmesnik VLAN 120 in mu nato znova nastavi naslov 10.1.20.${z}/24.`,
+ steps:[[R(d,'c'),'Ustvari VRF GOSTI.','vrf definition GOSTI'],
+  [R(d,'vrf'),'Vklopi družino naslovov IPv4.','address-family ipv4'],
+  [R(d,'vrf-af'),'Odpri vmesnik VLAN 120.','interface Vlan120'],
+  [R(d,'if'),'Dodaj vmesnik v VRF GOSTI.','vrf forwarding GOSTI','Ukaz pobriše obstoječi naslov IP – naslov vedno nastavi za njim.'],
+  [R(d,'if'),`Nastavi naslov 10.1.20.${z}/24.`,`ip address 10.1.20.${z} 255.255.255.0`]]}}},
+{id:'dhcpvrf',tema:'dod',title:'DHCP na stikalu, tudi za goste v VRF',gen:p=>{const d='DSW-02';return{dev:d,
+ req:'Naslove za VLAN 110 (Uporabniki, 10.1.10.0/24) in VLAN 120 (Gosti, 10.1.20.0/24) naj deli DSW-02. Omrežje gostov je v VRF GOSTI, ki že obstaja. Prvih deset naslovov obeh omrežij izključi iz deljenja. Ime bazena sestavi iz imena VLAN-a, podčrtaja in številke VLAN-a (npr. MGMT_130). Prehod je prvi naslov omrežja.',
+ steps:[[R(d,'c'),'Izključi naslove 10.1.10.1 – 10.1.10.10.','ip dhcp excluded-address 10.1.10.1 10.1.10.10'],
+  [R(d,'c'),'V VRF GOSTI izključi naslove 10.1.20.1 – 10.1.20.10.','ip dhcp excluded-address vrf GOSTI 10.1.20.1 10.1.20.10'],
+  [R(d,'c'),'Ustvari bazen Uporabniki_110.','ip dhcp pool Uporabniki_110'],
+  [R(d,'!dhcp-config'),'Nastavi omrežje 10.1.10.0/24.','network 10.1.10.0 255.255.255.0'],
+  [R(d,'!dhcp-config'),'Nastavi prehod 10.1.10.1.','default-router 10.1.10.1'],
+  [R(d,'c'),'Ustvari bazen Gosti_120.','ip dhcp pool Gosti_120'],
+  [R(d,'!dhcp-config'),'Bazen dodaj v VRF GOSTI.','vrf GOSTI'],
+  [R(d,'!dhcp-config'),'Nastavi omrežje 10.1.20.0/24.','network 10.1.20.0 255.255.255.0'],
+  [R(d,'!dhcp-config'),'Nastavi prehod 10.1.20.1.','default-router 10.1.20.1']]}}},
 {id:'privileg',tema:'dod',title:'Uporabnik z omejenimi pravicami',gen:p=>{const d=p.pick(ALL),l=p.pick([5,7]);return{dev:d,
  req:`Na ${d} ustvari uporabnika podpora s pravicami stopnje ${l} in zgoščenim geslom ${PW}. Stopnji ${l} dovoli ogled tekoče konfiguracije in ping.`,
  steps:[[R(d,'c'),`Ustvari uporabnika podpora, stopnja ${l}.`,`username podpora privilege ${l} secret ${PW}`],
@@ -1079,7 +1110,7 @@ window.PLAN26={PW,KEY,LO,VL,L3,ISP,TU};
 // kartice, ki gredo globlje od pole 2024, a je bila njihova tehnologija na poli (SloSkills2024_Naloga_v_0_1): v temah pole 2024.
 // [id, ime, kartice, za katero temo stoji]; tema brez imena že obstaja in kartice samo dobi
 window.TEME24=[
- ['l2',0,'loopguard errbpdu dtp minlinks'],
+ ['l2',0,'loopguard errbpdu dtp minlinks rpvst'],
  ['l3',0,'hsrptrack hsrptim hsrpv6'],
  ['wan',0,'mss dpd'],
  ['varn',0,'snooprate ntpauth syslog snmpv3'],
@@ -1098,6 +1129,14 @@ window.NA24={
   'edge storm template rootguard snoop snoop82 snoopshow relay ntp ntpmaster show').split(' '), // 6a–6e
  // teme scenarijev, katerih osrednja zahteva je bila na poli
  scen:'ospf ospfarea eigrp redist bgp gre ipsec vlan etherchannel hsrp vtpmst l2sec ipv6 mgmt'.split(' ')};
+// oznaka »2022«: ta zahteva je bila na poli SloSkills 2022 (sklop A, ../Pretekla tekmovanja/2022); ista pravila kot pri 2024
+window.NA22={
+ kart:('ime user vty con motd lo0 '+ // osnovne nastavitve
+  'vlan access trunk po1 potrunk rpvst '+ // povezljivost stikal, 802.1w
+  'svi hsrp routed hqlink wanip default vrfsvi dhcpvrf dhcp '+ // IP, FHRP, VRF Gosti, DHCP
+  'ospfif ospfproc ospflo bgp bgpibgp eigrp eigrppas redist bw gre '+ // usmerjanje, tuneli
+  'vrata22 arhiv').split(' '), // varnost in upravljanje
+ scen:'ospf eigrp redist bgp gre ipsec vlan etherchannel stp hsrp dhcp l2sec mgmt'.split(' ')};
 // tehnologije, ki jih na poli 2024 ni bilo (preverjeno v besedilu pole, sklopa A in B): kartice, scenariji, vaje in sekcije konfiguracije 2027 – povsod v skupini »Dodatno«
 window.DODATNO={
  // teme kartic: [id, ime, kartice]; v igri se vsaka izbere posebej
@@ -1105,9 +1144,9 @@ window.DODATNO={
   ['d-l2','Glasovni in zasebni VLAN, SPAN','voice pvlan udld span'],
   ['d-l3','IPv6 usmerjanje in IP SLA','ospfv3 bfdv6 ipv6wan dhcpv6 ipsla bfdstat'],
   ['d-nat','NAT','nat pat natpool natstatic natvrata natmeje nappat'],
-  ['d-wan','DMVPN, VRF in PBR','vrf dmvpnhub dmvpnbr pbr'],
+  ['d-wan','DMVPN, VRF in PBR','vrf vrfsvi dhcpvrf dmvpnhub dmvpnbr pbr'],
   ['d-qos','QoS','qosraz qospol qosobl qosmeja'],
-  ['d-varn','Varnost dostopa','dai psec psticky prijava ipsg raguard izolacija radius dot1x'],
+  ['d-varn','Varnost dostopa','dai psec psticky vrata22 prijava ipsg raguard izolacija radius dot1x'],
   ['d-fw','ACL in požarni zid','vtyacl aclseq aclgosti acl6 aclcas urpf zbfcone zbfpol zbfpar napacl'],
   ['d-upr','Upravljanje','exectime tftpkop tftpsrv storitve arhiv privileg netflow']],
  scen:'nat acl tftp'.split(' '),

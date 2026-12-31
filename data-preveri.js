@@ -65,6 +65,7 @@ const KARTICE={
  raguard:'show running-config interface IF1',izolacija:'show interfaces IF switchport',radius:'show running-config | section radius',
  dot1x:'show running-config interface IF',aclgosti:'show access-lists',acl6:'show running-config | section ipv6 access-list',aclcas:'show access-lists',
  urpf:'show ip interface IF',zbfcone:'show running-config | section zone security',zbfpol:'show running-config | section policy-map',
+ rpvst:'show spanning-tree summary',vrata22:'show port-security interface IF1',vrfsvi:'show ip interface brief',dhcpvrf:'show ip dhcp pool',
  zbfpar:'show running-config | section zone-pair',arhiv:'show running-config | section archive',netflow:'show running-config | section flow',
  napospf:'show ip ospf neighbor',napmtu:'show ip ospf neighbor',napbfd:'show bfd neighbors',napnat1:'show interfaces trunk',naptrunk:'show interfaces trunk',
  naperr:'show interfaces status',naphsrp:'show standby brief',napacl:'show access-lists',naptun:'show interfaces IF',napbgp:'show ip bgp summary',

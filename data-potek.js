@@ -920,6 +920,14 @@ ip helper-address 10.1.250.10 :: Na vsakem podvmesniku posebej.
 + Pazi: strežnik potrebuje pot nazaj | Odgovor pošlje na naslov prehoda odjemalcev. Če poti ne pozna, naslova ne dobi nihče.
 > (config)#
 ip route 10.1.10.0 255.255.255.0 10.1.0.2 :: Na strežniku, kadar poti ne dobi od OSPF ali EIGRP.
++ Razdeli naslove v ločenem VRF | Bazen in izjema morata vedeti, v kateri tabeli sta.
+> (config)#
+ip dhcp excluded-address vrf GOSTI 10.1.20.1 10.1.20.10 :: Izjema velja samo v tem VRF.
+ip dhcp pool Gosti_120 :: Ime VLAN-a in njegova številka.
+> (dhcp-config)#
+vrf GOSTI :: Bazen za naprave v tem VRF.
+network 10.1.20.0 255.255.255.0 :: Omrežje gostov.
+default-router 10.1.20.1 :: Prehod gostov.
 ? show ip dhcp binding :: Oddani naslovi in MAC.
 ? show ip dhcp pool :: Velikost bazena in zasedenost.
 ? show ip dhcp conflict :: Naslovi, ki so že v uporabi.
@@ -1161,7 +1169,7 @@ address-family ipv4 :: Brez tega v VRF ni naslovov IPv4.
 exit-address-family :: Nazaj.
 = Dodaj vmesnik | Vrstni red je pomemben: vrf forwarding izbriše naslov.
 > (config)#
-interface GigabitEthernet0/0/1.200 :: Podvmesnik gostov.
+interface GigabitEthernet0/0/1.200 :: Podvmesnik gostov. Na stikalu L3 je to interface Vlan120, brez encapsulation.
 > (config-subif)#
 encapsulation dot1Q 200 :: VLAN gostov.
 vrf forwarding GOSTI :: Najprej VRF …
@@ -1294,6 +1302,7 @@ copy running-config tftp://10.1.30.50/DSW-01.cfg :: Najprej kaj, nato kam. Ker j
 archive :: Odpre nastavitve arhiva.
 > (config-archive)#
 path tftp://10.1.30.50/$h :: Kam. $h je ime naprave.
+path flash:$h-$t :: Ali na napravi sami: $h je ime naprave, $t časovni žig.
 write-memory :: Ob vsakem shranjevanju konfiguracije.
 time-period 1440 :: Še vsakih 1440 minut (enkrat na dan).
 + Ponudi datoteko drugim napravam | Naprava postane strežnik TFTP za eno datoteko.
@@ -1620,7 +1629,8 @@ M('uprav','',`
 2 a logging trap warnings
 3 n snmp-server location Ljubljana
 7 n copy running-config tftp://10.1.30.50/DSW-01.cfg`);
-M('tftp','',``);
+M('tftp','',`
+3 a path flash:$h-$t`);
 M('span','SPAN | NetFlow',`
 1 1 *
 1 a monitor session 1 source interface GigabitEthernet1/0/10 both
@@ -1654,7 +1664,7 @@ hsrp:'naloga zahteva overjanje|naloga zahteva preklop ob izpadu povezave navzgor
 vrrp:'naloga zahteva overjanje|naloga zahteva VRRPv3 ali IPv6',
 nat:'naloga da javni bazen naslovov|mora biti strežnik dosegljiv iz interneta|je prehod podvmesnik|naloga omeji število ali čas prevodov',
 acl:'naloga predpiše številke vrstic|naloga blokira samo eno storitev|pravilo velja samo ob določenem času|je v omrežju IPv6',
-dhcp:'naloga zahteva stalen naslov za eno napravo|je prehod stikalo L3|je prehod podvmesnik usmerjevalnika|je strežnik v drugem omrežju',
+dhcp:'naloga zahteva stalen naslov za eno napravo|je prehod stikalo L3|je prehod podvmesnik usmerjevalnika|je strežnik v drugem omrežju|so gostje v svojem VRF',
 snooping:'naloga zahteva ARP inspection|imajo naprave stalen naslov|naloga zahteva IP Source Guard|naj se vrata po kršitvi sama prižgejo',
 l2sec:'naloga zahteva ločena vrata|naj se vrata po kršitvi sama prižgejo|ima več vrat enake nastavitve|je v omrežju IPv6',
 gre:'naloga zahteva DPD',

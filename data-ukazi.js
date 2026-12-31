@@ -30,6 +30,7 @@ window.UKAZI=[
 ['Prikaži usmerjevalno tabelo od vrstice »Gateway« naprej.','show ip route | begin Gateway'],
 ['Na usmerjevalniku prikaži podvmesnike in njihove VLAN-e (dot1Q).','show vlans'],
 ['Prikaži HSRP stanje za vlan 110.','show standby vlan 110'],
+['Prikaži vse VRF in njihove vmesnike.','show vrf'],
 ['Na kratko prikaži VRRP stanje.','show vrrp brief'],
 ['Na kratko prikaži vmesnike, ki so v OSPF.','show ip ospf interface brief'],
 ['Prikaži obeske s ključi (key chain) in njihove ključe.','show key chain'],

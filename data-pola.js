@@ -95,7 +95,8 @@ lldp run :: Za odkrivanje sosedov vklopite nelastniški protokol.
 no (cdp|lldp) :: Naprava naj proti ponudniku ne razkriva podatkov o sebi.
 cdp :: Za odkrivanje sosedov vklopite lastniški protokol.
 ip tftp source-interface :: Prenos datotek naj ima za izvor vmesnik Loopback0.
-archive|path|write-memory|time-period :: Konfiguracija naj se samodejno arhivira na strežnik: ob vsakem shranjevanju in v rednih časovnih razmikih.
+path (boot)?flash: :: Varnostne kopije konfiguracije naj se shranjujejo lokalno na napravi, v imenu datoteke pa naj bosta ime naprave in časovni žig.
+archive|path|write-memory|time-period :: Konfiguracija naj se samodejno arhivira: ob vsakem shranjevanju in, kjer je zahtevano, v rednih časovnih razmikih.
 copy running-config tftp :: Trenutno konfiguracijo shranite na strežnik v datoteko z imenom naprave.
 tftp-server :: Naprava naj novim napravam ponuja začetno konfiguracijo, dostop omejite.
 copy tftp :: Konfiguracijo prenesite s strežnika.
@@ -285,6 +286,8 @@ no vrrp \d+ preempt :: Po vrnitvi naj naprava vloge prehoda ne prevzame nazaj.
 vrrp \d+ priority|priority \d :: Vloga aktivnega prehoda naj bo med napravama razdeljena po tabeli.
 fhrp|vrrp|address \S+ primary :: Privzeti prehod naj ostane dosegljiv ob izpadu ene naprave. Protokol naj bo nelastniški.
 no ip dhcp :: Odstranite nastavitev deljenja naslovov, ki ne ustreza tabeli.
+ip dhcp excluded-address vrf :: Tudi v ločenem omrežju gostov naj se prvi naslovi ne delijo.
+@dhcp vrf :: Naslove iz tega bazena naj dobijo samo gostje v svoji usmerjevalni tabeli.
 ip dhcp excluded-address :: Prehod in strežniki imajo statične naslove, teh naprava ne sme deliti.
 ip dhcp pool|default-router|dns-server|domain-name :: Naprava naj odjemalcem deli naslov, prehod, strežnike DNS in domeno po tabeli.
 lease :: Najem naslova naj traja, kot je zapisano v tabeli.

@@ -26,7 +26,7 @@ if(DEL===0){
   ok('OSPF s ključem: overjanja skoraj nikoli ni',stK>60);
   W.SCEN_DODATKI.forEach(x=>ok(`dodatek ${x.id} (${x.ime}) se nikoli ne pojavi`,VID.has(x.id)));
   // namenoma samo v karticah: VRF in DMVPN zahtevata svojo topologijo, iBGP ni v scenarijih (seja BGP samo proti ponudniku), popravljanje napak ima svoje kartice
-  const IZJ=[/^(vrf |rd |address-family ipv4$|show running-config \| section vrf)/,/^(ip nhrp |tunnel mode gre multipoint)/,/^neighbor # next-hop-self/,/^no (ip route|#)/,/^# permit udp any eq bootpc/,/^undebug all/,/^permit udp any any eq #/,/^show running-config \| (section line con|include routing)/];
+  const IZJ=[/^ip dhcp excluded-address vrf /,/^(vrf |rd |address-family ipv4$|show running-config \| section vrf)/,/^(ip nhrp |tunnel mode gre multipoint)/,/^neighbor # next-hop-self/,/^no (ip route|#)/,/^# permit udp any eq bootpc/,/^undebug all/,/^permit udp any any eq #/,/^show running-config \| (section line con|include routing)/];
   const KN=new Map(),zapisi=(SS,src)=>SS.forEach((s,i)=>{if(!classify(SS,i,'ios'))return;const S=[].concat(s[2]).map(vz);if(!KN.has(S[0]))KN.set(S[0],{S:new Set(),src:new Set()});const x=KN.get(S[0]);S.forEach(y=>x.S.add(y));x.src.add(src)});
   ctx.window.CARDS.forEach(c=>[p=>p[0],p=>p[p.length-1]].forEach(pick=>zapisi(c.gen({pick}).steps,'kartica '+c.id)));
   W.TRACKS.forEach(t=>t.labs.forEach(l=>{if((l.mode||t.mode)==='ios')zapisi(l.steps,'vaja '+l.id)}));

@@ -385,6 +385,8 @@ ios:{
 'standby * track * decrement *':'HSRP: ko sledeni objekt pade, zmanjšaj prioriteto za to vrednost (preempt na drugem prevzame vlogo).',
 'ip access-group * in':'ACL uporabi na vmesniku za dohodni promet.',
 'ip helper-address *':'Broadcast DHCP zahteve posreduje DHCP strežniku na tem naslovu.',
+'ip dhcp excluded-address vrf *':'V tem VRF se ti naslovi ne delijo z DHCP. Brez imena VRF bi izjema veljala samo za globalno tabelo.',
+'vrf *':'Bazen DHCP pripada temu VRF: naslove dobijo samo naprave v njem.',
 'ip dhcp excluded-address *':'Ti naslovi se ne delijo z DHCP (prehod, strežniki).',
 'ip dhcp pool *':'DHCP bazen na usmerjevalniku.',
 'default-router *':'Privzeti prehod, ki ga dobijo DHCP odjemalci.',

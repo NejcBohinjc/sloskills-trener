@@ -728,6 +728,78 @@ steps:[
 [R('DSW-01','if'),'Uporabi predlogo UPORABNIK.','source template UPORABNIK']
 ]},
 
+/* ---------- Naloga 2022 (sklop A): zahteve, ki jih pola 2024 ni imela; naprave in naslovi topologije 2027 ---------- */
+{id:'n22-cl',title:'2022 · Gosti v VRF, DHCP in zaščita vrat',dev:['DSW-02','ASW-01'],
+theory:['Prirejeno po nalogi SloSkills 2022, sklop A. Imena, naslovi in VLAN-i so iz topologije tega trenerja.','Gosti imajo svojo usmerjevalno tabelo (VRF): do omrežja podjetja ne pridejo, ker poti do njega v njihovi tabeli ni. Ukaz vrf forwarding pobriše naslov vmesnika, zato je naslov vedno za njim.','DHCP teče na jedrnem stikalu. Izjema in bazen za goste morata biti v istem VRF kot njihov vmesnik.','Protokol 802.1w za vsak VLAN posebej je Rapid PVST+. Vrh drevesa naj bo na istem stikalu kot aktivni prehod za ta VLAN, sicer gre promet po ovinku.','Kršitev restrict zavrže promet tuje naprave in jo zapiše v dnevnik, vrata pa ostanejo prižgana.','V imenu arhiva naprava $h zamenja s svojim imenom, $t pa s časom.'],
+ref:`! DSW-02
+vrf definition GOSTI
+ address-family ipv4
+interface Vlan120
+ vrf forwarding GOSTI
+ ip address 10.1.20.3 255.255.255.0
+ standby version 2
+ standby 120 ip 10.1.20.1
+ standby 120 priority 110
+ standby 120 preempt
+ip dhcp excluded-address 10.1.10.1 10.1.10.10
+ip dhcp excluded-address vrf GOSTI 10.1.20.1 10.1.20.10
+ip dhcp pool Uporabniki_110
+ network 10.1.10.0 255.255.255.0
+ default-router 10.1.10.1
+ip dhcp pool Gosti_120
+ vrf GOSTI
+ network 10.1.20.0 255.255.255.0
+ default-router 10.1.20.1
+spanning-tree mode rapid-pvst
+spanning-tree vlan 120,140 priority 4096
+spanning-tree vlan 110,130 priority 8192
+archive
+ path flash:$h-$t
+ write-memory
+! ASW-01
+interface range GigabitEthernet1/0/10-13
+ spanning-tree portfast
+ switchport port-security maximum 2
+ switchport port-security violation restrict
+ switchport port-security
+ storm-control broadcast level 20
+ storm-control multicast level 20`,
+verify:['show vrf','show standby brief','show ip dhcp pool','show spanning-tree summary','show port-security'],
+steps:[
+[R('DSW-02','c'),'Ustvari VRF GOSTI.','vrf definition GOSTI'],
+[R('DSW-02','vrf'),'Vklopi družino naslovov IPv4.','address-family ipv4'],
+[R('DSW-02','vrf-af'),'Odpri vmesnik VLAN 120.','interface Vlan120'],
+[R('DSW-02','if'),'Vmesnik dodaj v VRF GOSTI.','vrf forwarding GOSTI'],
+[R('DSW-02','if'),'Nastavi naslov 10.1.20.3/24.','ip address 10.1.20.3 255.255.255.0'],
+[R('DSW-02','if'),'Uporabi različico HSRP z naslovi MAC 0000.0c9f.f000–ffff.','standby version 2'],
+[R('DSW-02','if'),'Navidezni prehod skupine 120 je 10.1.20.1.','standby 120 ip 10.1.20.1'],
+[R('DSW-02','if'),'Za skupino 120 nastavi prioriteto 110.','standby 120 priority 110'],
+[R('DSW-02','if'),'Stikalo naj po izpadu vlogo prevzame nazaj.','standby 120 preempt'],
+[R('DSW-02','c'),'Iz deljenja izključi 10.1.10.1–10.1.10.10.','ip dhcp excluded-address 10.1.10.1 10.1.10.10'],
+[R('DSW-02','c'),'V VRF GOSTI iz deljenja izključi 10.1.20.1–10.1.20.10.','ip dhcp excluded-address vrf GOSTI 10.1.20.1 10.1.20.10'],
+[R('DSW-02','c'),'Ustvari bazen Uporabniki_110.','ip dhcp pool Uporabniki_110'],
+[R('DSW-02','!dhcp-config'),'Bazen velja za omrežje 10.1.10.0/24.','network 10.1.10.0 255.255.255.0'],
+[R('DSW-02','!dhcp-config'),'Prehod je 10.1.10.1.','default-router 10.1.10.1'],
+[R('DSW-02','c'),'Ustvari bazen Gosti_120.','ip dhcp pool Gosti_120'],
+[R('DSW-02','!dhcp-config'),'Bazen dodaj v VRF GOSTI.','vrf GOSTI'],
+[R('DSW-02','!dhcp-config'),'Bazen velja za omrežje 10.1.20.0/24.','network 10.1.20.0 255.255.255.0'],
+[R('DSW-02','!dhcp-config'),'Prehod je 10.1.20.1.','default-router 10.1.20.1'],
+[R('DSW-02','c'),'Vklopi hitro vpeto drevo (802.1w) za vsak VLAN posebej.','spanning-tree mode rapid-pvst'],
+[R('DSW-02','c'),'Za VLAN 120 in 140 nastavi prioriteto 4096 (en ukaz).','spanning-tree vlan 120,140 priority 4096'],
+[R('DSW-02','c'),'Za VLAN 110 in 130 nastavi prioriteto 8192 (en ukaz).','spanning-tree vlan 110,130 priority 8192'],
+[R('DSW-02','c'),'Odpri nastavitve arhiva.','archive'],
+[R('DSW-02','archive'),'Kopijo shrani v flash z imenom naprave, vezajem in časovnim žigom.','path flash:$h-$t'],
+[R('DSW-02','archive'),'Arhiviraj ob vsakem shranjevanju.','write-memory'],
+[R('ASW-01','c'),'Odpri vrata Gi1/0/10–13.','interface range GigabitEthernet1/0/10-13'],
+[R('ASW-01','if-range'),'Vrata naj ne sodelujejo v procesu Proposal/Agreement.',['spanning-tree portfast','spanning-tree portfast edge']],
+[R('ASW-01','if-range'),'Dovoli največ dve napravi.','switchport port-security maximum 2'],
+[R('ASW-01','if-range'),'Ob kršitvi samo zapiši v dnevnik.','switchport port-security violation restrict'],
+[R('ASW-01','if-range'),'Vklopi port security.','switchport port-security'],
+[R('ASW-01','if-range'),'Omeji broadcast na 20 % kapacitete.','storm-control broadcast level 20'],
+[R('ASW-01','if-range'),'Omeji multicast na 20 % kapacitete.','storm-control multicast level 20'],
+[R('DSW-02'),'Prikaži kratek pregled HSRP.','show standby brief']
+]},
+
 {id:'verify',title:'Preverjanje in odpravljanje napak',dev:['vse naprave'],
 theory:['Ocenjevalci preverjajo delovanje – vedno zaključi s show ukazi in ping/traceroute.','Iz config načina dodaj do pred show.','Filtri: | include, | section, | begin.'],
 ref:`show ip interface brief

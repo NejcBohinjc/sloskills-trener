@@ -49,7 +49,7 @@ const P=[
 [`^ip route ${IP} ${IP} null0`,m=>['Blok za oglaševanje',maska(m[1],m[2])]],
 [`^ip route ${IP} ${IP} (?:\\S+ )??${IP}`,m=>[`Do ${maska(m[1],m[2])}`,'čez '+m[3]]],
 [`^ip route ${IP} ${IP} (\\S+)`,m=>[`Do ${maska(m[1],m[2])}`,'čez '+vf(m[3])]],
-[`^ip dhcp excluded-address ${IP} ${IP}`,m=>['Izključeno iz DHCP',`${m[1]} – ${m[2]}`]],
+[`^ip dhcp excluded-address (?:vrf \\S+ )?${IP} ${IP}`,m=>['Izključeno iz DHCP',`${m[1]} – ${m[2]}`]],
 ['^ip dhcp pool (\\S+)',m=>['Bazen DHCP',m[1]]],
 [`^default-router ${IP}`,m=>['Prehod za odjemalce',m[1]]],['^dns-server ([\\d. ]+)',m=>m[1].trim().split(' ').map(a=>['Strežnik DNS',a])],
 [`^ip name-server ${IP}`,m=>['Strežnik DNS',m[1]]],

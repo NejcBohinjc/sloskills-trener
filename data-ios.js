@@ -2942,6 +2942,13 @@ A.B.C.D|IP address of default gateway
 @ip dhcp excluded-address A.B.C.D
 A.B.C.D|High IP address
 ${CR}
+@ip dhcp excluded-address vrf
+WORD|VRF name
+@ip dhcp excluded-address vrf WORD
+A.B.C.D|Low IP address
+@ip dhcp excluded-address vrf WORD A.B.C.D
+A.B.C.D|High IP address
+${CR}
 @ip dhcp snooping vlan
 WORD|DHCP Snooping vlan first number or vlan range, example: 1,3-5,7,9-11
 @ip dhcp snooping information
@@ -3853,7 +3860,9 @@ remark|Access list entry comment
 =<1-2147483647> deny|deny
 =<1-2147483647> remark|remark
 `,
-'dhcp-config':`@default-router Hostname or A.B.C.D
+'dhcp-config':`@vrf
+WORD|VRF name
+@default-router Hostname or A.B.C.D
 Hostname or A.B.C.D|Router's name or IP address
 ${CR}
 =default-router Hostname or A.B.C.D Hostname or A.B.C.D|default-router Hostname or A.B.C.D

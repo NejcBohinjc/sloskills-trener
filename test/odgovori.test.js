@@ -297,7 +297,7 @@ if(PRVI){const W=ctx.window,T5=['lin vty 5 15','trans in none'],ok=(n,a)=>{check
  oc('vsa področja imajo osnovo',PODR.filter(([ime])=>!moci(vse('OSPF',{})).find(m=>m.ime===ime).kn).map(p=>p[0]).join(),'');
  // oznaka 2024: kartice in teme obstajajo, dodatne teme je nimajo; stub na poli 2024 ni bil
  const N=ctx.window.NA24,ID=new Set(ctx.window.CARDS.map(c=>c.id)),DO=new Set([].concat(...Object.values(ctx.window.DODATNO.kart||{}))),SI=new Set(ctx.window.SCENS.map(x=>x.id));
- oc('NA24 kartice',N.kart.filter(i=>!ID.has(i)||DO.has(i)).join(),'');oc('NA24 scenariji',N.scen.filter(i=>!SI.has(i)).join(),'');oc('stub 2024',N.kart.includes('ospfstub')||N.scen.includes('ospfstub'),false)}
+ oc('NA24 kartice',N.kart.filter(i=>!ID.has(i)||DO.has(i)).join(),'');oc('NA24 scenariji',N.scen.filter(i=>!SI.has(i)).join(),'');{const Q=ctx.window.NA22;oc('NA22 kartice',Q.kart.filter((i,n)=>!ID.has(i)||Q.kart.indexOf(i)!==n).join(),'');oc('NA22 scenariji',Q.scen.filter(i=>!SI.has(i)).join(),'')}oc('stub 2024',N.kart.includes('ospfstub')||N.scen.includes('ospfstub'),false)}
 // 10a) konfiguracija 2027: vsak korak ima sekcijo za vrstico napredka, sekcije se ne ponovijo
 ctx.window.TRACKS.find(t=>t.id==='t26').labs.forEach(l=>{checks++;const L=l.steps.map(s=>s.k).filter((k,i,a)=>k!==a[i-1]);if(L.some(k=>!k)||new Set(L).size!==L.length||L.length<2)fails.push(`${l.id}: sekcije napredka: ${L.join(', ')}`);if(process.env.NAL)console.log(l.id+': '+L.map(k=>k+' '+l.steps.filter(s=>s.k===k).length).join(' | '))})
 // ponudnika (RTR-ISP) ne nastavljamo: nobena vaja, točka, izpis ali scenarij modula A nima korakov na njem
