@@ -869,7 +869,7 @@ function mrObmocja(T,tab,K0,pre){
 const SIS_NET=[
   {po:/^(win-|lin-node)/,dom:'creditbank.local',H:{'win-ad01':'10.1.40.10','win-ad02':'10.1.40.11','win-rootca':'10.1.40.12','win-subca':'10.1.40.13','win-crlca':'10.1.40.14','lin-node1':'10.1.40.111','lin-node2':'10.1.40.112','win-w11cl':'10.1.50.50'},cn:{'pki.creditbank.com':'win-crlca','creditbank.local':'win-ad01'}},
   {po:/^(lin-|lab-client)/,dom:'lab.local',H:{'lin-db01':'192.168.50.11','lin-zbx01':'192.168.50.12','lin-proxy01':'192.168.50.21','lab-client':'192.168.50.100'},cn:{'zabbix':'lin-zbx01'}},
-  {po:/./,dom:'skills.local',H:{dc01:'10.1.40.10',dc02:'10.1.40.11',rootca:'10.1.40.12',subca:'10.1.40.13',crlca:'10.1.40.14','paw-tier0':'10.1.40.100'},cn:{pki:'crlca','skills.local':'dc01'}}];
+  {po:/./,dom:'skills.local',H:{dc01:'10.1.40.10',dc02:'10.1.40.11',rootca:'10.1.40.12',subca:'10.1.40.13',crlca:'10.1.40.14',fs01:'10.1.40.15',pc01:'10.1.10.101','paw-tier0':'10.1.40.100'},cn:{pki:'crlca','skills.local':'dc01'}}];
 // vrne izpis ukaza ping ali null, če to ni ping v lupini (mode ps = Windows, sh = Linux)
 function sisPing(raw,poziv,mode){
   const t=raw.trim(),W=mode==='ps',m=/^(?:sudo\s+)?ping(?:\.exe)?(?:\s+(.*))?$/i.exec(t),p=W?/^\[([\w-]+)\] PS /.exec(poziv):/^[\w-]+@([\w-]+):.*[#$]\s*$/.exec(poziv);if(!m||!p||mode!=='ps'&&mode!=='sh')return null;

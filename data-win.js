@@ -368,6 +368,129 @@ steps:[
 [P('CRLCA'),'Onemogoči dedovanje pravic na C:\\CRL (kopiraj obstoječe).','icacls C:\\CRL /inheritance:d']
 ]},
 
+/* ---------- Naloga 2022 (Windows): zahteve, ki jih pola 2024 ni imela; domena skills.local ---------- */
+{id:'w22-ad',title:'2022 · Stroga gesla in lokacije AD',dev:['DC01'],
+theory:['Prirejeno po nalogi SloSkills 2022, sklop B; imena, domena in naslovi so iz tega trenerja. Ukazi so po uradni dokumentaciji, na virtualki še niso preizkušeni.','Politika gesel iz GPO velja za celo domeno. Strožja pravila za skrbnike nastaviš s fino politiko gesel (PSO), ki jo dodeliš globalni varnostni skupini ali uporabniku, nikoli OU.','Če za uporabnika velja več politik, zmaga tista z nižjo prednostjo (Precedence).','Čas zaklepa 0 pomeni, da račun ostane zaklenjen, dokler ga skrbnik ne odklene.','Lokacija AD (Site) odjemalcu po njegovem podomrežju pove, kateri domenski krmilnik mu je najbližji. Podomrežje brez lokacije dobi naključnega.','Nova lokacija, ustvarjena v PowerShellu, ni v nobeni povezavi med lokacijami – dodaj jo sam.'],
+ref:`New-ADGroup -Name Skrbniki -GroupScope Global
+New-ADFineGrainedPasswordPolicy -Name PSO-Skrbniki -Precedence 10 -MinPasswordLength 12 -MaxPasswordAge 120.00:00:00 -ComplexityEnabled $true -ReversibleEncryptionEnabled $false
+Set-ADFineGrainedPasswordPolicy -Identity PSO-Skrbniki -LockoutThreshold 5 -LockoutDuration 0 -LockoutObservationWindow 0.00:30:00
+Add-ADFineGrainedPasswordPolicySubject -Identity PSO-Skrbniki -Subjects Skrbniki
+Get-ADUserResultantPasswordPolicy -Identity adm.jnovak
+Unlock-ADAccount -Identity adm.jnovak
+# lokacije
+Get-ADReplicationSite -Identity Default-First-Site-Name | Rename-ADObject -NewName LJUBLJANA
+New-ADReplicationSite -Name MARIBOR
+New-ADReplicationSubnet -Name 10.1.40.0/24 -Site LJUBLJANA
+New-ADReplicationSubnet -Name 10.1.10.0/24 -Site LJUBLJANA
+New-ADReplicationSubnet -Name 10.2.40.0/24 -Site MARIBOR
+New-ADReplicationSubnet -Name 10.2.10.0/24 -Site MARIBOR
+Set-ADReplicationSiteLink -Identity DEFAULTIPSITELINK -SitesIncluded @{Add="MARIBOR"} -ReplicationFrequencyInMinutes 15
+Get-ADReplicationSubnet -Filter *
+Get-ADReplicationSiteLink -Filter *`,
+verify:['Get-ADUserResultantPasswordPolicy -Identity adm.jnovak','Get-ADReplicationSubnet -Filter *','Get-ADReplicationSiteLink -Filter *'],
+steps:[
+...S24('1 Stroga gesla',
+[P('DC01'),'Ustvari globalno varnostno skupino Skrbniki.','New-ADGroup -Name Skrbniki -GroupScope Global'],
+[P('DC01'),'Ustvari fino politiko gesel PSO-Skrbniki s prednostjo 10: vsaj 12 znakov, veljavnost 120 dni, zapletenost vklopljena, reverzibilno šifriranje izklopljeno.','New-ADFineGrainedPasswordPolicy -Name PSO-Skrbniki -Precedence 10 -MinPasswordLength 12 -MaxPasswordAge 120.00:00:00 -ComplexityEnabled $true -ReversibleEncryptionEnabled $false'],
+[P('DC01'),'Politiki PSO-Skrbniki nastavi zaklep po 5 napačnih geslih. Račun naj ostane zaklenjen, dokler ga ne odklene skrbnik (0), števec napak pa naj se ponastavi po 30 minutah.',['0','0.00:00:00','00:00:00'].flatMap(t=>['0.00:30:00','00:30:00'].map(o=>`Set-ADFineGrainedPasswordPolicy -Identity PSO-Skrbniki -LockoutThreshold 5 -LockoutDuration ${t} -LockoutObservationWindow ${o}`))],
+[P('DC01'),'Politiko PSO-Skrbniki dodeli skupini Skrbniki.','Add-ADFineGrainedPasswordPolicySubject -Identity PSO-Skrbniki -Subjects Skrbniki'],
+[P('DC01'),'Preveri, katera politika gesel velja za uporabnika adm.jnovak.',['Get-ADUserResultantPasswordPolicy -Identity adm.jnovak','Get-ADUserResultantPasswordPolicy adm.jnovak']],
+[P('DC01'),'Odkleni račun adm.jnovak.',['Unlock-ADAccount -Identity adm.jnovak','Unlock-ADAccount adm.jnovak']]),
+...S24('2 Lokacije',
+[P('DC01'),'Lokacijo Default-First-Site-Name preimenuj v LJUBLJANA (poišči jo in rezultat pošlji ukazu za preimenovanje objekta).',['Get-ADReplicationSite -Identity Default-First-Site-Name | Rename-ADObject -NewName LJUBLJANA','Get-ADReplicationSite Default-First-Site-Name | Rename-ADObject -NewName LJUBLJANA']],
+[P('DC01'),'Ustvari lokacijo MARIBOR.',['New-ADReplicationSite -Name MARIBOR','New-ADReplicationSite MARIBOR']],
+[P('DC01'),'Omrežje strežnikov 10.1.40.0/24 dodaj v lokacijo LJUBLJANA.','New-ADReplicationSubnet -Name 10.1.40.0/24 -Site LJUBLJANA'],
+[P('DC01'),'Omrežje uporabnikov 10.1.10.0/24 dodaj v lokacijo LJUBLJANA.','New-ADReplicationSubnet -Name 10.1.10.0/24 -Site LJUBLJANA'],
+[P('DC01'),'Omrežje strežnikov 10.2.40.0/24 dodaj v lokacijo MARIBOR.','New-ADReplicationSubnet -Name 10.2.40.0/24 -Site MARIBOR'],
+[P('DC01'),'Omrežje uporabnikov 10.2.10.0/24 dodaj v lokacijo MARIBOR.','New-ADReplicationSubnet -Name 10.2.10.0/24 -Site MARIBOR'],
+[P('DC01'),'Povezavi DEFAULTIPSITELINK dodaj lokacijo MARIBOR in replikacijo nastavi na 15 minut (v enem ukazu).','Set-ADReplicationSiteLink -Identity DEFAULTIPSITELINK -SitesIncluded @{Add="MARIBOR"} -ReplicationFrequencyInMinutes 15'],
+[P('DC01'),'Prikaži vsa podomrežja in njihove lokacije.','Get-ADReplicationSubnet -Filter *'])
+]},
+
+{id:'w22-fs',title:'2022 · Podatkovni strežnik: DFS, kvote, filtri',dev:['FS01'],
+theory:['Prirejeno po nalogi SloSkills 2022, sklop B; imena, domena in naslovi so iz tega trenerja. Ukazi so po uradni dokumentaciji, na virtualki še niso preizkušeni.','Imenski prostor DFS da uporabnikom eno pot (\\\\skills.local\\DFS), za katero lahko strežnik kadar koli zamenjaš.','Access-based enumeration: uporabnik vidi samo mape, ki jih sme brati. V imenskem prostoru in v deljenju ga vklopiš posebej.','Skupina oddelka sme v svoji mapi vse, same mape pa ne sme izbrisati ali preimenovati: na mapi dobi samo branje in dodajanje, poln dostop pa se deduje na vsebino (OI)(CI)(IO).','Samodejna kvota (AutoQuota) velja za vse obstoječe in prihodnje podmape. Predloga 5 GB Limit je v sistemu že pripravljena.','Na eni poti je lahko samo en filter datotek (File Screen), zato so vse skupine datotek v istem. Aktivni filter shranjevanje prepreči, pasivni ga samo zapiše.'],
+ref:`Install-WindowsFeature FS-DFS-Namespace,FS-Resource-Manager -IncludeManagementTools
+New-Item C:\\DFSRoots\\DFS -ItemType Directory
+New-SmbShare -Name DFS -Path C:\\DFSRoots\\DFS -ReadAccess Everyone
+New-DfsnRoot -Path \\\\skills.local\\DFS -TargetPath \\\\FS01\\DFS -Type DomainV2 -EnableAccessBasedEnumeration $true
+New-SmbShare -Name corp_data -Path E:\\corp_data -FullAccess "SKILLS\\Zaposleni" -FolderEnumerationMode AccessBased
+icacls E:\\corp_data /inheritance:d
+icacls E:\\corp_data /remove:g Users
+icacls E:\\corp_data /grant "SKILLS\\Zaposleni:(RX)"
+New-DfsnFolder -Path \\\\skills.local\\DFS\\corp_data -TargetPath \\\\FS01\\corp_data
+New-Item E:\\corp_data\\Marketing -ItemType Directory
+icacls E:\\corp_data\\Marketing /grant "SKILLS\\Marketing:(RX,WD,AD)"
+icacls E:\\corp_data\\Marketing /grant "SKILLS\\Marketing:(OI)(CI)(IO)F"
+# kvota
+Set-FsrmSetting -SmtpServer smtp.skills.local -AdminEmailAddress skrbnik@skills.local
+$obvestilo = New-FsrmAction -Type Email -MailTo "[Admin Email]" -Subject FSRM -Body Opozorilo
+$meja = New-FsrmQuotaThreshold -Percentage 100 -Action $obvestilo
+Set-FsrmQuotaTemplate -Name "5 GB Limit" -Threshold $meja -UpdateDerived
+New-FsrmAutoQuota -Path E:\\corp_data -Template "5 GB Limit"
+# vrste datotek
+New-FsrmFileScreen -Path E:\\corp_data -IncludeGroup "Audio and Video Files","Executable Files" -Active -Notification $obvestilo
+Get-FsrmAutoQuota
+Get-FsrmFileScreen`,
+verify:['Get-FsrmAutoQuota','Get-FsrmFileScreen'],
+steps:[
+...S24('1 DFS in pravice',
+[P('FS01'),'Namesti imenski prostor DFS in upravitelja virov datotečnega strežnika (FSRM) z orodji.',['Install-WindowsFeature FS-DFS-Namespace,FS-Resource-Manager -IncludeManagementTools','Install-WindowsFeature FS-Resource-Manager,FS-DFS-Namespace -IncludeManagementTools']],
+[P('FS01'),'Ustvari mapo C:\\DFSRoots\\DFS.',['New-Item C:\\DFSRoots\\DFS -ItemType Directory','New-Item -Path C:\\DFSRoots\\DFS -ItemType Directory','mkdir C:\\DFSRoots\\DFS']],
+[P('FS01'),'Mapo C:\\DFSRoots\\DFS deli kot DFS, vsi (Everyone) samo berejo.','New-SmbShare -Name DFS -Path C:\\DFSRoots\\DFS -ReadAccess Everyone'],
+[P('FS01'),'Ustvari domenski koren \\\\skills.local\\DFS s ciljem \\\\FS01\\DFS. Uporabnik naj vidi samo mape, ki jih sme brati.','New-DfsnRoot -Path \\\\skills.local\\DFS -TargetPath \\\\FS01\\DFS -Type DomainV2 -EnableAccessBasedEnumeration $true'],
+[P('FS01'),'Mapo E:\\corp_data deli kot corp_data: skupina SKILLS\\Zaposleni ima poln dostop, prikaz map je odvisen od pravic.','New-SmbShare -Name corp_data -Path E:\\corp_data -FullAccess "SKILLS\\Zaposleni" -FolderEnumerationMode AccessBased'],
+[P('FS01'),'Na E:\\corp_data izklopi dedovanje, podedovane pravice pa pretvori v eksplicitne.','icacls E:\\corp_data /inheritance:d'],
+[P('FS01'),'S pravic mape E:\\corp_data odstrani lokalno skupino Users.',['icacls E:\\corp_data /remove:g Users','icacls E:\\corp_data /remove Users','icacls E:\\corp_data /remove:g "BUILTIN\\Users"','icacls E:\\corp_data /remove "BUILTIN\\Users"']],
+[P('FS01'),'Skupini SKILLS\\Zaposleni na E:\\corp_data dodaj branje in izvajanje (RX), samo na tej mapi.',['icacls E:\\corp_data /grant "SKILLS\\Zaposleni:(RX)"','icacls E:\\corp_data /grant "SKILLS\\Zaposleni:RX"']],
+[P('FS01'),'V imenski prostor dodaj mapo \\\\skills.local\\DFS\\corp_data s ciljem \\\\FS01\\corp_data.','New-DfsnFolder -Path \\\\skills.local\\DFS\\corp_data -TargetPath \\\\FS01\\corp_data'],
+[P('FS01'),'Ustvari mapo oddelka E:\\corp_data\\Marketing.',['New-Item E:\\corp_data\\Marketing -ItemType Directory','New-Item -Path E:\\corp_data\\Marketing -ItemType Directory','mkdir E:\\corp_data\\Marketing']],
+[P('FS01'),'Skupini SKILLS\\Marketing na mapi Marketing dovoli branje in izvajanje (RX), dodajanje datotek (WD) in podmap (AD) – v tem vrstnem redu, samo na tej mapi. Izbrisati je tako ne more.','icacls E:\\corp_data\\Marketing /grant "SKILLS\\Marketing:(RX,WD,AD)"'],
+[P('FS01'),'Skupini SKILLS\\Marketing dodaj poln dostop, ki velja samo za vsebino mape: deduje se na datoteke in podmape, na sami mapi pa ne velja.',['icacls E:\\corp_data\\Marketing /grant "SKILLS\\Marketing:(OI)(CI)(IO)F"','icacls E:\\corp_data\\Marketing /grant "SKILLS\\Marketing:(OI)(CI)(IO)(F)"','icacls E:\\corp_data\\Marketing /grant "SKILLS\\Marketing:(CI)(OI)(IO)F"']]),
+...S24('2 Kvota',
+[P('FS01'),'Za obvestila FSRM nastavi strežnik smtp.skills.local in skrbnika skrbnik@skills.local.','Set-FsrmSetting -SmtpServer smtp.skills.local -AdminEmailAddress skrbnik@skills.local'],
+[P('FS01'),'V spremenljivko $obvestilo shrani dejanje: e-pošta na naslov skrbnika iz nastavitev (oznaka [Admin Email]), zadeva FSRM, besedilo Opozorilo.',['$obvestilo = New-FsrmAction -Type Email -MailTo "[Admin Email]" -Subject FSRM -Body Opozorilo','$obvestilo = New-FsrmAction Email -MailTo "[Admin Email]" -Subject FSRM -Body Opozorilo']],
+[P('FS01'),'V spremenljivko $meja shrani prag 100 %, ki sproži $obvestilo.','$meja = New-FsrmQuotaThreshold -Percentage 100 -Action $obvestilo'],
+[P('FS01'),'Vgrajeni predlogi »5 GB Limit« dodaj prag $meja in spremembo prenesi na kvote, ki so že narejene iz nje.','Set-FsrmQuotaTemplate -Name "5 GB Limit" -Threshold $meja -UpdateDerived'],
+[P('FS01'),'Predlogo »5 GB Limit« uporabi na E:\\corp_data tako, da velja za vse obstoječe in prihodnje podmape.','New-FsrmAutoQuota -Path E:\\corp_data -Template "5 GB Limit"'],
+[P('FS01'),'Prikaži samodejne kvote.','Get-FsrmAutoQuota']),
+...S24('3 Vrste datotek',
+[P('FS01'),'Na E:\\corp_data prepreči shranjevanje datotek iz skupin »Audio and Video Files« in »Executable Files«, o kršitvi naj skrbnika obvesti $obvestilo.',['"Audio and Video Files","Executable Files"','"Executable Files","Audio and Video Files"'].flatMap(g=>[' -Active',''].map(x=>`New-FsrmFileScreen -Path E:\\corp_data -IncludeGroup ${g}${x} -Notification $obvestilo`))],
+[P('FS01'),'Prikaži filtre datotek.','Get-FsrmFileScreen'])
+]},
+
+{id:'w22-klient',title:'2022 · Rezervacija DHCP in AppLocker',dev:['DC01','PC01'],
+theory:['Prirejeno po nalogi SloSkills 2022, sklop B; imena, domena in naslovi so iz tega trenerja. Ukazi so po uradni dokumentaciji, na virtualki še niso preizkušeni.','Rezervacija poveže naslov MAC z naslovom IP: naprava dobi vedno istega, nastavitve pa še vedno iz obsega.','AppLocker dovoli zagon samo programom, ki jih pokriva kakšno pravilo. Ko ima zbirka vsaj eno pravilo, je vse drugo prepovedano – zato najprej privzeta pravila.','Pravila uveljavlja storitev Application Identity. Brez nje AppLocker ne blokira ničesar.','Pravilo po izdajatelju ali zgostitvi (hash) velja ne glede na mapo, pravilo po poti pa samo v njej. Zgostitev je rezerva: uporabi se, če program ni podpisan.'],
+ref:`Add-DhcpServerv4Scope -Name Racunalniki -StartRange 10.1.10.101 -EndRange 10.1.10.120 -SubnetMask 255.255.255.0 -LeaseDuration 3.00:00:00
+Set-DhcpServerv4OptionValue -ScopeId 10.1.10.0 -Router 10.1.10.1 -DnsServer 10.1.40.10 -DnsDomain skills.local
+Add-DhcpServerv4Reservation -ScopeId 10.1.10.0 -IPAddress 10.1.10.101 -ClientId F0-DE-F1-7A-00-5E -Name PC01
+# PC01
+ipconfig /renew
+Get-AppLockerFileInformation -Path C:\\Apps\\FotoSketcher.exe | New-AppLockerPolicy -RuleType Publisher,Hash -User SKILLS\\Marketing -Xml > C:\\foto.xml
+Test-AppLockerPolicy -XmlPolicy C:\\foto.xml -Path C:\\Apps\\FotoSketcher.exe -User SKILLS\\Marketing
+gpupdate /force
+Get-AppLockerPolicy -Effective -Xml`,
+verify:['Get-DhcpServerv4Reservation -ScopeId 10.1.10.0','Get-AppLockerPolicy -Effective -Xml'],
+vm:[
+['GPO Racunalniki',['Group Policy Management → GPO Racunalniki na OU Racunalniki → Details → GPO Status: User configuration settings disabled.','Computer Configuration → Policies → Windows Settings → Security Settings → System Services → Application Identity: Automatic.','… → Application Control Policies → AppLocker → Executable Rules → Create Default Rules (tri pravila).','AppLocker → desni klik → Import Policy: C:\\foto.xml. Uvoz zamenja vsa pravila, zato privzeta ustvari po njem.','AppLocker → Properties → Executable rules: Configured, Enforce rules.']],
+['Odjemalec PC01',['gpupdate /force in ponovni zagon.','Prijavi se kot navaden uporabnik in zaženi program iz Prenosov: mora biti blokiran.','Prijavi se kot član skupine Marketing: FotoSketcher se zažene tudi iz druge mape.']]],
+steps:[
+...S24('1 DHCP',
+[P('DC01'),'Ustvari obseg Racunalniki: 10.1.10.101–10.1.10.120 /24, najem 3 dni.','Add-DhcpServerv4Scope -Name Racunalniki -StartRange 10.1.10.101 -EndRange 10.1.10.120 -SubnetMask 255.255.255.0 -LeaseDuration 3.00:00:00'],
+[P('DC01'),'Obsegu 10.1.10.0 nastavi prehod 10.1.10.1, DNS 10.1.40.10 in domeno skills.local.','Set-DhcpServerv4OptionValue -ScopeId 10.1.10.0 -Router 10.1.10.1 -DnsServer 10.1.40.10 -DnsDomain skills.local'],
+[P('DC01'),'V obsegu 10.1.10.0 rezerviraj 10.1.10.101 za PC01 (MAC F0-DE-F1-7A-00-5E).','Add-DhcpServerv4Reservation -ScopeId 10.1.10.0 -IPAddress 10.1.10.101 -ClientId F0-DE-F1-7A-00-5E -Name PC01'],
+[P('PC01'),'Obnovi najem DHCP.','ipconfig /renew'],
+[P('DC01'),'Prikaži rezervacije v obsegu 10.1.10.0.','Get-DhcpServerv4Reservation -ScopeId 10.1.10.0']),
+...S24('2 AppLocker',
+[P('PC01'),'Za program C:\\Apps\\FotoSketcher.exe naredi pravilo za skupino SKILLS\\Marketing: po izdajatelju, če programa ni podpisal nihče, pa po zgostitvi (hash). V obliki XML ga shrani v C:\\foto.xml.','Get-AppLockerFileInformation -Path C:\\Apps\\FotoSketcher.exe | New-AppLockerPolicy -RuleType Publisher,Hash -User SKILLS\\Marketing -Xml > C:\\foto.xml'],
+[P('PC01'),'Preveri, ali politika C:\\foto.xml skupini SKILLS\\Marketing dovoli zagon C:\\Apps\\FotoSketcher.exe.','Test-AppLockerPolicy -XmlPolicy C:\\foto.xml -Path C:\\Apps\\FotoSketcher.exe -User SKILLS\\Marketing'],
+[PF('AppLocker › Executable Rules › Everyone › Path'),'Vsem dovoli zagon iz mape Program Files (spremenljivka AppLocker, vse v mapi).','%PROGRAMFILES%\\*',null,'txt'],
+[PF('AppLocker › Executable Rules › Everyone › Path'),'Vsem dovoli zagon iz mape Windows (spremenljivka AppLocker, vse v mapi).','%WINDIR%\\*',null,'txt'],
+[PF('AppLocker › Executable Rules › BUILTIN\\Administrators › Path'),'Skrbnikom dovoli zagon od koderkoli.','*',null,'txt'],
+[PF('System Services › Application Identity'),'Storitev, ki uveljavlja pravila, naj se zažene samodejno (način zagona).','Automatic',null,'txt'],
+[P('PC01'),'Takoj uveljavi vse pravilnike znova.','gpupdate /force'],
+[P('PC01'),'Prikaži politiko AppLocker, ki res velja na računalniku, v obliki XML.','Get-AppLockerPolicy -Effective -Xml'])
+]},
+
 {id:'w-share',title:'Deljenje datotek, DFS in čas',dev:['DC01','DC02'],
 theory:['SMB: New-SmbShare + NTFS pravice (icacls).','DFS Namespace: domain-based (DomainV2) koren \\\\skills.local\\Public.','Čas: PDC emulator se sinhronizira z zunanjim virom, ostali po domeni.'],
 ref:`New-Item C:\\Shares\\Public -ItemType Directory

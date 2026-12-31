@@ -383,6 +383,13 @@ Set-ItemProperty :: Omogočite oddaljeno namizje samo z overjanjem na ravni omre
 Install-WindowsFeature Windows-Server-Backup|wbadmin start :: Domenski krmilnik naj bo mogoče obnoviti iz varnostne kopije.
 Install-WindowsFeature ADCS|Install-AdcsCertificationAuthority|Add-CATemplate :: Vzpostavite dvonivojsko infrastrukturo javnih ključev po tabeli PKI.
 Install-WindowsFeature Web :: Seznam preklicanih certifikatov naj bo dosegljiv prek spleta.
+New-FsrmAutoQuota|\$\w+ = New-FsrmQuotaThreshold|Set-FsrmQuotaTemplate :: Vsaka podmapa naj ima omejen prostor. Ko je poln, naj skrbnik dobi obvestilo.
+New-FsrmFileScreen|\$\w+ = New-FsrmAction|Set-FsrmSetting :: Na strežniku naj ne bo mogoče shranjevati prepovedanih vrst datotek, skrbnik naj dobi obvestilo.
+New-DfsnFolder|FS-Resource-Manager :: Uporabniki naj do deljenih map dostopajo prek imena domene, ne prek imena strežnika.
+(New|Set|Add)-ADFineGrainedPasswordPolicy|Unlock-ADAccount :: Za skrbnike naj velja strožja politika gesel iz tabele, zaklenjen račun odklene samo skrbnik.
+(New|Set)-ADReplicationS :: Lokacije v imeniku naj ustrezajo dejanskim lokacijam podjetja. Računalniki naj uporabljajo najbližji domenski krmilnik.
+Add-DhcpServerv4Reservation :: Računalnik iz tabele naj dobi vedno isti naslov.
+Test-AppLocker :: Uporabniki naj zaganjajo samo dovoljene programe. Izjeme so v tabeli.
 New-SmbShare|New-Item :: Ustvarite deljeno mapo s pravicami iz tabele.
 Install-WindowsFeature FS-DFS|New-DfsnRoot :: Uporabniki naj do deljenih map dostopajo prek imena domene, ne prek imena strežnika.
 w32tm :: Vsi računalniki naj imajo točen čas iz istega vira.
@@ -425,6 +432,10 @@ apt install .*nginx|ln -s /etc/nginx :: Notranja spletna aplikacija naj bo doseg
 apt install .*apache2|a2en|openssl req :: Spletna stran naj bo dosegljiva samo prek šifrirane povezave.
 apt install .*(mdadm|lvm)|mdadm|update-initramfs :: Podatki morajo preživeti odpoved enega diska, polje naj se sestavi tudi po ponovnem zagonu.
 lvextend :: Razdelek povečajte brez izgube podatkov in brez izklopa.
+apt install .*haproxy|haproxy|cat /etc/ssl|chmod 600 :: Spletna stran naj bo dosegljiva samo šifrirano in prek posrednika, ki zahteve deli med strežnike.
+update-ca|cp ca\.crt :: Odjemalci naj zaupajo overitelju podjetja.
+apt install .*vsftpd|useradd -u|passwd ftp|chown 2001 :: Partnerji naj datoteke nalagajo prek FTP, shranijo pa naj se na drugem strežniku.
+apt install .*openvpn|openvpn|\./easyrsa|make-cadir|cp pki|sysctl :: Zunanji sodelavci naj do omrežja podjetja dostopajo prek šifrirane povezave, vsak s svojim certifikatom.
 pvcreate|vgcreate|lvcreate|mkfs|mkdir /data :: Prostor za podatke uredite tako, da ga bo mogoče pozneje povečati.
 apt install .*nfs|exportfs|mount -t nfs :: Mapo delite med strežniki Linux, dostop dovolite samo lokalnemu omrežju.
 apt install .*samba|smbpasswd :: Mapo delite tudi z računalniki Windows, dostop ima samo uporabnik iz navodil.
@@ -435,6 +446,12 @@ systemctl enable :: Storitev naj se zažene tudi po ponovnem zagonu strežnika.
 const TXT=String.raw`
 /dev/sr :: Slika ISO naj bo priklopljena tudi po ponovnem zagonu, zagon pa naj uspe tudi brez nje.
 #? ?deb :: Strežnik nima dostopa do interneta. Programe nameščajte s priloženih slik ISO.
+validate-except|match-clients|^view |acl notranji|include "|type stub|primaries|masters :: Strežnik naj notranjim odjemalcem razrešuje domeno podjetja, zunanjim pa samo javno domeno.
+^(frontend|backend|balance|default_backend|server \S+ \d|bind \*|http-request) :: Spletna stran naj bo dosegljiva samo šifrirano in prek posrednika, ki zahteve deli med strežnike.
+^(Listen|<VirtualHost|Require ip) :: Do spletnega strežnika naj dostopa samo posrednik.
+^/srv/ftp|nfs defaults|_enable=|chroot|pasv_ :: Partnerji naj datoteke nalagajo prek FTP, shranijo pa naj se na drugem strežniku.
+^(port|proto|dev|ca|cert|key|dh|tls-crypt|topology|server|push|keepalive) |ip_forward :: Zunanji sodelavci naj do omrežja podjetja dostopajo prek šifrirane povezave, vsak s svojim certifikatom.
+^%(PROGRAMFILES|WINDIR)|^\*$|^Automatic$ :: Uporabniki naj zaganjajo samo dovoljene programe. Izjeme so v tabeli.
 hosts: files|nameserver|search |auto |iface |address 192|gateway |192\.168\.50\.11 lin :: Omrežne nastavitve in ime strežnika uredite po tabeli naslovov.
 module|input\(|\*\.\*|\$template|if \$fromhost|& stop :: Dnevniški zapisi vseh strežnikov naj se zbirajo na enem mestu, ločeno po strežnikih.
 port=0|interface=|dhcp- :: Odjemalcem naj strežnik samodejno deli omrežne nastavitve po tabeli.

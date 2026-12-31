@@ -144,6 +144,8 @@ window.UKAZI=[
 ['Preveri, ali se CA odziva.','certutil -ping'],
 ['Prikaži predloge, ki jih CA izdaja.','Get-CATemplate'],
 ['Odpri orodje za preverjanje povezav CRL in AIA v certifikatu.','certutil -url']]},
+{t:'w22-ad',m:'ps',p:'[DC01] PS C:\\>',L:[
+['Prikaži vse povezave med lokacijami AD.','Get-ADReplicationSiteLink -Filter *']]},
 {t:'w-share',m:'ps',p:'[DC01] PS C:\\>',L:[
 ['Ustvari mapo C:\\Shares\\Public (brez -Path).','New-Item C:\\Shares\\Public -ItemType Directory'],
 ['Deli C:\\Shares\\Public kot Public: SKILLS\\Domain Admins poln dostop, SKILLS\\Domain Users branje.','New-SmbShare -Name Public -Path C:\\Shares\\Public -FullAccess "SKILLS\\Domain Admins" -ReadAccess "SKILLS\\Domain Users"'],
@@ -235,6 +237,13 @@ window.UKAZI=[
 ['Ustvari nov 2048-bitni RSA ključ www.key brez gesla in zahtevek www.csr za /CN=www.lab.local.','openssl req -new -newkey rsa:2048 -nodes -keyout www.key -out www.csr -subj "/CN=www.lab.local"'],
 ['Odpri https://www.lab.local brez preverjanja certifikata.','curl -k https://www.lab.local'],
 ['Preveri TLS povezavo in certifikat na 192.168.50.21:443.','openssl s_client -connect 192.168.50.21:443']]},
+{t:'l22-proxy',m:'txt',p:'sites-available/splet.conf ›',L:[
+['Spletna stran je v mapi /var/www/splet.','DocumentRoot /var/www/splet'],
+['Začni blok pravil za mapo /var/www/splet.','<Directory /var/www/splet>'],
+['Zaključi blok pravil za mapo.','</Directory>'],
+['Zaključi navidezni strežnik.','</VirtualHost>']]},
+{t:'l22-vpn',m:'sh',p:'root@lin-proxy01:~#',L:[
+['Preveri, ali strežnik OpenVPN z nastavitvami server.conf teče.','systemctl status openvpn-server@server']]},
 {t:'l-storage',m:'sh',p:'root@lin-db01:~#',L:[
 ['Namesti mdadm in lvm2 brez potrjevanja.','apt install -y mdadm lvm2'],
 ['Ustvari mapo /data.','mkdir /data'],

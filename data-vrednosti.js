@@ -3,6 +3,7 @@
    Samo podatki, ki jih imaš tudi na tekmovanju (naslovi, imena, poti, vrata, računi) – nikoli celi ukazi ali vrednosti, ki jih je treba izračunati.
    VR_NAPRAVE = naslovi naprav. Test: test/naslovi.test.js (vsak naslov iz ukazov je v tabeli, vsaka vrednost je v vaji). */
 window.VR_NAPRAVE={'WIN-AD01':'10.1.40.10','WIN-AD02':'10.1.40.11','WIN-ROOTCA':'10.1.40.12','WIN-SUBCA':'10.1.40.13','WIN-CRLCA':'10.1.40.14','DC01':'10.1.40.10','DC02':'10.1.40.11','ROOTCA':'10.1.40.12','SUBCA':'10.1.40.13','CRLCA':'10.1.40.14',
+ 'FS01':'10.1.40.15','PC01':'10.1.10.101',
  'lin-node1':'10.1.40.111','lin-node2':'10.1.40.112','lin-db01':'192.168.50.11','lin-zbx01':'192.168.50.12','lin-proxy01':'192.168.50.21','lab-client':'192.168.50.100'};
 window.VREDNOSTI={
 /* ---------- Windows, naloga 2024 ---------- */
@@ -60,4 +61,31 @@ window.VREDNOSTI={
 'l-share':{d:['lin-db01','lin-zbx01','lab-client'],v:[['Izvoz NFS','/srv/nfs'],['Dovoljeno omrežje','192.168.50.0/24'],['Priklop','/mnt/nfs'],['Uporabnik','admin'],['Cilj rsync','192.168.50.12'],['Mapa na cilju','/backup/lin-db01/etc/'],['Zrcaljenje','/data/ → /backup/data/'],['Vsak dan ob','2:00']]},
 'l-tftp':{d:['lin-db01','lab-client'],v:[['Mapa','/srv/tftp'],['Vrata','UDP 69'],['Lastnik','tftp'],['Dovoljeno omrežje','192.168.50.0/24'],['Strežnik','192.168.50.11'],['Preizkus','test.txt'],['Konfiguracija stikala','DSW-01.cfg']]},
 'l-ad':{d:['DC01'],v:[['Domena','skills.local'],['Skrbnik domene','Administrator'],['Skupina s sudo','lin_sudo_users'],['Navadna skupina','lin_normal_users'],['Uporabnik','janez.novak']]},
-'l-diag':{d:['lin-db01'],v:[['Storitev baze','mariadb'],['Storitev za čas','chrony']]}};
+'l-diag':{d:['lin-db01'],v:[['Storitev baze','mariadb'],['Storitev za čas','chrony']]},
+/* ---------- Naloga 2022 ---------- */
+'w22-ad':{d:['DC01'],v:[],s:{
+ '1 Stroga gesla':[['Skupina','Skrbniki'],['Politika','PSO-Skrbniki'],['Prednost','10'],['Najmanj znakov','12'],['Veljavnost','120 dni'],['Zaklep po','5'],['Števec se ponastavi po','30 minutah'],['Uporabnik','adm.jnovak']],
+ '2 Lokacije':[['Privzeta lokacija','Default-First-Site-Name'],['Centrala','LJUBLJANA'],['Podružnica','MARIBOR'],['Strežniki LJUBLJANA','10.1.40.0/24'],['Uporabniki LJUBLJANA','10.1.10.0/24'],['Strežniki MARIBOR','10.2.40.0/24'],['Uporabniki MARIBOR','10.2.10.0/24'],['Povezava','DEFAULTIPSITELINK'],['Replikacija','15 minut']]}},
+'w22-fs':{d:['FS01'],v:[['Domena','skills.local'],['Podatki','E:\\corp_data']],s:{
+ '1 DFS in pravice':[['Mapa korena','C:\\DFSRoots\\DFS'],['Koren DFS','\\\\skills.local\\DFS'],['Cilj korena','\\\\FS01\\DFS'],['Deljenje','corp_data'],['Vsi zaposleni','SKILLS\\Zaposleni'],['Mapa v DFS','\\\\skills.local\\DFS\\corp_data'],['Cilj mape','\\\\FS01\\corp_data'],['Mapa oddelka','E:\\corp_data\\Marketing'],['Skupina oddelka','SKILLS\\Marketing']],
+ '2 Kvota':[['Strežnik SMTP','smtp.skills.local'],['Skrbnik','skrbnik@skills.local'],['Dejanje','$obvestilo'],['Prag','$meja'],['Predloga kvote','5 GB Limit']],
+ '3 Vrste datotek':[['Skupina datotek','Audio and Video Files'],['Skupina datotek','Executable Files'],['Dejanje','$obvestilo']]}},
+'w22-klient':{d:['DC01','PC01'],v:[['Domena','skills.local']],s:{
+ '1 DHCP':[['Obseg','Racunalniki'],['Omrežje','10.1.10.0/24'],['Od','10.1.10.101'],['Do','10.1.10.120'],['Najem','3 dni'],['Prehod','10.1.10.1'],['DNS','10.1.40.10'],['MAC računalnika PC01','F0-DE-F1-7A-00-5E']],
+ '2 AppLocker':[['Program','C:\\Apps\\FotoSketcher.exe'],['Skupina','SKILLS\\Marketing'],['Datoteka s pravilom','C:\\foto.xml']]}},
+'l22-proxy':{d:['lin-proxy01','lin-db01','lab-client'],v:[],s:{
+ 'Splet (lin-db01)':[['Vrata Apache','8080'],['Stran','splet'],['Dostop samo z','192.168.50.21']],
+ 'HAProxy':[['Certifikat','/etc/ssl/certs/splet.crt'],['Ključ','/etc/ssl/private/splet.key'],['Skupna datoteka','/etc/haproxy/splet.pem'],['Sprejemni del','splet'],['Skupina strežnikov','strezniki'],['Strežnik web1','192.168.50.11:8080']],
+ 'Odjemalec':[['Certifikat overitelja','ca.crt'],['Mapa','/usr/local/share/ca-certificates/'],['HAProxy','192.168.50.21']]}},
+'l22-ftp':{d:['lin-db01','lin-proxy01','lab-client'],v:[['Številka uporabnika (UID)','2001']],s:{
+ 'NFS (lin-db01)':[['Mapa','/srv/ftp'],['Dostop samo z','192.168.50.21']],
+ 'FTP (lin-proxy01)':[['Uporabnik','ftpuser'],['Mapa na strežniku','192.168.50.11:/srv/ftp'],['Priklop','/home/ftpuser'],['Pasivna vrata','40000'],['Pasivna vrata do','40100']],
+ 'Preizkus':[['Strežnik FTP','192.168.50.21'],['Uporabnik','ftpuser'],['Datoteka','pogodba.txt']]}},
+'l22-vpn':{d:['lin-proxy01'],v:[['Omrežje VPN','10.8.0.0/24']],s:{
+ 'Certifikati':[['Mapa overitelja','/etc/openvpn/easy-rsa'],['Ime strežnika','server'],['Odjemalec','agent1'],['Mapa strežnika','/etc/openvpn/server/'],['Skupni ključ','ta.key']],
+ 'Strežnik':[['Vrata','1194'],['Omrežje podjetja','192.168.50.0/24'],['DNS za odjemalce','10.8.0.1'],['Maska /24','255.255.255.0'],['Datoteka','server.conf'],['Preverjanje živosti','10'],['Prekinitev po','120']],
+ 'Preizkus':[['Vmesnik VPN','tun0']]}},
+'l22-dns':{d:['lin-proxy01','lab-client'],v:[['Domena AD','skills.local'],['Javna domena','podjetje.si']],s:{
+ 'Notranji pogled':[['Seznam in pogled','notranji'],['Domače','127.0.0.0/8'],['Strežniki','192.168.50.0/24'],['VPN','10.8.0.0/24'],['Domenski krmilnik','10.1.40.10'],['Datoteka cone','stub.skills.local']],
+ 'Zunanji pogled':[['Pogled','zunanji'],['Datoteka cone','/etc/bind/db.podjetje.si'],['www in vpn','198.51.100.21']],
+ 'Preizkus':[['Strežnik DNS','192.168.50.21'],['Iskano ime','dc01.skills.local']]}}};

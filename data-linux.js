@@ -771,6 +771,252 @@ steps:[
 [H('lin-db01'),'Povečaj LV za 1G skupaj z datotečnim sistemom.','lvextend -r -L +1G /dev/vg_data/lv_data']
 ]},
 
+/* ---------- Naloga 2022 (Linux): zahteve, ki jih pola 2024 ni imela; lab.local, 192.168.50.0/24 ---------- */
+{id:'l22-proxy',title:'2022 · HAProxy s HTTPS',dev:['lin-proxy01 .21','lin-db01 .11'],
+theory:['Prirejeno po nalogi SloSkills 2022, sklop B; imena, domena in naslovi so iz tega trenerja. Ukazi so po uradni dokumentaciji, na virtualki še niso preizkušeni.','HAProxy: frontend sprejme odjemalce, backend našteje strežnike. Nov spletni strežnik dodaš z eno vrstico server, promet se razdeli sam.','Certifikat za bind … ssl crt je ena datoteka: najprej certifikat, nato zasebni ključ.','Povezava HTTP naj se vedno preusmeri na HTTPS, ne ugasne – sicer uporabnik, ki vpiše samo ime, strani ne dobi.','Spletni strežnik zadaj posluša na 8080 in sprejema samo posrednika, zato ga ni mogoče obiti.'],
+ref:`# lin-db01
+apt install -y apache2
+# /etc/apache2/ports.conf
+Listen 8080
+# /etc/apache2/sites-available/splet.conf
+<VirtualHost *:8080>
+    DocumentRoot /var/www/splet
+    <Directory /var/www/splet>
+        Require ip 192.168.50.21
+    </Directory>
+</VirtualHost>
+a2ensite splet
+systemctl restart apache2
+# lin-proxy01
+apt install -y haproxy
+cat /etc/ssl/certs/splet.crt /etc/ssl/private/splet.key > /etc/haproxy/splet.pem
+chmod 600 /etc/haproxy/splet.pem
+# /etc/haproxy/haproxy.cfg
+frontend splet
+    bind *:80
+    bind *:443 ssl crt /etc/haproxy/splet.pem
+    http-request redirect scheme https unless { ssl_fc }
+    default_backend strezniki
+backend strezniki
+    balance roundrobin
+    server web1 192.168.50.11:8080 check
+haproxy -c -f /etc/haproxy/haproxy.cfg
+systemctl restart haproxy
+systemctl enable haproxy
+# odjemalec: zaupaj svojemu CA
+cp ca.crt /usr/local/share/ca-certificates/
+update-ca-certificates
+curl -I http://192.168.50.21`,
+verify:['haproxy -c -f /etc/haproxy/haproxy.cfg','curl -I http://192.168.50.21'],
+steps:[
+...S24('Splet (lin-db01)',
+[H('lin-db01'),'Namesti Apache.',['apt install -y apache2','apt install apache2 -y']],
+[F('/etc/apache2/ports.conf'),'Strežnik naj posluša na vratih 8080.','Listen 8080',null,'txt'],
+[F('sites-available/splet.conf'),'Začni navidezni strežnik za vse naslove na vratih 8080.','<VirtualHost *:8080>',null,'txt'],
+[F('sites-available/splet.conf'),'V bloku Directory dovoli dostop samo posredniku 192.168.50.21.','Require ip 192.168.50.21',null,'txt'],
+[H('lin-db01'),'Omogoči stran splet.',['a2ensite splet','a2ensite splet.conf']],
+[H('lin-db01'),'Ponovno zaženi Apache, da začne poslušati na novih vratih.','systemctl restart apache2']),
+...S24('HAProxy',
+[H('lin-proxy01'),'Namesti HAProxy.',['apt install -y haproxy','apt install haproxy -y']],
+[H('lin-proxy01'),'Certifikat /etc/ssl/certs/splet.crt in ključ /etc/ssl/private/splet.key združi v /etc/haproxy/splet.pem (v tem vrstnem redu).','cat /etc/ssl/certs/splet.crt /etc/ssl/private/splet.key > /etc/haproxy/splet.pem'],
+[H('lin-proxy01'),'Datoteko /etc/haproxy/splet.pem naj bere in piše samo lastnik.',['chmod 600 /etc/haproxy/splet.pem','chmod 0600 /etc/haproxy/splet.pem']],
+[F('/etc/haproxy/haproxy.cfg'),'Začni sprejemni del z imenom splet.','frontend splet',null,'txt'],
+[F('/etc/haproxy/haproxy.cfg'),'Sprejemaj HTTP na vseh naslovih, vrata 80.','bind *:80',null,'txt'],
+[F('/etc/haproxy/haproxy.cfg'),'Sprejemaj HTTPS na vratih 443 s certifikatom /etc/haproxy/splet.pem.','bind *:443 ssl crt /etc/haproxy/splet.pem',null,'txt'],
+[F('/etc/haproxy/haproxy.cfg'),'Vsako zahtevo, ki ni šifrirana, preusmeri na https.','http-request redirect scheme https unless { ssl_fc }',null,'txt'],
+[F('/etc/haproxy/haproxy.cfg'),'Promet pošlji skupini strežnikov strezniki.','default_backend strezniki',null,'txt'],
+[F('/etc/haproxy/haproxy.cfg'),'Začni skupino strežnikov strezniki.','backend strezniki',null,'txt'],
+[F('/etc/haproxy/haproxy.cfg'),'Zahteve razdeljuj po vrsti, vsakemu strežniku enako.','balance roundrobin',null,'txt'],
+[F('/etc/haproxy/haproxy.cfg'),'Dodaj strežnik web1 na 192.168.50.11:8080 s preverjanjem dosegljivosti.','server web1 192.168.50.11:8080 check',null,'txt'],
+[H('lin-proxy01'),'Preveri nastavitve HAProxy v /etc/haproxy/haproxy.cfg.','haproxy -c -f /etc/haproxy/haproxy.cfg'],
+[H('lin-proxy01'),'Ponovno zaženi HAProxy.',['systemctl restart haproxy','systemctl reload haproxy']],
+[H('lin-proxy01'),'HAProxy naj se zažene tudi po ponovnem zagonu strežnika.',['systemctl enable haproxy','systemctl enable --now haproxy']]),
+...S24('Odjemalec',
+[H('lab-client'),'Certifikat svojega overitelja ca.crt kopiraj v /usr/local/share/ca-certificates/.','cp ca.crt /usr/local/share/ca-certificates/'],
+[H('lab-client'),'Osveži shrambo zaupanja vrednih overiteljev.','update-ca-certificates'],
+[H('lab-client'),'Prikaži samo glave odgovora z naslova http://192.168.50.21 (pričakuješ preusmeritev).',['curl -I http://192.168.50.21','curl --head http://192.168.50.21']])
+]},
+
+{id:'l22-ftp',title:'2022 · FTP na pogonu NFS',dev:['lin-db01 .11','lin-proxy01 .21'],
+theory:['Prirejeno po nalogi SloSkills 2022, sklop B; imena, domena in naslovi so iz tega trenerja. Ukazi so po uradni dokumentaciji, na virtualki še niso preizkušeni.','Datoteke, ki pridejo prek FTP na lin-proxy01, so v resnici na lin-db01: domača mapa uporabnika je priklopljena prek NFS.','NFS prenaša številko uporabnika (UID), ne imena. Uporabnik ftpuser mora imeti na obeh straneh isto, tu 2001.','_netdev pove sistemu, da pogon priklopi šele, ko omrežje deluje.','chroot uporabnika zapre v njegovo mapo. Ker sme vanjo tudi pisati, vsftpd zahteva še allow_writeable_chroot.','Pasivni FTP odpira dodatna vrata: določi obseg in ga dovoli na požarnem zidu.'],
+ref:`# lin-db01
+apt install -y nfs-kernel-server
+mkdir -p /srv/ftp
+chown 2001:2001 /srv/ftp
+# /etc/exports
+/srv/ftp 192.168.50.21(rw,sync,no_subtree_check)
+exportfs -ra
+# lin-proxy01
+apt install -y vsftpd nfs-common
+useradd -u 2001 -m -s /bin/bash ftpuser
+passwd ftpuser
+# /etc/fstab
+192.168.50.11:/srv/ftp /home/ftpuser nfs defaults,_netdev 0 0
+mount -a
+# /etc/vsftpd.conf
+local_enable=YES
+write_enable=YES
+chroot_local_user=YES
+allow_writeable_chroot=YES
+pasv_min_port=40000
+pasv_max_port=40100
+systemctl restart vsftpd
+# odjemalec
+curl -T pogodba.txt ftp://192.168.50.21/ --user ftpuser`,
+verify:['findmnt /home/ftpuser','ls -l /srv/ftp'],
+steps:[
+...S24('NFS (lin-db01)',
+[H('lin-db01'),'Namesti strežnik NFS.',['apt install -y nfs-kernel-server','apt install nfs-kernel-server -y']],
+[H('lin-db01'),'Ustvari mapo /srv/ftp.',['mkdir -p /srv/ftp','mkdir /srv/ftp']],
+[H('lin-db01'),'Lastnik in skupina mape /srv/ftp naj imata številko 2001.','chown 2001:2001 /srv/ftp'],
+[F('/etc/exports'),'Mapo /srv/ftp ponudi samo strežniku 192.168.50.21 (rw, sync, no_subtree_check).','/srv/ftp 192.168.50.21(rw,sync,no_subtree_check)',null,'txt'],
+[H('lin-db01'),'Ponovno izvozi vse mape.','exportfs -ra']),
+...S24('FTP (lin-proxy01)',
+[H('lin-proxy01'),'Namesti vsftpd in odjemalca NFS.',['apt install -y vsftpd nfs-common','apt install vsftpd nfs-common -y','apt install -y nfs-common vsftpd']],
+[H('lin-proxy01'),'Ustvari uporabnika ftpuser s številko 2001, domačo mapo in lupino /bin/bash.','useradd -u 2001 -m -s /bin/bash ftpuser'],
+[H('lin-proxy01'),'Uporabniku ftpuser nastavi geslo.','passwd ftpuser'],
+[F('/etc/fstab'),'Mapo 192.168.50.11:/srv/ftp ob zagonu priklopi na /home/ftpuser (nfs; možnosti defaults in _netdev; na koncu 0 0).','192.168.50.11:/srv/ftp /home/ftpuser nfs defaults,_netdev 0 0',null,'txt'],
+[H('lin-proxy01'),'Priklopi vse iz /etc/fstab.','mount -a'],
+[F('/etc/vsftpd.conf'),'Dovoli prijavo lokalnim uporabnikom.','local_enable=YES',null,'txt'],
+[F('/etc/vsftpd.conf'),'Dovoli nalaganje datotek.','write_enable=YES',null,'txt'],
+[F('/etc/vsftpd.conf'),'Uporabnika zapri v njegovo domačo mapo.','chroot_local_user=YES',null,'txt'],
+[F('/etc/vsftpd.conf'),'Dovoli, da v mapo, v katero je zaprt, tudi piše.','allow_writeable_chroot=YES',null,'txt'],
+[F('/etc/vsftpd.conf'),'Najnižja vrata pasivnega načina naj bodo 40000.','pasv_min_port=40000',null,'txt'],
+[F('/etc/vsftpd.conf'),'Najvišja vrata pasivnega načina naj bodo 40100.','pasv_max_port=40100',null,'txt'],
+[H('lin-proxy01'),'Ponovno zaženi vsftpd.','systemctl restart vsftpd']),
+...S24('Preizkus',
+[H('lab-client'),'Datoteko pogodba.txt naloži na ftp://192.168.50.21/ kot ftpuser (geslo naj vpraša sam).',['curl -T pogodba.txt ftp://192.168.50.21/ --user ftpuser','curl -T pogodba.txt ftp://192.168.50.21/ -u ftpuser','curl -T pogodba.txt -u ftpuser ftp://192.168.50.21/','curl -u ftpuser -T pogodba.txt ftp://192.168.50.21/']],
+[H('lin-db01'),'Preveri, da je datoteka res na lin-db01: izpiši vsebino /srv/ftp s podrobnostmi.','ls -l /srv/ftp'])
+]},
+
+{id:'l22-vpn',title:'2022 · OpenVPN za agente',dev:['lin-proxy01 .21'],
+theory:['Prirejeno po nalogi SloSkills 2022, sklop B; imena, domena in naslovi so iz tega trenerja. Ukazi so po uradni dokumentaciji, na virtualki še niso preizkušeni.','Agent se poveže od doma in dobi naslov iz omrežja VPN 10.8.0.0/24. Strežnik je v tem omrežju vedno prvi naslov, 10.8.0.1.','Strežnik in vsak agent imata svoj certifikat istega overitelja. Ko agent odide, prekličeš samo njegovega.','tls-crypt s skupnim ključem skrije in zaščiti že začetek povezave: kdor ključa nima, odgovora sploh ne dobi.','push odjemalcu pošlje pot do omrežja podjetja in strežnik DNS.','Strežniki v 192.168.50.0/24 morajo poznati pot nazaj do 10.8.0.0/24 prek 192.168.50.21, na lin-proxy01 pa mora biti vklopljeno posredovanje.'],
+ref:`apt install -y openvpn easy-rsa
+make-cadir /etc/openvpn/easy-rsa
+cd /etc/openvpn/easy-rsa
+./easyrsa init-pki
+./easyrsa build-ca nopass
+./easyrsa build-server-full server nopass
+./easyrsa build-client-full agent1 nopass
+cp pki/ca.crt pki/issued/server.crt pki/private/server.key /etc/openvpn/server/
+openvpn --genkey tls-crypt /etc/openvpn/server/ta.key
+# /etc/openvpn/server/server.conf
+port 1194
+proto udp
+dev tun
+ca ca.crt
+cert server.crt
+key server.key
+dh none
+tls-crypt ta.key
+topology subnet
+server 10.8.0.0 255.255.255.0
+push "route 192.168.50.0 255.255.255.0"
+push "dhcp-option DNS 10.8.0.1"
+keepalive 10 120
+# /etc/sysctl.d/99-vpn.conf
+net.ipv4.ip_forward=1
+sysctl --system
+systemctl enable --now openvpn-server@server
+ss -ulpn
+ip address show tun0`,
+verify:['systemctl status openvpn-server@server','ip address show tun0','ss -ulpn'],
+steps:[
+...S24('Certifikati',
+[H('lin-proxy01'),'Namesti OpenVPN in Easy-RSA.',['apt install -y openvpn easy-rsa','apt install openvpn easy-rsa -y','apt install -y easy-rsa openvpn']],
+[H('lin-proxy01'),'Pripravi mapo overitelja /etc/openvpn/easy-rsa (z ukazom, ki ga doda paket easy-rsa).','make-cadir /etc/openvpn/easy-rsa'],
+[H('lin-proxy01'),'Pojdi v /etc/openvpn/easy-rsa.','cd /etc/openvpn/easy-rsa'],
+[H('lin-proxy01'),'Z ./easyrsa začni novo infrastrukturo ključev.','./easyrsa init-pki'],
+[H('lin-proxy01'),'Z ./easyrsa ustvari overitelja brez gesla.','./easyrsa build-ca nopass'],
+[H('lin-proxy01'),'Z ./easyrsa ustvari certifikat in ključ strežnika z imenom server, brez gesla.','./easyrsa build-server-full server nopass'],
+[H('lin-proxy01'),'Z ./easyrsa ustvari certifikat in ključ odjemalca agent1, brez gesla.','./easyrsa build-client-full agent1 nopass'],
+[H('lin-proxy01'),'Datoteke pki/ca.crt, pki/issued/server.crt in pki/private/server.key kopiraj v /etc/openvpn/server/ (v tem vrstnem redu).','cp pki/ca.crt pki/issued/server.crt pki/private/server.key /etc/openvpn/server/'],
+[H('lin-proxy01'),'Ustvari skupni ključ vrste tls-crypt v /etc/openvpn/server/ta.key.','openvpn --genkey tls-crypt /etc/openvpn/server/ta.key']),
+...S24('Strežnik',
+[F('/etc/openvpn/server/server.conf'),'Strežnik posluša na vratih 1194.','port 1194',null,'txt'],
+[F('/etc/openvpn/server/server.conf'),'Uporabi protokol UDP.','proto udp',null,'txt'],
+[F('/etc/openvpn/server/server.conf'),'Uporabi usmerjan tunel (tun).','dev tun',null,'txt'],
+[F('/etc/openvpn/server/server.conf'),'Certifikat overitelja je ca.crt.','ca ca.crt',null,'txt'],
+[F('/etc/openvpn/server/server.conf'),'Certifikat strežnika je server.crt.','cert server.crt',null,'txt'],
+[F('/etc/openvpn/server/server.conf'),'Ključ strežnika je server.key.','key server.key',null,'txt'],
+[F('/etc/openvpn/server/server.conf'),'Namesto datoteke s parametri DH uporabi samo eliptične krivulje.','dh none',null,'txt'],
+[F('/etc/openvpn/server/server.conf'),'Začetek povezave zaščiti s skupnim ključem ta.key.','tls-crypt ta.key',null,'txt'],
+[F('/etc/openvpn/server/server.conf'),'Vsi odjemalci naj bodo v enem podomrežju.','topology subnet',null,'txt'],
+[F('/etc/openvpn/server/server.conf'),'Odjemalcem deli naslove iz 10.8.0.0/24.','server 10.8.0.0 255.255.255.0',null,'txt'],
+[F('/etc/openvpn/server/server.conf'),'Odjemalcem pošlji pot do omrežja 192.168.50.0/24.','push "route 192.168.50.0 255.255.255.0"',null,'txt'],
+[F('/etc/openvpn/server/server.conf'),'Odjemalcem pošlji strežnik DNS 10.8.0.1.','push "dhcp-option DNS 10.8.0.1"',null,'txt'],
+[F('/etc/openvpn/server/server.conf'),'Živost povezave preverjaj vsakih 10 s, prekini po 120 s.','keepalive 10 120',null,'txt'],
+[F('/etc/sysctl.d/99-vpn.conf'),'Trajno vklopi posredovanje paketov IPv4.',['net.ipv4.ip_forward=1','net.ipv4.ip_forward = 1'],null,'txt'],
+[H('lin-proxy01'),'Uveljavi vse nastavitve sysctl iz datotek.','sysctl --system'],
+[H('lin-proxy01'),'Zaženi strežnik OpenVPN z nastavitvami server.conf, zdaj in ob vsakem zagonu.','systemctl enable --now openvpn-server@server']),
+...S24('Preizkus',
+[H('lin-proxy01'),'Prikaži vrata UDP, na katerih storitve poslušajo, s številkami in procesi.',['ss -ulpn','ss -ulnp','ss -lunp','ss -tulpn','ss -tulnp']],
+[H('lin-proxy01'),'Prikaži naslov vmesnika tun0.',['ip address show tun0','ip addr show tun0','ip a show tun0','ip a s tun0']])
+]},
+
+{id:'l22-dns',title:'2022 · DNS z dvema pogledoma',dev:['lin-proxy01 .21'],
+theory:['Prirejeno po nalogi SloSkills 2022, sklop B; imena, domena in naslovi so iz tega trenerja. Ukazi so po uradni dokumentaciji, na virtualki še niso preizkušeni.','Isti strežnik na isto vprašanje odgovori različno: agenti in domače omrežje vidijo zapise iz Aktivnega imenika, internet samo javno domeno.','BIND poglede preverja po vrsti, prvi ujemajoči velja. Ozek pogled mora biti zato pred pogledom any.','Ko uporabiš view, morajo biti v pogledih vse cone, tudi privzete. Vrstico include s privzetimi conami zato iz named.conf prestaviš v notranji pogled.','Cona stub hrani samo zapise NS iz glavnega strežnika, za vse drugo ga vpraša. Prenos cele cone ni potreben.','Domene skills.local v javnem DNS ni, zato bi preverjanje DNSSEC njene odgovore zavrnilo (SERVFAIL). Izvzameš jo z validate-except.','Zunanjim rekurzije ne dovoli: odprt strežnik je orodje za napade na druge.'],
+ref:`# /etc/bind/named.conf (vrstico zakomentiraj)
+//include "/etc/bind/named.conf.default-zones";
+# /etc/bind/named.conf.options, v bloku options
+validate-except { "skills.local"; };
+# /etc/bind/named.conf.local
+acl notranji { 127.0.0.0/8; 192.168.50.0/24; 10.8.0.0/24; };
+view "notranji" {
+    match-clients { notranji; };
+    recursion yes;
+    include "/etc/bind/named.conf.default-zones";
+    zone "skills.local" {
+        type stub;
+        primaries { 10.1.40.10; };
+        file "stub.skills.local";
+    };
+};
+view "zunanji" {
+    match-clients { any; };
+    recursion no;
+    zone "podjetje.si" {
+        type primary;
+        file "/etc/bind/db.podjetje.si";
+    };
+};
+# /etc/bind/db.podjetje.si
+www IN A 198.51.100.21
+vpn IN A 198.51.100.21
+named-checkconf
+named-checkzone podjetje.si /etc/bind/db.podjetje.si
+systemctl restart named
+dig @192.168.50.21 dc01.skills.local`,
+verify:['named-checkconf','dig @192.168.50.21 dc01.skills.local'],
+steps:[
+...S24('Notranji pogled',
+[F('/etc/bind/named.conf'),'Zakomentiraj (//) vrstico, ki vključi /etc/bind/named.conf.default-zones.','//include "/etc/bind/named.conf.default-zones";',null,'txt'],
+[F('named.conf.options'),'Za domeno skills.local izklopi preverjanje DNSSEC, ker je v javnem DNS ni.','validate-except { "skills.local"; };',null,'txt'],
+[F('named.conf.local'),'Ustvari seznam notranji: 127.0.0.0/8, 192.168.50.0/24 in 10.8.0.0/24 (v eni vrstici, v tem vrstnem redu).','acl notranji { 127.0.0.0/8; 192.168.50.0/24; 10.8.0.0/24; };',null,'txt'],
+[F('named.conf.local'),'Začni pogled notranji.','view "notranji" {',null,'txt'],
+[F('named.conf.local'),'Pogled velja za odjemalce s seznama notranji.','match-clients { notranji; };',null,'txt'],
+[F('named.conf.local'),'V tem pogledu dovoli rekurzijo.','recursion yes;',null,'txt'],
+[F('named.conf.local'),'V pogled vključi privzete cone iz /etc/bind/named.conf.default-zones.','include "/etc/bind/named.conf.default-zones";',null,'txt'],
+[F('named.conf.local'),'Začni cono skills.local.','zone "skills.local" {',null,'txt'],
+[F('named.conf.local'),'Cona hrani samo podatek, kateri strežniki so zanjo pristojni.','type stub;',null,'txt'],
+[F('named.conf.local'),'Glavni strežnik cone je DC01 (10.1.40.10).',['primaries { 10.1.40.10; };','masters { 10.1.40.10; };'],null,'txt'],
+[F('named.conf.local'),'Datoteka cone je stub.skills.local.','file "stub.skills.local";',null,'txt']),
+...S24('Zunanji pogled',
+[F('named.conf.local'),'Začni pogled zunanji.','view "zunanji" {',null,'txt'],
+[F('named.conf.local'),'Pogled velja za vse ostale.','match-clients { any; };',null,'txt'],
+[F('named.conf.local'),'V tem pogledu rekurzijo prepovej.','recursion no;',null,'txt'],
+[F('named.conf.local'),'Začni cono podjetje.si.','zone "podjetje.si" {',null,'txt'],
+[F('named.conf.local'),'Ta strežnik je za cono glavni.',['type primary;','type master;'],null,'txt'],
+[F('named.conf.local'),'Datoteka cone je /etc/bind/db.podjetje.si.','file "/etc/bind/db.podjetje.si";',null,'txt'],
+[F('db.podjetje.si'),'Dodaj zapis A: www → 198.51.100.21.','www IN A 198.51.100.21',null,'txt'],
+[F('db.podjetje.si'),'Dodaj zapis A: vpn → 198.51.100.21.','vpn IN A 198.51.100.21',null,'txt']),
+...S24('Preizkus',
+[H('lin-proxy01'),'Preveri sintakso nastavitev BIND.','named-checkconf'],
+[H('lin-proxy01'),'Preveri cono podjetje.si v /etc/bind/db.podjetje.si.','named-checkzone podjetje.si /etc/bind/db.podjetje.si'],
+[H('lin-proxy01'),'Ponovno zaženi BIND.',['systemctl restart named','systemctl restart bind9','systemctl reload named','rndc reload']],
+[H('lab-client'),'Vprašaj 192.168.50.21 za dc01.skills.local.',['dig @192.168.50.21 dc01.skills.local','dig dc01.skills.local @192.168.50.21']])
+]},
+
 {id:'l-share',title:'NFS, Samba, rsync, cron',dev:['lin-db01','lab-client'],
 theory:['NFS: /etc/exports + exportfs -ra. Odjemalec: nfs-common.','Samba: deljenje z Windows; uporabnik mora imeti smbpasswd.','Varnostne kopije: rsync -a (ohrani pravice), --delete za zrcaljenje. Avtomatika s cron.'],
 ref:`apt install -y nfs-kernel-server
