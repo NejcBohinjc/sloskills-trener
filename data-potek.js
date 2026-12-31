@@ -289,6 +289,12 @@ cryptographic-algorithm hmac-sha-512 :: Algoritem za podpis. Brez njega OSPF klj
 interface GigabitEthernet1/0/2 :: Povezava proti sosedu.
 > (config-if)#
 ip ospf authentication key-chain OSPF :: Podpisuj in preverjaj pakete s tem obeskom.
++ Če naloga zahteva MD5 | Starejši način brez obeska. Šibkejši je od HMAC-SHA, vendar ga poznajo vse naprave. Korakov z obeskom takrat ne potrebuješ.
+> (config)#
+interface GigabitEthernet1/0/2 :: Povezava proti sosedu.
+> (config-if)#
+ip ospf message-digest-key 1 md5 Skills@2027 :: Številka ključa in geslo enaka na obeh straneh.
+ip ospf authentication message-digest :: Vklopi overjanje. Za vse vmesnike območja naenkrat velja tudi »area 0 authentication message-digest« v procesu OSPF, ključ pa je vedno na vmesniku.
 ? show key chain :: Ključ 1, valid now.
 ? show ip ospf interface GigabitEthernet1/0/2 :: Cryptographic authentication enabled
 ? show ip ospf neighbor :: Spet FULL.

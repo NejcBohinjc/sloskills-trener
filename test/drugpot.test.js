@@ -4,8 +4,8 @@ const fs=require('fs'),path=require('path'),vm=require('vm');
 const root=path.join(__dirname,'..'),read=f=>fs.readFileSync(path.join(root,f),'utf8'),ctx={window:{}};vm.createContext(ctx);
 for(const f of ['data-potek.js','vrstni-red.js','data-cisco.js','data-win.js','data-linux.js','data-igra.js','data-t26.js','data-preveri.js','data-scen.js','data-mix.js','data-2027.js','data-dopol.js','data-razlage.js','data-ios.js','data-kratice.js','data-ukazi.js','data-naloga.js','data-show.js'])vm.runInContext(read(f),ctx,{filename:f});
 const app=read('app.js'),cut=(a,b)=>{const i=app.indexOf(a),j=app.indexOf(b,i);if(i<0||j<0)throw new Error('V app.js ne najdem: '+a);return app.slice(i,j)};
-vm.runInContext(cut('/* ---------- normalizacija Cisco','/* ---------- trener')+'\n'+cut('const ADDR=','\nfunction icon(')+'\n'+read('mreza.js')+'\nthis.API={seeded,examModel,examInput,prostModel,prostVnos,mrAdr,mrScen,mrKd,ansOf,simNova,simVnos,simOceni};',ctx,{filename:'app.js (izsek)'});
-const W=ctx.window,{seeded,examModel,examInput,prostModel,prostVnos,mrAdr,mrScen,mrKd,ansOf,simNova,simVnos,simOceni}=ctx.API,fails=[];let checks=0;
+vm.runInContext(cut('/* ---------- normalizacija Cisco','/* ---------- trener')+'\n'+cut('const ADDR=','\nfunction icon(')+'\n'+read('mreza.js')+'\nthis.API={seeded,examModel,examInput,prostModel,prostVnos,mrAdr,mrScen,mrKd,ansOf,simNova,simVnos,simOceni,mrIzM,mrUkaz,ospfObm};',ctx,{filename:'app.js (izsek)'});
+const W=ctx.window,{seeded,examModel,examInput,prostModel,prostVnos,mrAdr,mrScen,mrKd,ansOf,simNova,simVnos,simOceni,mrIzM,mrUkaz,ospfObm}=ctx.API,fails=[];let checks=0;
 const ok=(n,a)=>{checks++;if(!a&&fails.length<60)fails.push(n)};
 const scen=(id,seed,t27)=>{const sc=W.SCENS.find(s=>s.id===id),p=W.SCEN_P(seeded(seed),false);p.t27=t27;const out=W.SCEN_GEN(sc,p),KD=mrKd(sc,out);
   return W.SCEN_HARD(sc,out,{}).devs.map(d=>{const M=examModel(d.steps);M.adr=mrAdr(d.dev,M,d.t!=='r',{mreza:()=>mrScen(out,x=>KD[x],x=>KD[x])});return{d,M}})};
@@ -33,6 +33,23 @@ let n=0;for(const id of ['ospf','gre','redist','ospfarea'])for(const seed of [1,
   // Vaja: samo koraki, ki nastavljajo OSPF
   const P=prostModel(d.steps),D=new Set(),nv={lvl:'config',path:''};P.adr=M.adr;L.forEach(([i,c])=>[i,c].forEach(t=>{const r=prostVnos(P,nv,t,it=>D.has(it));if(r.k==='ok')(r.its||[r.it]).forEach(it=>D.add(it))}));ok(`${kje}: Vaja`,P.items.filter(it=>/^network \S+ \S+ area /.test(ansOf(it.s))).every(it=>D.has(it)))}
 ok('premalo naprav: '+n,n>20);
+
+// OSPF z MD5 (izbira uporabnika): overjanje na vmesniku ali za celo območje v procesu; sosedstvo pade, če se ključ ali način ne ujemata
+{let nm=0;for(const id of ['ospf','ospfarea','redist'])for(let seed=1;seed<=6;seed++){const sc=W.SCENS.find(s=>s.id===id),g=k=>{const p=W.SCEN_P(seeded(seed),true);p.t27=seed%2===0;p.ospfkey=k;return W.SCEN_GEN(sc,p)},out=g('md5'),J=o=>JSON.stringify(o.tasks),KD=mrKd(sc,out),kj=`MD5 ${id}#${seed}`;
+  ok(kj+': key chain v nalogi MD5',!/key-chain|key chain/i.test(J(out)));ok(kj+': MD5 v nalogi key chain',!/message-digest/.test(J(g('kc')))&&/authentication key-chain OSPF/.test(J(g('kc'))));
+  if(!/message-digest/.test(J(out)))continue;const polna=mrScen(out,x=>KD[x],x=>KD[x]);
+  W.SCEN_HARD(sc,out,{osn:false}).devs.forEach(d=>{const M=examModel(d.steps);M.adr=mrAdr(d.dev,M,d.t!=='r',{mreza:()=>polna});const V=M.items.filter(it=>/^ip ospf authentication message-digest$/.test(ansOf(it.s)));if(!V.length)return;nm++;const kje=kj+' '+d.dev;
+    ok(kje+': sosed '+mrUkaz(polna,d.dev,'show ip ospf neighbor',{}).t,/FULL|2WAY/.test(mrUkaz(polna,d.dev,'show ip ospf neighbor',{}).t||''));
+    const L=mrIzM(M),ob=[...new Set(V.map(it=>JSON.stringify(ospfObm(M,it.ctx)[0]||0)))].map(x=>JSON.parse(x));ok(kje+': območje ni znano',ob.every(Boolean));if(!ob.every(Boolean))return;
+    const brez=L.filter(e=>!/^ip ospf authentication message-digest$/.test(e.c)),z=ob.map(([p,o])=>({r:'area',c:`area ${o} authentication message-digest`,x:[p]})),st=X=>{const R=simOceni(M,X);return[V.every(it=>R.rows.find(q=>q.it===it).ok),R.extra.length]},pr=st(brez.concat(z));
+    ok(`${kje}: za celo območje ${pr}`,pr[0]&&!pr[1]);ok(kje+': brez overjanja',!st(brez)[0]);ok(kje+': drugo območje',!st(brez.concat(z.map(e=>({...e,c:'area 77 authentication message-digest'}))))[0]);ok(kje+': samo geslo',!st(brez.concat(z.map(e=>({...e,c:e.c.replace(' message-digest','')}))))[0]);
+    // simulator: isto kot ukaz na vmesniku, brez njega ali z drugim ključem sosedstva ni
+    const N=X=>mrUkaz(mrScen(out,x=>x===d.dev?X.map(e=>({...e,x:e.x.map(y=>y.toLowerCase())})).concat(KD[x].filter(e=>!/authentication message-digest/.test(e.c)&&!/message-digest-key/.test(e.c))):KD[x],x=>KD[x]),d.dev,'show ip ospf neighbor',{}).t||'',st0=t=>(t.match(/FULL|2WAY/g)||[]).length,vsi=st0(mrUkaz(polna,d.dev,'show ip ospf neighbor',{}).t);
+    ok(`${kje}: simulator, območje ${st0(N(brez.concat(z)))}/${vsi}`,st0(N(brez.concat(z)))===vsi);ok(kje+': simulator brez overjanja',st0(N(brez))<vsi);ok(kje+': simulator, drug ključ',st0(N(L.map(e=>/message-digest-key/.test(e.c)?{...e,c:e.c+'x'}:e)))<vsi);
+    // Izpit in Vaja
+    for(const[ime,Mo,vn]of[['Izpit',M,(m,q,x)=>examInput(m,q,x)],['Vaja',Object.assign(prostModel(d.steps),{adr:M.adr}),(m,q,x)=>prostVnos(m,q,x,it=>q.done.has(it))]]){const q=nov(),VV=Mo.items.filter(it=>/^ip ospf authentication message-digest$/.test(ansOf(it.s)));let k='';ob.forEach(([p,o])=>[p,`area ${o} auth mes`].forEach(t=>{const r=vn(Mo,q,t);k+=r.k+' ';if(r.k==='ok')(r.its||[r.it]).forEach(it=>q.done.add(it))}));ok(`${kje}: ${ime} ${k}`,VV.every(it=>q.done.has(it)));
+      const r=vn(Mo,q,'area 77 authentication message-digest');ok(`${kje}: ${ime} drugo območje ${r.k} ${r.zakaj}`,r.k==='bad'&&/območju 77/.test(r.zakaj||''))}})}
+ ok('MD5: premalo naprav '+nm,nm>20)}
 
 // 3) strogo (kartice, navodila 2027): druga oblika dela, a ne šteje
 {const {M}=scen('ospf',1,false).find(x=>x.M.items.some(it=>/^network .* area /.test(ansOf(it.s)))),it=M.items.find(it=>/^network .* area /.test(ansOf(it.s))),x=ansOf(it.s).split(' '),a=M.adr().find(a=>a.ip&&vk(a.ip,x[1],x[2])),st=nov();M.strogo=true;st.done=new Set(M.items.filter(y=>/^ip address/.test(ansOf(y.s))));

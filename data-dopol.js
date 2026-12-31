@@ -83,7 +83,7 @@ const ospfL=K=>ospf(K).map(o=>({...o,I:K.bfd(o.d)})).filter(o=>o.I.length);
 // 1) stalni ukazi (raven naloge 2024 in Konfiguracije 2027)
 D('bgpsrc',['bgp'],'izvor seje BGP',K=>{const B=bgp(K);if(!B.length)return false;B.slice().reverse().forEach(b=>K.vrini(b.t,b.k,[[`Kot izvor seje nastavi ${SH(b.i)}.`,`neighbor ${b.ip} update-source ${b.i}`]]));
   B.forEach(b=>K.zahteva(b.t,B.filter(x=>x.t===b.t).length>1?'Izvor vsake seje naj bo vmesnik proti temu ponudniku.':'Izvor seje naj bo vmesnik proti ponudniku.'));K.cilj('Izvor seje BGP naj bo vmesnik proti ponudniku.')},{st:1});
-D('ospfkey',O,'overjanje OSPF',K=>{const L=ospfL(K);if(!L.some(o=>o.T))return false;const p=K.p,md=p.int(0,2)===0,key=p.pick(KLJ);K.par('Ključ OSPF',key);if(!md)K.par('Overjanje OSPF','key chain OSPF, ključ 1, hmac-sha-512');
+D('ospfkey',O,'overjanje OSPF',K=>{const L=ospfL(K);if(!L.some(o=>o.T))return false;const p=K.p,na=p.int(0,2)===0,md=p.ospfkey==='md5'||p.ospfkey!=='kc'&&na,key=p.pick(KLJ);K.par('Ključ OSPF',key);if(!md)K.par('Overjanje OSPF','key chain OSPF, ključ 1, hmac-sha-512');
   L.forEach(({d,I,T})=>{const o=pis(d);if(!md)o.o('keychain','Ustvari key chain OSPF.','key chain OSPF').o('keychain-key','Odpri ključ 1.','key 1').s(`Nastavi niz ključa ${key}.`,`key-string ${key}`).s('Nastavi algoritem HMAC-SHA-512.','cryptographic-algorithm hmac-sha-512');
     I.forEach(i=>{o.if(i);if(md)o.s('Vklopi overjanje MD5.','ip ospf authentication message-digest').s(`Nastavi ključ 1 MD5 ${key}.`,`ip ospf message-digest-key 1 md5 ${key}`);else o.s('Overjaj OSPF s key chain OSPF.','ip ospf authentication key-chain OSPF')});
     K.nal(d,'Overjanje OSPF na '+d,`Na ${d} na ${vsem(I)} proti ${proti(K,d,I)} (${spl(I)}) overjaj sporočila OSPF ${md?'z MD5 (ključ številka 1, vrednost je v tabeli)':'s key chain: ime, številka ključa, algoritem in vrednost so v tabeli'}.`,o,
@@ -373,7 +373,7 @@ window.SCEN_DOPIME=Object.fromEntries(X.map(x=>[x.id,x.ime]));window.SCEN_DODATK
 window.SCEN_DOP=(out,ids,p)=>{
   const K=Mod(out,ids,p),dop=[],stalno=x=>typeof x.st==='function'?x.st(K):!!x.st,cl=out.tasks.length;out.hard=out.hard||'';
   const zazeni=x=>{K.id=x.id;K.teme=x.t.filter(K.h);if(out.nap)K.beri();K.kratko=x.kratko||x.ime;const ok=x.f(K)!==false;if(ok){K.beri();dop.push(x)}return ok},prosto=x=>!dop.includes(x)&&!(x.ne&&dop.some(y=>y.ne===x.ne));
-  X.filter(x=>stalno(x)&&x.t.some(K.h)&&!(x.id==='ospfkey'&&p.ospfkey===false)).forEach(zazeni); // uporabnik izbere OSPF s šifriranjem ali brez (store 'scen-ospfkey')
+  X.filter(x=>stalno(x)&&x.t.some(K.h)&&!(x.id==='ospfkey'&&p.ospfkey===false)).forEach(zazeni); // uporabnik izbere overjanje OSPF (store 'scen-ospfkey'): true = naključno, 'kc' = key chain, 'md5', false = brez
   // menjava: najprej, kar je uporabnik najmanjkrat videl (p.dod.n), sicer naključno
   const N=(p.dod||{}).n||{},vsi=(p.dod||{}).vsi,samo=(p.dod||{}).samo,vrsta=p.shuffle(X.filter(x=>!stalno(x)&&x.t.some(K.h)&&(!samo||samo.includes(x.id)))).map((x,i)=>[x,(N[x.id]||0)*1000+i]).sort((a,b)=>a[1]-b[1]).map(x=>x[0]),kvota=vsi||samo?99:ids.length===1?3:ids.length===2?2:1,izb=[];
   ids.forEach(t=>{let n=0;vrsta.filter(x=>x.t.includes(t)).forEach(x=>{if(n>=kvota||!prosto(x)||izb.includes(x))return;if(x.zad){izb.push(x);n++}else if(zazeni(x))n++})});
