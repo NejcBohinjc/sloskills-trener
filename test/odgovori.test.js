@@ -172,6 +172,11 @@ eq('Tab brez skupnega začetka',tabComplete('ip ospf d','RTR-HQ-01(config-if)#',
  isto('napačna beseda sh',bw('systemctl enable ssd','systemctl enable sshd','sh','root@x:~#').slice(0,2),['systemctl enable','ssd'])}
 eq('Tab int (config)',tabComplete('int','DSW-01(config)#','ios'),'interface ');
 eq('Tab s presledkom',tabComplete('interface ','DSW-01(config)#','ios'),null);
+// za presledkom: edina možnost brez prve črke; pri več možnostih, vrednosti ali že popolnem ukazu nič
+{const t=(c,m='config',h)=>tabComplete(c,`R1(${m})#`,'ios',h);
+ eq('Tab edina možnost match identity',t('match identity ','config-ikev2-profile'),'match identity remote ');eq('Tab edina možnost 2',t('ip ospf message-digest-key 1 ','config-if'),'ip ospf message-digest-key 1 md5 ');
+ eq('Tab več možnosti',t('spanning-tree mode '),null);eq('Tab vrednost',t('router ospf '),null);eq('Tab popoln ukaz (secondary)',t('ip address 1.1.1.1 255.255.255.0 ','config-if'),null);eq('Tab prazno',t(''),null);eq('Tab ps s presledkom',tabComplete('Get-NetAdapter ','PS C:\\>','ps'),null);
+ for(const [c,m,re] of [['spanning-tree mode ','config',/več možnosti/],['router ospf ','config',/vrednost/],['ip address 1.1.1.1 255.255.255.0 ','config-if',/že končan/]])eq('Tab zakaj '+c,re.test(tabZakaj(c,`R1(${m})#`,'ios',null)),true)}
 eq('Tab neznano',tabComplete('xyz','DSW-01(config)#','ios'),null);
 // imenovani EIGRP: Tab dopolni vsako besedo ukaza address-family, sicer pove, zakaj ne
 {const P='R1(config-router)#',tab=t=>tabComplete(t,P,'ios','eigrpn'),zak=t=>tabZakaj(t,P,'ios','eigrpn');

@@ -335,11 +335,12 @@ function explainTyped(raw,prompt,mode){
   if(mode==='ios'&&EX_SHOW.test(raw))return exFilter(raw,t=>exLookup(typedWords(t,prompt,mode),mode));
   return exLookup(typedWords(raw,prompt,mode),mode);
 }
-// Tab: dopolni trenutno besedo (ne doda naslednje), če je med znanimi ukazi enolična ali natančno vtipkana;
+// Tab: dopolni trenutno besedo (naslednje ne doda, dokler za njo ni presledka), če je med znanimi ukazi enolična ali natančno vtipkana;
 // pri več možnostih dopolni do skupnega začetka (authenticat → authentication, možno je še authentication-key), brez presledka
 function tabComplete(raw,prompt,mode,hint){
   if(mode==='ios'&&brezDo(raw,prompt)){const v=tabComplete('do '+raw,prompt,mode,hint);return v&&v.slice(3)}
-  if(!raw.trim()||/\s$/.test(raw))return null;
+  // za presledkom: edina možnost se izpiše tudi brez prve črke (zahteva uporabnika 31. 12. 2026). Samo Cisco, ker so pri PowerShellu in Linuxu možnosti le iz vaj; če je ukaz lahko že končan (<cr>), ne doda ničesar
+  if(!raw.trim()||/\s$/.test(raw)){if(mode!=='ios'||!raw.trim())return null;const o=options(raw,prompt,mode,hint);return o.list.length===1&&!o.cr&&!isPh(o.list[0].w)?raw+o.list[0].w+' ':null}
   const kw=options(raw,prompt,mode,hint).list.map(x=>x.w).filter(w=>!isPh(w));
   const T=mode==='ios'?tokIos(raw):tokQ(raw,mode!=='sh'),last=T[T.length-1];
   const t=mode==='sh'?last.s:last.s.toLowerCase();
@@ -352,6 +353,7 @@ function tabComplete(raw,prompt,mode,hint){
 function tabZakaj(raw,prompt,mode,hint){
   if(mode==='ios'&&brezDo(raw,prompt))return tabZakaj('do '+raw,prompt,mode,hint);
   const ios=mode==='ios',T=ios?tokIos(raw):tokQ(raw,mode!=='sh'),z=T[T.length-1],O=t=>options(t,prompt,mode,hint),bes=t=>raw.slice(t.a,t.b);
+  if(ios&&z&&/\s$/.test(raw)){const r=O(raw),L=r.list;if(!L.length&&r.cr)return'Ukaz je že popoln, pritisni Enter.';if(L.length&&L.every(x=>isPh(x.w)))return'Tu vpišeš vrednost (številka, ime ali naslov), te Tab ne dopolni.';if(L.length===1)return'Ukaz je lahko že končan. Za nadaljevanje vtipkaj prve črke ali pritisni ?.';if(L.length)return'Tu je več možnosti: vtipkaj prve črke ali pritisni ?.'}
   if(!z||/\s$/.test(raw))return'Tab dopolni začeto besedo: vtipkaj prve črke'+(ios?' ali pritisni ? za možnosti.':'.');
   const kw=O(raw).list.filter(x=>!isPh(x.w));
   if(kw.length>1)return`»${bes(z)}« ima več nadaljevanj – dodaj še kakšno črko.`;

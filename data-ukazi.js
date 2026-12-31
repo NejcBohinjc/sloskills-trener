@@ -84,6 +84,8 @@ window.UKAZI=[
 {t:'BGP',m:'ios',p:'Router(config-router)#',L:[
 ['Beleži spremembe stanja BGP sosedov v dnevnik.','bgp log-neighbor-changes'],
 ['Sosedu 203.0.113.1 dodaj opis RTR-ISP.','neighbor 203.0.113.1 description RTR-ISP']]},
+{t:'GRE in IPsec',m:'ios',p:'Router(config)#',L:[
+['Ustvari transform-set TRANSFORM_SET samo z esp-gcm 256 (najmočnejša izbira).','crypto ipsec transform-set TRANSFORM_SET esp-gcm 256']]},
 {t:'ACL',m:'ios',p:'Router(config)#',L:[
 ['V standardni ACL 10 dovoli omrežje 10.1.30.0 z nadomestno masko 0.0.0.255.','access-list 10 permit 10.1.30.0 0.0.0.255'],
 ['V standardnem ACL zavrni vse ostalo in zavrnitve beleži.','deny any log','Router(config-std-nacl)#'],

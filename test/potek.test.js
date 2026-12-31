@@ -34,6 +34,14 @@ W.ANIM.forEach(a=>ok(`animacija ${a.id} nima postopka`,P[a.id]));
 // seznam v zavihku (HOWS) vsebuje vsako temo natanko enkrat; povezave iz vaj (TOPIC_ANIM, HOW_RE) kažejo na obstoječe
 const H=[...cut('const HOWS=','// »Nastavitev').matchAll(/'([a-z0-9]+)'/g)].map(m=>m[1]);ok('HOWS: '+H.join(),H.slice().sort().join()===Object.keys(P).sort().join());
 [...cut('const TOPIC_ANIM=','const HOW_GEN').matchAll(/[:]'([a-z0-9]+)'[\],}]/g)].forEach(m=>ok('povezava na '+m[1],P[m[1]]));
+// algoritmi (zahteva uporabnika 31. 12. 2026): prvi ponujeni ukaz v postopku in v animaciji prinese vseh 5 točk po lestvici izbira.js; šibkejši je samo siv, po potrebi ali v razlagi
+vm.runInContext(read('izbira.js'),ctx,{filename:'izbira.js'});
+{const tock=(v,c)=>{const m=v.d.exec(c);return m?v.o(m.slice(1).find(Boolean).toLowerCase().replace(/\s+/g,' '))[0]:null};
+  for(const v of W.IZBIRA.V){const L=Object.values(P).flatMap(p=>p.koraki.filter(k=>!/MD5/.test(k.h)).flatMap(k=>k.c.filter(x=>!x.s).map(x=>[p.id,x.c]))).concat(W.ANIM.flatMap(a=>(a.cmds||[]).map(x=>['animacija '+a.id,x.c]))).map(([k,c])=>[k,c,tock(v,c)]).filter(x=>x[2]!==null);
+    ok(`algoritem »${v.ime}« ni v nobenem postopku`,L.some(x=>!/^animacija/.test(x[0])));L.forEach(([k,c,t])=>ok(`${k}: »${c}« prinese ${t} od 5 točk`,t===5))}
+  const G=P.gre.koraki.flatMap(k=>k.c.map(x=>x.c));ok('NTP: hmac-sha2-256',P.ntp.koraki.some(k=>k.c.some(x=>/^ntp authentication-key 1 hmac-sha2-256 /.test(x.c))));ok('gre: GCM potrebuje prf in ne integrity',G.some(c=>/^prf /.test(c))&&!G.some(c=>/^integrity /.test(c)));
+  // besedilo scen animacij
+  W.ANIM.forEach(a=>{const T=JSON.stringify(a);ok(`animacija ${a.id}: šibek algoritem ${(/aes-cbc\S*|esp-sha\S*|modulus 2048|RSA 2048|DH 14|aes 128/i.exec(T)||[])[0]}`,!/aes-cbc|esp-sha|modulus 2048|RSA 2048|DH 14|aes 128/i.test(T))})}
 // 3) pokritost: vsak ukaz Cisco iz zbirke (razen show, ping, debug) je v postopku
 const manjka=A.cmdCat().filter(x=>x.g==='Cisco'&&!/^(do )?(show|ping|traceroute|debug|undebug|clear)\b/.test(x.a)&&!BRISI.test(x.a)&&!VSI.has(vz(x.a))).map(x=>`${x.t}: ${x.a}`);
 checks++;if(manjka.length)fails.push(`ni v nobenem postopku (${manjka.length}):\n  `+manjka.join('\n  '));

@@ -27,7 +27,7 @@ service password-encryption :: Zakrije še vsa ostala gesla v konfiguraciji (tip
 username netadmin privilege 15 secret Skills@2027 :: Privilegij 15 pomeni polne pravice takoj po prijavi.
 = Pripravi ključ in vklopi SSH 2 | Ključ potrebuje ime naprave in domeno.
 ip domain name skills.local :: Domena. Starejši zapis je [[ip domain-name skills.local]].
-crypto key generate rsa modulus 2048 :: Par ključev RSA. SSH se vklopi šele, ko obstaja.
+crypto key generate rsa modulus 4096 :: Par ključev RSA, najdaljši možni. SSH se vklopi šele, ko obstaja. Če naloga dolžino predpiše, vpiši njeno.
 ip ssh version 2 :: Dovoli samo varno različico 2.
 = Odpri samo prvih pet linij za SSH | Preostale linije zapri, sicer ostanejo odprte.
 line vty 0 4 :: Prvih pet hkratnih oddaljenih prijav.
@@ -71,7 +71,7 @@ end :: Naravnost v privilegirani način.
 > #
 copy running-config startup-config :: Isto naredi [[write memory]].
 write memory :: Krajši zapis istega.
-? show ip ssh :: SSH Enabled - version 2.0
+? show ip ssh :: SSH Enabled - version 2.0 in Modulus Size : 4096 bits
 ? show running-config | section line :: Na linijah 0–4 login local in transport input ssh, na 5–15 transport input none.
 ? show users :: Kdo je prijavljen in od kod.
 ! Ključa ni mogoče ustvariti :: Manjka hostname ali domena.
@@ -229,7 +229,7 @@ ip ospf hello-interval 1 :: Hello vsako sekundo. Na obeh straneh enako, sicer so
 ip ospf dead-interval 4 :: Sosed je izpadel po 4 s. Če na poli piše samo »izpad v 4 sekundah«, moraš hello na 1 s dodati sam: dead je običajno 4 × hello.
 + Izberi DR | Samo na omrežjih z več usmerjevalniki.
 ip ospf priority 255 :: Najvišja prioriteta postane DR. 0 pomeni nikoli.
-+ Overi sosede z MD5 | Novejši način s key chain je v postopku »OSPF key chain«.
++ Overi sosede z MD5 | Samo če ga naloga zahteva, ker je MD5 zlomljen. Najmočnejši način (key chain s HMAC-SHA-512, vse točke) je v postopku »OSPF key chain«.
 ip ospf message-digest-key 1 md5 Skills@2027 :: Ključ 1. Številka in geslo enaka na obeh straneh.
 ip ospf authentication message-digest :: Vklopi overjanje. Brez tega ključ ne naredi nič.
 + Po zagonu počakaj s prometom | Naprava naj ne prevzame prometa, dokler nima vseh poti.
@@ -283,13 +283,13 @@ key chain OSPF :: Ustvari obesek.
 key 1 :: Ključ številka 1.
 > (config-keychain-key)#
 key-string Skills@2027 :: Skupno geslo.
-cryptographic-algorithm hmac-sha-512 :: Algoritem za podpis. Brez njega OSPF ključa ne uporabi.
+cryptographic-algorithm hmac-sha-512 :: Najmočnejši algoritem za podpis, vse točke. Brez njega OSPF ključa ne uporabi.
 = Uporabi ga na vmesniku | Sosedstvo pade, dokler tega ne narediš še na drugi strani. To je pričakovano.
 > (config)#
 interface GigabitEthernet1/0/2 :: Povezava proti sosedu.
 > (config-if)#
 ip ospf authentication key-chain OSPF :: Podpisuj in preverjaj pakete s tem obeskom.
-+ Če naloga zahteva MD5 | Starejši način brez obeska. Šibkejši je od HMAC-SHA, vendar ga poznajo vse naprave. Korakov z obeskom takrat ne potrebuješ.
++ Če naloga zahteva MD5 | Starejši način brez obeska. MD5 je zlomljen, zato ga pri prosti izbiri ne uporabi: prinese 1 točko od 5. Korakov z obeskom takrat ne potrebuješ.
 > (config)#
 interface GigabitEthernet1/0/2 :: Povezava proti sosedu.
 > (config-if)#
@@ -371,7 +371,7 @@ no passive-interface :: Tu nastane sosedstvo.
 + Povzetek sosedom | Namesto več omrežij pošlji eno pot.
 summary-address 10.1.0.0 255.255.192.0 :: Pod af-interface vmesnika, prek katerega ga pošiljaš.
 + Zaščiti in pospeši sosedstvo | Vse je pod istim af-interface, enako na obeh straneh.
-authentication mode hmac-sha-256 Skills@2027 :: Overjanje s SHA-256.
+authentication mode hmac-sha-256 Skills@2027 :: Overjanje s SHA-256, najmočnejše, kar EIGRP pozna.
 hello-interval 2 :: Hello vsaki 2 sekundi.
 hold-time 6 :: Sosed izpade po 6 s, običajno trikratnik.
 exit-af-interface :: Nazaj v address-family.
@@ -629,7 +629,7 @@ interface range GigabitEthernet1/0/23-24 :: Vsa vrata skupine.
 > (config-if-range)#
 shutdown :: Začasno ugasni.
 = Dodaj jih v skupino | Način mora biti združljiv z drugo stranjo.
-channel-group 10 mode active :: LACP, začne pogajanje. Druga stran active ali passive.
+channel-group 10 mode active :: LACP, najboljša izbira: standard, ki povezavo sproti preverja. Začne pogajanje. Druga stran active ali passive.
 channel-group 19 mode passive :: LACP, samo odgovarja. Dva passive se ne povežeta.
 channel-group 1 mode desirable :: PAgP (samo Cisco), začne pogajanje.
 channel-group 19 mode auto :: PAgP, samo odgovarja. Dva auto se ne povežeta.
@@ -728,7 +728,7 @@ standby 110 ip 10.1.10.1 :: Navidezni naslov, privzeti prehod računalnikov.
 standby 110 priority 110 :: Višja zmaga.
 standby 110 preempt :: Po vrnitvi prevzame vlogo nazaj. Privzeto je izklopljeno.
 + Zaščiti skupino | Enak ključ na obeh.
-standby 110 authentication md5 key-string Skills@2027 :: Podpis MD5.
+standby 110 authentication md5 key-string Skills@2027 :: Podpis MD5. HSRP pozna samo še golo besedilo, zato je to najmočnejša izbira.
 + Spremljaj povezavo navzgor | Aktiven prehod brez poti ven ne koristi nikomur.
 > (config)#
 track 1 interface GigabitEthernet1/0/1 line-protocol :: Objekt spremlja vmesnik.
@@ -759,7 +759,7 @@ vrrp 250 ip 10.1.250.1 :: Navidezni naslov.
 vrrp 250 priority 110 :: Višja prioriteta je Master, privzeto 100.
 no vrrp 250 preempt :: Izbirno: izklopi samodejni prevzem.
 + Zaščiti skupino | Enak ključ na obeh.
-vrrp 250 authentication md5 key-string Skills@2027 :: Podpis MD5 (VRRPv2).
+vrrp 250 authentication md5 key-string Skills@2027 :: Podpis MD5 (VRRPv2). Druga možnost je samo golo besedilo.
 + Novejši zapis VRRPv3 | Na novejših napravah IOS-XE, tudi za IPv6.
 > (config)#
 fhrp version vrrp v3 :: Globalno preklopi na VRRPv3. Stari zapis ne dela več.
@@ -1057,13 +1057,13 @@ tunnel source GigabitEthernet0/1/0 :: Vmesnik, na katerem je tvoj javni naslov. 
 tunnel destination 203.0.113.10 :: Javni naslov druge strani.
 ip mtu 1400 :: Prostor za dodatne glave.
 ip tcp adjust-mss 1360 :: TCP naj pošilja manjše pakete (MTU − 40).
-= IKEv2, 1. faza: kako se napravi dogovorita | Predlog, nato politika, ki ga uporabi.
+= IKEv2, 1. faza: kako se napravi dogovorita | Predlog, nato politika, ki ga uporabi. Algoritmi v tem postopku so najmočnejši in prinesejo vse točke. Na obeh straneh morajo biti enaki. Če jih naloga predpiše, vpiši njene.
 > (config)#
 crypto ikev2 proposal IKEv2_PROPOSAL :: Predlog algoritmov.
 > (config-ikev2-proposal)#
-encryption aes-cbc-256 :: Šifriranje.
-integrity sha256 :: Celovitost.
-group 14 :: Skupina Diffie-Hellman.
+encryption aes-gcm-256 :: Šifrira in hkrati preverja celovitost. Starejši način je [[encryption aes-cbc-256]].
+prf sha512 :: Izpelje ključe. Pri GCM je obvezen in stoji namesto integrity. Pri CBC je tu [[integrity sha512]] ali šibkejši [[integrity sha256]].
+group 21 :: Skupina Diffie-Hellman z eliptično krivuljo, 521 bitov. Šibkejša je [[group 14]].
 > (config)#
 crypto ikev2 policy IKEv2_POLICY :: Politika.
 > (config-ikev2-policy)#
@@ -1086,14 +1086,14 @@ authentication local pre-share :: Tudi ti.
 keyring local IKEv2_KEYRING :: Kje je ključ.
 = IPsec, 2. faza: kako se šifrirajo podatki | Transform-set in profil, ki vse poveže.
 > (config)#
-crypto ipsec transform-set TRANSFORM_SET esp-aes 256 esp-sha-hmac :: Algoritma za podatke.
+crypto ipsec transform-set TRANSFORM_SET esp-gcm 256 :: Algoritem za podatke, šifrira in preverja celovitost. Šibkejša možnost je [[crypto ipsec transform-set TRANSFORM_SET esp-aes 256 esp-sha-hmac]].
 > (cfg-crypto-trans)#
 mode transport :: Pri GRE zadošča transportni način (manj glav).
 mode tunnel :: Privzeti način, če ga zahtevajo navodila.
 > (config)#
 crypto ipsec profile IPSEC_PROFILE_INET :: Profil IPsec.
 > (ipsec-profile)#
-set transform-set TRANSFORM_SET :: Algoritma.
+set transform-set TRANSFORM_SET :: Algoritem za podatke.
 set ikev2-profile IKEv2_PROFILE_INET :: Overjanje.
 = Zaščiti tunel | Zadnji korak, na obeh straneh.
 > (config)#
@@ -1111,6 +1111,7 @@ ip route 10.10.100.0 255.255.255.0 172.16.11.2 :: Statična pot, ali pa EIGRP oz
 ? show crypto ipsec sa :: Števca encaps in decaps rasteta.
 ? show crypto session :: UP-ACTIVE
 ! Tunel je up, ping pa ne dela :: IPsec je samo na eni strani ali pa je ključ drugačen.
+! Predlog IKEv2 je »Incomplete« :: Pri AES-GCM manjka prf, pri AES-CBC pa integrity.
 ! Tunel utripa (recursive routing) :: Pot do javnega naslova druge strani gre skozi tunel. Tega omrežja ne oglašuj.
 `);
 
@@ -1221,7 +1222,7 @@ ntp peer 10.255.0.12 :: Izbirno: drugi strežnik kot enakovreden par.
 ntp server 10.255.0.11 prefer :: Prednostni strežnik.
 ntp server 10.255.0.12 :: Rezervni.
 + Overi čas s ključem | Ključ in geslo enaka na strežniku in odjemalcih.
-ntp authentication-key 1 md5 Skills@2027 :: Ključ 1.
+ntp authentication-key 1 hmac-sha2-256 Skills@2027 :: Ključ 1 z najmočnejšim algoritmom. Če naloga predpiše MD5 ali naprava novejšega ne pozna: [[ntp authentication-key 1 md5 Skills@2027]].
 ntp trusted-key 1 :: Temu ključu zaupaj.
 ntp authenticate :: Vklopi overjanje.
 ntp server 10.255.0.11 key 1 :: Odjemalec uporablja ključ 1.
@@ -1247,7 +1248,7 @@ logging trap warnings :: Stopnja 4 in resnejše.
 logging source-interface Loopback0 :: Vedno isti izvorni naslov.
 = Nastavi SNMPv3 | Edina različica s šifriranjem.
 snmp-server group SKILLS-GRP v3 priv :: Skupina zahteva overjanje in šifriranje.
-snmp-server user snmpadmin SKILLS-GRP v3 auth sha Skills@2027 priv aes 128 Skills@2027 :: Uporabnik z geslom za overjanje in geslom za šifriranje.
+snmp-server user snmpadmin SKILLS-GRP v3 auth sha Skills@2027 priv aes 256 Skills@2027 :: Uporabnik z geslom za overjanje in geslom za šifriranje. AES 256 je najmočnejši. Če naloga predpiše AES 128, vpiši 128.
 snmp-server location Ljubljana :: Izbirno: lokacija.
 + SNMPv2c samo za branje | Če ga zahteva stari nadzorni sistem.
 snmp-server community SkillsRO RO MGMT-SSH :: Niz, samo branje, z ACL.
@@ -1274,7 +1275,7 @@ copy running-config tftp://10.1.30.50/DSW-01.cfg :: Ročna kopija.
 access-list 10 permit 10.1.30.0 0.0.0.255 :: Kdo sme.
 tftp-server bootflash:zacetna.cfg 10 :: Samo ta datoteka, samo omrežju iz ACL 10.
 ? show logging :: Stopnja, strežnik in zadnja sporočila.
-? show snmp user :: Uporabnik, skupina, SHA in AES128.
+? show snmp user :: Uporabnik, skupina, SHA in AES256.
 ? show lldp neighbors :: Sosednje naprave in vrata.
 ? show archive :: Shranjene različice.
 ! Na strežnik ne pride nič :: Previsoka stopnja, napačen naslov ali ni poti do strežnika.
