@@ -3131,13 +3131,18 @@ function openHow(id){
   $('#howlist').innerHTML=HOWS.flatMap(x=>x[1]).map(animOf).filter(Boolean).map(a=>`<button type="button" class="chip${a.id===id?' on':''}" data-how="${a.id}">${esc(a.short||a.title)}</button>`).join('');
   if(!d.open)d.showModal();const on=$('#howlist .on');if(on)$('#howlist').scrollLeft=on.offsetLeft-$('#howlist').offsetLeft-60;
 }
+// gumb ↑ za skok na vrh dolge strani: pokaže se, ko naslov strani (h1) ni več viden
+function gumbVrh(main){
+  const h=$('h1',main),b=document.createElement('button');b.type='button';b.className='navrh';b.hidden=true;b.title='Na vrh strani';b.setAttribute('aria-label','Na vrh strani');b.textContent='↑';
+  b.onclick=()=>window.scrollTo({top:0,behavior:reduceMotion()?'instant':'smooth'});main.appendChild(b);
+  new IntersectionObserver(([x])=>{b.hidden=x.isIntersecting}).observe(h)}
 function viewHow(main,id){
   const V=HOWS.flatMap(x=>x[1]);
   if(!id){main.innerHTML=`<section class="band narrow"><h1>Kako deluje</h1><p class="lead">Pri vsaki temi: animacija, kaj se dogaja v omrežju, nato nastavitev po vrsti z vsemi ukazi in razlago, preverjanje in pogoste napake. Teme so v vrstnem redu, kot nastavljaš omrežje. Med vajami jih odpreš z gumbom »Kako deluje?«.</p>
-    ${HOWS.map(([ime,I])=>`<h2 class="hsk">${ime}</h2><div class="hgrid">${I.map(animOf).filter(Boolean).map(a=>`<a class="hcard" href="#k-${a.id}"><b>${esc(a.short||a.title)}</b>${kratList(a.short||a.title).map(k=>`<span class="kfull">${esc(KR[k][0])}</span>`).join('')}<span>${esc(a.desc||'')}</span></a>`).join('')}</div>`).join('')}</section>`;return}
+    ${HOWS.map(([ime,I])=>`<h2 class="hsk">${ime}</h2><div class="hgrid">${I.map(animOf).filter(Boolean).map(a=>`<a class="hcard" href="#k-${a.id}"><b>${esc(a.short||a.title)}</b>${kratList(a.short||a.title).map(k=>`<span class="kfull">${esc(KR[k][0])}</span>`).join('')}<span>${esc(a.desc||'')}</span></a>`).join('')}</div>`).join('')}</section>`;gumbVrh(main);return}
   const A=animOf(id);if(!A){location.replace('#kako');return}
   main.innerHTML=`<section class="band narrow"><p class="pnum"><a href="#kako">← Kako deluje</a></p><h1>${esc(A.title)}</h1><div id="hv"></div><p class="lnav pnav">${[[-1,'← '],[1,'']].map(([d,p])=>{const n=animOf(V[V.indexOf(id)+d]);return n?`<a class="ghost" href="#k-${n.id}">${p}${esc(n.short||n.title)}${d>0?' →':''}</a>`:'<span></span>'}).join('')}</p></section>`;
-  animView($('#hv'),A);
+  animView($('#hv'),A);gumbVrh(main);
 }
 
 /* ---------- statistika: kaj ti gre in kaj ne ---------- */
