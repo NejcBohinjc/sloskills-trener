@@ -307,7 +307,8 @@ function mrPaket(N,d,src,dst,proto){ // vrne {ok, H:[naslovi skokov], zakaj}
     const cilj=via||dst,S=N.seg(e,X),n=S.find(s=>s.i&&(s.i.ip===cilj||(N.vip(cilj)&&N.vip(cilj).d===s.d&&N.vip(cilj).i===s.i)));if(n){e=n.d;vh=n.i.n;continue}
     // statična pot samo z izhodnim vmesnikom: sosed odgovori s proxy ARP, če cilj pozna prek drugega vmesnika
     if(!via&&r.c==='S'){const y=S.find(s=>{const q=s.d&&s.i.ip&&N.pot(s.d,dst);return q&&q.nh[0].i!==s.i.n});if(y){e=y.d;vh=y.i.n;continue}}
-    const K=S.find(s=>s.k&&(s.k.ip||[]).some(x=>x[1]===cilj)||s.k&&s.k.lease===cilj);if(!K)return{ok:false,H};H.push(cilj);if(cilj===dst)return{ok:true,H,k:K.k,src};
+    // najemi DHCP se izračunajo šele na zahtevo: brez tega ping na najeti naslov ne bi uspel
+    const K=S.find(s=>s.k&&(s.k.ip||[]).some(x=>x[1]===cilj))||(N.najem&&N.najem(),S.find(s=>s.k&&s.k.lease===cilj));if(!K)return{ok:false,H};H.push(cilj);if(cilj===dst)return{ok:true,H,k:K.k,src};
     if(K.k.t!=='isp')return{ok:false,H};
     // ponudnik: svoje povezave, oglasi BGP, sicer internet (odgovor pride samo na znan izvor)
     const PK=K.k,sv=PK.ip.find(x=>mrV(dst,x[1],x[2]));if(sv){if(sv[1]===dst){return{ok:true,H,k:PK,src}}const q=N.last(dst);if(!q)return{ok:false,H};e=q.d;vh=q.i.n;continue}

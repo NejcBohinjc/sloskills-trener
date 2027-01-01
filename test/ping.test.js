@@ -3,7 +3,7 @@ const fs=require('fs'),path=require('path'),vm=require('vm');
 const root=path.join(__dirname,'..'),read=f=>fs.readFileSync(path.join(root,f),'utf8'),ctx={window:{}};vm.createContext(ctx);
 for(const f of ['data-potek.js','vrstni-red.js','data-cisco.js','data-win.js','data-linux.js','data-igra.js','data-t26.js','data-preveri.js','data-scen.js','data-mix.js','data-2027.js','data-dopol.js','data-nove.js','data-napr.js','data-ios.js','data-naloga.js','data-show.js'])vm.runInContext(read(f),ctx,{filename:f});
 const app=read('app.js'),i=app.indexOf('/* ---------- normalizacija Cisco'),j=app.indexOf('/* ---------- trener',i);
-vm.runInContext(app.slice(i,j)+'\n'+read('mreza.js')+'\nthis.API={mr27,mrUkaz,mrVpr,mrPingNap,mrPingUkaz,sisPing,JE_SHOW,simNova,simVnos,mrKfg};',ctx,{filename:'app.js + mreza.js'});
+vm.runInContext(app.slice(i,j)+'\n'+read('mreza.js')+'\nthis.API={mrOmrezje,mr27,mrUkaz,mrVpr,mrPingNap,mrPingUkaz,sisPing,JE_SHOW,simNova,simVnos,mrKfg};',ctx,{filename:'app.js + mreza.js'});
 const A=ctx.API,W=ctx.window,fails=[];let checks=0;const ok=(n,a)=>{checks++;if(!a)fails.push(n)};
 const N=A.mr27('',[]),go=(d,c)=>{const r=A.mrUkaz(N,d,c,{});return r?r.t:'null'},J=(d,c,re)=>{const t=go(d,c);ok(`${d}: ${c} → ${t}`,re.test(t)&&!/undefined|NaN|null/.test(t))};
 
@@ -23,6 +23,10 @@ ok('razširjeni ping',V('ping','DSW-01#',{cilj:'10.255.0.12',repeat:'10',size:''
 ok('do ping',V('do ping','DSW-01(config-if)#',{cilj:'10.255.0.12'})==='do ping 10.255.0.12');ok('traceroute',V('traceroute','DSW-01#',{cilj:'10.255.0.12',source:'lo0'})==='traceroute 10.255.0.12 source lo0');
 J('DSW-01','ping 10.255.0.12 repeat 10 source Loopback0 df-bit',/!{10}\nSuccess rate is 100 percent \(10\/10\)/);J('DSW-01','traceroute 10.255.0.12 source lo0',/Tracing the route to 10\.255\.0\.12/);
 ok('napačni odgovori',A.mrPingNap('cilj','')&&A.mrPingNap('repeat','x')&&!A.mrPingNap('repeat','')&&!A.mrPingNap('cilj','10.1.1.1'));ok('ping z naslovom ne sprašuje',!A.mrVpr('ping 10.1.1.1','X#',false));
+
+// najeti naslov DHCP odgovori na ping tudi brez predhodnega »show ip dhcp …«
+{const L=A.mrKfg([['ip dhcp pool P'],['network 10.9.9.0 255.255.255.0','ip dhcp pool P'],['default-router 10.9.9.1','ip dhcp pool P'],['interface GigabitEthernet0/0/0'],['ip address 10.9.9.1 255.255.255.0','interface GigabitEthernet0/0/0'],['no shutdown','interface GigabitEthernet0/0/0']].map(([c,o])=>({r:c,c,x:o?[o.toLowerCase()]:[]})));
+const M=A.mrOmrezje({naprave:[{id:'R1',t:'r',L}],povezave:[['R1','G0/0/0','PC','']],konci:[{id:'PC',t:'pc',ip:[],dhcp:true}],bgp:{}}),t=A.mrUkaz(M,'R1','ping 10.9.9.2',{}).t;ok('ping na najeti naslov: '+t,/!!!/.test(t))}
 
 // 3) Windows in Linux: v vsaki lupini iz vaj dela ping nase, na sosede in na neznano ime
 const P=new Map();for(const t of W.TRACKS)if(t.id!=='cisco')for(const l of t.labs)l.steps.forEach(s=>{const m=s[4]||l.mode||t.mode;if(m==='ps'&&/^\[[\w-]+\] PS/.test(s[0])||m==='sh'&&/^[\w-]+@[\w-]+:.*[#$]$/.test(s[0]))P.set(s[0],m)});
