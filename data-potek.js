@@ -1,13 +1,13 @@
 /* Kako deluje: »Nastavitev po vrsti« – za vsak protokol vsi koraki v pravem vrstnem redu, z ukazi in razlago.
    POTEK[id] = {id, ime (samo postopki brez animacije), desc, kje, koraki:[{h, p, izb, c:[{m: način, c: ukaz, e: razlaga}]}], preveri:[{c, e}], napake:[{h, e}]}; id je enak kot v data-anim.js.
    Oznake za »Najmanj ukazov« (neobvezno, druga možnost, vloga) so na koncu datoteke (M): x.s, x.v, p.vloge, p.primer.
-   Zapis: »@ kje«, »= korak | zakaj« (»+ « = izbirno), »> način«, »ukaz :: razlaga«, »? show :: kaj mora pisati«, »! napaka :: vzrok in rešitev«.
+   Zapis: »@ kje«, »= korak | zakaj« (»+ korak | zakaj | kdaj« = izbirno), »> način«, »ukaz :: razlaga«, »? show :: kaj mora pisati«, »! napaka :: vzrok in rešitev«.
    Test: potek.test.js (vsak ukaz iz vaj, kartic in scenarijev mora biti v kakšnem postopku). */
 (function(){
 const P={};window.POTEK=P;
 const N=(id,t,ime,desc)=>{const o={id,ime,desc,kje:'',koraki:[],preveri:[],napake:[]};let k=null,m='';
   t.trim().split('\n').forEach(v=>{v=v.trim();if(!v)return;const z=v[0],r=v.slice(1).trim(),[a,...b]=r.split(z==='='||z==='+'?' | ':' :: '),e=b.join(z==='='||z==='+'?' | ':' :: ');
-    if(z==='@'&&v[1]===' ')o.kje=r;else if((z==='='||z==='+')&&v[1]===' '){k={h:a,p:e,izb:z==='+',c:[]};o.koraki.push(k)}else if(z==='>'&&v[1]===' ')m=r;
+    if(z==='@'&&v[1]===' ')o.kje=r;else if((z==='='||z==='+')&&v[1]===' '){k={h:a,p:b[0]||'',izb:z==='+',c:[]};if(b[1])k.kdaj='če '+b[1];/* »+ korak | zakaj | kdaj« */o.koraki.push(k)}else if(z==='>'&&v[1]===' ')m=r;
     else if(z==='?'&&v[1]===' ')o.preveri.push({c:a,e});else if(z==='!'&&v[1]===' ')o.napake.push({h:a,e});
     else{const i=v.indexOf(' :: ');k.c.push({m,c:i<0?v:v.slice(0,i),e:i<0?'':v.slice(i+4)})}});P[id]=o};
 
@@ -540,6 +540,11 @@ private-vlan association 501 :: Poveži sekundarnega.
 > (config-if)#
 switchport mode private-vlan host :: Vrata strežnika.
 switchport private-vlan host-association 500 501 :: Par primarni, sekundarni.
++ Uredi tabelo naslovov MAC | Stikalo po njej ve, na katerih vratih je kdo. | naloga zahteva staranje naslovov, zavračanje naslova ali iskanje zank
+> (config)#
+mac address-table aging-time 600 :: Neaktiven naslov pozabi po 600 sekundah.
+mac address-table static 0050.2e7a.e8af vlan 110 drop :: Promet tega naslova zavrzi.
+mac address-table notification mac-move :: Zapiši, ko se isti naslov pojavi na drugih vratih (znak zanke).
 ? show vlan brief :: VLAN-i z imeni in dostopna vrata.
 ? show interfaces trunk :: Način, native VLAN in dovoljeni VLAN-i.
 ? show interfaces GigabitEthernet1/0/10 switchport :: Vse o enih vratih.
@@ -1305,6 +1310,9 @@ path tftp://10.1.30.50/$h :: Kam. $h je ime naprave.
 path flash:$h-$t :: Ali na napravi sami: $h je ime naprave, $t časovni žig.
 write-memory :: Ob vsakem shranjevanju konfiguracije.
 time-period 1440 :: Še vsakih 1440 minut (enkrat na dan).
++ Pospeši prenos | Privzeti blok ima samo 512 bajtov. | prenašaš velike datoteke, na primer sliko IOS
+> (config)#
+ip tftp blocksize 8192 :: Manj potrditev, manj čakanja.
 + Ponudi datoteko drugim napravam | Naprava postane strežnik TFTP za eno datoteko.
 > (config)#
 access-list 20 permit 10.1.30.0 0.0.0.255 :: Kdo sme. TFTP nima gesla, zato je ACL edina zaščita.
@@ -1319,6 +1327,54 @@ copy tftp://10.255.0.11/zacetna.cfg flash: :: Najprej od kod, nato kam. Ime osta
 ! Pri kopiranju so same pike, nato Timed out :: Strežnik ni dosegljiv ali nima poti nazaj do izvora. Preveri s ping … source.
 ! Naprave si med sabo prepisujejo kopijo :: V poti manjka [[$h]], zato vse pišejo v isto datoteko.
 ! Nova naprava datoteke ne dobi :: Njen naslov ni v omrežju iz ACL ali pa je ime datoteke napačno (velike in male črke štejejo).
+`);
+
+N('ftp',`
+@ Na vsaki napravi, ki naj ima varnostno kopijo, kadar naloga zahteva prijavo na strežnik. Strežnik FTP je v omrežju za upravljanje; naprava Cisco je vedno samo odjemalec.
+= Povej, s kom se prijavi | Uporabnik mora na strežniku že obstajati.
+> (config)#
+ip ftp username kopije :: Uporabnik na strežniku.
+ip ftp password Skills@2027 :: Njegovo geslo. Brez teh dveh ukazov se naprava prijavi kot anonymous.
+ip ftp source-interface Loopback0 :: Vedno isti izvorni naslov. Na stikalu L2 je to SVI za upravljanje, npr. Vlan130.
+= Naredi prvo kopijo ročno | Takoj vidiš, ali prijava in prenos delujeta.
+> #
+copy running-config ftp://10.1.30.50/DSW-01.cfg :: Najprej kaj, nato kam. Uporabnika v naslov ne pišeš.
+= Vklopi samodejni arhiv | Da kopija nikoli ni zastarela.
+> (config)#
+archive :: Odpre nastavitve arhiva.
+> (config-archive)#
+path ftp://10.1.30.50/$h :: Kam. $h je ime naprave.
+write-memory :: Ob vsakem shranjevanju konfiguracije.
+time-period 1440 :: Še vsakih 1440 minut (enkrat na dan).
++ Uporabljaj samo pasivni način | Obe povezavi odpre naprava, zato ju požarni zid prepusti. | je med napravo in strežnikom požarni zid
+> (config)#
+ip ftp passive :: Tudi podatkovno povezavo odpre naprava.
++ Prenesi datoteko na napravo | Nova konfiguracija ali slika IOS. | naloga zahteva prenos datoteke s strežnika
+> #
+copy ftp://10.1.30.50/zacetna.cfg flash: :: Najprej od kod, nato kam. Ime ostane isto.
++ Naredi nočno kopijo s programom EEM | Vsako noč prepiše isto datoteko. | naloga zahteva kopijo ob točno določeni uri
+> (config)#
+file prompt quiet :: Ukaz copy ne sprašuje več, sicer bi program obstal.
+event manager applet KOPIJA-FTP :: Ustvari program.
+> (config-applet)#
+event timer cron name KOPIJA cron-entry "0 2 * * *" :: Vsak dan ob 2.00 (minuta, ura, dan, mesec, dan v tednu).
+action 1.0 cli command "enable" :: Najprej privilegirani način.
+action 2.0 cli command "copy running-config ftp://10.1.30.50/DSW-01-noc.cfg" :: Nato kopija.
++ Prepovej FTP uporabnikom | Na strežniku so konfiguracije vseh naprav. | naloga omeji, kdo sme do strežnika
+> (config)#
+ip access-list extended BREZ-FTP :: Na prehodu uporabnikov.
+> (config-ext-nacl)#
+deny tcp any host 10.1.30.50 eq ftp :: Brez vrat 21 ni prijave, brez prijave ni prenosa.
+permit ip any any :: Vse ostalo.
+> (config)#
+interface Vlan110 :: Uporabniki.
+> (config-if)#
+ip access-group BREZ-FTP in :: Takoj ob vstopu.
+? show running-config | include ip ftp :: Uporabnik, geslo, izvor in način.
+? show archive :: Število kopij in ime naslednje.
+! Login incorrect :: Napačen uporabnik ali geslo. Velike in male črke štejejo.
+! Prijava uspe, prenos obstane :: Podatkovno povezavo ustavi požarni zid. Vklopi ip ftp passive.
+! Permission denied :: Uporabnik na strežniku ne sme pisati v to mapo.
 `);
 
 N('span',`
@@ -1479,6 +1535,593 @@ zone-member security ZUNAJ :: V zunanje območje.
 ! Ping ne gre ven :: V razredu ni match protocol icmp.
 `,'Požarni zid (ZBF)','Območji, razred, politika in par območij na usmerjevalniku.');
 
+/* Teme, ki jih na poli 2024 ni bilo (zahteva uporabnika 1. 1. 2027) */
+N('sla',`
+@ Na robnem usmerjevalniku. Naprava sama meri, ali cilj odgovarja, in glede na rezultat spremeni pot.
+= Nastavi meritev | Cilj naj bo naslov, ki pove, da povezava res dela: druga stran povezave ali naslov v internetu.
+> (config)#
+ip sla 10 :: Številka meritve.
+> (config-ip-sla)#
+icmp-echo 198.51.100.5 source-interface GigabitEthernet0/1/0 :: Ping cilja prek izbranega vmesnika.
+> (config-ip-sla-echo)#
+frequency 30 :: Meri vsakih 30 sekund.
+threshold 500 :: Odgovor, počasnejši od 500 ms, je prepočasen.
+timeout 1000 :: Na odgovor čakaj največ 1 sekundo. Vrstni red vrednosti: threshold ≤ timeout ≤ frequency.
+= Zaženi meritev | Brez tega ne meri ničesar.
+> (config)#
+ip sla schedule 10 life forever start-time now :: Začni takoj, brez konca.
+= Spremljaj rezultat | Objekt track je »stikalo«, ki ga berejo statične poti, HSRP in EEM.
+track 10 ip sla 10 reachability :: Objekt je Up, dokler cilj odgovarja.
+> (config-track)#
+delay down 15 up 30 :: Počakaj, da kratka motnja ne preklaplja poti sem in tja.
+= Poveži s potjo | Ko objekt pade, pot izgine iz tabele in velja rezervna.
+> (config)#
+ip route 0.0.0.0 0.0.0.0 198.51.100.5 track 10 :: Privzeta pot velja samo, ko je objekt Up.
++ Sestavi več pogojev | Objekt tipa list združi druge objekte. | naloga zahteva, da pot pade šele ob dveh pogojih
+track 11 interface GigabitEthernet0/1/0 line-protocol :: Drugi pogoj: vmesnik je prižgan.
+track 12 list boolean or :: Dovolj je, da velja eden. Za oba hkrati: [[track 12 list boolean and]].
+> (config-track)#
+object 10 :: Prvi pogoj.
+object 11 :: Drugi pogoj.
++ Ob izpadu izvedi ukaze | EEM je majhen program v napravi: dogodek in dejanja po številkah. | naj naprava ob izpadu sama nekaj naredi ali zapiše
+> (config)#
+event manager applet IZPAD-ISP :: Ime programa.
+> (config-applet)#
+event track 10 state down :: Sproži ga padec objekta 10. Za vrnitev naredi drug program z [[event track 10 state up]] in sporočilom [[action 1.0 syslog priority notifications msg "Ponudnik spet dela"]].
+action 1.0 syslog priority warnings msg "Ponudnik ne odgovarja" :: Zapiši v dnevnik.
+action 2.0 cli command "enable" :: Ukazi se začnejo v uporabniškem načinu, zato najprej enable.
+action 3.0 cli command "clear ip nat translation *" :: Pobriši stare prevode NAT.
++ Preveri storitev ali kakovost | Meritev je lahko tudi povezava TCP ali vzorec govora. | naloga zahteva preverjanje strežnika ali kakovosti za telefonijo
+> (config)#
+ip sla 70 :: Meritev storitve.
+> (config-ip-sla)#
+tcp-connect 192.168.64.20 3389 control disable :: Odpri TCP na vrata 3389. Strežnik ni Cisco, zato control disable.
+> (config-ip-sla-tcp)#
+frequency 60 :: Na minuto.
+tag SRV :: Opis, da veš, kaj meriš.
+> (config)#
+ip sla 50 :: Meritev govora.
+> (config-ip-sla)#
+udp-jitter 172.25.26.5 16384 codec g711alaw :: Pošiljaj pakete kot telefon in meri zakasnitev, nihanje in izgube. Drugi kodek: [[udp-jitter 172.25.26.5 16384 codec g729a]].
+> (config-ip-sla-jitter)#
+frequency 60 :: Na minuto.
+tos 184 :: Oznaka DSCP EF (46 × 4 = 184), kot jo ima pravi govor.
+> (config)#
+ip sla responder :: Na drugi napravi: odgovarjaj na meritve. Brez tega udp-jitter ne dela.
++ Javi napako strežniku | Pošlji sporočilo (trap), ko meritev ne uspe. | naj nadzorni sistem izve za izpad
+ip sla reaction-configuration 10 react timeout threshold-type consecutive 3 action-type trapOnly :: Po treh zaporednih neuspehih.
+ip sla logging traps :: Zapiši v dnevnik.
+snmp-server enable traps ipsla :: Pošlji tudi prek SNMP.
+? show ip sla statistics :: Return code OK in število uspešnih meritev.
+? show track :: Objekt je Up, spodaj piše, kdo ga uporablja.
+? show event manager policy registered :: Programi, ki čakajo na dogodek.
+! Objekt je Down, ping pa dela :: Meritev ni zagnana (ip sla schedule) ali gre prek drugega vmesnika.
+! Meritve ne moreš spremeniti :: Zagnane meritve IOS ne spreminja. Odstrani jo (no ip sla 10) in vpiši znova.
+`,'IP SLA, track in EEM','Meritev dosegljivosti, pot, ki izgine ob izpadu, in samodejna dejanja.');
+
+N('mcast',`
+@ Na vseh usmerjevalnikih in stikalih L3 med pošiljateljem in prejemniki (kamere, IPTV, pozivanje).
+= Vklopi multicast | Brez tega naprava skupinskega prometa ne usmerja.
+> (config)#
+ip multicast-routing :: Vklopi usmerjanje multicasta.
+= Vklopi PIM na vmesnikih | Na vsakem vmesniku proti sosedom, prejemnikom in pošiljatelju.
+interface GigabitEthernet0/0/0 :: Vmesnik na poti.
+> (config-if)#
+ip pim sparse-mode :: Promet gre samo tja, kjer ga je nekdo naročil.
+= Določi stičišče RP | Naslov, kjer se najdejo pošiljatelji in prejemniki. Na vseh napravah mora biti enak.
+> (config)#
+ip pim rp-address 10.72.66.12 :: Ročno: isti naslov na vseh napravah, tudi na samem RP.
+ip pim bsr-candidate Loopback0 0 :: Samodejno: ta naprava razglaša, kdo je RP. Ukaz vpiši samo na njej.
+ip pim rp-candidate Loopback0 :: Samodejno: ta naprava se ponudi za RP.
++ Omeji skupine in prejemnike | IGMP je pogovor med računalnikom in prehodom: »hočem to skupino«. | naloga predpiše verzijo IGMP ali dovoljene skupine
+ip access-list standard SKUPINE :: Dovoljene skupine.
+> (config-std-nacl)#
+permit 239.0.0.0 0.255.255.255 :: Zasebne skupine 239.x.x.x.
+> (config)#
+interface Vlan110 :: Vmesnik proti prejemnikom.
+> (config-if)#
+ip igmp version 3 :: Prejemnik lahko izbere tudi pošiljatelja.
+ip igmp query-interval 60 :: Na 60 sekund vprašaj, ali jo kdo še gleda.
+ip igmp access-group SKUPINE :: Druge skupine zavrni.
++ Izberi glavno napravo na omrežju | DR v imenu prejemnikov naroča promet pri RP. | sta na omrežju dva usmerjevalnika in naloga določi glavnega
+ip pim dr-priority 200 :: Višja številka zmaga.
+ip pim query-interval 5 :: Izpad soseda opazi hitreje.
++ Uporabi SSM | Prejemnik pove tudi naslov pošiljatelja, zato RP ni potreben. | naloga zahteva SSM (skupine 232.x.x.x)
+> (config)#
+ip pim ssm default :: Obseg 232.0.0.0/8 je SSM.
++ Preizkusi brez prejemnika | Naprava se sama prijavi v skupino in odgovarja na ping. | nimaš računalnika, ki bi sprejemal
+interface Loopback0 :: Lahko tudi drug vmesnik s PIM.
+> (config-if)#
+ip igmp join-group 239.199.120.85 :: Nato z druge naprave pingaj to skupino.
+? show ip pim neighbor :: Sosedje PIM.
+? show ip pim rp mapping :: Kdo je RP in kako je naprava zanj izvedela.
+? show ip igmp groups :: Skupine, ki jih je kdo naročil.
+? show ip mroute :: Od kod promet pride (Incoming) in kam gre (Outgoing).
+! Promet ne pride do prejemnika :: Na enem vmesniku na poti manjka ip pim sparse-mode ali pa ima ena naprava drug naslov RP.
+! Incoming interface: Null :: Do pošiljatelja ali RP ni poti unicast. Multicast preverja, ali promet prihaja s prave strani (RPF).
+`,'Multicast','En pošiljatelj, veliko prejemnikov: IGMP, PIM sparse-mode in stičišče RP.');
+
+N('utrd',`
+@ Na vsaki napravi, preden gre v omrežje. Tako imenovani hardening.
+= Shrani gesla varno | Tip 9 (scrypt) je najmočnejši zapis gesla v IOS XE.
+> (config)#
+security passwords min-length 12 :: Krajših gesel naprava ne sprejme več.
+enable algorithm-type scrypt secret Skills@2027 :: Geslo za privilegirani način, tip 9.
+username netadmin privilege 15 algorithm-type scrypt secret Skills@2027 :: Uporabnik z geslom tipa 9.
+= Dovoli samo močan SSH | Stari algoritmi so tarča napadov.
+ip ssh version 2 :: Samo različica 2.
+ip ssh time-out 30 :: Na prijavo čakaj 30 sekund.
+ip ssh authentication-retries 2 :: Dva poskusa na povezavo.
+ip ssh dh min size 4096 :: Najmanjša izmenjava ključev: 4096 bitov.
+ip ssh server algorithm encryption aes256-ctr :: Samo AES 256.
+ip ssh server algorithm mac hmac-sha2-512 :: Samo SHA-512.
+ip ssh source-interface Loopback0 :: Ko se naprava sama prijavlja drugam, je izvor Loopback0.
+= Izklopi stare funkcije | Kar ni vklopljeno, se ne da zlorabiti.
+no ip source-route :: Pošiljatelj ne sme sam določiti poti paketa.
+no service pad :: Stari terminali X.25.
+service tcp-keepalives-in :: Zapri mrtve dohodne seje, da ne zasedajo linij.
+service tcp-keepalives-out :: Enako za odhodne seje.
++ Zaščiti procesor (CoPP) | Poplava paketov na samo napravo ne sme ustaviti usmerjanja. | naloga zahteva zaščito procesorja ali nadzorne ravnine
+ip access-list extended CP-SSH :: Promet, ki gre v procesor.
+> (config-ext-nacl)#
+permit tcp any any eq 22 :: SSH.
+> (config)#
+ip access-list extended CP-PING :: Še ping.
+> (config-ext-nacl)#
+permit icmp any any echo :: Zahteve ping.
+> (config)#
+class-map match-any CP-UPRAVLJANJE :: Razred iz obeh seznamov.
+> (config-cmap)#
+match access-group name CP-SSH :: Prvi seznam.
+match access-group name CP-PING :: Drugi seznam.
+> (config)#
+policy-map COPP :: Politika.
+> (config-pmap)#
+class CP-UPRAVLJANJE :: Razred.
+> (config-pmap-c)#
+police 64000 conform-action transmit exceed-action drop :: Največ 64 kb/s, presežek zavrzi.
+> (config)#
+control-plane :: Nadzorna ravnina (procesor).
+> (config-cp)#
+service-policy input COPP :: Uporabi politiko za promet, ki gre v napravo.
++ Omeji, kaj sme operater | Pogled (view) je seznam dovoljenih ukazov. | naloga zahteva uporabnika, ki sme samo določene ukaze
+> (config)#
+aaa new-model :: Pogledi delujejo samo z AAA.
+parser view OPERATER :: Ime pogleda. Pred tem se prijavi z [[enable view]].
+> (config-view)#
+secret Skills@2027 :: Geslo pogleda, vedno pred ukazi.
+commands exec include all show ip :: Vsi ukazi, ki se začnejo s show ip.
+commands exec include show interfaces :: Samo ta ukaz.
+commands exec include ping :: In ping.
++ Beleži vsak vpisan ukaz | Kdo je kaj spremenil in kdaj. | naloga zahteva sled sprememb konfiguracije
+> (config)#
+archive :: Arhiv konfiguracije.
+> (config-archive)#
+log config :: Dnevnik ukazov.
+> (config-archive-log-cfg)#
+logging enable :: Vklopi.
+logging size 200 :: Hrani zadnjih 200 ukazov.
+hidekeys :: Gesel ne zapiši.
+notify syslog :: Pošlji tudi na syslog.
++ Ne razkrivaj poti ponudniku | Odgovori ICMP napadalcu povedo, kaj je zadaj. | naloga zahteva zaščito zunanjega vmesnika
+> (config)#
+interface GigabitEthernet0/1/0 :: Vmesnik proti ponudniku.
+> (config-if)#
+no ip unreachables :: Brez odgovorov »nedosegljivo«.
+> (config)#
+ip icmp rate-limit unreachable 1000 :: Drugje jih pošlji največ enega na sekundo.
+? show ip ssh :: Različica 2.0, čas, poskusi in algoritmi.
+? show policy-map control-plane :: Koliko paketov je šlo skozi in koliko je zavrženih.
+? show archive log config all :: Zadnji vpisani ukazi.
+! Po prijavi SSH ne dela več :: Odjemalec ne pozna izbranih algoritmov. Uporabi novejšega.
+! parser view vrne napako :: Nisi v pogledu root. Vpiši enable view in geslo enable.
+`,'Utrjevanje naprav','Gesla tipa 9, močan SSH, CoPP, pogledi za operaterje in dnevnik ukazov.');
+
+N('nadzor',`
+@ Na vseh napravah, ki jih gleda nadzorni sistem (Zabbix, PRTG, Ansible).
+= Omeji, kaj sistem vidi | Pogled SNMP je del drevesa podatkov (MIB).
+> (config)#
+snmp-server view POGLED internet included :: Vse pod vejo internet.
+snmp-server group NADZOR v3 priv read POGLED :: Skupina sme samo brati, z overjanjem in šifriranjem.
+snmp-server user zabbix NADZOR v3 auth sha Skills@2027 priv aes 256 Skills@2027 :: Uporabnik za Zabbix. V running-config ga ne vidiš.
+= Javi spremembe sam | Trap pride takoj, sistem ne čaka na naslednje branje.
+snmp-server enable traps snmp linkdown linkup :: Padec in vrnitev vmesnika.
+snmp-server host 192.168.210.69 version 3 priv zabbix :: Komu in s katerim uporabnikom.
+snmp-server trap-source Loopback0 :: Vedno isti izvorni naslov.
+= Uredi dnevnik | Da v njem kaj najdeš.
+service sequence-numbers :: Oštevilči sporočila, luknja pomeni izgubo.
+logging origin-id hostname :: K sporočilu dodaj ime naprave.
+logging rate-limit all 5 except errors :: Največ 5 na sekundo, napake vedno.
+logging console critical :: Na konzolo samo kritična.
+logging count :: Štej, kolikokrat se je katero pojavilo.
++ Naj naprava dela sama (EEM) | Program se zažene ob uri ali ob sporočilu v dnevniku. | naloga zahteva samodejno shranjevanje ali odziv na dogodek
+event manager applet SHRANI :: Nočno shranjevanje.
+> (config-applet)#
+event timer cron name NOC cron-entry "0 3 * * *" :: Vsak dan ob 3.00 (minuta, ura, dan, mesec, dan v tednu).
+action 1.0 cli command "enable" :: Najprej privilegirani način.
+action 2.0 cli command "write memory" :: Shrani.
+action 3.0 syslog priority informational msg "Konfiguracija shranjena" :: Zapiši v dnevnik.
+> (config)#
+event manager applet SPREMEMBA :: Odziv na spremembo konfiguracije.
+> (config-applet)#
+event syslog pattern "SYS-5-CONFIG_I" :: Sporočilo, ki ga IOS zapiše ob izhodu iz nastavitev.
+action 2.0 cli command "show archive config differences | append flash:spremembe.txt" :: Razliko dodaj v datoteko.
++ Odpri programski dostop | NETCONF in RESTCONF sta vmesnika za Ansible in Python. | naloga zahteva avtomatizacijo ali API
+> (config)#
+ip http secure-server :: RESTCONF teče prek HTTPS.
+ip http authentication local :: Prijava z uporabnikom naprave.
+ip access-list standard API :: Kdo sme do vmesnika.
+> (config-std-nacl)#
+permit 192.168.201.0 0.0.0.127 :: Omrežje za upravljanje.
+> (config)#
+ip http access-class ipv4 API :: Omeji dostop.
+netconf-yang :: NETCONF, vrata 830.
+restconf :: RESTCONF.
++ Zrcali promet na daljavo (ERSPAN) | Kopija prometa potuje v tunelu GRE do analizatorja v drugem omrežju. | analizator ni na isti napravi
+monitor session 2 type erspan-source :: Izvorna seja.
+> (config-mon-erspan-src)#
+source interface GigabitEthernet0/0/0 rx :: Kaj zrcališ, samo dohodno.
+no shutdown :: Seja je privzeto ugasnjena.
+destination :: Kam.
+> (config-mon-erspan-src-dst)#
+ip address 192.168.210.69 :: Naslov analizatorja.
+origin ip address 192.168.210.65 :: Naslov te naprave.
+erspan-id 20 :: Številka toka, enaka na obeh straneh.
+? show snmp group :: Skupina, raven in pogled.
+? show snmp user :: Uporabnik, SHA in AES256.
+? show logging :: Ravni in zadnja sporočila.
+? show event manager policy registered :: Programi, ki čakajo.
+? show monitor session 2 :: Tip, izvor in cilj.
+! Zabbix ne dobi podatkov :: Napačno geslo ali drug algoritem. Oba morata biti enaka kot v napravi.
+! Program EEM se ne izvede :: Manjka action 1.0 cli command "enable".
+`,'Nadzor in avtomatika','SNMPv3 s pogledom, traps, urejen dnevnik, EEM, NETCONF/RESTCONF in ERSPAN.');
+
+// dodatni koraki starih postopkov: »+ naslov | zakaj | kdaj (za »če«)«; vedno na koncu, da oznake M ostanejo prave
+const DOD=(id,t)=>{N('_',t);const o=P._;delete P._;P[id].koraki.push(...o.koraki);P[id].preveri.push(...o.preveri);P[id].napake.push(...o.napake)};
+DOD('ospf',`
++ Hitreje preračunaj poti in zavrni tujce | Privzeto OSPF pred izračunom počaka, paketov od daleč pa ne preverja. | naloga zahteva hitro konvergenco ali zaščito TTL
+> (config)#
+router ospf 1 :: Isti proces.
+> (config-router)#
+timers throttle spf 10 100 5000 :: Prvi izračun po 10 ms, nato vsaj 100 ms, največ 5 s.
+timers throttle lsa 10 100 5000 :: Enako za pošiljanje sprememb.
+ttl-security all-interfaces :: Sprejmi samo sosede, ki so en skok daleč. Vpiši na obeh straneh.
+log-adjacency-changes detail :: Zapiši vsako stanje sosedstva.
+`);
+DOD('eigrp',`
++ Filtriraj poti in omeji število poti | Seznam predpon pove, česa od sosedov ne sprejmeš. | naloga prepove privzeto pot od sosedov ali omeji vzporedne poti
+> (config)#
+ip prefix-list BREZ-PRIVZETE seq 5 deny 0.0.0.0/0 :: Privzete poti ne sprejmi.
+ip prefix-list BREZ-PRIVZETE seq 10 permit 0.0.0.0/0 le 32 :: Vse ostalo sprejmi.
+router eigrp WAN :: Isti proces.
+> (config-router)#
+address-family ipv4 unicast autonomous-system 100 :: Ista AS.
+> (config-router-af)#
+topology base :: Poti.
+> (config-router-af-topology)#
+distribute-list prefix BREZ-PRIVZETE in :: Filter za dohodne poti.
+maximum-paths 2 :: Največ dve enakovredni poti hkrati.
+`);
+DOD('bgp',`
++ Označi poti in omeji soseda | Napaka pri sosedu ne sme napolniti tvoje tabele. | naloga zahteva MED, skupnost (community), omejitev števila poti ali časovnike
+> (config)#
+ip bgp-community new-format :: Skupnosti piši kot AS:številka.
+route-map OZNAKE permit 10 :: Kaj dodaš oglašenim potem.
+> (config-route-map)#
+set metric 50 :: MED: nižja vrednost pove ponudniku, da je ta vhod boljši.
+set community 65001:100 :: Oznaka, po kateri ponudnik prepozna tvoje poti.
+> (config)#
+router bgp 65001 :: Isti proces.
+> (config-router)#
+neighbor 203.0.113.1 route-map OZNAKE out :: Uporabi za odhodne poti.
+neighbor 203.0.113.1 send-community :: Brez tega oznake ne pošlje.
+neighbor 203.0.113.1 maximum-prefix 1000 80 restart 5 :: Pri 1000 poteh prekini, pri 80 % opozori, čez 5 minut poskusi znova.
+neighbor 203.0.113.1 soft-reconfiguration inbound :: Hrani prejete poti, da filter spremeniš brez prekinitve.
+neighbor 203.0.113.1 timers 10 30 :: Keepalive na 10 s, sosed je mrtev po 30 s.
+`);
+DOD('vrf',`
++ Poveži VRF med lokacijama | Vsak VRF potrebuje svoj tunel, sicer se omrežji na poti spet pomešata. | je ločeno omrežje na dveh lokacijah
+> (config)#
+interface Tunnel60 :: Tunel samo za ta VRF.
+> (config-if)#
+vrf forwarding GOSTI :: Najprej VRF …
+ip address 10.235.179.89 255.255.255.252 :: … nato naslov.
+tunnel source GigabitEthernet0/1/0 :: Javni vmesnik je v globalni tabeli.
+tunnel destination 203.0.113.10 :: Druga lokacija.
+tunnel key 60 :: Loči ga od drugih tunelov med istima naslovoma. Na obeh straneh enak.
++ Usmerjaj v VRF | Statično, z OSPF ali EIGRP. Izberi eno možnost. | je v VRF več omrežij
+> (config)#
+ip route vrf GOSTI 192.168.117.0 255.255.255.0 10.235.179.90 :: Možnost A: statična pot v tabeli VRF.
+router ospf 60 vrf GOSTI :: Možnost B: svoj proces OSPF.
+router eigrp GOSTI :: Možnost C: EIGRP.
+> (config-router)#
+address-family ipv4 unicast vrf GOSTI autonomous-system 60 :: Družina naslovov za VRF.
++ Dovoli samo internet | Naslednji skok je v globalni tabeli, odgovor se vrne prek NAT. | smejo gostje samo v internet
+> (config)#
+ip route vrf GOSTI 0.0.0.0 0.0.0.0 203.0.113.1 global :: Privzeta pot, ki naslednji skok poišče v globalni tabeli.
+interface GigabitEthernet0/0/1 :: Vmesnik gostov.
+> (config-if)#
+ip nat inside :: Notranja stran. Zunanji vmesnik je že ip nat outside.
+> (config)#
+ip access-list standard NAT-GOSTI :: Seznam omrežij v VRF.
+> (config-std-nacl)#
+permit 10.10.200.0 0.0.0.255 :: Omrežje gostov.
+> (config)#
+ip nat inside source list NAT-GOSTI interface GigabitEthernet0/1/0 vrf GOSTI overload :: PAT za naslove iz VRF.
++ Omeji velikost tabele | Napaka v enem VRF ne sme vzeti pomnilnika vsem. | naloga predpiše največje število poti
+vrf definition GOSTI :: Isti VRF.
+> (config-vrf)#
+address-family ipv4 :: Družina naslovov.
+> (config-vrf-af)#
+maximum routes 200 80 :: Največ 200 poti, pri 80 % opozori.
+? show vrf detail :: Meja poti in vmesniki.
+`);
+DOD('dmvpn',`
++ Loči oblak in pospeši prijavo | Geslo in ključ morata biti na vseh napravah enaka. | naloga predpiše geslo NHRP, ključ tunela ali čas preslikav
+> (config)#
+interface Tunnel100 :: Isti tunel.
+> (config-if)#
+ip nhrp authentication SKILLS27 :: Geslo NHRP, največ 8 znakov.
+tunnel key 100 :: Ključ tunela.
+ip nhrp holdtime 600 :: Preslikava velja 600 sekund.
+if-state nhrp :: Samo podružnica: tunel pade, če središče ne odgovarja.
++ Usmerjaj čez DMVPN | Podružnice slišijo samo središče, druga druge ne. | naloga zahteva OSPF ali EIGRP čez tunel
+ip ospf network point-to-multipoint :: OSPF: brez izbire DR.
+> (config)#
+router eigrp DMVPN :: EIGRP: na središču.
+> (config-router)#
+address-family ipv4 unicast autonomous-system 200 :: Družina naslovov.
+> (config-router-af)#
+af-interface Tunnel100 :: Nastavitve tunela.
+> (config-router-af-interface)#
+no split-horizon :: Poti podružnic pošlji nazaj na isti tunel, drugim podružnicam.
+`);
+DOD('gre',`
++ Zaznaj mrtev tunel in prave velikosti paketov | Brez tega je tunel GRE up, tudi ko druga stran ne dela. | naloga zahteva keepalive ali samodejni MTU
+> (config)#
+interface Tunnel1 :: Isti tunel.
+> (config-if)#
+keepalive 5 3 :: Vsakih 5 s, po treh izgubah je tunel down. Samo pri čistem GRE, z IPsec uporabi DPD.
+tunnel path-mtu-discovery :: Sam poišče največji paket na poti.
++ Okrepi IPsec | PFS: vsaka doba ima svoj ključ, zato ukradeni ključ ne odpre stare seje. | naloga zahteva PFS, veljavnost ključev ali zaščito pred ponovitvijo
+> (config)#
+crypto ipsec profile IPSEC_PROFILE_INET :: Isti profil.
+> (ipsec-profile)#
+set pfs group21 :: Nova izmenjava ključev z najmočnejšo skupino. Če naloga predpiše drugo, vpiši njo: [[set pfs group14]].
+set security-association lifetime seconds 3600 :: Nov ključ vsako uro.
+> (config)#
+crypto ipsec security-association replay window-size 1024 :: Okno za pakete, ki pridejo v napačnem vrstnem redu.
+`);
+DOD('nat',`
++ Zapisuj in hitreje briši prevode | Zapis pove, kdo je bil ob določeni uri za javnim naslovom. | naloga zahteva dnevnik prevodov ali krajše čase
+> (config)#
+ip nat log translations syslog :: Vsak prevod zapiši v dnevnik.
+ip nat translation udp-timeout 120 :: Prevod UDP zbriši po 120 s.
+ip nat translation dns-timeout 30 :: Prevod DNS po 30 s.
+`);
+DOD('acl',`
++ Združi naslove in storitve v skupine | En stavek ACL namesto dvajsetih. Ko dodaš strežnik, popraviš samo skupino. | naloga zahteva skupine objektov ali je strežnikov več
+> (config)#
+object-group network STREZNIKI :: Skupina naslovov.
+> (config-network-group)#
+host 192.168.210.69 :: En strežnik.
+> (config)#
+object-group service NEVARNE :: Skupina storitev.
+> (config-service-group)#
+tcp eq telnet :: Telnet. Lahko tudi številka vrat.
+tcp eq ftp :: FTP.
+tcp eq 445 :: Deljene mape Windows (SMB).
+> (config)#
+ip access-list extended VARNO :: Seznam.
+> (config-ext-nacl)#
+deny object-group NEVARNE any object-group STREZNIKI :: Storitve iz skupine do strežnikov prepovej.
+permit ip any any :: Ostalo dovoli.
+? show object-group :: Člani skupin.
+`);
+DOD('dhcp',`
++ Preveri prosti naslov in opozori na poln bazen | Strežnik pred dodelitvijo pinga naslov. | naloga zahteva preverjanje naslovov ali opozorilo
+> (config)#
+ip dhcp ping packets 3 :: Trije poskusi.
+ip dhcp ping timeout 300 :: Na odgovor čakaj 300 ms.
+ip dhcp pool ZAPOSLENI :: Bazen.
+> (dhcp-config)#
+utilization mark high 80 log :: Ko je zasedenega 80 %, zapiši v dnevnik.
+`);
+DOD('ipv6',`
++ Izberi glavni prehod in zaščiti dostop | Računalnik dobi oglas od obeh, prednost pove, katerega uporabi. | sta prehoda dva ali naloga zahteva omejitev SSH za IPv6
+> (config)#
+interface Vlan110 :: SVI.
+> (config-if)#
+ipv6 nd router-preference high :: Ta prehod ima prednost.
+> (config)#
+ipv6 access-list V6-SSH :: Kdo sme do SSH prek IPv6.
+> (config-ipv6-acl)#
+permit ipv6 2001:db8:a:c::/64 any :: Omrežje za upravljanje.
+deny ipv6 any any log :: Ostale zavrni in zapiši.
+> (config)#
+line vty 0 4 :: Linije za oddaljeni dostop.
+> (config-line)#
+ipv6 access-class V6-SSH in :: Navaden access-class velja samo za IPv4.
+`);
+DOD('hsrp',`
++ Poimenuj skupino in počakaj po zagonu | Po zagonu protokol usmerjanja še nima poti, zato prehod ne sme takoj prevzeti. | naloga zahteva ime skupine ali zakasnitev
+> (config-if)#
+standby 110 name PREHOD-110 :: Ime, ki ga vidiš v izpisu.
+standby delay minimum 10 reload 60 :: Počakaj 10 s po vrnitvi vmesnika in 60 s po zagonu.
+`);
+DOD('stp',`
++ Dolge cene in tip povezave | Pri 10 Gb/s in več so stare cene vse enake. | naloga zahteva pathcost method long ali hiter prehod
+> (config)#
+spanning-tree pathcost method long :: 32-bitne cene, na vseh stikalih enako.
+interface GigabitEthernet1/0/1 :: Povezava do drugega stikala.
+> (config-if)#
+spanning-tree link-type point-to-point :: Hiter prehod v posredovanje tudi, če dupleks ni pravilno zaznan.
+`);
+DOD('etherchannel',`
++ Določi, katera vrata imajo prednost | Nižja številka zmaga, kadar je vrat več, kot jih lahko dela. | naloga predpiše prioriteto vrat LACP
+> (config)#
+interface GigabitEthernet1/0/23 :: Član skupine.
+> (config-if)#
+lacp port-priority 100 :: Privzeto je 32768.
+`);
+DOD('l2sec',`
++ Pozabi naslove neaktivnih naprav | Brez tega zamenjava računalnika sproži kršitev. | naloga zahteva staranje naslovov
+> (config)#
+interface GigabitEthernet1/0/10 :: Uporabniška vrata.
+> (config-if)#
+switchport port-security aging time 5 :: Po 5 minutah.
+switchport port-security aging type inactivity :: Štej samo čas brez prometa.
+`);
+DOD('snooping',`
++ Ohrani tabelo po zagonu | Brez shranjene tabele po zagonu DAI in Source Guard blokirata vse. | naloga zahteva bazo snoopinga
+> (config)#
+ip dhcp snooping database flash:snooping.db :: Shrani vezave v datoteko.
+`);
+DOD('ntp',`
++ Omeji, s kom se usklajuješ | Tuja naprava ti ne sme premakniti ure. | naloga zahteva omejitev NTP ali zapisovanje
+> (config)#
+access-list 20 permit 10.255.0.11 :: Samo ta strežnik.
+ntp access-group peer 20 :: Čas sprejmi samo od naprav iz ACL 20.
+ntp logging :: Zapiši, ko se strežnik zamenja ali izgubi.
+ntp update-calendar :: Popravi tudi strojno uro, da je prava po zagonu.
+`);
+DOD('uprav',`
++ Povej o sebi samo, kar moraš | Proti ponudniku ne pošiljaj podatkov. | naloga zahteva izklop LLDP na posameznem vmesniku
+> (config)#
+interface GigabitEthernet0/1/0 :: Proti ponudniku.
+> (config-if)#
+no lldp transmit :: Ne oddajaj.
+no lldp receive :: Ne sprejemaj.
+`);
+DOD('qos',`
++ Označi promet takoj ob vstopu | Kasneje naprave gledajo samo še oznako DSCP. | naloga zahteva označevanje prometa
+> (config)#
+ip access-list extended GOVOR :: Kaj je govor.
+> (config-ext-nacl)#
+permit udp any any range 16384 32767 :: Vrata RTP.
+> (config)#
+class-map match-all OZNACI-GLAS :: Razred.
+> (config-cmap)#
+match access-group name GOVOR :: Promet iz ACL.
+> (config)#
+policy-map OZNACI :: Politika.
+> (config-pmap)#
+class OZNACI-GLAS :: Govor.
+> (config-pmap-c)#
+set dscp ef :: Oznaka EF (46). Pomembni podatki dobijo [[set dscp af21]].
+> (config-pmap)#
+class class-default :: Vse ostalo.
+> (config-pmap-c)#
+set dscp default :: Oznako postavi na 0, da si je uporabnik ne izmisli.
+> (config)#
+interface GigabitEthernet0/0/1 :: Vmesnik proti uporabnikom.
+> (config-if)#
+service-policy input OZNACI :: Označi ob vstopu.
++ Umiri zastoj in prepoznaj aplikacije | WRED zavrže nekaj paketov, preden je vrsta polna, zato TCP upočasni. | naloga zahteva WRED, dolžino vrste ali NBAR
+> (config-pmap-c)#
+random-detect dscp-based :: Zgodnje zavračanje po oznaki DSCP.
+queue-limit 128 packets :: Dolžina vrste.
+> (config-cmap)#
+match protocol youtube :: NBAR prepozna aplikacijo, tudi če vrata niso znana.
+match protocol netflix :: Še Netflix.
+match protocol bittorrent :: In BitTorrent.
+> (config-if)#
+ip nbar protocol-discovery :: Štej promet po aplikacijah.
+> (config-pmap-c)#
+police cir 5000000 conform-action transmit exceed-action drop :: Največ 5 Mb/s, presežek zavrzi.
++ Prednost v tunelu | Ko je paket že šifriran, usmerjevalnik ne vidi več, kaj je notri. | gre promet čez tunel in naloga zahteva prednost po ACL
+> (config-if)#
+qos pre-classify :: Razvrsti, preden zapakiraš. Na vmesniku tunela.
+`);
+DOD('zbf',`
++ Zaščiti sam usmerjevalnik | Območje self je naprava. Brez para je vanj dovoljeno vse. | naloga zahteva zaščito usmerjevalnika pred internetom
+> (config)#
+ip access-list extended ZA-SELF :: Kaj sme do naprave.
+> (config-ext-nacl)#
+permit icmp any any echo-reply :: Odgovori na tvoj ping.
+permit udp any any eq isakmp :: IKE.
+permit udp any any eq non500-isakmp :: IKE za NAT (4500).
+permit esp any any :: Šifriran promet.
+> (config)#
+class-map type inspect match-any ZA-SELF-R :: Razred.
+> (config-cmap)#
+match access-group name ZA-SELF :: Promet iz ACL.
+> (config)#
+policy-map type inspect ZUNAJ-SELF :: Politika.
+> (config-pmap)#
+class type inspect ZA-SELF-R :: Dovoljen promet.
+> (config-pmap-c)#
+pass :: Spusti brez pregleda. ESP in IKE se ne da pregledovati z inspect.
+> (config-pmap)#
+class class-default :: Vse ostalo.
+> (config-pmap-c)#
+drop :: Zavrzi.
+> (config)#
+zone-pair security ZS source ZUNAJ destination self :: Par v napravo.
+> (config-sec-zone-pair)#
+service-policy type inspect ZUNAJ-SELF :: Uporabi politiko.
++ Spusti do objavljenega strežnika | Oba pogoja hkrati: prava storitev in pravi naslov. | je v notranjem omrežju strežnik za internet
+> (config)#
+ip access-list extended OBJAVA-SRV :: Kateri strežnik.
+> (config-ext-nacl)#
+permit ip any host 192.168.64.20 :: Notranji naslov, ker NAT pride pred požarnim zidom.
+> (config)#
+class-map type inspect match-all OBJAVA :: Veljati morata oba stavka.
+> (config-cmap)#
+match access-group name OBJAVA-SRV :: Strežnik.
+match protocol http :: In HTTP. Možno tudi [[match protocol icmp]], [[match protocol smtp]], [[match protocol imaps]] ali [[match protocol ssh]].
++ Omeji seje | Poplava napol odprtih sej napolni pomnilnik. | naloga zahteva omejitev sej, sled ali čas
+> (config)#
+parameter-map type inspect MEJE :: Nabor mej.
+> (config-profile)#
+audit-trail on :: Zapiši začetek in konec vsake seje.
+sessions maximum 2000 :: Največ 2000 sej.
+tcp idle-time 1800 :: Neaktivno sejo TCP zapri po 30 minutah.
+> (config)#
+policy-map type inspect NOTRI-ZUNAJ :: Obstoječa politika.
+> (config-pmap)#
+class type inspect SPLET :: Obstoječi razred.
+> (config-pmap-c)#
+inspect MEJE :: Pregled s temi mejami.
+`);
+DOD('dot1x',`
++ Strežnike združi in beleži seje | S skupino dodaš rezervni strežnik brez sprememb drugje. | naloga zahteva skupino strežnikov, VLAN iz RADIUS ali beleženje
+> (config)#
+aaa group server radius NAC :: Skupina.
+> (config-sg-radius)#
+server name NPS :: Strežnik v skupini.
+> (config)#
+aaa authentication dot1x default group NAC :: Prijave prek skupine.
+aaa authorization network default group NAC :: Strežnik sme določiti VLAN ali ACL.
+aaa accounting dot1x default start-stop group NAC :: Beleži začetek in konec seje.
+radius-server dead-criteria time 5 tries 3 :: Strežnik je mrtev po 5 s in treh poskusih.
+radius-server deadtime 10 :: Mrtvega 10 minut preskakuj.
+ip radius source-interface Vlan100 :: Vprašanja strežniku gredo vedno z istega naslova.
++ Spusti tiskalnik brez 802.1X (MAB) | Namesto prijave stikalo pošlje naslov MAC. | so na vratih naprave brez prijave
+interface GigabitEthernet1/0/10 :: Ista vrata.
+> (config-if)#
+mab :: Prijava z naslovom MAC.
+authentication order dot1x mab :: Najprej 802.1X, nato MAB.
+authentication priority dot1x mab :: 802.1X ima prednost, tudi če pride kasneje.
+dot1x timeout tx-period 10 :: Na odgovor čakaj 10 s.
+dot1x max-reauth-req 1 :: Ponovi enkrat, nato poskusi MAB.
++ Kaj dobi, kdor se ne prijavi | Gosta pošlji v omejen VLAN namesto v temo. | naloga zahteva VLAN za goste ali za izpad strežnika
+authentication event no-response action authorize vlan 950 :: Naprava ne pozna 802.1X.
+authentication event fail action authorize vlan 950 :: Napačno geslo.
+authentication event server dead action authorize vlan 951 :: RADIUS ne dela.
+authentication event server alive action reinitialize :: Ko se vrne, ponovi prijavo.
++ Več naprav na enih vratih | Telefon in računalnik sta na istih vratih. | je za telefonom računalnik ali je na vratih več naprav
+authentication host-mode multi-domain :: Ena naprava za podatke in en telefon. Več naprav: [[authentication host-mode multi-auth]].
+authentication violation restrict :: Odvečno napravo zavrni, vrat ne ugasni.
+authentication periodic :: Prijavo redno ponavljaj …
+authentication timer reauthenticate 7200 :: … vsaki dve uri.
++ Naj strežnik spremeni sejo (CoA) | RADIUS lahko napravo odklopi ali prestavi v drug VLAN. | naloga zahteva CoA ali dynamic-author
+> (config)#
+aaa server radius dynamic-author :: Poslušaj zahteve strežnika.
+> (config-locsvr-da-radius)#
+client 192.168.20.5 server-key Skills@2027 :: Komu zaupaš.
+`);
+
 /* »Najmanj ukazov« (zahteva uporabnika: na tekmovanju ukaze prešteje in ve, da je vse). Število izračuna ptkStej v app.js, tu so samo oznake, ukazov ne spreminjajo.
    M(id, vloge, oznake, primer): vloge = naprave z različnim številom, ločene z » | «; primer = na kaj se število nanaša.
    Oznaka v vrstici: »korak znak ukaz« (* = vsi ukazi koraka); a = druga možnost, n = po izbiri (deluje in ustreza poli 2024 tudi brez njega), d = šteje se pri drugi temi, 1/2 = samo za to vlogo.
@@ -1629,6 +2272,7 @@ M('uprav','',`
 2 a logging trap warnings
 3 n snmp-server location Ljubljana
 7 n copy running-config tftp://10.1.30.50/DSW-01.cfg`);
+M('ftp','',``);
 M('tftp','',`
 3 a path flash:$h-$t`);
 M('span','SPAN | NetFlow',`
@@ -1643,6 +2287,16 @@ M('pbr','',``);
 M('zbf','',`
 3 n class class-default
 3 n drop log`,'dva dovoljena protokola');
+M('sla','',`
+1 n threshold 500
+1 n timeout 1000
+3 n delay down 15 up 30`,'eno meritev in eno pot');
+M('mcast','usmerjevalnik | naprava, ki je RP (BSR)',`
+3 1 ip pim rp-address 10.72.66.12
+3 2 ip pim bsr-candidate Loopback0 0
+3 2 ip pim rp-candidate Loopback0`,'en vmesnik');
+M('utrd','',``);
+M('nadzor','',``);
 // kdaj potrebuješ korak »po potrebi« (tabela »Koliko ukazov ima vsak del« v Kako deluje): po vrsti za vse korake »+« postopka
 Object.entries({
 ssh:'naloga omeji, od kod je dovoljen SSH|naloga zahteva omejitev poskusov prijave|naloga zahteva pozdravno sporočilo',
@@ -1673,5 +2327,5 @@ ntp:'naloga zahteva overjen NTP',
 uprav:'naloga zahteva SNMPv2c|naloga zahteva samodejno shranjevanje na strežnik|naj naprava drugim ponudi datoteko',
 tftp:'naj naprava drugim ponudi datoteko|datoteko prenašaš z druge naprave',
 qos:'naloga omeji hitrost gostom'
-}).forEach(([id,t])=>{const K=P[id].koraki.filter(k=>k.izb);t.split('|').forEach((x,i)=>{if(K[i])K[i].kdaj='če '+x;else P[id].kdajX=x})});
+}).forEach(([id,t])=>{const K=P[id].koraki.filter(k=>k.izb&&!k.kdaj);t.split('|').forEach((x,i)=>{if(K[i])K[i].kdaj='če '+x;else P[id].kdajX=x})});
 })();

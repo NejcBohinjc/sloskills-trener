@@ -10,7 +10,7 @@ const read=f=>fs.readFileSync(path.join(ROOT,f),'utf8');
 
 // podatki vaj (nastavijo window.TRACKS)
 const ctx={window:{}};vm.createContext(ctx);
-for(const f of ['data-potek.js','vrstni-red.js','data-cisco.js','data-win.js','data-linux.js','data-igra.js','data-t26.js','data-preveri.js','data-scen.js','data-mix.js','data-2027.js','data-dopol.js','data-topo.js','data-razlage.js','data-prip.js','data-anim.js','data-ios.js','data-kratice.js','data-ukazi.js','data-naloga.js','data-show.js'])vm.runInContext(read(f),ctx,{filename:f});
+for(const f of ['data-potek.js','vrstni-red.js','data-cisco.js','data-win.js','data-linux.js','data-igra.js','data-t26.js','data-preveri.js','data-scen.js','data-mix.js','data-2027.js','data-dopol.js','data-nove.js','data-napr.js','data-topo.js','data-razlage.js','data-prip.js','data-anim.js','data-ios.js','data-kratice.js','data-ukazi.js','data-naloga.js','data-show.js'])vm.runInContext(read(f),ctx,{filename:f});
 
 // iz app.js vzamemo samo logiko ujemanja (brez DOM-a) in vaje naslovov
 const app=read('app.js');
@@ -33,7 +33,7 @@ function groupCheck(name,steps){
   // vsak ukaz je v načinu, v katerem je tudi v rešitvi (sicer model ne pozna ukaza, ki ta način odpre)
   P.items.forEach(it=>{if(it.ctx==='#')return;const m=md(it.s[0]),z=it.ctx?md(P.child[it.ctx]||''):P.baza?md(P.baza):'config';
     if(m!==z&&!it.path&&it.ctx)bad(`»${A(it)}« je v načinu ${m}, model ga ima pod »${it.ctx}«`);
-    if(!it.ctx&&m!=='config'&&m!==z&&!/^(interface|router|vlan|line|ip|ipv6|crypto|class-map|policy-map|spanning-tree|aaa|username|route-map|ntp|logging|snmp-server|track|key chain|access-list|no ip|monitor|radius|template|vrf definition|flow|zone|zone-pair|time-range|lldp|errdisable|service|banner|enable) ?/i.test(A(it)))bad(`»${A(it)}« (${m}) nima načina`)});
+    if(!it.ctx&&m!=='config'&&m!==z&&!/^(interface|router|vlan|line|ip|ipv6|crypto|class-map|policy-map|spanning-tree|aaa|username|route-map|ntp|logging|snmp-server|track|key chain|access-list|no ip|monitor|radius|template|control-plane|event manager|object-group|parser view|parameter-map|vrf definition|flow|zone|zone-pair|time-range|lldp|errdisable|service|banner|enable) ?/i.test(A(it)))bad(`»${A(it)}« (${m}) nima načina`)});
   // po vrsti, obratno in dvakrat naključno; zaprt način se odpre znova, kot na napravi
   for(let v=0;v<4;v++){const rnd=seeded(v*31+n),N={lvl:P.lvl,path:''},D=new Set(),ima=it=>D.has(it);let x=0;
     while(D.size<n&&x++<=n){const L=P.items.filter(it=>!D.has(it)&&!prostPred(P,it,ima)&&!(!P.red&&/^write( memory)?$/.test(A(it))&&P.items.some(y=>y.ctx!=='#'&&y.s.k===it.s.k&&!D.has(y)))&&(!it.ctx||it.ctx==='#'||it.ctx.split('>').every((_,k,S)=>{const o=P.items.find(y=>y.path===S.slice(0,k+1).join('>'));return!o||D.has(o)})));
@@ -101,7 +101,7 @@ function covers(w,v,kw){const lw=w.toLowerCase(),lv=v.toLowerCase();if(lw===lv||
   const m=w.match(/^<(-?[\d.]+) ?- ?(-?[\d.]+)>$/);if(m)return /^-?[\d.]+$/.test(v)&&+v>=+m[1]&&+v<=+m[2];
   if(/:$/.test(w))return lv.startsWith(lw);if(/^A\.B\.C\.D\/nn/.test(w))return /^\d+(\.\d+){3}\/\d+$/.test(v);
   if(/A\.B\.C\.D/.test(w))return /^\d+\.\d+\.\d+\.\d+$/.test(v)||/^Hostname/.test(w);
-  if(/^X:X/.test(w))return v.includes(':');if(/^H\.H\.H/.test(w))return /^[\da-f]{4}(\.[\da-f]{4}){2}$/i.test(v);if(/^ASN:nn/.test(w))return /^\d+:\d+$/.test(v);if(w==='hh:mm')return /^\d+:\d+$/.test(v);if(/^\/nn/.test(w))return /^\/\d+$/.test(v);
+  if(/^X:X/.test(w))return v.includes(':');if(/^H\.H\.H/.test(w))return /^[\da-f]{4}(\.[\da-f]{4}){2}$/i.test(v);if(/^(ASN|aa):nn/.test(w))return /^\d+:\d+$/.test(v);if(w==='hh:mm')return /^\d+:\d+$/.test(v);if(/^\/nn/.test(w))return /^\/\d+$/.test(v);
   return /^(WORD|LINE)/.test(w)}
 let steps=0,checks=checks0;const fails=fails0,noEx=[],vals=new Set(); // vals: vrednosti, ki jih pokrije WORD/LINE
 for(const [li,{l,mode:labMode}] of labs.entries()){if(li%DELOV!==DEL)continue;
@@ -327,7 +327,7 @@ ctx.window.TRACKS.find(t=>t.id==='t26').labs.forEach(l=>{checks++;const L=l.step
   const oz=[...x.topo.nodes.flatMap(n=>n.sub||[]),...x.topo.links.flatMap(l=>[l.la,l.lb,l.mid].filter(Boolean))].filter(t=>/\d+\.\d+\.\d+\.\d+|(^| )\.\d+$|::/.test(t));if(oz.length)fails.push(`${id}: na sliki je ostalo »${oz.join('«, »')}«`);
   const R=x.tab.flatMap(d=>d.rows.map(r=>[d.dev,...r]));R.forEach(r=>{if(!/^((\d+\.){3}\d+(\/\d+)?|[0-9a-f:]+\/\d+)$/.test(r[2])||(r[2][0]!=='.'&&/undefined|null/.test(r.join())))fails.push(`${id}: vrstica ${r.join(' | ')}`)});
   const vse=R.map(r=>r[0]+' '+r[2].split('/')[0]),leg=JSON.stringify(o.topo.legend||[]);
-  o.tasks.forEach(t=>t.steps.forEach(st=>{const m=/^ip(?:v6)? address (\S+)/.exec(ansOf0(st));if(!m)return;const ip=m[1].split('/')[0];if(!vse.includes(t.dev+' '+ip)&&!leg.includes(ip)&&!(leg.includes(ip.replace(/\d+$/,''))&&leg.includes('"'+ip.match(/\.\d+$/)[0]+'"')))fails.push(`${id}: naslov ${t.dev} ${ip} ni v tabeli`)}));
+  o.tasks.forEach(t=>t.steps.forEach(st=>{const m=/^ip(?:v6)? address (\S+)/.exec(ansOf0(st));if(!m||/mon-erspan/.test(st[0]))return;/* cilj seje ERSPAN ni naslov vmesnika */const ip=m[1].split('/')[0];if(!vse.includes(t.dev+' '+ip)&&!leg.includes(ip)&&!(leg.includes(ip.replace(/\d+$/,''))&&leg.includes('"'+ip.match(/\.\d+$/)[0]+'"')))fails.push(`${id}: naslov ${t.dev} ${ip} ni v tabeli`)}));
   const H=W.SCEN_HARD(sc,o);[H.goal,...o.tasks.map(t=>t.req),o.note].forEach(t=>{const y=W.TAB_TXT(t);if(/naslov[^.;:]{0,60} s slike|omrežja s slike|router-id s slike/.test(y)&&!/območj/.test(y.split('s slike')[0].slice(-30)))fails.push(`${id}: »${y.slice(0,140)}« kaže na sliko`)})}}
 // prenos napredka po vrinjenih ukazih BFD: opravljeni koraki ostanejo isti ukazi, manjkajo samo novi
 {const i=app.indexOf('const BFD_NOVI='),j=app.indexOf('function vajeSeli(',i),seli=new Function('ansOf',app.slice(i,j)+';return{vajaSeli,BFD_VAJE,BFD_NOVI}')(ansOf0),L=ctx.window.TRACKS.flatMap(t=>t.labs);
@@ -361,7 +361,7 @@ if(PRVI){const W=ctx.window,vnesi=(L,t='r')=>{const s=simNova(t);L.forEach(x=>si
   je(['conf t','hostname R1','ip routing','end','wr'],'3');je(['conf t','hostname R1','ip routing','do wr'],'3');je(['conf t','hostname R1','ip routing','do copy run start'],'3');je(['conf t','hostname R1','ip routing'],'2');je(['conf t','hostname R1','do wr','ip routing'],'2 zakaj');je(['conf t','hostname R1','do wr','ip routing','do wr'],'3');je(['wr'],'0');
   const X=(L,e)=>{checks++;const st={lvl:'exec',path:'',done:new Set()},r=L.map(x=>examInput(M,st,x).k).join();if(r!==e)fails.push(`shranjevanje izpit ${L}: ${r}`)};X(['wr'],'ok');X(['conf t','do wr','do wr','do sh run'],'nav,ok,again,neutral')}
  for(const sc of W.SCENS){const H=W.SCEN_HARD(sc,W.SCEN_GEN(sc,W.SCEN_P(seeded(3),true)));for(const d of H.devs){const s=simNova(d.t);simVnos(s,'conf t');d.steps.forEach((st,i)=>{const a=ansOf0(st),nx=d.steps[i+1];if(/^(end$|show |ping |write( |$))/.test(a)||!/\(/.test(st[0]))return;simVnos(s,a);checks++;
-   if(nx&&/\((config-|dhcp|cfg|ipsec)/.test(nx[0])&&!/^(interface|router|line|vlan|ip |key chain|crypto|spanning-tree|ipv6|vtp|ntp|username|service|enable|access-list|aaa|logging|errdisable|monitor|banner|snmp)/.test(ansOf0(nx))){const m=t=>(t.match(/\(([^)]+)\)/)||[])[1];if(m(simPoziv(s))!==m(nx[0]))fails.push(`ekstrem poziv ${sc.id}: po »${a}« ${simPoziv(s)}, korak ima ${nx[0]}`)}})}}
+   if(nx&&/\((config-|dhcp|cfg|ipsec)/.test(nx[0])&&!/^(interface|router|line|vlan|ip |key chain|crypto|spanning-tree|ipv6|vtp|ntp|username|service|enable|access-list|aaa|logging|errdisable|monitor|banner|snmp|control-plane$)/.test(ansOf0(nx))){const m=t=>(t.match(/\(([^)]+)\)/)||[])[1];if(m(simPoziv(s))!==m(nx[0]))fails.push(`ekstrem poziv ${sc.id}: po »${a}« ${simPoziv(s)}, korak ima ${nx[0]}`)}})}}
  // enakovredne rešitve, napake, okrajšave in »no«
  const K=[['R1(config)#','','interface GigabitEthernet0/0'],['R1(config-if)#','','ip address 10.0.0.1 255.255.255.252'],['R1(config-if)#','','no shutdown'],['R1(config-if)#','','interface GigabitEthernet0/1'],['R1(config-if)#','','ip address 192.168.5.1 255.255.255.0'],['R1(config-if)#','','no shutdown'],
   ['R1(config)#','','router ospf 1'],['R1(config-router)#','',['network 10.0.0.0 0.0.0.3 area 0','network 10.0.0.1 0.0.0.0 area 0']],['R1(config-router)#','',['network 192.168.5.0 0.0.0.255 area 0','network 192.168.5.1 0.0.0.0 area 0']],['R1(config-router)#','','passive-interface GigabitEthernet0/1'],['R1(config)#','','interface GigabitEthernet0/0'],['R1(config-if)#','','ip ospf bfd']],M=examModel(K);
@@ -391,13 +391,13 @@ if(PRVI){const W=ctx.window,vnesi=(L,t='r')=>{const s=simNova(t);L.forEach(x=>si
  eq('teden od ponedeljka',J(dnevObseg(O,'2027-01-03','t').slice(-1).map(x=>[x.od,x.dk])[0]),'["2026-12-28","2027-01-03"]');eq('mesec čez leto',dnevObseg(O,'2027-01-31','m')[0].od,'2026-02-01');
  const C={zad:0,ms:0};[1e6,1030000,1100000,1300000,1310000].forEach(z=>dnevKorak(C,z));eq('čas dela',C.ms,110000);eq('ime časa',J([0,20,300,3600,5000].map(casIme)),J(['0 min','< 1 min','5 min','1 h','1 h 23 min']))}
 // Packet Tracer: shranjena naloga (JSON) da iste zahteve in rešitev, ista številka isto nalogo; združevanje naprav: velja novejša sprememba, izbrisana se ne vrne
-{const W=ctx.window,J=JSON.stringify,g=(sc,sd)=>{const p=W.SCEN_P(seeded(sd),true);p.pt=true;return W.SCEN_GEN(sc,p)};
- for(const sc of W.SCENS)for(let sd=1;sd<=20;sd++){checks++;const o=g(sc,sd),j=J(o);if(J(g(sc,sd))!==j||J(W.SCEN_HARD(sc,JSON.parse(j)))!==J(W.SCEN_HARD(sc,o)))fails.push(`pt ${sc.id}#${sd}: shranjena naloga ni enaka`)}
+{const W=ctx.window,J=JSON.stringify,PTS=W.SCENS.filter(s=>!W.NOVE[s.id]),/* novih tem PT ne podpira, zato jih ne ponudi */g=(sc,sd)=>{const p=W.SCEN_P(seeded(sd),true);p.pt=true;return W.SCEN_GEN(sc,p)};
+ for(const sc of PTS)for(let sd=1;sd<=20;sd++){checks++;const o=g(sc,sd),j=J(o);if(J(g(sc,sd))!==j||J(W.SCEN_HARD(sc,JSON.parse(j)))!==J(W.SCEN_HARD(sc,o)))fails.push(`pt ${sc.id}#${sd}: shranjena naloga ni enaka`)}
  const x=mergeData({'ssk-pt':J({a:{m:5,done:5},b:{m:9,x:1},c:{m:1}})},{'ssk-pt':J({a:{m:3,done:0},b:{m:2},d:{m:1}}),'ssk-ptn-b':'[]','ssk-ptn-d':'[1]'}),p=JSON.parse(x['ssk-pt']);checks++;
  if(!p.a.done||!p.b.x||!p.c||!p.d||'ssk-ptn-b' in x||x['ssk-ptn-d']!=='[1]')fails.push('pt merge: '+J(x))}
 // Packet Tracer: namigi (besedilo vsakega koraka) in naslovi računalnikov (maska, prehod v istem omrežju, prehod ni naslov računalnika)
 {const W=ctx.window,q=s=>s.split('.').reduce((a,b)=>a*256+ +b,0);
- for(const sc of W.SCENS)for(let sd=1;sd<=60;sd++){const p=W.SCEN_P(seeded(sd),true);p.pt=true;const o=W.SCEN_GEN(sc,p),nm=`pt ${sc.id}#${sd}`,H=ptHosts(o),ips=H.map(h=>h[1].replace('npr. ','')).filter(x=>/^\d/.test(x));checks++;
+ for(const sc of W.SCENS.filter(s=>!W.NOVE[s.id]))for(let sd=1;sd<=60;sd++){const p=W.SCEN_P(seeded(sd),true);p.pt=true;const o=W.SCEN_GEN(sc,p),nm=`pt ${sc.id}#${sd}`,H=ptHosts(o),ips=H.map(h=>h[1].replace('npr. ','')).filter(x=>/^\d/.test(x));checks++;
   if(o.tasks.some(t=>t.steps.some(s=>!s[1])))fails.push(nm+': korak brez besedila');if(new Set(ips).size!==ips.length)fails.push(nm+': podvojen naslov '+ips);
   o.topo.nodes.filter(d=>/pc|srv/.test(d.t)&&d.sub).forEach(d=>{if(!H.some(h=>h[0]===d.id))fails.push(nm+': ni naslova za '+d.id)});
   H.forEach(([d,i,m,g])=>{if(/^samodejno|^ni /.test(g))return;const a=i.replace('npr. ',''),z=2**32-q(m);if(!/^255/.test(m)||Math.floor(q(a)/z)!==Math.floor(q(g)/z)||a===g||q(a)%z===0||q(a)%z===z-1)fails.push(`${nm}: ${d} ${i} ${m} prehod ${g}`)})}}
@@ -472,7 +472,7 @@ if(PRVI){const CAT=cmdCat(),keys=new Set(),nd=w=>w.replace(/^do /,''),W=new Set(
  // rdeča pika: vsak ukaz, ki ga lahko označiš v terminalu, je v zbirki (sicer ga seznam označenih ne bi pokazal)
  {const no=new Map(),chk2=(SS,m,id)=>SS.forEach((s,i)=>{checks++;const k=cmdKey(SS,i,s[4]||m);if(!keys.has(k))no.set(k,id);const c=[].concat(s[2])[0],x=(s[4]||m)==='ios'&&/^(do )?show /.test(c)&&explain(c,'ios');if(x!==false&&(!x||/^(do )?show$/.test(x.k)))fails.push(`»${c}« nima svoje razlage (${id})`)});
   // Packet Tracer: pika ob koraku namiga
-  for(const sc of ctx.window.SCENS)for(let sd=1;sd<=60;sd++){const p=ctx.window.SCEN_P(seeded(sd),true);p.pt=true;const o=ctx.window.SCEN_GEN(sc,p);o.tasks.forEach(t=>chk2(t.steps,'ios','pt '+sc.id));chk2(ctx.window.SCEN_HARD(sc,o).devs[0].steps,'ios','pt '+sc.id)}
+  for(const sc of ctx.window.SCENS.filter(s=>!ctx.window.NOVE[s.id]))for(let sd=1;sd<=60;sd++){const p=ctx.window.SCEN_P(seeded(sd),true);p.pt=true;const o=ctx.window.SCEN_GEN(sc,p);o.tasks.forEach(t=>chk2(t.steps,'ios','pt '+sc.id));chk2(ctx.window.SCEN_HARD(sc,o).devs[0].steps,'ios','pt '+sc.id)}
   ctx.window.TRACKS.forEach(t=>t.labs.forEach(l=>chk2(l.steps,l.mode||t.mode,l.id)));NAd();
   for(const c of ctx.window.CARDS)for(let s=1;s<=30;s++){const r=rng(s);chk2(c.gen({pick:a=>a[Math.floor(r()*a.length)]}).steps,'ios',c.id)}
   for(const sc of ctx.window.SCENS)for(let s=1;s<=SCEN_SEEDS;s++){const o=ctx.window.SCEN_GEN(sc,ctx.window.SCEN_P(rng(s),true));o.tasks.forEach(t=>chk2(t.steps,'ios',sc.id))}

@@ -15,7 +15,7 @@ const TEMA={static:/^(Privzeta pot|Rezervna|Poti? )(?!.*IPv6)/,ospf:OSPF,ospfare
 // podporne naloge: ostanejo samo na napravah, kjer nastaviš temo, ki jih potrebuje; vse ostale (npr. naslovi) tam, kjer nastaviš karkoli
 const PODP=[[/^Tunel/,['gre','ipsec','eigrp','redist','static']],[/^Usmerjanje med|^SVI/,['intervlan','hsrp']],[OSPF,['ospf','ospfarea','ospfstub','redist','gre','ipv6']],[/^EIGRP/,['eigrp','redist']],[/^Redistribucija/,['redist','eigrp','ospf','static']],
   [/^(Privzeta pot|Rezervna|Poti? )(?!.*IPv6)/,['static','nat','gre','ipsec','tftp','ospf','bgp']],[/^Upravljalski/,['mgmt','tftp']],[/^(VLAN-i|Trunk|Dostopna|Povezava|Vrata na)/,['vlan','intervlan','etherchannel','l2sec']]];
-const jePrev=t=>/^Preveri/.test(t.title),temeOd=(t,ids)=>t.dop?(t.tem||[]).filter(x=>ids.includes(x)):ids.filter(x=>TEMA[x].test(t.title)||x==='l2sec'&&!ids.includes('stp')&&/^Zaščita vrat/.test(t.title));
+const jePrev=t=>/^Preveri/.test(t.title),temeOd=(t,ids)=>t.dop?(t.tem||[]).filter(x=>ids.includes(x)):ids.filter(x=>TEMA[x]&&TEMA[x].test(t.title)/* nove teme (data-nove.js) števila naprav nimajo */||x==='l2sec'&&!ids.includes('stp')&&/^Zaščita vrat/.test(t.title));
 // OSPF in OSPF območja sta iste naloge, zato imata eno število
 const uredi=(ids,nap)=>{const N={};ids.forEach(x=>{const n=+(nap||{})[x];if(n>0)N[x]=n});if(ids.includes('ospf')&&ids.includes('ospfarea')&&(N.ospf||N.ospfarea))N.ospf=N.ospfarea=Math.max(N.ospf||0,N.ospfarea||0);return N};
 const naprT=(out,x,ids)=>[...new Set(out.tasks.filter(t=>!jePrev(t)&&!t.dop&&temeOd(t,ids).includes(x)).map(t=>t.dev))]; // dodatki (dop) so vedno na eni od teh naprav
@@ -50,6 +50,9 @@ window.SCEN_NAP=(out,ids,p)=>{
     const dolga=D.filter(d=>out.tasks.filter(t=>t.dev===d&&!jePrev(t)&&temeOd(t,ids).includes(x)).reduce((q,t)=>q+t.steps.length,0)>2);
     const S=x==='dhcp'?D.filter(d=>out.tasks.some(t=>t.dev===d&&/^(DHCP na|Bazen|Izključeni)/.test(t.title))):x==='mgmt'?D.filter(d=>out.tasks.some(t=>t.dev===d&&t.steps.some(s=>/^ntp master/.test(u1(s))))):[],L=[p.pick(S.length?S:dolga.length?dolga:D)];
     while(L.length<N[x]){const O=D.filter(d=>!L.includes(d)),B=O.filter(d=>L.some(y=>(sos[y]||[]).includes(d)));L.push(p.pick(B.length?B:O))}nap[x]=D.filter(d=>L.includes(d))});
+  return skrci(out,ids,nap,p)};
+// naloge tem, ki jih na napravi ne nastaviš (nap[tema] = naprave, na katerih jo), postanejo že nastavljene; navodila povedo samo ostalo
+function skrci(out,ids,nap,p){
   const prej=out.tasks.slice(),vseN=[...new Set(prej.map(t=>t.dev))],sme=(x,d)=>!nap[x]||nap[x].includes(d),T=[],PRE=[],glavna=new Set();
   prej.forEach(t=>{const L=temeOd(t,ids);if(!jePrev(t)&&L.some(x=>sme(x,t.dev)))glavna.add(t.dev)});
   prej.forEach(t=>{if(jePrev(t))return;const L=temeOd(t,ids),r=PODP.find(([re])=>re.test(t.title)),P=L.length||!r?[]:r[1].filter(x=>ids.includes(x)),ok=L.length?L.some(x=>sme(x,t.dev)):P.length?P.some(x=>!nap[x]||glavna.has(t.dev)&&nap[x].includes(t.dev)):glavna.has(t.dev);(ok?T:PRE).push(t)});
@@ -57,7 +60,12 @@ window.SCEN_NAP=(out,ids,p)=>{
   // »Preveri« naprave, ki je ni več med nalogami, gre pri eni sami temi na drugo napravo, ki ta show pozna
   const ima=new Set(T.map(t=>t.dev)),tip=Object.fromEntries(out.topo.nodes.map(n=>[n.id,n.t])),V=prej.filter(jePrev),zas=new Set(V.filter(t=>ima.has(t.dev)).map(t=>t.dev));
   V.forEach(t=>{if(ima.has(t.dev))return T.push(t);const d=ids.length===1&&[...ima].find(x=>!zas.has(x)&&(tip[x]===tip[t.dev]||tip[x]!=='sw'||/^(vlan|vtpmst|etherchannel|stp)$/.test(ids[0])));if(!d)return;zas.add(d);const z=s=>s.split(t.dev).join(d);T.push({...t,dev:d,title:z(t.title),req:z(t.req),steps:t.steps.map(s=>[z(s[0]),...s.slice(1)])})});
-  out.tasks=T;out.pre=[...(out.pre||[]),...PRE];if(out.hard)out.hard=navodila(out.hard,prej,T,vseN);return out};
+  out.tasks=T;out.pre=[...(out.pre||[]),...PRE];if(out.hard)out.hard=navodila(out.hard,prej,T,vseN);return out}
+/* Nova tema (data-nove.js) potrebuje delujoče omrežje: osn = teme osnove, ki jih uporabnik ni izbral – vse njihovo je že nastavljeno.
+   Brez izbrane stare teme ostanejo samo naslovi (kadar jih nastavlja uporabnik); na napravah brez druge naloge jih na koncu odstrani SCEN_OSNK. */
+window.SCEN_OSN=(out,stare,osn,p)=>{if(!osn.length)return out;if(stare.length)return skrci(out,[...stare,...osn],Object.fromEntries(osn.map(x=>[x,[]])),p);
+  out.pre=[...(out.pre||[]),...out.tasks.filter(t=>t.title!=='Naslovi vmesnikov'&&!jePrev(t))];out.tasks=out.tasks.filter(t=>t.title==='Naslovi vmesnikov');out.hard='';return out};
+window.SCEN_OSNK=out=>{const D=new Set(out.tasks.filter(t=>t.title!=='Naslovi vmesnikov').map(t=>t.dev));out.pre=[...out.pre||[],...out.tasks.filter(t=>!D.has(t.dev))];out.tasks=out.tasks.filter(t=>D.has(t.dev));return out};
 
 /* ---------- topologija z dovolj napravami ---------- */
 const NAR=new Map(),SILE=[];for(let i=0;i<32;i++)SILE.push({H2:!!(i&1),B2:!!(i&2),D2:!!(i&4),pet:!!(i&8),wan:!!(i&16)});

@@ -2,7 +2,7 @@
 // Zagon: node test/navodila.test.js [del/delov]
 const fs=require('fs'),path=require('path'),vm=require('vm');
 const root=path.join(__dirname,'..'),read=f=>fs.readFileSync(path.join(root,f),'utf8'),ctx={window:{},console};vm.createContext(ctx);
-for(const f of ['data-potek.js','vrstni-red.js','data-cisco.js','data-win.js','data-linux.js','data-igra.js','data-t26.js','data-preveri.js','data-scen.js','data-mix.js','data-2027.js','data-dopol.js','data-razlage.js','data-ios.js','data-kratice.js','data-ukazi.js','data-naloga.js','data-show.js'])vm.runInContext(read(f),ctx,{filename:f});
+for(const f of ['data-potek.js','vrstni-red.js','data-cisco.js','data-win.js','data-linux.js','data-igra.js','data-t26.js','data-preveri.js','data-scen.js','data-mix.js','data-2027.js','data-dopol.js','data-nove.js','data-napr.js','data-razlage.js','data-ios.js','data-kratice.js','data-ukazi.js','data-naloga.js','data-show.js'])vm.runInContext(read(f),ctx,{filename:f});
 const app=read('app.js'),cut=(a,b)=>{const i=app.indexOf(a),j=app.indexOf(b,i);if(i<0||j<0)throw new Error('V app.js ne najdem: '+a);return app.slice(i,j)};
 vm.runInContext(cut('/* ---------- normalizacija Cisco','/* ---------- trener')+'\nthis.API={seeded,compile,evaluate,Namigi,namigMesto,rHintOf,examModel,aliasOf,TemeRed,temeNalog,examInput,ansOf};',ctx,{filename:'app.js (izsek)'});
 const W=ctx.window,{seeded,compile,evaluate,Namigi,namigMesto,rHintOf,examModel,TemeRed,temeNalog,examInput,ansOf}=ctx.API,[DEL,DELOV]=((process.argv||[])[2]||'0/1').split('/').map(Number),fails=new Set();let checks=0,vrstniRed=0;const VR=6;
@@ -24,7 +24,7 @@ L.forEach(([I,sd,z],n)=>{if(n%DELOV!==DEL)return;for(const addr of [true,false])
   const IMA=new Set(out.topo.nodes.map(x=>x.id));[...N.flatMap(r=>r.L.flatMap(t=>[t.u,...t.z])),...[out.topo.legend,...(out.topo.legends||[])].filter(Boolean).flat(2),out.note,...out.tasks.flatMap(t=>[t.title,t.req,...t.steps.map(x=>x[1])])].forEach(x=>(String(x||'').match(/\b(?:(?:RTR|DSW|ASW|PC)-[A-Z0-9]+(?:-\d+)*|R\d|SW\d)\b/g)||[]).forEach(d=>ok(`${kje}: naprave ${d} ni na sliki: »${x}«`,IMA.has(d))));
   // naslavljanje: točka a pod »Osnovna IP-povezljivost« samo, če je naslavljanje v nalogi
   const nas=out.tasks.filter(t=>t.title==='Naslovi vmesnikov').map(t=>t.dev);ok(`${kje}: točka o naslovih`,!!H.nasl===nas.length>0||!!H.nasl&&addr);if(!addr){ok(`${kje}: naslovi so izklopljeni, a so v nalogi`,!nas.length&&!H.nasl);ok(`${kje}: ni oznake nn`,out.nn===1);
-    H.devs.forEach(d=>{let i='';d.steps.forEach(s=>{const c=a0(s),m=/^interface (\S+)/.exec(c);if(m)i=m[1];ok(`${kje}: ${d.dev} ${i} »${c}« pri izklopljenem naslavljanju`,!(/^ip address \d/.test(c)&&/^(Gig|Fast|Ten)[^.]*$|^Loopback0$/.test(i)))})})}
+    H.devs.forEach(d=>{let i='';d.steps.forEach(s=>{const c=a0(s),m=/^interface (\S+)/.exec(c);if(m)i=m[1];else if(/^monitor session/.test(c))i='';/* cilj ERSPAN ni naslov vmesnika */ok(`${kje}: ${d.dev} ${i} »${c}« pri izklopljenem naslavljanju`,!(/^ip address \d/.test(c)&&/^(Gig|Fast|Ten)[^.]*$|^Loopback0$/.test(i)))})})}
   nas.forEach(d=>ok(`${kje}: ${d} ni v točki o naslovih`,H.nasl.u.includes(d)));
   // brez osnovnih nastavitev: imena, SSH in gesel ni v korakih, so pa v pre
   // vrstni red namigov: kdor začne temo in vpisuje, kar pove namig, jo dokonča, preden gre namig na drugo (začne lahko s katero koli)
@@ -37,7 +37,7 @@ L.forEach(([I,sd,z],n)=>{if(n%DELOV!==DEL)return;for(const addr of [true,false])
         const pred=S.done.size;vpis(it);if(S.done.size===pred){ok(`${kje} ${d.dev}: »${ansOf(it.s)}« se ne vpiše`,false);break}}
       ok(`${kje} ${d.dev}: namigi pridejo do konca`,!L().length)})});
   const B=W.SCEN_HARD(sc,out,{osn:false}),st=d=>d.steps.map(a0);ok(`${kje}: osn`,!B.osn.length&&B.devs.length&&B.devs.every(d=>d.pre.length&&d.steps.length&&examModel(d.steps).items.length));
-  if(!I.includes('mgmt'))B.devs.forEach(d=>ok(`${kje}: ${d.dev} osnovne nastavitve ostanejo`,!st(d).some(c=>/^(hostname|enable secret|crypto key generate|username netadmin)/.test(c))))}});
+  if(!I.some(x=>/^(mgmt|utrd)$/.test(x)))B.devs.forEach(d=>ok(`${kje}: ${d.dev} osnovne nastavitve ostanejo`,!st(d).some(c=>/^(hostname|enable secret|crypto key generate|username netadmin)/.test(c))))}});
 
 /* 1b) navodila ne vsebujejo namigov: ključnih besed ukazov v oklepaju, »z ukazom …« in filtrov izpisa */
 const NAMIG=/\((section|include|access|preempt|inside|outside|overload|match-all|police|inspect|log|sticky|extendable|trap|master|login|routed|track|host|isolated|ip ospf|topology base|show [^)]*|line [a-z]+ \d[^)]*|ukaz [^)]*|root primary[^)]*|[^)]*(root|loop|source) guard)\)|ukazom? network|\bVklopi preempt|\bOb kršitvi (restrict|protect|shutdown)|topology base|access način|min_rx/i;

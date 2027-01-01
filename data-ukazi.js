@@ -3,6 +3,18 @@
    {t: tema ali id vaje, m: način ujemanja, p: privzeti poziv, L: [[naloga, ukaz, poziv, način]]} – poziv in način sta neobvezna.
    Naloga je v velelniku in pove vse vrednosti, da se ukaz lahko vtipka na pamet. */
 window.UKAZI=[
+{t:'VRF',m:'ios',p:'R1#',L:[
+['Iz VRF GOSTI pingaj 172.16.30.1.','ping vrf GOSTI 172.16.30.1'],
+['Prikaži usmerjevalno tabelo VRF GOSTI.','show ip route vrf GOSTI']]},
+{t:'Statično usmerjanje',m:'ios',p:'R1(config)#',L:[['Nastavi rezervno privzeto pot prek 198.51.100.73 z razdaljo 250, ki velja, dokler je objekt 20 aktiven.','ip route 0.0.0.0 0.0.0.0 198.51.100.73 250 track 20']]},
+{t:'Osnove in dostop',m:'ios',p:'SW1(config)#',L:[['Izvor paketov RADIUS naj bo Vlan100.','ip radius source-interface Vlan100']]},
+{t:'QoS',m:'ios',p:'R1#',L:[['Prikaži promet po razredih QoS na vmesniku GigabitEthernet0/1/0.','show policy-map interface GigabitEthernet0/1/0']]},
+{t:'Požarni zid',m:'ios',p:'FW#',L:[['Prikaži seje, ki jih požarni zid pregleduje med pari območij.','show policy-map type inspect zone-pair sessions']]},
+{t:'Multicast',m:'ios',p:'R3#',L:[
+['Prikaži, kdo je prek IGMP naročil katero skupino multicast.','show ip igmp groups'],
+['Prikaži usmerjevalno tabelo multicasta.','show ip mroute']]},
+{t:'Osnove in dostop',m:'ios',p:'R1#',L:[['Prikaži, koliko paketov je zavrgla zaščita procesorja (CoPP).','show policy-map control-plane']]},
+{t:'Varnost L2',m:'ios',p:'ASW#',L:[['Prikaži naprave, ki so se prijavile z 802.1X ali MAB.','show authentication sessions']]},
 {t:'Preverjanje (show)',m:'ios',p:'Switch#',L:[
 ['Prikaži celotno tekočo konfiguracijo.','show running-config'],
 ['Prikaži samo odseke »line« iz tekoče konfiguracije.','show running-config | section line'],

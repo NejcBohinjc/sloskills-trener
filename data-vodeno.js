@@ -5,6 +5,33 @@
    Besedilo: [[ukaz]] = koda, **x** = krepko. Od kod so naslovi, maske, vmesniki in AS, izpelje kje() iz tabele naslovov in slike. */
 (()=>{
 const UVOD={
+vrf:{p:'Gostje, kamere ali partner uporabljajo iste naprave in iste kable kot podjetje, do njegovih podatkov pa ne smejo. **VRF** eno napravo razdeli na več navideznih usmerjevalnikov.',
+ k:['Vsak VRF ima **svojo usmerjevalno tabelo**. Vmesnik je vedno samo v enem; kdor pride vanj, vidi le poti tega VRF.','Zato se lahko isti naslovi ponovijo v dveh VRF-jih in se ne motijo.','Med lokacijami ločenost ohrani **svoj tunel**: notranjost je v VRF, zunanja naslova pa v navadni (globalni) tabeli.','V VRF usmerjaš enako kot sicer, le da pri ukazu navedeš njegovo ime.'],
+ b:[['vrf forwarding','vmesnik postavi v VRF; izbriše mu naslov, zato je vedno pred njim'],['RD','oznaka VRF, ki poskrbi, da sta enaka naslova v različnih VRF-jih različni poti'],['globalna tabela','vse, kar ni v nobenem VRF'],['tunnel key','številka, ki loči dva tunela z istima naslovoma']]},
+dmvpn:{p:'Podjetje z dvajsetimi podružnicami bi za povezavo vsake z vsako potreboval 190 tunelov. Pri **DMVPN** ima vsaka naprava enega samega, ostale poišče sproti.',
+ k:['Tunel je **večtočkovni** (mGRE): nima cilja, zato se je treba za vsak paket vprašati, na kateri javni naslov gre.','Odgovor da **NHRP**. Podružnice se ob zagonu prijavijo pri **središču** in mu povedo svoj javni naslov.','Ko podružnica potrebuje drugo, gre prvi paket prek središča. To ji sporoči krajšo pot (**redirect**), nato odpre tunel neposredno (**shortcut**).','Čez tunel teče usmerjevalni protokol, šifriranje doda IPsec.'],
+ b:[['NHS','strežnik NHRP, torej središče'],['NBMA-naslov','javni naslov, na katerem je naprava dosegljiva'],['network-id','lokalna številka oblaka DMVPN'],['split horizon','pravilo, ki ga mora središče pri EIGRP izklopiti, sicer podružnice druga za drugo ne izvejo']]},
+qos:{p:'Ko nekdo nalaga veliko datoteko, telefonski pogovor začne sekati. Povezava ni pokvarjena, le polna je. **QoS** določi, kdo ima takrat prednost.',
+ k:['Promet najprej **označiš** (DSCP), čim bližje izvoru. Naprave naprej na poti gledajo samo oznako.','Nato ga po oznaki razvrstiš v **razrede** in razredom razdeliš hitrost. Govor dobi strogo prednost, a omejen delež.','Če je povezava počasnejša od vmesnika, promet **oblikuješ** na pravo hitrost; brez tega čakalne vrste sploh ne nastanejo.','QoS pomaga samo, ko je povezava polna. Hitrosti ne poveča.'],
+ b:[['class-map','kaj spada v razred'],['policy-map','kaj se z razredom zgodi'],['service-policy','kje in v katero smer politika velja'],['DSCP','oznaka v glavi IP: ef za govor, af21 za podatke, default za ostalo'],['shape / police','oblikovanje odvečne pakete zadrži, omejevanje jih zavrže']]},
+zbf:{p:'ACL gleda vsak paket posebej in si nič ne zapomni. **Požarni zid po območjih** pozna celo povezavo: odgovor spusti noter samo, če je nekdo od znotraj res nekaj vprašal.',
+ k:['Vmesnike razvrstiš v **območja**, na primer NOTRI in ZUNAJ. Med območjema privzeto ne gre **nič**.','Kar naj gre, dovoliš s **parom območij** (iz–v) in politiko. Par velja samo v eno smer.','**inspect** povezavo spremlja in odgovore spusti sam, **pass** spusti le pakete v eno smer, **drop** zavrže.','Promet na samo napravo je v posebnem območju **self**. Ta je brez para dovoljen.'],
+ b:[['zone security','območje'],['zone-pair','smer prometa med dvema območjema'],['class-map type inspect','kateri promet'],['policy-map type inspect','kaj se z njim zgodi']]},
+sla:{p:'Vmesnik proti ponudniku sveti zeleno, internet pa ne dela. Naprava tega ne opazi, ker gleda samo kabel. **IP SLA** redno preverja, ali se druga stran res oglasi.',
+ k:['**IP SLA** pošilja ping, povezavo TCP ali posnemani klic in meri odziv.','**Track** rezultat spremeni v stanje: Up ali Down. Z zamikom preprečiš, da bi skakalo.','Na to stanje vežeš **statično pot** ali HSRP: ko je Down, pot izgine.','**EEM** je majhen program: dogodek (padec objekta, ura, zapis v dnevniku) sproži ukaze.'],
+ b:[['icmp-echo','meritev s pingom'],['udp-jitter','meritev za govor, potrebuje odzivnik na drugi strani'],['track','objekt, ki ga spremljajo poti in HSRP'],['applet','program EEM: dogodek in oštevilčeni koraki']]},
+mcast:{p:'Video gleda sto ljudi. Če strežnik pošlje sto kopij, zapolni povezavo. Pri **multicastu** pošlje eno, omrežje pa jo razmnoži šele tam, kjer se poti razidejo.',
+ k:['Naslov skupine je iz obsega **224.0.0.0–239.255.255.255**. To ni naslov naprave, ampak kanala.','Računalnik se v skupino prijavi z **IGMP**, usmerjevalniki pa se med sabo dogovorijo s **PIM**.','Pri **sparse-mode** tok dobi samo, kdor ga zahteva. Oddajnik in prejemnik se najprej srečata na točki **RP**.','PIM nima svojih poti, uporablja navadno usmerjevalno tabelo. Zato mora OSPF že delati.'],
+ b:[['RP','skupna točka, ki jo morajo poznati vsi usmerjevalniki'],['BSR','naprava, ki naslov RP samodejno sporoči ostalim'],['IGMPv3','prejemnik lahko pove tudi, čigav tok želi'],['SSM','multicast z znanim oddajnikom, brez RP'],['RPF','naprava tok sprejme samo z vmesnika, prek katerega bi sama šla do oddajnika']]},
+utrd:{p:'Naprava s privzetimi nastavitvami dela, a tudi napadalcu. **Utrjevanje** zapre tisto, česar ne potrebuješ, in okrepi tisto, kar ostane.',
+ k:['Upravljanje: samo SSH z močnimi algoritmi, gesla shranjena s **scrypt**, omejeno število poskusov.','Procesor: **CoPP** omeji promet, namenjen sami napravi, da je poplava pingov ne ustavi.','Zunanji vmesnik: napravo skriješ (CDP, LLDP, ICMP) in zavračaš ponarejene naslove.','Sledljivost: kdo je kdaj vpisal kateri ukaz.'],
+ b:[['tip 9 (scrypt)','najmočnejši zapis gesla na IOS-XE'],['control-plane','nadzorna ravnina: promet za procesor naprave'],['parser view','seznam ukazov, ki jih sme uporabiti določena oseba'],['CoPP','omejitev prometa na nadzorno ravnino']]},
+nadzor:{p:'Za okvaro želiš izvedeti prej kot uporabniki. Naprave zato stanje sporočajo **nadzornemu sistemu**, na primer Zabbixu.',
+ k:['**SNMP**: sistem napravo redno sprašuje, naprava pa ob izpadu sama pošlje opozorilo (trap). Verzija 3 overja in šifrira.','**Syslog**: zapisi dogodkov. Omejiti jih je treba, da pomembni ne utonejo.','**NetFlow** pove, kdo se pogovarja s kom, **zrcaljenje** (SPAN, ERSPAN) pa pokaže cele pakete.','**EEM** in **NETCONF/RESTCONF** napravo upravljata brez človeka za tipkovnico.'],
+ b:[['priv','raven SNMPv3 z overjanjem in šifriranjem'],['view','del podatkov, ki jih skupina sme brati'],['trap','opozorilo, ki ga naprava pošlje sama'],['YANG','dogovorjena oblika podatkov za programe']]},
+nac:{p:'Kdor pride v stavbo in priklopi prenosnik, je v omrežju. Pri **802.1X** vrata stikala ostanejo zaprta, dokler se uporabnik ne prijavi.',
+ k:['Sodelujejo trije: računalnik (**odjemalec**), stikalo (**posrednik**) in strežnik **RADIUS**, ki odloči.','Stikalo gesla ne preverja, samo prenaša sporočila. Do prijave spusti samo promet EAP.','Naprave, ki se ne znajo prijaviti, preveriš po naslovu MAC (**MAB**). To je šibkejše, zato naj dobijo malo pravic.','Vnaprej določi, kaj se zgodi, če prijava ne uspe ali če strežnik ne odgovarja.'],
+ b:[['EAP','pogovor med računalnikom in strežnikom ob prijavi'],['port-control auto','vrata so zaprta do uspešne prijave'],['MAB','prijava z naslovom MAC namesto uporabnika'],['CoA','strežnik med sejo spremeni dovoljenja']]},
 static:{p:'Usmerjevalnik pozna samo omrežja, ki so priključena neposredno nanj. Paket za katero koli drugo omrežje **zavrže**, dokler mu ne poveš, kam naj ga pošlje.',
  k:['Za vsako oddaljeno omrežje vpišeš pot: ciljno omrežje, masko in **naslednji skok** (naslov sosednjega usmerjevalnika) ali izhodni vmesnik.','Vsak usmerjevalnik odloča sam. Pot mora biti nastavljena na vseh usmerjevalnikih na poti in **v obe smeri** – sicer paket pride do cilja, odgovor pa ne nazaj.','Kjer je izhod samo en, namesto mnogih poti zadošča **privzeta pot** 0.0.0.0/0: velja za vse, česar ni v tabeli.'],
  b:[['naslednji skok','naslov soseda, ki mu paket predaš – vedno v omrežju, ki ga imaš neposredno priključenega'],['administrativna razdalja (AD)','zaupanje viru poti; nižja zmaga: priključeno 0, statična 1, EIGRP 90, OSPF 110']]},
@@ -65,6 +92,9 @@ l2sec:{p:'V notranje omrežje pride vsak, ki se priključi na vtičnico: lahko p
 mgmt:{p:'Ko gre kaj narobe, moraš vedeti, **kaj** se je zgodilo, **kdaj** in **kdo** je bil prijavljen. Brez točne ure in zbranih dnevnikov tega ne ugotoviš.',
  k:['**NTP** poskrbi, da imajo vse naprave isto uro – časi v dnevnikih se šele potem ujemajo.','**Syslog** sporočila vseh naprav zbira na enem strežniku, da ostanejo tudi, če naprava odpove.','**AAA** enotno določi, kako se preveri prijava in kaj sme uporabnik.'],
  b:[['stratum','oddaljenost od točne ure: 1 je najbližje, odjemalec ima za eno več kot strežnik'],['stopnja (trap)','0 emergencies … 7 debugging; pošlje izbrano in vse resnejše'],['AAA','avtentikacija (kdo si), avtorizacija (kaj smeš), beleženje (kaj si delal)']]},
+ftp:{p:'Konfiguracije naprav morajo biti shranjene še kje drugje kot na napravah. Strežnik **FTP** jih sprejme samo od tistega, ki se prijavi, in zdrži tudi zelo velike datoteke, na primer nov IOS.',
+ k:['Naprava je **odjemalec**. Uporabnika in geslo ji vpišeš enkrat, potem se na strežnik prijavi sama.','FTP ima **dve povezavi** TCP: po vratih 21 gredo ukazi in prijava, po drugi datoteka. V **pasivnem** načinu obe odpre naprava.','Ukaz [[copy]] prenese enkrat, **archive** pa sam, ob vsakem shranjevanju in v rednih presledkih.','FTP **ni šifriran**: geslo in datoteka potujeta čitljivo, zato samo po notranjem omrežju.'],
+ b:[['ftp://naslov/ime','strežnik in datoteka na njem'],['TCP 21','vrata za prijavo in ukaze'],['pasivni način','podatkovno povezavo odpre odjemalec'],['$h','v poti ga naprava zamenja s svojim imenom'],['TFTP','preprostejši brat FTP: UDP 69, brez prijave']]},
 tftp:{p:'Ko stikalo odpove, novo dobiš v eni uri – nastavitev pa ne, če jih ni nikjer drugje. Zato naprave svojo konfiguracijo shranjujejo na **strežnik TFTP**, nove pa z njega dobijo osnovno.',
  k:['Naprava je **odjemalec**: konfiguracijo pošlje strežniku na vrata UDP 69. Ukaz [[copy]] to naredi enkrat, **archive** pa sam, ob vsakem shranjevanju in v rednih presledkih.','TFTP nima ne uporabnika ne gesla in ničesar ne šifrira. Zato teče samo v notranjem omrežju, dostop pa omejiš z **ACL**.','Tudi usmerjevalnik je lahko **strežnik**: ponudi eno datoteko, npr. začetno konfiguracijo za nova stikala.','Naprava mora imeti pot do strežnika in strežnik **pot nazaj** do izvornega naslova. Izvor določiš sam, da je vedno isti.'],
  b:[['tftp://naslov/ime','strežnik in datoteka na njem'],['$h','v poti ga naprava zamenja s svojim imenom'],['flash, bootflash','trajni pomnilnik naprave: na stikalu flash, na usmerjevalniku bootflash'],['UDP 69','vrata, na katerih posluša strežnik']]},
@@ -322,17 +352,24 @@ const UKAZI=[
 [/^ip arp inspection trust/,'Povezava proti omrežju: tam so naprave z ročnimi naslovi, ki jih na seznamu ni, zato se ne preverja.'],
 // upravljanje
 [/^ip tftp source-interface (\S+)/,'Vsi paketi TFTP iz {dev} imajo za izvor naslov vmesnika **$1**. Strežnik zato vedno vidi isti naslov, tudi če se pot spremeni.'],
+[/^ip tftp blocksize (\d+)/,'Blok ima zdaj **$1 bajtov** namesto 512. Potrditev je zato manj in prenos je hitrejši.'],
+[/^ip ftp username (\S+)/,'{dev} se na strežnik prijavi kot **$1**. Zato uporabnika v naslovu ftp:// ne pišeš.'],
+[/^ip ftp password/,'Geslo za istega uporabnika. Uporabita ga ukaz [[copy]] in arhiv.'],
+[/^ip ftp source-interface (\S+)/,'Vsi paketi FTP iz {dev} imajo za izvor naslov vmesnika **$1**, zato strežnik vedno vidi isti naslov.'],
+[/^ip ftp passive/,'Strežnik ne odpira povezav proti napravi. Obe, prijavo in podatke, odpre {dev}, zato ju požarni zid prepusti.'],
+[/^file prompt quiet/,'Ukaz [[copy]] sicer vpraša za naslov in ime datoteke. Programu nihče ne odgovori, zato bi obstal.'],
 [/^archive$/,'Odpre nastavitve samodejnega arhiva. Sam še ne naredi nič, dokler ne poveš, kam in kdaj.'],
 [/^path (boot)?flash:/,'Kopija ostane na sami napravi. **$h** naprava zamenja s svojim imenom, **$t** s časom, zato nobena kopija ne prepiše prejšnje.'],
-[/^path tftp/,'Kam gre kopija: strežnik in ime datoteke. **$h** naprava zamenja s svojim imenom, zato je ukaz na vseh napravah enak, datoteke pa se ne prepišejo.'],
+[/^path t?ftp/,'Kam gre kopija: strežnik in ime datoteke. **$h** naprava zamenja s svojim imenom, zato je ukaz na vseh napravah enak, datoteke pa se ne prepišejo.'],
 [/^write-memory$/,'Kopija nastane ob vsakem shranjevanju konfiguracije, torej po vsaki potrjeni spremembi.'],
 [/^time-period (\d+)/,'Kopija nastane še vsakih **$1 minut**, tudi če nihče ne shrani.'],
 [/^(write memory|copy running-config startup-config)$/,'Tekoča konfiguracija je samo v RAM-u in ob izpadu elektrike izgine. Ukaz jo zapiše v **startup-config**, iz katere se naprava zažene.'],
-[/^copy running-config tftp/,'Ročna kopija, takoj. Najprej **kaj** (tekoča konfiguracija), nato **kam** (strežnik in ime datoteke). Ukaz je v privilegiranem načinu.'],
-[/^copy tftp/,'Obratna smer: najprej **od kod** (strežnik in datoteka), nato **kam** (flash te naprave). Ime ostane isto.'],
+[/^copy running-config t?ftp/,'Ročna kopija, takoj. Najprej **kaj** (tekoča konfiguracija), nato **kam** (strežnik in ime datoteke). Ukaz je v privilegiranem načinu.'],
+[/^copy t?ftp/,'Obratna smer: najprej **od kod** (strežnik in datoteka), nato **kam** (flash te naprave). Ime ostane isto.'],
 [/^tftp-server /,'{dev} odslej sam odgovarja na zahteve TFTP, a samo za **to datoteko** in samo naslovom iz ACL na koncu.'],
 [/^show archive/,'Koliko kopij je že in kako se bo imenovala naslednja. Takoj po nastavitvi je še nič.'],
 [/^show running-config \| section archive/,'Samo del konfiguracije o arhivu: pot, shranjevanje in čas.'],
+[/^show running-config \| include ip t?ftp/,'Samo vrstice o odjemalcu: uporabnik, geslo, izvor in način.'],
 [/^show running-config \| include tftp/,'Vse vrstice, v katerih je beseda tftp: izvor, pot arhiva in ponujena datoteka.'],
 [/^ntp master (\d+)/,'{dev} je vir ure s stratumom $1. Uporabiš, kadar ni dostopa do prave ure v internetu.'],
 [/^ntp server /,'Od tu {dev} jemlje čas. Naslov mora biti dosegljiv.'],
@@ -402,7 +439,7 @@ function kje(c,dev,tab,topo){
     if(H.length)return{t:`omrežje, v katerem ${H.length===1?'je':H.length===2?'sta':'so'} ${in_(H)}`,a};const v=X.find(r=>/^VLAN/.test(r.i));if(v)return{t:`omrežje ${v.i}`,a};
     return{t:N.length>1?`povezava ${N.join('–')}`:`omrežje na ${N[0]} ${X[0].i}`,a}};
   T.forEach((t,j)=>{const p=T[j-1]||'',nx=T[j+1]||'';let m;
-    if(m=/^tftp:\/\/([\d.]+)\//.exec(t)){const e=R4.find(r=>r.a===m[1]);if(e)add(m[1],host(e.d)?`naslov strežnika ${e.d}`:`${e.d}, ${e.i}`,[e.raw]);return}
+    if(m=/^t?ftp:\/\/([\d.]+)\//.exec(t)){const e=R4.find(r=>r.a===m[1]);if(e)add(m[1],host(e.d)?`naslov strežnika ${e.d}`:`${e.d}, ${e.i}`,[e.raw]);return}
     if(IP4.test(t)){
       if(/^255\./.test(t)){const l=dol(t);if(!/^255\.255\.255\.255$/.test(t))add(t,`maska /${l}${l>=24&&l<31?` (${vel(l)-2} ${l===30?'uporabna naslova':'uporabnih naslovov'})`:''}`);return}
       if(/^0\./.test(t)){if(t!=='0.0.0.0'){const l=32-Math.log2(n4(t)+1);add(t,`obrnjena maska /${l}: 255.255.255.255 − ${[24,16,8,0].map(b=>Math.floor((2**32-vel(l))/2**b)%256).join('.')}`)}return}
@@ -423,7 +460,7 @@ function kje(c,dev,tab,topo){
   return out}
 
 // animacija »Kako deluje« za temo scenarija (kjer se ime razlikuje)
-const ANI={ospfarea:'ospf',ospfstub:'ospf',ipsec:'gre',mgmt:'ntp',vtpmst:'vtp'};
+const ANI={nac:'dot1x',ospfarea:'ospf',ospfstub:'ospf',ipsec:'gre',mgmt:'ntp',vtpmst:'vtp'};
 window.VODENO={UVOD,KORAKI,UKAZI,kje,anim:id=>ANI[id]||id,
  korak:t=>{if(t.vod)return t.vod;const k=`${t.title} | ${t.steps.map(s=>[].concat(s[2])[0]).join(' | ')}`,r=KORAKI.find(x=>x[0].test(k));return r?{z:r[1].z.replace(/\{dev\}/g,t.dev),c:r[1].c,g:r[1].g.replace(/\{dev\}/g,t.dev)}:null},
  // »Vrni se v privilegirani način« (end) ni svoj korak (zahteva uporabnika)

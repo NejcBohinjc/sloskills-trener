@@ -2,7 +2,7 @@
 // Zagon: node test/naslovi.test.js
 const fs=require('fs'),path=require('path'),vm=require('vm');
 const root=path.join(__dirname,'..'),read=f=>fs.readFileSync(path.join(root,f),'utf8'),ctx={window:{}};vm.createContext(ctx);
-for(const f of ['data-potek.js','vrstni-red.js','data-cisco.js','data-win.js','data-linux.js','data-igra.js','data-t26.js','data-preveri.js','data-scen.js','data-mix.js','data-2027.js','data-dopol.js','data-ios.js','data-naloga.js','data-show.js'])vm.runInContext(read(f),ctx,{filename:f});
+for(const f of ['data-potek.js','vrstni-red.js','data-cisco.js','data-win.js','data-linux.js','data-igra.js','data-t26.js','data-preveri.js','data-scen.js','data-mix.js','data-2027.js','data-dopol.js','data-nove.js','data-napr.js','data-ios.js','data-naloga.js','data-show.js'])vm.runInContext(read(f),ctx,{filename:f});
 const app=read('app.js'),cut=(a,b)=>{const i=app.indexOf(a),j=app.indexOf(b,i);if(i<0||j<0)throw new Error('V app.js ne najdem: '+a);return app.slice(i,j)};
 vm.runInContext(cut('/* ---------- normalizacija Cisco','/* ---------- trener')+cut('function icon(','function shuffle')+cut('function icon2(','// številka AS')+read('mreza.js')+'\n'+read('pregled.js')+'\n'+read('data-vrednosti.js')+'\n'+read('naslovi.js'),ctx,{filename:'naslovi.js'});
 const W=ctx.window,A=W.NASLOVI,fails=[];let checks=0;const ok=(n,a)=>{checks++;if(!a)fails.push(n)};

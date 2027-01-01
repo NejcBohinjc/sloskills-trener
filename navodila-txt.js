@@ -20,10 +20,13 @@ const tabele=T=>[T.legend,...(T.legends||[])].filter(Boolean).flatMap(L=>['',...
 function razlike(X,op=[]){const L=[...op,...(X&&X.vrata||[]).map(t=>t+'.'),...(X&&X.dod||[]),X&&X.izpusceno&&X.izpusceno.length?'Packet Tracer ne podpira: '+X.izpusceno.join(', ')+'. Tega v datoteki ni in v njem ne moreš vaditi.':''].filter(Boolean);return L.length?[...nas('Packet Tracer'),...L.flatMap(t=>odst(t,'- '))]:[]}
 const zacetek=(n,ime)=>[n,'='.repeat(n.length),...(ime?['Topologija: '+ime]:[]),''];
 const PT={tftp:'Packet Tracer nima ukazov archive, ip tftp in tftp-server – v PT na strežniku vklopi storitev TFTP in konfiguracijo kopiraj z ukazom copy running-config tftp: (naslov in ime vpišeš, ko vpraša).',
+  ftp:'Packet Tracer nima ukazov archive, ip ftp source-interface in EEM – v PT na strežniku vklopi storitev FTP z uporabnikom kopije, na napravi vpiši ip ftp username in ip ftp password ter konfiguracijo kopiraj z ukazom copy running-config ftp: (naslov in ime vpišeš, ko vpraša).',
   ipsec:'Packet Tracer ne podpira IKEv2 – v PT nastavi GRE tunel in poti, IPsec del preskoči (ali uporabi IKEv1: crypto isakmp).',
   vtpmst:'Packet Tracer ne podpira VTP v3 in MST – uporabi vtp version 2 in spanning-tree mode rapid-pvst z vlan … priority.',
   l2sec:'Dynamic ARP Inspection v Packet Tracerju morda ni na voljo – preskoči ga, če ukaz ne obstaja.',
-  eigrp:'Packet Tracer nima imenovanega EIGRP (router eigrp IME) – če naloga zahteva imenovanega, uporabi klasični router eigrp AS.'};
+  eigrp:'Packet Tracer nima imenovanega EIGRP (router eigrp IME) – če naloga zahteva imenovanega, uporabi klasični router eigrp AS.',
+  vrf:'Packet Tracer ne podpira VRF (vrf definition).',qos:'Packet Tracer politike QoS ne uporabi na vmesniku (service-policy), zato učinka ne vidiš.',zbf:'Packet Tracer podpira samo del požarnega zidu po območjih.',dmvpn:'Packet Tracer ne podpira DMVPN – v njem nastavi navadne tunele GRE od točke do točke.',sla:'Packet Tracer ne podpira IP SLA, track in EEM.',mcast:'Packet Tracer ne podpira usmerjanja multicasta (PIM).',
+  utrd:'Packet Tracer pozna samo del ukazov za utrjevanje. Brez CoPP, gesel tipa 9 in izbire algoritmov SSH.',nadzor:'Packet Tracer ne podpira SNMPv3, EEM, NETCONF in RESTCONF.',nac:'Packet Tracer pozna samo osnovni 802.1X, brez MAB in VLAN-a za goste.'};
 const uvod=(H,out,o)=>o.prazno?`**Nastavi ${H.devs.length} ${naprSt(H.devs.length)}:** ${H.devs.map(d=>d.dev).join(', ')}. Naprave v datoteki so brez nastavitev, zato najprej vsem vmesnikom nastavi naslove iz tabele in jih vklopi.${o.gostje?' Računalniki naslove že imajo.':' Računalnikom in strežnikom nastavi naslov, masko in privzeti prehod (kjer piše DHCP ali SLAAC, naj naslov dobijo sami).'}`:glava(H,out);
 const PRIJAVA='Prijava v naprave: uporabnik netadmin, geslo Skills@2027 (tudi za enable).';
 // zahteve naloge; pri prosti izbiri algoritmov so osnovna navodila enaka kot na zaslonu (izbira.js)

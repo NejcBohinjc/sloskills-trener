@@ -5836,6 +5836,7 @@ for(const k in window.IOSHELP){const T={};let cur='';
 /* Dopolnitve: nadaljevanja, ki jih gornji seznami nimajo (»summary-address ?« je prej izpisal »Unrecognized command«). Vrstice po načinih (»## način,način«):
    »pot :: beseda|opis ; beseda|opis« (IF = vrste vmesnikov, CR = ukaz je lahko končan), »+ :: pot ; pot« = ukaz je tu končan, »pot => cilj« = iste možnosti kot pri cilju ($1 = izbrana beseda iz {…}), {a,b} = vsaka od besed.
    »?« pred potjo: seznam je samo za »?« in Tab, ker morda ni popoln – ukaza, ki ga tu ni, Ekstremno zaradi njega ne zavrne (T['?'+pot]). */
+for(const k of ['service-group','network-group','profile','applet','ip-sla-tcp','ip-sla-jitter','cp','view','archive-log-cfg','mon-erspan-src','mon-erspan-src-dst','sg-radius','locsvr-da-radius','cmap'])window.IOSHELP[k]=window.IOSHELP[k]||{'':[]};
 const DOP=`## router:ospf
 + :: area <0-4294967295> stub {no-ext-capability no-summary,no-summary no-ext-capability} ; area <0-4294967295> range A.B.C.D A.B.C.D cost <0-16777214> {advertise,not-advertise}
 area <0-4294967295> range A.B.C.D A.B.C.D {advertise,not-advertise} cost :: <0-16777214>|Advertised metric for this range
@@ -6188,6 +6189,9 @@ redistribute {connected,eigrp <1-65535>,mobile,odr,rip,ospf <1-65535>,static,isi
 table-map :: WORD|route-map name
 ?table-map WORD :: filter|Selective route download ; CR
 ## router:bgp
+neighbor {A.B.C.D,X:X:X:X::X,WORD} maximum-prefix <1-2147483647> <1-100> :: restart|Restart bgp connection after limit is exceeded ; warning-only|Only give warning message when limit is exceeded ; CR
+neighbor {A.B.C.D,X:X:X:X::X,WORD} maximum-prefix <1-2147483647> restart :: <1-65535>|Restart interval in minutes
+neighbor {A.B.C.D,X:X:X:X::X,WORD} maximum-prefix <1-2147483647> <1-100> restart :: <1-65535>|Restart interval in minutes
 address-family ipv4 {multicast,unicast} :: CR
 address-family ipv4 vrf :: WORD|Specify VRF name
 + :: address-family ipv4 vrf WORD
@@ -6818,6 +6822,10 @@ random-detect :: discard-class-based|Enable discard-class-based WRED as drop pol
 police cir percent :: <1-100>|Percentage of the interface bandwidth
 + :: pass ; random-detect {dscp-based,precedence-based,ecn}
 ?police {<8000-100000000000>,cir <8000-100000000000>} conform-action :: drop|drop packet ; set-dscp-transmit|set dscp and send it ; set-prec-transmit|rewrite packet precedence and send it ; transmit|transmit packet
+police {<8000-100000000000>,cir <8000-100000000000>} conform-action {drop,transmit,set-dscp-transmit <0-63>,set-prec-transmit <0-7>} :: exceed-action|action when rate is within conform and conform + exceed burst ; CR
+police {<8000-100000000000>,cir <8000-100000000000>} conform-action {drop,transmit,set-dscp-transmit <0-63>,set-prec-transmit <0-7>} exceed-action :: drop|drop packet ; set-dscp-transmit|set dscp and send it ; set-prec-transmit|rewrite packet precedence and send it ; transmit|transmit packet
+police {<8000-100000000000>,cir <8000-100000000000>} conform-action {drop,transmit,set-dscp-transmit <0-63>,set-prec-transmit <0-7>} exceed-action {drop,transmit,set-dscp-transmit <0-63>,set-prec-transmit <0-7>} :: violate-action|action when rate is greater than conform + exceed burst ; CR
+police {<8000-100000000000>,cir <8000-100000000000>} conform-action {drop,transmit,set-dscp-transmit <0-63>,set-prec-transmit <0-7>} exceed-action {drop,transmit,set-dscp-transmit <0-63>,set-prec-transmit <0-7>} violate-action :: drop|drop packet ; set-dscp-transmit|set dscp and send it ; set-prec-transmit|rewrite packet precedence and send it ; transmit|transmit packet
 ## pmap-c-police
 {conform-action,exceed-action,violate-action} :: drop|drop packet ; set-cos-transmit|rewrite packet cos and send it ; set-dscp-transmit|set dscp and send it ; set-prec-transmit|rewrite packet precedence and send it ; transmit|transmit packet
 + :: {conform-action,exceed-action,violate-action} {drop,transmit}
@@ -7391,7 +7399,291 @@ username WORD password {0,7} :: LINE|The user password
 ?clear crypto sa map :: WORD|Crypto map name
 ?clear ip bgp {*,all,external,<1-4294967295>,A.B.C.D} {soft in,soft out,in prefix-filter} :: CR
 ?clear ip bgp peer-group :: WORD|BGP peer-group name
-?write {network,terminal} :: CR`;
+?write {network,terminal} :: CR
+## config
+ :: file|Adjust file system parameters
+file :: prompt|Prompt level
+file prompt :: alert|Prompt only for destructive file operations ; noisy|Confirm all file operation parameters ; quiet|Seldom prompt for file operations ; CR
+file prompt {alert,noisy,quiet} :: CR
+ip icmp rate-limit :: unreachable|Rate limit unreachable messages
+ip icmp rate-limit unreachable :: <1-4294967295>|Once per milliseconds ; DF|code 4, fragmentation needed and DF set ; log|log ICMP unreachables exceeding rate limit ; CR
+?ip icmp rate-limit unreachable <1-4294967295> :: log|log ICMP unreachables exceeding rate limit ; CR
+mac address-table notification :: change|Enable/Disable MAC Notification feature on the switch ; mac-move|Enable Mac Move Notification ; threshold|Configure L2 Fib occupancy threshold monitoring
+mac address-table notification mac-move :: CR
+?mac address-table notification threshold :: interval|Interval between the MAC Threshold Notification traps ; limit|Number of table entries(in %) for mac threshold trap ; CR
+?mac address-table notification change :: history-size|Number of MAC notifications to be stored ; interval|Interval between the MAC notifications ; CR
+crypto ipsec security-association replay :: disable|Disable replay checking ; window-size|Set replay window size.
+crypto ipsec security-association replay window-size :: 1024|Window size of 1024 ; 128|Window size of 128 ; 256|Window size of 256 ; 512|Window size of 512 ; 64|Window size of 64 (default)
+parameter-map :: type|type of parameter-map
+parameter-map type :: inspect|inspect type parameter-map ; inspect-global|inspect-global type parameter-map ; inspect-vrf|inspect-vrf type parameter-map ; inspect-zone|inspect-zone type parameter-map
+parameter-map type inspect :: WORD|parameter-map name ; default|System default parameter-map
+ip ssh server algorithm encryption :: aes128-ctr|AES128 CTR mode ; aes192-ctr|AES192 CTR mode ; aes256-ctr|AES256 CTR mode ; aes128-gcm|AES128 GCM mode ; aes256-gcm|AES256 GCM mode ; aes128-gcm@openssh.com|AES128 GCM mode ; aes256-gcm@openssh.com|AES256 GCM mode ; aes128-cbc|AES128 CBC mode ; aes192-cbc|AES192 CBC mode ; aes256-cbc|AES256 CBC mode ; 3des-cbc|3DES CBC mode
+ip ssh server algorithm encryption {aes128-ctr,aes192-ctr,aes256-ctr,aes128-gcm,aes256-gcm,aes128-gcm@openssh.com,aes256-gcm@openssh.com,aes128-cbc,aes192-cbc,aes256-cbc,3des-cbc} => ip ssh server algorithm encryption aes256-ctr
+ip ssh server algorithm encryption aes256-ctr :: aes128-ctr|AES128 CTR mode ; aes192-ctr|AES192 CTR mode ; aes256-ctr|AES256 CTR mode ; aes128-gcm|AES128 GCM mode ; aes256-gcm|AES256 GCM mode ; aes128-gcm@openssh.com|AES128 GCM mode ; aes256-gcm@openssh.com|AES256 GCM mode ; aes128-cbc|AES128 CBC mode ; aes192-cbc|AES192 CBC mode ; aes256-cbc|AES256 CBC mode ; 3des-cbc|3DES CBC mode ; CR
+ip ssh server algorithm encryption aes256-ctr {aes128-ctr,aes192-ctr,aes256-ctr,aes128-gcm,aes256-gcm,aes128-gcm@openssh.com,aes256-gcm@openssh.com,aes128-cbc,aes192-cbc,aes256-cbc,3des-cbc} => ip ssh server algorithm encryption aes256-ctr
+ip ssh server algorithm mac :: hmac-sha2-256|HMAC-SHA2-256 ; hmac-sha2-512|HMAC-SHA2-512 ; hmac-sha2-256-etm@openssh.com|HMAC-SHA2-256-ETM ; hmac-sha2-512-etm@openssh.com|HMAC-SHA2-512-ETM ; hmac-sha1|HMAC-SHA1 ; hmac-sha1-96|HMAC-SHA1-96
+ip ssh server algorithm mac {hmac-sha2-256,hmac-sha2-512,hmac-sha2-256-etm@openssh.com,hmac-sha2-512-etm@openssh.com,hmac-sha1,hmac-sha1-96} => ip ssh server algorithm mac hmac-sha2-256
+ip ssh server algorithm mac hmac-sha2-256 :: hmac-sha2-256|HMAC-SHA2-256 ; hmac-sha2-512|HMAC-SHA2-512 ; hmac-sha2-256-etm@openssh.com|HMAC-SHA2-256-ETM ; hmac-sha2-512-etm@openssh.com|HMAC-SHA2-512-ETM ; hmac-sha1|HMAC-SHA1 ; hmac-sha1-96|HMAC-SHA1-96 ; CR
+ip ssh server algorithm mac hmac-sha2-256 {hmac-sha2-256,hmac-sha2-512,hmac-sha2-256-etm@openssh.com,hmac-sha2-512-etm@openssh.com,hmac-sha1,hmac-sha1-96} => ip ssh server algorithm mac hmac-sha2-256
+snmp-server enable traps snmp :: authentication|Enable authentication trap ; coldstart|Enable coldStart trap ; linkdown|Enable linkDown trap ; linkup|Enable linkUp trap ; warmstart|Enable warmStart trap ; CR
+snmp-server enable traps snmp {authentication,coldstart,linkdown,linkup,warmstart} => snmp-server enable traps snmp
+logging :: count|Count every log message and timestamp last occurrence
++ :: logging count
+logging rate-limit :: <1-10000>|Messages per second ; all|(0-7) all messages ; console|(0-7) console messages
+logging rate-limit {all,console} :: <1-10000>|Messages per second
+logging rate-limit {<1-10000>,all <1-10000>,console <1-10000>} :: except|Messages of this severity or higher ; CR
+logging rate-limit {<1-10000>,all <1-10000>,console <1-10000>} except :: <0-7>|Logging severity level ; alerts|Immediate action needed ; critical|Critical conditions ; debugging|Debugging messages ; emergencies|System is unusable ; errors|Error conditions ; informational|Informational messages ; notifications|Normal but significant conditions ; warnings|Warning conditions
+ip http access-class :: <1-99>|Access list number ; ipv4|IPv4 access-class ; ipv6|IPv6 access-class
+ip http access-class ipv4 :: <1-99>|Access list number ; WORD|Access list name
+ip http access-class ipv6 :: WORD|IPv6 access list name
++ :: aaa authorization network {default,WORD} {group WORD,group radius,group tacacs+,local} ; aaa accounting dot1x {default,WORD} {start-stop,stop-only} group {WORD,radius,tacacs+} ; aaa accounting dot1x default none
+aaa authorization network {default,WORD} :: group|Use server-group. ; local|Use local database. ; none|No authorization (always succeeds).
+aaa authorization network {default,WORD} group :: WORD|Server-group name ; radius|Use list of all Radius hosts. ; tacacs+|Use list of all Tacacs+ hosts.
+aaa accounting dot1x {default,WORD} :: none|No accounting. ; start-stop|Record start and stop without waiting ; stop-only|Record stop when service terminates.
+aaa accounting dot1x {default,WORD} {start-stop,stop-only} :: group|Use Server-group
+aaa accounting dot1x {default,WORD} {start-stop,stop-only} group :: WORD|Server-group name ; radius|Use list of all Radius hosts. ; tacacs+|Use list of all Tacacs+ hosts.
+ip nat inside source list <1-2699> {interface <if>,pool WORD} vrf :: WORD|VPN Routing/Forwarding instance name
+ip nat inside source list <1-2699> {interface <if>,pool WORD} vrf WORD :: match-in-vrf|match incoming vrf ; overload|Overload an address translation ; CR
+ip :: bgp-community|format for BGP community ; pim|PIM global commands ; multicast-routing|Enable IP multicast forwarding
+ :: object-group|Configure object groups ; netconf-yang|Configure NETCONF YANG ; restconf|Configure RESTCONF ; security|Infra Security CLIs ; radius-server|Modify RADIUS query parameters ; control-plane|Configure control plane services ; parser|Configure parser ; event|Event related configuration commands ; parameter-map|parameter map
+?ip multicast-routing :: distributed|Distributed multicast switching ; vrf|Select VPN Routing/Forwarding instance ; CR
+?ip bgp-community :: new-format|select aa:nn format for BGP community
++ :: ip bgp-community new-format ; netconf-yang ; netconf-yang feature candidate-datastore ; restconf ; ip multicast-routing ; ip multicast-routing distributed ; ntp logging ; ntp update-calendar ; ip sla responder ; ip sla logging traps ; control-plane ; service sequence-numbers ; service tcp-keepalives-in ; service tcp-keepalives-out ; service pad ; logging count ; ip http authentication local ; mac address-table notification mac-move ; spanning-tree pathcost method {long,short}
+object-group :: network|network group ; service|service group ; security|Security group ; fqdn|FQDN group
+object-group {network,service,security,fqdn} :: WORD|object-group name
+ip pim :: accept-register|Registers accept filter ; accept-rp|RP accept filter ; autorp|Configure AutoRP global operations ; bsr-candidate|Candidate bootstrap router (candidate BSR) ; register-source|Source address for PIM Register ; rp-address|PIM RP-address (Rendezvous Point) ; rp-candidate|To be a PIMv2 RP candidate ; send-rp-announce|Auto-RP send RP announcement ; send-rp-discovery|Auto-RP send RP discovery message (as RP-mapping agent) ; spt-threshold|Source-tree switching threshold ; ssm|Configure Source Specific Multicast ; vrf|Select VPN Routing/Forwarding instance ; bidir-enable|Enable Bidir-PIM ; dm-fallback|Fallback group mode is Dense ; log-neighbor-changes|Log PIM neighbor up/down and DR changes ; maximum|PIM memory limits ; register-rate-limit|Rate limit for PIM data registers ; rp-announce-filter|Auto-RP announce message filter ; sparse|This command is specific to PIM-Sparse Mode
+?ip pim {accept-register,accept-rp,autorp,bidir-enable,dm-fallback,log-neighbor-changes,maximum,register-rate-limit,register-source,rp-announce-filter,send-rp-announce,send-rp-discovery,sparse,spt-threshold,vrf} :: CR
+ip pim rp-address :: A.B.C.D|IP address of Rendezvous-point for group
+?ip pim rp-address A.B.C.D :: <1-99>|Access-list reference for group ; <1300-1999>|Access-list reference for group (expanded range) ; WORD|IP Named Standard Access list ; override|Overrides dynamically learnt RP mappings ; CR
+ip pim {bsr-candidate,rp-candidate} :: IF
+?ip pim bsr-candidate <if> :: <0-32>|Hash Mask length for RP selection ; CR
+?ip pim bsr-candidate <if> <0-32> :: <0-255>|Priority value for candidate bootstrap router ; CR
+?ip pim rp-candidate <if> :: group-list|group-list ; interval|RP candidate advertisement interval ; priority|RP candidate priority ; CR
+ip pim ssm :: default|Use 232/8 group range for SSM ; range|ACL for group range to be used for SSM
+ip pim ssm range :: <1-99>|Access list number ; WORD|IP named access list
++ :: ip pim ssm default
+security :: passwords|Password security CLIs ; authentication|Authentication security CLIs
+security passwords :: min-length|Minimum length of passwords
+security passwords min-length :: <0-16>|Minimum length of all user/enable passwords
+radius-server :: attribute|Customize selected radius attributes ; dead-criteria|Set the criteria used to decide when a radius server is marked dead ; deadtime|Time to stop using a server that doesn't respond ; host|Specify a RADIUS server ; key|encryption key shared with the radius servers ; load-balance|Radius load-balancing options ; retransmit|Specify the number of retries to active server ; timeout|Time to wait for a RADIUS server to reply ; vsa|Vendor specific attribute configuration
+radius-server dead-criteria :: time|The time during which no properly formed response must be received from the RADIUS server ; tries|The number of times the router must fail to receive a response from the radius server to mark it as dead
+radius-server dead-criteria time :: <1-120>|Time in seconds during which no response must be received from the RADIUS server to mark it as dead
+?radius-server dead-criteria time <1-120> :: tries|The number of times the router must fail to receive a response from the radius server to mark it as dead ; CR
+radius-server dead-criteria {tries,time <1-120> tries} :: <1-100>|Number of transmits to radius server without responses before marking server as dead
+?radius-server dead-criteria tries <1-100> :: time|The time during which no properly formed response must be received from the RADIUS server ; CR
+radius-server deadtime :: <1-1440>|Length of time, in minutes, for which a RADIUS server is skipped over by transaction requests
+## if
+ip pim dr-priority :: <0-4294967294>|DR priority, preference given to larger value
+ip pim query-interval :: <1-65535>|Query interval in seconds or milliseconds
+ip pim query-interval <1-65535> :: msec|Query interval in milliseconds ; CR
+ip igmp access-group :: <1-199>|IGMP group access list ; <1300-2699>|IGMP group access list (expanded range) ; WORD|IGMP group named access list
+ip igmp access-group {<1-199>,<1300-2699>,WORD} :: CR
++ :: authentication event {no-response,fail,server dead,server alive} action authorize vlan <1-4094> ; authentication event server {dead,alive} action reinitialize ; authentication event fail action next-method ; authentication event fail retry <0-5> action {next-method,authorize vlan <1-4094>}
+authentication event no-response :: action|Required action for event
+authentication event fail :: action|Required action for event ; retry|Number of times to retry failed authentications
+authentication event server :: alive|Configure AAA server alive actions ; dead|Configure AAA server dead actions
+authentication event server {dead,alive} :: action|Required action for event
+authentication event {no-response,fail,server dead,server alive} action :: authorize|Authorize the port
+authentication event {no-response,fail,server dead,server alive} action authorize :: vlan|Configure Authorization Vlan
+authentication event server {dead,alive} action :: reinitialize|Reinitialize all client(s)
+ :: if-state|Interface state ; qos|Quality of Service ; mab|MAC Authentication Bypass Interface Config Commands
+if-state :: nhrp|enable NHRP control of interface state
++ :: if-state nhrp ; qos pre-classify ; mab ; mab eap ; ip nbar protocol-discovery ; tunnel path-mtu-discovery ; authentication periodic
+qos :: pre-classify|Enable QOS classification before packets are tunnel encapsulated
+ipv6 nd router-preference :: high|High default router preference ; low|Low default router preference ; medium|Medium default router preference
+## line
+ :: ipv6|IPv6 options
+ipv6 :: access-class|Filter connections based on an IPv6 access list
+?ipv6 access-class :: WORD|Access-list name
+?ipv6 access-class WORD :: in|Filter incoming connections ; out|Filter outgoing connections
++ :: ipv6 access-class WORD {in,out}
+## cmap
+match {dscp,ip dscp} {af11,af12,af13,af21,af22,af23,af31,af32,af33,af41,af42,af43,cs1,cs2,cs3,cs4,cs5,cs6,cs7,default,ef,<0-63>} => match dscp ef
+match dscp ef {af11,af12,af13,af21,af22,af23,af31,af32,af33,af41,af42,af43,cs1,cs2,cs3,cs4,cs5,cs6,cs7,default,ef,<0-63>} => match dscp ef
+?match protocol :: bittorrent|bittorrent ; dns|Domain Name Server ; ftp|File Transfer Protocol ; h323|H323 Protocol ; http|World Wide Web traffic ; https|Secure HTTP ; icmp|ICMP ; imap|Internet Message Access Protocol ; imaps|Secure IMAP ; netflix|Netflix ; ntp|Network Time Protocol ; pop3|Post Office Protocol ; rtp|Real Time Protocol ; secure-http|Secured HTTP ; sip|Session Initiation Protocol ; smtp|Simple Mail Transfer Protocol ; ssh|Secured Shell ; tcp|TCP ; telnet|Telnet ; tftp|Trivial File Transfer Protocol ; udp|UDP ; youtube|YouTube
+?match protocol {bittorrent,netflix,secure-http,youtube,imaps,icmp,smtp,ssh,http,https,dns} :: CR
+## track
+ :: object|object to be tracked
+object :: <1-1000>|Tracked object
+?object <1-1000> :: not|boolean NOT of an object ; weight|weighting for object ; CR
+## ext-nacl
+?{permit,deny} object-group WORD {any,object-group WORD} {any,object-group WORD} :: log|Log matches against this entry ; CR
+## service-group
+ :: description|Object-group description ; group-object|Nested object-group ; tcp|Transmission Control Protocol ; udp|User Datagram Protocol ; tcp-udp|TCP or UDP protocol ; icmp|Internet Control Message Protocol ; ip|Any Internet Protocol ; esp|Encapsulation Security Payload ; gre|Cisco's GRE tunneling ; ospf|OSPF routing protocol ; eigrp|Cisco's EIGRP routing protocol
+description :: LINE|Object-group description
+group-object :: WORD|Nested object-group name
+{tcp,udp,tcp-udp} :: eq|Match only packets on a given port number ; gt|Match only packets with a greater port number ; lt|Match only packets with a lower port number ; range|Match only packets in the range of port numbers ; source|Source port ; CR
+?{tcp,udp,tcp-udp} {eq,gt,lt} :: <0-65535>|Port number ; bgp|Border Gateway Protocol (179) ; domain|Domain Name Service (53) ; ftp|File Transfer Protocol (21) ; ftp-data|FTP data connections (20) ; ntp|Network Time Protocol (123) ; pop3|Post Office Protocol v3 (110) ; smtp|Simple Mail Transport Protocol (25) ; syslog|Syslog (514) ; telnet|Telnet (23) ; tftp|Trivial File Transfer Protocol (69) ; www|World Wide Web (HTTP, 80)
+?{tcp,udp,tcp-udp} {eq,gt,lt} {telnet,ftp,www,domain,smtp,<0-65535>} :: CR
++ :: icmp ; ip ; esp ; gre ; ospf ; eigrp
+## network-group
+host Hostname or A.B.C.D :: CR
+A.B.C.D {A.B.C.D,/nn} :: CR
+range A.B.C.D A.B.C.D :: CR
+group-object WORD :: CR
+ :: description|Object-group description ; group-object|Nested object-group ; host|Host address of the group members ; range|Match only addresses in the range ; any|Any host
+description :: LINE|Object-group description
+group-object :: WORD|Nested object-group name
+host :: Hostname or A.B.C.D|Host address
+range :: A.B.C.D|Range start address
+range A.B.C.D :: A.B.C.D|Range end address
+ :: A.B.C.D|Network address of the group members
+A.B.C.D :: A.B.C.D|Network mask ; /nn|Network mask length
++ :: any
+## profile
+ :: alert|Turn on/off alert ; audit-trail|Turn on/off audit trail ; icmp|Config timeout values for icmp ; max-incomplete|Specify maximum number of incomplete connections before clamping ; one-minute|Specify one-minute-sample watermarks for clamping ; sessions|Maximum number of sessions ; tcp|Config timeout values for tcp connections ; udp|Config timeout values for udp flows
+?alert :: on|Turn on alert ; off|Turn off alert
+audit-trail :: on|Turn on audit trail ; off|Turn off audit trail
++ :: audit-trail {on,off} ; alert {on,off}
+sessions :: maximum|Maximum number of sessions allowed ; packet|packet rate
+sessions maximum :: <1-2147483647>|Maximum number of sessions
+max-incomplete :: high|Specify high-watermark for clamping ; low|Specify low-watermark for clamping
+max-incomplete {high,low} :: <1-4294967295>|Number of half-open connections
+one-minute :: high|Specify high-watermark for clamping ; low|Specify low-watermark for clamping
+one-minute {high,low} :: <1-4294967295>|Number of half-open connections
+{udp,icmp} :: idle-time|Specify idle timeout
+tcp :: finwait-time|Specify timeout for TCP connections after a FIN ; idle-time|Specify idle timeout for established TCP connections ; max-incomplete|Specify max half-open connection per host ; synwait-time|Specify timeout for TCP connections after a SYN and no further data
+{tcp,udp,icmp} idle-time :: <1-2147483>|Timeout in seconds
+tcp {finwait-time,synwait-time} :: <1-2147483>|Timeout in seconds
+## applet
+ :: action|Add or modify an action statement ; correlate|Build Applet correlation criteria ; default|Set a command to its defaults ; description|Add or modify an applet description ; event|Add or modify event information ; no|Negate a command or set its defaults ; trigger|Enter applet trigger configuration submode
+?action :: WORD|Label
+?action WORD :: cli|Execute a CLI command ; comment|add comment ; counter|Modify a counter value ; exit|Exit from applet run ; force-switchover|Force a software switchover ; if|if conditional ; mail|Send an e-mail ; puts|print data to active tty ; regexp|regular expression match ; reload|Reload system ; set|Set a variable ; snmp-trap|Send an SNMP trap ; syslog|Log a syslog message ; wait|Wait for a specified amount of time
+?action WORD cli :: command|cli command
+?action WORD cli command :: LINE|cli command
+?action WORD syslog :: facility|Facility string ; msg|syslog message ; priority|priority of syslog message
+?action WORD syslog priority :: alerts|Immediate action needed ; critical|Critical conditions ; debugging|Debugging messages ; emergencies|System is unusable ; errors|Error conditions ; informational|Informational messages ; notifications|Normal but significant conditions ; warnings|Warning conditions
+?action WORD syslog priority {alerts,critical,debugging,emergencies,errors,informational,notifications,warnings} :: facility|Facility string ; msg|syslog message
+?action WORD syslog {msg,priority alerts msg,priority critical msg,priority debugging msg,priority emergencies msg,priority errors msg,priority informational msg,priority notifications msg,priority warnings msg} :: LINE|syslog message
+description :: LINE|description
+?event :: application|Application specific event ; cli|CLI event ; config|Configuration policy event ; counter|Counter event ; interface|Interface event ; ioswdsysmon|IOS WDSysMon event ; ipsla|IPSLA Event ; nhrp|NHRP Event ; none|Manually run policy event ; oir|OIR event ; routing|Routing event ; snmp|SNMP event ; syslog|Syslog event ; tag|event tag identifier ; timer|Timer event ; track|Tracking object event
+event track :: <1-1000>|Tracked object number
+event track <1-1000> :: maxrun|Maximum runtime of policy ; ratelimit|Event occurrence ratelimit ; state|Tracked object state ; CR
+event track <1-1000> state :: any|Any state ; down|Down state ; up|Up state
+?event track <1-1000> state {any,down,up} :: maxrun|Maximum runtime of policy ; ratelimit|Event occurrence ratelimit ; CR
+?event syslog :: occurs|Number of occurrences before raising event ; pattern|Syslog message pattern match ; period|Occurrence period ; priority|Priority of syslog messages to be screened ; severity-critical|critical conditions
+?event syslog pattern :: LINE|Syslog message pattern match (quoted string)
+event timer :: absolute|Absolute timer event ; countdown|Countdown timer event ; cron|Cron timer event ; watchdog|Watchdog timer event
+event timer cron :: cron-entry|cron-entry fields (quoted string) ; name|Timer name
+event timer cron name :: WORD|Timer name
+event timer cron name WORD :: cron-entry|cron-entry fields (quoted string)
+?event timer cron {cron-entry,name WORD cron-entry} :: LINE|cron-entry fields (quoted string)
+?event timer {countdown,watchdog} :: name|Timer name ; time|Time value
+?event none :: maxrun|Maximum runtime of policy ; sync|Run synchronously ; CR
+trigger :: delay|Set the delay before the event is triggered ; occurs|Set number of occurrences ; period|Set the period ; CR
+## ip-sla-tcp,ip-sla-jitter
+ :: frequency|Frequency of an operation ; history|History and Distribution Data ; owner|Owner of Entry ; tag|User defined tag ; threshold|Operation threshold in milliseconds ; timeout|Timeout of an operation ; tos|Type Of Service ; vrf|Configure IP SLAs for a VPN Routing/Forwarding instance
++ :: frequency <1-604800> ; threshold <0-60000> ; timeout <0-604800000>
+history :: buckets-kept|Maximum number of history buckets to collect ; filter|Add operation to History when... ; lives-kept|Maximum number of history lives to collect
+owner :: WORD|Owner of Entry
+tag :: WORD|User defined tag
+tos :: <0-255>|Type of Service Value
+vrf :: WORD|vrf name
+frequency :: <1-604800>|Frequency in seconds (default 60)
+threshold :: <0-60000>|Millisecond threshold value
+timeout :: <0-604800000>|Timeout in milliseconds
+## cp
+ :: service-policy|Configure QOS Service Policy
+?service-policy :: input|Assign policy-map to the input of an interface ; output|Assign policy-map to the output of an interface ; type|type of the policy-map
+service-policy {input,output} :: WORD|policy-map name
+## view
+ :: commands|Configure commands for a view ; default|Set a command to its defaults ; no|Negate a command or set its defaults ; secret|Set a secret for the current view
+secret :: 0|Specifies an UNENCRYPTED secret will follow ; 5|Specifies a MD5 HASHED secret will follow ; 9|Specifies a SCRYPT HASHED secret will follow ; LINE|The UNENCRYPTED (cleartext) view secret string
+?commands :: configure|Global configuration mode ; exec|Exec mode ; interface|Interface configuration mode ; line|Line configuration mode ; router|Router configuration mode
+?commands {exec,configure,interface,line,router} :: exclude|Exclude the command from the view ; include|Add command to the view ; include-exclusive|Include in this view but exclude from others
+?commands {exec,configure,interface,line,router} {exclude,include,include-exclusive} :: all|wild card support ; LINE|Keywords of the command
+?commands {exec,configure,interface,line,router} {exclude,include,include-exclusive} all :: LINE|Keywords of the command
+default :: commands|Configure commands for a view ; secret|Set a secret for the current view
+## archive-log-cfg
+ :: hidekeys|suppress output (e.g. passwords) when displaying logged commands ; logging|Modify config logging parameters ; notify|Send logged commands to target applications ; record|What to record in config logger
++ :: logging enable ; logging persistent ; logging persistent auto ; hidekeys ; notify syslog ; notify syslog contenttype {plaintext,xml} ; record rc
+logging :: enable|Enable the config logger ; persistent|Save config log to persistent storage ; size|Maximum number of logged commands
+logging size :: <1-1000>|Maximum number of logged commands
+notify :: syslog|Send a copy of logged commands to the syslog
+## mon-erspan-src
+ :: description|Description for this session ; destination|SPAN destination ; filter|SPAN filter ; header-type|ERSPAN header-type ; no|Negate a command or set its defaults ; shutdown|Shutdown this session ; source|SPAN source
++ :: no shutdown ; shutdown ; destination ; header-type 3
+description :: LINE|Description for this session
+source :: interface|SPAN source interface ; vlan|SPAN source VLAN
+source interface :: IF
+?source interface <if> :: ,|Specify another range of interfaces ; -|Specify a range of interfaces ; both|Monitor received and transmitted traffic ; rx|Monitor received traffic only ; tx|Monitor transmitted traffic only ; CR
+?source vlan :: <1-4094>|SPAN source VLAN
+## mon-erspan-src-dst
+ :: erspan-id|Specify ERSPAN session number ; ip|Specify IP properties ; mtu|Specify mtu size in ERSPAN datagram ; origin|Configure source properties ; vrf|Specify VRF used
+erspan-id :: <1-1023>|ERSPAN ID
+ip :: address|destination IP address ; dscp|IP DSCP ; prec|IP precedence ; ttl|IP TTL
+ip address :: A.B.C.D|destination IP address
+ip {dscp,prec} :: <0-63>|value
+ip ttl :: <1-255>|TTL value
+mtu :: <64-9180>|Maximum truncation size
+origin :: ip|IP properties
+origin ip :: address|Source IP address
+origin ip address :: A.B.C.D|Source IP address
+?origin ip address A.B.C.D :: force|Change the address for all sessions ; CR
+vrf :: WORD|VRF name
+## sg-radius
+ :: deadtime|Specify time in minutes to ignore an unresponsive server ; ip|Internet Protocol config commands ; load-balance|Server group load-balancing options ; server|Specify a RADIUS server ; server-private|Define a private RADIUS server (per group)
+server :: name|Name of radius server
+server name :: WORD|Name of radius server
+server-private :: Hostname or A.B.C.D|IP address of RADIUS server
+deadtime :: <0-1440>|Server deadtime in minutes
+ip :: radius|RADIUS client ; vrf|VRF parameters
+ip radius :: source-interface|Specify interface for source address in RADIUS packets
+ip radius source-interface :: IF
+load-balance :: method|Method by which the next host will be picked
+## locsvr-da-radius
+ :: auth-type|Specify the server authorization type ; client|Specify a RADIUS client ; ignore|Override behavior to ignore certain parameters ; port|Specify port on which local radius server listens ; server-key|Encryption key shared with the radius clients
+?client :: Hostname or A.B.C.D|IP address of RADIUS client
+?client Hostname or A.B.C.D :: server-key|Shared secret ; vrf|VPN Routing/Forwarding instance ; CR
+?client Hostname or A.B.C.D server-key :: 0|Specifies an UNENCRYPTED key will follow ; 7|Specifies HIDDEN key will follow ; LINE|The UNENCRYPTED (cleartext) shared secret
+auth-type :: all|Matches when all attributes match ; any|Matches when all sent attributes match ; session-key|Matches with session key attribute only
+ignore :: server-key|Ignore the server key ; session-key|Ignore the session key
+port :: <0-65535>|Port on which local radius server listens
+server-key :: 0|Specifies an UNENCRYPTED key will follow ; 7|Specifies HIDDEN key will follow ; LINE|The UNENCRYPTED (cleartext) shared secret
+## dhcp-config
+utilization :: mark|Configure address utilization parameters
+utilization mark :: high|Configure high utilization mark level ; low|Configure low utilization mark level
+utilization mark {high,low} :: <1-100>|Percentage of address pool size
+?utilization mark {high,low} <1-100> :: log|Enable logging of utilization mark ; CR
+## exec
+?show dot1x :: all|Show 802.1x status for all interfaces ; interface|Interface information to display
+?show dot1x all :: details|Dot1x information details ; statistics|Dot1x statistics ; summary|Dot1x summary ; CR
+show :: event|Embedded event related commands ; object-group|List object groups ; vrf|VPN Routing/Forwarding instance information ; zone|Zone information ; zone-pair|Zone-pair information ; snmp|snmp statistics ; archive|Archive functions ; track|Tracking information ; dot1x|Dot1x information ; access-session|Access session show commands ; authentication|Auth Manager ; dmvpn|DMVPN info
+show ip :: pim|PIM information ; igmp|IGMP information ; mroute|IP multicast routing table ; nhrp|NHRP information
+show mac address-table :: aging-time|aging-time keyword
+show spanning-tree :: pathcost|Show Spanning pathcost options
+show ip sla :: configuration|IP SLAs Configuration ; statistics|IP SLAs Statistics ; summary|IP SLAs Statistics Summary
+show zone :: security|Security zone
+?show ip pim :: all-vrfs|All VRFs ; bsr-router|Bootstrap router (v2) ; interface|PIM interface information ; neighbor|PIM neighbor information ; rp|PIM Rendezvous Point (RP) information ; rp-hash|RP to be chosen based on group selected ; tunnel|Register tunnels ; vrf|Select VPN Routing/Forwarding instance
+?show ip pim rp :: mapping|Show group-to-RP mappings ; A.B.C.D|IP name or group address ; CR
+?show ip pim {neighbor,interface,rp mapping,bsr-router} :: CR
+?show ip igmp :: groups|IGMP group membership information ; interface|IGMP interface information ; membership|IGMP membership information for forwarding ; snooping|IGMP snooping info on Catalyst VLANs ; ssm-mapping|IGMP SSM mapping information ; vrf|Select VPN Routing/Forwarding instance
+?show ip igmp interface :: IF ; CR
+?show ip igmp {groups,interface <if>} :: CR
+?show ip mroute :: A.B.C.D|Source or group IP name or address ; active|Active multicast sources ; count|Route and packet count data ; summary|Provide abbreviated display ; vrf|Select VPN Routing/Forwarding instance ; CR
+?show event :: manager|Event Manager information
+?show event manager :: history|Event Manager history information ; policy|Event Manager policy information ; statistics|Event Manager statistics information ; version|Event Manager version information
+?show event manager policy :: active|Event Manager active policies ; available|Event Manager available policies ; pending|Event Manager pending policies ; registered|Event Manager registered policies
+?show event manager policy registered :: CR
+?show event manager history :: events|Event Manager history of events ; traps|Event Manager history of traps
+?show event manager history events :: CR
+?show object-group :: name|Show object-group by name ; WORD|Object-group name ; CR
+?show object-group {name,name WORD,WORD} :: CR
+?show archive :: config|Archived configurations ; log|Archive log ; CR
+?show archive log :: config|Show logged configuration commands
+?show archive log config :: all|Display all logged commands ; statistics|Display statistics for the config logger ; user|Display log for a user
+?show archive log config all :: CR
+?show snmp :: community|show snmp communities ; engineID|show local and remote SNMP engine IDs ; group|show SNMPv3 groups ; host|show snmp hosts ; location|show snmp location ; user|show SNMPv3 users ; view|show snmp views ; CR
+?show snmp {group,host,location,user,view,community} :: CR
+?show mac address-table aging-time :: vlan|VLAN keyword ; CR
+?show spanning-tree pathcost :: method|Show default spanning tree pathcost method
+?show spanning-tree pathcost method :: CR
+?show ip sla configuration :: <1-2147483647>|Entry Number ; CR
+?show ip sla configuration <1-2147483647> :: CR
+?show monitor session :: <1-66>|SPAN session number ; all|Show all SPAN sessions ; local|Show only Local SPAN sessions
+?show zone security :: WORD|name of the zone ; CR
+?show vrf :: WORD|VPN Routing/Forwarding instance name ; brief|Brief VPN Routing/Forwarding instance information ; detail|Detailed VPN Routing/Forwarding instance information ; CR
+?show vrf detail :: WORD|VPN Routing/Forwarding instance name ; CR`;
 {const H=window.IOSHELP,E=IF.split('\n').map(l=>l.split('|')),raz=(p,a=[])=>{const m=/\{([^{}]*)\}/.exec(p);return m?m[1].split(',').flatMap(x=>raz(p.slice(0,m.index)+x+p.slice(m.index+m[0].length),[...a,x])):[[p.replace(/ +/g,' ').trim(),a]]};let K=[];
  const dod=(T,p,L,odp)=>{if(T['>'+p])return;const je=T[p],C=T[p]=je||[];if(!je&&odp)T['?'+p]=1;L.forEach(r=>{if(!C.some(x=>x[0]===r[0]))C.push(r)})};
  DOP.split('\n').forEach(l=>{if(l.startsWith('## ')){K=l.slice(3).split(',').map(k=>H[k]);return}
@@ -7448,5 +7740,5 @@ unreachable|All unreachables`);
      else T[n+'3']=[...(k==='icmp'?IC:[]),...COM];
      addr(T,n+'0','source',n+'1');addr(T,n+'1','destination',n+'3');
      [n+'3',n+'4'].forEach(m=>{T[m+' time-range']=[['WORD','Time-range entry name']];T[m+' time-range WORD']=[['log','Log matches against this entry'],['<cr>','<cr>']];T[m+' log']=[['WORD','User defined cookie (max of 64 char)'],['<cr>','<cr>']];FL.forEach(([f])=>T[`>${m} ${f}`]=n+'4');if(k==='icmp')IC.forEach(([f])=>T[`>${m} ${f}`]='#ip3')})}
-   B.forEach(b=>rows(PROTO).forEach(([p])=>{if(p!=='object-group')T[`>${b} ${p}`]='#'+(/^(tcp|udp|icmp)$/.test(p)?p:'ip')+'0'}))}}
+   B.forEach(b=>rows(PROTO).forEach(([p])=>{if(p==='object-group'){T[`${b} object-group`]=[['WORD','Service object group name']];T[`>${b} object-group WORD`]='#ip0'}else T[`>${b} ${p}`]='#'+(/^(tcp|udp|icmp)$/.test(p)?p:'ip')+'0'}))}}
 })();

@@ -707,6 +707,36 @@ cmds:[
 {c:'copy tftp://10.255.0.11/zacetna.cfg flash:',e:'Na novi napravi: prenos v flash.',s:3},
 {c:'show archive',e:'Shranjene kopije in ime naslednje.',s:2}]});
 
+A({id:'ftp',short:'FTP',title:'FTP – kopije in prenos s prijavo',desc:'Dve povezavi TCP, prijava, pasivni način, arhiv in nočna kopija.',ch:'varnost',
+intro:'**FTP** naredi isto kot TFTP, vendar se mora naprava prijaviti z uporabnikom in geslom, prenos pa teče prek TCP, zato je zanesljiv tudi pri velikih datotekah. Šifriran ni, zato ga uporabljaš samo po notranjem omrežju.',
+topo:{w:760,h:380,nodes:[{id:'HQ-01',t:'r',x:340,y:100,sub:'Lo0 10.255.0.11',subPos:'t',tb:[60,-60]},{id:'DSW',t:'l3',x:340,y:270,sub:['Vlan130 10.1.30.2','Vlan110 10.1.10.2'],subPos:'b'},{id:'SRV',t:'srv',x:110,y:270,sub:['strežnik FTP','10.1.30.50'],tb:[-90,-140]},{id:'PC',t:'pc',x:600,y:270,sub:['uporabnik','10.1.10.50']}],
+ links:[['HQ-01','DSW','10.0.1.0/30','Gi0/0/0 .1','Gi1/0/1 .2'],['SRV','DSW','VLAN 130','','Gi1/0/5'],['PC','DSW','VLAN 110','','Gi1/0/4']]},
+scenes:[
+{t:'Prijava',p:`HQ-01 odpre povezavo **TCP 21** in se prijavi s podatki iz [[ip ftp username kopije]] in [[ip ftp password Skills@2027]]. Izvor je Loopback0 ([[ip ftp source-interface Loopback0]]). Geslo potuje čitljivo.`,
+ hi:['HQ-01','SRV'],pk:[['HQ-01>DSW>SRV','USER kopije','ctl'],['SRV>DSW>HQ-01','vpiši geslo','ctl',1.2],['HQ-01>DSW>SRV','PASS …','ctl',2.4],['SRV>DSW>HQ-01','prijava uspela','ctl',3.6]]},
+{t:'Druga povezava za podatke',p:`Po vratih 21 gredo samo ukazi. Za datoteko potrebuje FTP **drugo povezavo**. V pasivnem načinu ([[ip ftp passive]]) strežnik pove vrata, odpre pa jo HQ-01. V aktivnem bi jo strežnik odprl proti napravi in požarni zid bi jo ustavil.`,
+ hi:['HQ-01','SRV'],pk:[['HQ-01>DSW>SRV','PASV','ctl'],['SRV>DSW>HQ-01','vrata 50021','ctl',1.2],['HQ-01>DSW>SRV','nova povezava','hello',2.4]]},
+{t:'Prenos',p:`[[copy running-config ftp://10.1.30.50/HQ-01.cfg]]: datoteka teče v enem toku. TCP izgubljene dele pošlje znova in ne čaka na potrditev vsakega bloka, zato je hitrejši od TFTP.`,
+ pk:[['HQ-01>DSW>SRV','HQ-01.cfg','data'],['HQ-01>DSW>SRV','HQ-01.cfg','data',0.5],['HQ-01>DSW>SRV','HQ-01.cfg','data',1],['SRV>DSW>HQ-01','prenos končan','ctl',2.2]],tb:{SRV:['HQ-01.cfg']}},
+{t:'Samodejni arhiv',p:`V načinu [[archive]] je pot [[path ftp://10.1.30.50/$h]]. Kopija nastane ob vsakem shranjevanju ([[write-memory]]) in vsakih 1440 minut ([[time-period 1440]]). Prijavo uporabi isto.`,
+ pk:[['HQ-01>DSW>SRV','po write memory','data'],['HQ-01>DSW>SRV','po 1440 minutah','data',1.8]],tb:{SRV:['HQ-01.cfg','HQ-01-…-0','HQ-01-…-1']}},
+{t:'V obratno smer',p:`[[copy ftp://10.1.30.50/zacetna.cfg flash:]] datoteko prenese na napravo. Naprava je tudi tu odjemalec: nove naprave Cisco strežnika FTP nimajo.`,
+ pk:[['HQ-01>DSW>SRV','RETR zacetna.cfg','ctl'],['SRV>DSW>HQ-01','zacetna.cfg','data',1.4]],tb:{'HQ-01':['flash:','zacetna.cfg']}},
+{t:'Kdo ne sme',p:`Na strežniku so konfiguracije vseh naprav. ACL na vmesniku uporabnikov ([[deny tcp any host 10.1.30.50 eq ftp]]) zapre vrata 21, zato se uporabnik sploh ne more prijaviti.`,
+ pk:[['PC>DSW','TCP 21','bad']],tb:{DSW:['ACL BREZ-FTP:','deny tcp … eq ftp','permit ip any any']}}],
+cmds:[
+{c:'ip ftp username kopije',e:'Uporabnik na strežniku.',s:0},
+{c:'ip ftp password Skills@2027',e:'Njegovo geslo.',s:0},
+{c:'ip ftp source-interface Loopback0',e:'Izvor vseh paketov FTP te naprave.',s:0},
+{c:'ip ftp passive',e:'Tudi podatkovno povezavo odpre naprava.',s:1},
+{c:'copy running-config ftp://10.1.30.50/HQ-01.cfg',e:'Ročna kopija, takoj.',s:2},
+{c:'archive',e:'Odpre nastavitve samodejnega arhiva.',s:3},
+{c:'path ftp://10.1.30.50/$h',e:'Kam: strežnik in ime naprave.',s:3},
+{c:'write-memory',e:'Ob vsakem shranjevanju.',s:3},
+{c:'time-period 1440',e:'Še vsakih 1440 minut.',s:3},
+{c:'copy ftp://10.1.30.50/zacetna.cfg flash:',e:'Prenos s strežnika v flash.',s:4},
+{c:'show archive',e:'Shranjene kopije in ime naslednje.',s:3}]});
+
 /* ======================================================================= */
 A({id:'ssh',short:'SSH in dostop',title:'Varen dostop: SSH, uporabnik, linije',desc:'RSA ključ, SSH seja, login local, VTY linije, access-class.',ch:'osnove',
 intro:'Sodniki do vsake naprave dostopajo prek SSH z uporabnikom iz naloge. Če to ne dela, ne morejo preveriti ničesar. Poglejmo, kaj se zgodi ob prijavi.',
@@ -733,5 +763,233 @@ cmds:[
 {c:'transport input ssh',e:'Samo SSH (ne telnet).',s:2},
 {c:'access-class MGMT-SSH in',e:'Povezave samo iz omrežja v ACL.',s:4},
 {c:'show ip ssh',e:'SSH Enabled – version 2.0.',s:0}]});
+
+/* ========== teme, ki jih na poli 2024 ni bilo (zahteva uporabnika 1. 1. 2027) ========== */
+A({id:'vrf',short:'VRF',title:'VRF – ločena omrežja na enem usmerjevalniku',desc:'Dve usmerjevalni tabeli na isti napravi, vmesnik v VRF, tunel in izhod v internet za goste.',ch:'wan',
+intro:'Gostje, kamere ali partnerji ne smejo do omrežja podjetja, svojega usmerjevalnika pa nimajo. **VRF** naredi na isti napravi še eno, popolnoma ločeno usmerjevalno tabelo. Uporabljajo ga ponudniki in podjetja, ki si delijo opremo.',
+topo:{w:760,h:380,nodes:[{id:'PC',t:'pc',x:80,y:110,sub:'10.1.10.10'},{id:'GOST',t:'pc',x:80,y:290,sub:'172.16.20.10'},{id:'R1',t:'r',x:290,y:200,sub:'203.0.113.2',tb:[-95,-190]},{id:'ISP',t:'r',x:480,y:200,sub:'internet'},{id:'R2',t:'r',x:660,y:200,sub:'172.16.30.0/24',tb:[-90,45]}],
+ links:[['PC','R1','10.1.10.0/24','','Gi0/0/0 .1'],['GOST','R1','172.16.20.0/24','','Gi0/0/1 .1'],['R1','ISP','203.0.113.0/30','Gi0/1/0 .2','.1'],['ISP','R2','203.0.113.8/30','.9','Gi0/1/0 .10']]},
+scenes:[
+{t:'Brez VRF vidijo vse',p:'Usmerjevalnik pozna obe omrežji, zato ju tudi povezuje. Gost doseže računalnik podjetja, dokler tega ne prepove ACL. Če v ACL pozabiš eno vrstico, je pot odprta.',
+ pk:[['GOST>R1>PC','→ 10.1.10.10','data']],tb:{R1:['Ena tabela:','C 10.1.10.0/24','C 172.16.20.0/24']}},
+{t:'Dve tabeli',p:`[[vrf definition GOSTI]] ustvari drugo tabelo, [[vrf forwarding GOSTI]] vanjo prestavi vmesnik. Gost je zdaj v tabeli, v kateri omrežja podjetja sploh ni. Paket do 10.1.10.10 usmerjevalnik **zavrže**, ker poti ne pozna.`,
+ hi:['R1'],pk:[['GOST>R1','→ 10.1.10.10','bad']],tb:{R1:['Globalna: C 10.1.10.0/24','GOSTI: C 172.16.20.0/24']}},
+{t:'Najprej VRF, nato naslov',p:`Ko vmesnik prestaviš v VRF, mu IOS **izbriše naslov IP**, saj je ta spadal v staro tabelo. Zato najprej [[vrf forwarding GOSTI]] in šele nato [[ip address 172.16.20.1 255.255.255.0]].`,
+ hi:['R1'],tb:{R1:['% Interface Gi0/0/1 IPv4','disabled and address(es)','removed']}},
+{t:'Isti VRF na drugi lokaciji',p:`Ponudnik VRF-ja ne pozna. Lokaciji poveže tunel, ki je v VRF, njegov izvor in cilj pa sta v globalni tabeli. V VRF nato teče statična pot, OSPF ali EIGRP, popolnoma ločeno od podjetja.`,
+ pk:[['GOST>R1>ISP>R2','GRE, ključ 60','data']],st:{'R1|ISP':'Tu60','ISP|R2':'Tu60'},tb:{R1:['Tabela GOSTI:','C 172.16.20.0/24','S 172.16.30.0/24 Tu60']}},
+{t:'Gostje samo v internet',p:`[[ip route vrf GOSTI 0.0.0.0 0.0.0.0 203.0.113.1 global]]: beseda **global** pove, da naslednji skok poišči v globalni tabeli. Odgovor se vrne prek NAT, ki si zapomni, iz katerega VRF je šla povezava.`,
+ pk:[['GOST>R1>ISP','NAT → 203.0.113.2','data'],['ISP>R1>GOST','odgovor','data',1.6]],tb:{R1:['Tabela GOSTI:','S* 0.0.0.0/0 (global)','C 172.16.20.0/24']}}],
+cmds:[
+{c:'vrf definition GOSTI',e:'Ustvari ločeno usmerjevalno tabelo.',s:1},
+{c:'vrf forwarding GOSTI',e:'Vmesnik prestavi v VRF in mu izbriše naslov.',s:2},
+{c:'ip address 172.16.20.1 255.255.255.0',e:'Naslov vpiši za vrf forwarding.',s:2},
+{c:'ip route vrf GOSTI 0.0.0.0 0.0.0.0 203.0.113.1 global',e:'Privzeta pot iz VRF prek globalne tabele.',s:4},
+{c:'show ip route vrf GOSTI',e:'Samo poti tega VRF.',s:3},
+{c:'ping vrf GOSTI 172.16.30.1',e:'Navaden ping bi iskal v globalni tabeli.',s:3}]});
+
+/* ======================================================================= */
+A({id:'dmvpn',short:'DMVPN',title:'DMVPN – en tunel za vse podružnice',desc:'mGRE, prijava NHRP pri središču, pot naravnost med podružnicami.',ch:'wan',
+intro:'Pri 20 podružnicah bi navaden GRE potreboval 20 tunelov v centrali, za neposredne povezave pa 190. **DMVPN** ima na vsaki napravi en sam tunel. Uporabljajo ga podjetja z veliko poslovalnicami: trgovine, banke, bencinski servisi.',
+topo:{w:760,h:420,nodes:[{id:'HQ',t:'r',x:380,y:60,sub:['Tu100 172.16.100.1'],subPos:'t',tb:[60,-45]},{id:'ISP',t:'r',x:380,y:220,sub:'internet',subPos:'r'},{id:'BR-01',t:'r',x:130,y:320,sub:['Tu100 172.16.100.2'],tb:[-110,-170]},{id:'BR-02',t:'r',x:630,y:320,sub:['Tu100 172.16.100.3'],tb:[-90,-170]}],
+ links:[['HQ','ISP','203.0.113.0/30','Gi0/1/0 .2','.1'],['BR-01','ISP','203.0.113.8/30','Gi0/1/0 .10','.9'],['BR-02','ISP','203.0.113.12/30','Gi0/1/0 .14','.13']]},
+scenes:[
+{t:'Tunel brez cilja',p:`[[tunnel mode gre multipoint]]: tunel nima ukaza tunnel destination, zato ima lahko več sosedov hkrati. Vse naprave so v istem omrežju 172.16.100.0/24. Manjka pa podatek, kateri javni naslov je za katerim naslovom v tunelu.`,
+ hi:['HQ','BR-01','BR-02']},
+{t:'Prijava pri središču (NHRP)',p:`Podružnica pozna samo središče: [[ip nhrp nhs 172.16.100.1 nbma 203.0.113.2 multicast]]. Pošlje mu »v tunelu sem .2, moj javni naslov je 203.0.113.10«. Središče si to zapiše. Podružnice zato v centrali ni treba nastavljati.`,
+ pk:[['BR-01>ISP>HQ','NHRP prijava','ctl'],['BR-02>ISP>HQ','NHRP prijava','ctl',1],['HQ>ISP>BR-01','potrjeno','ctl',2.6]],tb:{HQ:['NHRP:','.2 → 203.0.113.10','.3 → 203.0.113.14']}},
+{t:'Usmerjanje čez tunel',p:`Hello gre od podružnice do središča in nazaj ([[ip nhrp map multicast dynamic]]). Podružnici druge druge ne slišita. Pri EIGRP zato na središču izklopi split-horizon, pri OSPF nastavi [[ip ospf network point-to-multipoint]].`,
+ pk:[['BR-01>ISP>HQ','Hello','hello'],['HQ>ISP>BR-01','Hello','hello',.8],['BR-02>ISP>HQ','Hello','hello',.4],['HQ>ISP>BR-02','Hello','hello',1.2]]},
+{t:'Prvi paket gre prek središča',p:`BR-01 pošlje paket za BR-02 v centralo, ker druge poti ne pozna. Središče ga posreduje in pošlje sporočilo **redirect**: »obstaja krajša pot« ([[ip nhrp redirect]]).`,
+ pk:[['BR-01>ISP>HQ>ISP>BR-02','podatki','data'],['HQ>ISP>BR-01','redirect','ctl',3.6]]},
+{t:'Neposredna pot',p:`BR-01 vpraša za javni naslov BR-02 in odpre tunel **naravnost** do njega ([[ip nhrp shortcut]]). Centrala ni več na poti: manj prometa na njeni povezavi in manjša zakasnitev. To je faza 3.`,
+ pk:[['BR-01>ISP>BR-02','podatki naravnost','data'],['BR-02>ISP>BR-01','odgovor','data',2.2]],tb:{'BR-01':['show dmvpn:','.1  203.0.113.2   UP S','.3  203.0.113.14  UP D']}}],
+cmds:[
+{c:'tunnel mode gre multipoint',e:'En tunel z več sosedi.',s:0},
+{c:'ip nhrp network-id 100',e:'Vklopi NHRP na tunelu.',s:1},
+{c:'ip nhrp nhs 172.16.100.1 nbma 203.0.113.2 multicast',e:'Podružnica: kje je središče.',s:1},
+{c:'ip nhrp map multicast dynamic',e:'Središče: Hello pošlji vsem prijavljenim.',s:2},
+{c:'ip nhrp redirect',e:'Središče: povej za krajšo pot.',s:3},
+{c:'ip nhrp shortcut',e:'Podružnica: krajšo pot uporabi.',s:4},
+{c:'show dmvpn',e:'S = stalno nastavljen, D = naučen sproti.',s:4}]});
+
+/* ======================================================================= */
+A({id:'qos',short:'QoS',title:'QoS – kdo gre prvi, ko je povezava polna',desc:'Oznaka DSCP, prednostna vrsta za govor, zagotovljena pasovna širina in omejitev gostov.',ch:'wan',
+intro:'LAN ima 1 Gb/s, povezava do ponudnika pa 50 Mb/s. Na izhodu nastane čakalna vrsta. **QoS** določi, kdo v njej čaka. Potrebuješ ga povsod, kjer po isti povezavi tečejo telefonija, sestanki in prenosi datotek.',
+topo:{w:760,h:360,nodes:[{id:'TEL',t:'pc',x:80,y:80,sub:'telefon'},{id:'PC',t:'pc',x:80,y:270,sub:'prenos datotek'},{id:'R1',t:'r',x:330,y:175,tb:[-85,-170]},{id:'ISP',t:'r',x:540,y:175,sub:'50 Mb/s'},{id:'HQ',t:'srv',x:690,y:175,sub:'centrala'}],
+ links:[['TEL','R1','10.1.150.0/24','','Gi0/0/1 .1'],['PC','R1','10.1.110.0/24','','Gi0/0/0 .1'],['R1','ISP','203.0.113.0/30','Gi0/1/0 .2','.1'],['ISP','HQ','','','']]},
+scenes:[
+{t:'Brez QoS: kdor prvi pride',p:'Prenos datoteke napolni vrsto, glasovni paketi čakajo za njim ali pa jih usmerjevalnik zavrže. Pogovor se seka, čeprav zanj potrebuješ samo 0,1 Mb/s.',
+ pk:[['PC>R1>ISP>HQ','datoteka','data'],['PC>R1>ISP>HQ','datoteka','data',.5],['TEL>R1','govor','bad',.8]],tb:{R1:['Izhodna vrsta (polna):','D D D D D D G D D']}},
+{t:'Označi ob vstopu',p:`Usmerjevalnik paket prepozna **enkrat**, na vhodu, in mu zapiše oznako **DSCP**: govor dobi EF (46), pomembni podatki AF21. Vse naprave naprej gledajo samo še oznako. Uporabnikovi lastni oznaki ne zaupaj.`,
+ pk:[['TEL>R1','DSCP EF','ctl'],['PC>R1','DSCP 0','data',.6]],tb:{R1:['policy-map OZNACI:','govor → EF','ostalo → 0']}},
+{t:'Prednostna vrsta',p:`[[priority percent 20]]: govor gre vedno prvi, vendar največ 20 % povezave, da drugih ne izstrada. [[bandwidth percent 30]] drugemu razredu zagotovi delež, [[fair-queue]] preostanek razdeli pravično.`,
+ pk:[['TEL>R1>ISP>HQ','govor','ctl'],['PC>R1>ISP>HQ','datoteka','data',1]],tb:{R1:['G | prednost 20 %','S | zagotovljeno 30 %','D D D | ostalo']}},
+{t:'Oblikuj na hitrost ponudnika',p:`Vmesnik je gigabiten, zato misli, da zastoja ni, pakete pa zavrže ponudnik. [[shape average 50000000]] promet upočasni na 50 Mb/s, da vrsta nastane **pri tebi**, kjer velja tvoja prednost.`,
+ hi:['R1'],pk:[['TEL>R1>ISP>HQ','govor','ctl'],['PC>R1','čaka','data',.6]],tb:{R1:['shape: 50 Mb/s','vrsta je v R1','ponudnik ne zavrže nič']}},
+{t:'Omeji (police)',p:`[[police cir 5000000 conform-action transmit exceed-action drop]]: presežek nad 5 Mb/s takoj **zavrže**. Shape pakete zadrži, police jih odvrže. Police uporabi za goste ali za zaščito procesorja.`,
+ pk:[['PC>R1>ISP','5 Mb/s','data'],['PC>R1','presežek','bad',.8]]}],
+cmds:[
+{c:'class-map match-any GLAS',e:'Kaj je govor.',s:1},
+{c:'match dscp ef',e:'Prepoznaj po oznaki.',s:2},
+{c:'priority percent 20',e:'Vedno prvi, največ 20 %.',s:2},
+{c:'bandwidth percent 30',e:'Zagotovljen delež ob zastoju.',s:2},
+{c:'shape average 50000000',e:'Upočasni na hitrost ponudnika.',s:3},
+{c:'police cir 5000000 conform-action transmit exceed-action drop',e:'Presežek zavrzi.',s:4},
+{c:'show policy-map interface GigabitEthernet0/1/0',e:'Paketi in zavržki po razredih.',s:2}]});
+
+/* ======================================================================= */
+A({id:'zbf',short:'Požarni zid (ZBF)',title:'Požarni zid po območjih (ZBF)',desc:'Območja, pregledovanje sej, par območij in zaščita same naprave.',ch:'varnost',
+intro:'ACL gleda vsak paket posebej in si ne zapomni, kdo je začel. Požarni zid si **zapomni sejo**: odgovor spusti nazaj samo, če je nekdo znotraj vprašal. Postavi ga na rob, med notranje omrežje in internet.',
+topo:{w:760,h:360,nodes:[{id:'PC',t:'pc',x:80,y:170,sub:['10.1.10.10','območje NOTRI']},{id:'FW',t:'r',x:300,y:170,tb:[-95,-165]},{id:'ISP',t:'r',x:500,y:170,sub:'območje ZUNAJ'},{id:'SPLET',t:'srv',x:670,y:80,sub:'198.51.100.80'},{id:'NAPAD',t:'pc',x:670,y:270,sub:'napadalec'}],
+ links:[['PC','FW','10.1.10.0/24','','Gi0/0/0 .1'],['FW','ISP','203.0.113.0/30','Gi0/1/0 .2','.1'],['ISP','SPLET','','',''],['ISP','NAPAD','','','']]},
+scenes:[
+{t:'Vmesnika v območji',p:`[[zone-member security NOTRI]] in [[zone-member security ZUNAJ]]. Od tega trenutka med območjema **ne gre nič**, dokler tega izrecno ne dovoliš. Zato vmesnika dodaš nazadnje.`,
+ hi:['FW'],pk:[['PC>FW','HTTPS','bad'],['ISP>FW','karkoli','bad',.6]]},
+{t:'Dovoljen promet: inspect',p:`Par območij NOTRI → ZUNAJ uporabi politiko. Za razred SPLET velja [[inspect]]: paket spusti in sejo zapiše v tabelo.`,
+ pk:[['PC>FW>ISP>SPLET','HTTPS','data']],tb:{FW:['Seje:','10.1.10.10:50123 →','198.51.100.80:443']}},
+{t:'Odgovor pride sam',p:'Odgovor se ujema s sejo v tabeli, zato ga požarni zid spusti nazaj. Pravila za promet od zunaj navznoter ni in ga tudi ne potrebuješ.',
+ pk:[['SPLET>ISP>FW>PC','odgovor','data']],tb:{FW:['Seje:','10.1.10.10:50123 ↔','198.51.100.80:443  ✓']}},
+{t:'Kdor začne zunaj, ostane zunaj',p:'Napadalec pošlje paket na notranji naslov. Take seje v tabeli ni, para ZUNAJ → NOTRI pa tudi ne, zato ga požarni zid zavrže.',
+ pk:[['NAPAD>ISP>FW','tcp 3389','bad']],tb:{FW:['Seja obstaja?  ne','Par obstaja?   ne','→ zavrzi']}},
+{t:'Sama naprava: območje self',p:`Promet **v usmerjevalnik** je izjema: brez para je dovoljen. Zato naredi par [[zone-pair security ZS source ZUNAJ destination self]] in spusti samo IKE, ESP in odgovore na ping. Za te uporabi [[pass]], ker jih inspect ne zna pregledovati.`,
+ hi:['FW'],pk:[['NAPAD>ISP>FW','SSH','bad'],['ISP>FW','IKE, ESP','ctl',1]]}],
+cmds:[
+{c:'zone security NOTRI',e:'Ustvari območje.',s:0},
+{c:'class-map type inspect match-any SPLET',e:'Kateri promet je dovoljen.',s:1},
+{c:'policy-map type inspect NOTRI-ZUNAJ',e:'Kaj se z njim zgodi.',s:1},
+{c:'inspect',e:'Spusti in si zapomni sejo.',s:1},
+{c:'zone-pair security NZ source NOTRI destination ZUNAJ',e:'Smer: kdo sme začeti.',s:1},
+{c:'zone-member security ZUNAJ',e:'Vmesnik v območje, vedno nazadnje.',s:0},
+{c:'show policy-map type inspect zone-pair sessions',e:'Odprte seje.',s:2}]});
+
+/* ======================================================================= */
+A({id:'sla',short:'IP SLA in EEM',title:'IP SLA, track in EEM – naprava opazi izpad sama',desc:'Meritev dosegljivosti, statična pot, ki izgine, zakasnitev preklopa in samodejna dejanja.',ch:'rob',
+intro:'Statična pot izgine samo, če ugasne tvoj vmesnik. Če ponudniku odpove nekaj naprej, pot ostane in promet izginja. **IP SLA** zato ves čas preverja cilj. Uporabi ga na robu z dvema ponudnikoma ali z rezervno povezavo LTE.',
+topo:{w:760,h:380,nodes:[{id:'PC',t:'pc',x:70,y:190,sub:'10.1.10.10'},{id:'R1',t:'r',x:260,y:190,tb:[-110,-185]},{id:'ISP-A',t:'r',x:480,y:90,sub:'glavni',subPos:'t'},{id:'ISP-B',t:'r',x:480,y:300,sub:'rezerva'},{id:'CILJ',t:'srv',x:670,y:190,sub:'198.51.100.1'}],
+ links:[['PC','R1','10.1.10.0/24','','Gi0/0/0 .1'],['R1','ISP-A','203.0.113.0/30','Gi0/1/0 .2','Gi0/0 .1'],['R1','ISP-B','192.0.2.0/30','Gi0/2/0 .2','Gi0/0 .1'],['ISP-A','CILJ','','Gi0/1',''],['ISP-B','CILJ','','Gi0/1','']]},
+scenes:[
+{t:'Navidezno je vse v redu',p:'Ponudnik A ima okvaro za svojim usmerjevalnikom. Vmesnik R1 je še vedno up, zato statična pot ostane v tabeli. Uporabniki so brez interneta, rezervna povezava pa čaka neuporabljena.',
+ down:['ISP-A|CILJ'],pk:[['PC>R1>ISP-A','→ internet','bad']],tb:{R1:['S* 0.0.0.0/0 via','   203.0.113.1  (mrtva)']}},
+{t:'Meritev',p:`[[ip sla 10]] z [[icmp-echo 198.51.100.1 source-interface GigabitEthernet0/1/0]] vsakih 30 s pinga cilj **prek glavnega ponudnika**. Začne šele, ko vpišeš [[ip sla schedule 10 life forever start-time now]].`,
+ pk:[['R1>ISP-A>CILJ','ping','ctl'],['CILJ>ISP-A>R1','odgovor','ctl',1.6]],tb:{R1:['IP SLA 10: OK, 12 ms','Track 10: Up']}},
+{t:'Izpad',p:`Odgovora ni, objekt [[track 10]] pade. Statična pot z dodatkom **track 10** izgine iz tabele, zato začne veljati rezervna z razdaljo 250.`,
+ down:['ISP-A|CILJ'],pk:[['R1>ISP-A','ping','bad'],['PC>R1>ISP-B>CILJ','→ internet','data',1.4]],tb:{R1:['IP SLA 10: Timeout','Track 10: Down','S* 0/0 via 192.0.2.1 [250]']}},
+{t:'Ne preklapljaj prehitro',p:`Ob kratki motnji bi pot skakala sem in tja, z njo pa vse seje. [[delay down 15 up 30]]: počakaj 15 s, preden objekt pade, in 30 s, preden se vrne.`,
+ hi:['R1'],pk:[['R1>ISP-A','ping','bad'],['R1>ISP-A>CILJ','ping','ctl',1.4]],tb:{R1:['Track 10: Up','Delay: down 15 s, up 30 s']}},
+{t:'EEM: naredi še kaj',p:`Stari prevodi NAT kažejo na naslov ponudnika A, zato odprte seje visijo. Program [[event manager applet IZPAD]] se sproži ob padcu objekta, počisti prevode in izpad zapiše v dnevnik.`,
+ hi:['R1'],down:['ISP-A|CILJ'],tb:{R1:['event track 10 state down','1.0 zapiši v dnevnik','2.0 enable','3.0 clear ip nat transl. *']}}],
+cmds:[
+{c:'ip sla 10',e:'Ustvari meritev.',s:1},
+{c:'icmp-echo 198.51.100.1 source-interface GigabitEthernet0/1/0',e:'Kaj pingaš in kje gre ven.',s:1},
+{c:'ip sla schedule 10 life forever start-time now',e:'Zaženi meritev.',s:1},
+{c:'track 10 ip sla 10 reachability',e:'Objekt, ki sledi rezultatu.',s:2},
+{c:'ip route 0.0.0.0 0.0.0.0 203.0.113.1 track 10',e:'Pot velja samo, ko je objekt Up.',s:2},
+{c:'delay down 15 up 30',e:'Zakasnitev preklopa.',s:3},
+{c:'event track 10 state down',e:'Sprožilec programa EEM.',s:4},
+{c:'show track',e:'Stanje objekta in kdo ga uporablja.',s:2}]});
+
+/* ======================================================================= */
+A({id:'mcast',short:'Multicast',title:'Multicast – en tok za veliko gledalcev',desc:'Skupina, IGMP, PIM sparse-mode, stičišče RP in preverjanje izvora.',ch:'ospf',
+intro:'Kamera pošilja 5 Mb/s. Če jo gleda 100 ljudi, bi moral strežnik poslati 500 Mb/s. Pri **multicastu** pošlje en tok na naslov skupine (239.x.x.x), omrežje pa ga podvoji šele tam, kjer se poti razidejo. Uporabljajo ga IPTV, videonadzor, pozivanje po zvočnikih in borze.',
+topo:{w:780,h:380,nodes:[{id:'KAMERA',t:'srv',x:70,y:190,sub:'10.1.30.50'},{id:'R1',t:'r',x:230,y:190,tb:[-90,-165]},{id:'RP',t:'r',x:410,y:190,sub:'Lo0 10.255.0.12',tb:[-95,-165]},{id:'R3',t:'r',x:580,y:190,tb:[-70,-165]},{id:'PC1',t:'pc',x:720,y:90,sub:'gleda'},{id:'PC2',t:'pc',x:720,y:290,sub:'ne gleda'}],
+ links:[['KAMERA','R1','10.1.30.0/24','','Gi0/0/0 .1'],['R1','RP','10.0.1.0/30','Gi0/0/1 .1','Gi0/0/0 .2'],['RP','R3','10.0.1.4/30','Gi0/0/1 .5','Gi0/0/0 .6'],['R3','PC1','','Gi0/0/1 .1',''],['R3','PC2','','Gi0/0/2 .1','']]},
+scenes:[
+{t:'Kdo hoče gledati? (IGMP)',p:'PC1 odpre kamero. Računalnik svojemu prehodu pošlje sporočilo **IGMP**: »hočem skupino 239.1.1.1«. R3 si zapiše, za katerim vmesnikom je gledalec. PC2 ni vprašal, zato ne bo dobil ničesar.',
+ pk:[['PC1>R3','IGMP: 239.1.1.1','ctl']],tb:{R3:['IGMP skupine:','239.1.1.1  Gi0/0/1']}},
+{t:'Naročilo do stičišča (PIM)',p:`R3 ne ve, kje je kamera. Ve pa za **stičišče RP** ([[ip pim rp-address 10.255.0.12]]), zato naročilo (Join) pošlje proti njemu. Naslov RP mora biti na vseh napravah enak.`,
+ pk:[['R3>RP','PIM Join','ctl']],tb:{RP:['(*, 239.1.1.1)','ven: Gi0/0/1']}},
+{t:'Pošiljatelj se javi',p:'Kamera začne oddajati. R1 njen prvi paket pošlje na RP (Register). Na RP se pošiljatelj in prejemnik »srečata«.',
+ pk:[['KAMERA>R1','239.1.1.1','data'],['R1>RP','Register','ctl',1]],tb:{R1:['(10.1.30.50, 239.1.1.1)','noter: Gi0/0/0']}},
+{t:'En tok, podvojen na koncu',p:'Promet teče po drevesu do R3 in samo skozi vmesnik s prejemnikom. Če kamero odpre še PC2, R3 tok podvoji. Povezave pred njim niso nič bolj obremenjene.',
+ pk:[['KAMERA>R1>RP>R3>PC1','video 5 Mb/s','data'],['KAMERA>R1>RP>R3>PC1','video','data',1.2]],tb:{R3:['(10.1.30.50, 239.1.1.1)','noter: Gi0/0/0','ven:   Gi0/0/1']}},
+{t:'Past: preverjanje izvora (RPF)',p:`Naprava sprejme multicast samo na vmesniku, po katerem bi sama šla **do pošiljatelja**. Tako ni zank. Če na enem vmesniku na poti pozabiš [[ip pim sparse-mode]], se to dvoje ne ujema in videa ni, čeprav ping dela.`,
+ hi:['RP'],pk:[['KAMERA>R1>RP','video','bad']],tb:{RP:['Incoming: Null','RPF nbr 0.0.0.0']}}],
+cmds:[
+{c:'ip multicast-routing',e:'Vklopi usmerjanje multicasta.',s:0},
+{c:'ip pim sparse-mode',e:'Na vsakem vmesniku na poti in proti prejemnikom.',s:1},
+{c:'ip pim rp-address 10.255.0.12',e:'Stičišče, enako na vseh napravah.',s:1},
+{c:'ip igmp version 3',e:'Prejemnik lahko izbere tudi pošiljatelja.',s:0},
+{c:'show ip igmp groups',e:'Kdo je naročil katero skupino.',s:0},
+{c:'show ip pim neighbor',e:'Sosedje PIM.',s:1},
+{c:'show ip mroute',e:'Od kod promet pride in kam gre.',s:3}]});
+
+/* ======================================================================= */
+A({id:'utrd',short:'Utrjevanje naprav',title:'Utrjevanje: zapri vse, česar ne potrebuješ',desc:'Gesla tipa 9, močan SSH, zaščita procesorja (CoPP), pogledi za operaterje in dnevnik ukazov.',ch:'varnost',
+intro:'Napadalec ne napade najmočnejšega dela omrežja, ampak pozabljeno storitev ali šibko geslo. **Utrjevanje** (hardening) je seznam nastavitev, ki ga izvedeš na vsaki napravi, preden gre v omrežje. Zahtevajo ga tudi pregledi, kot sta NIS2 in ISO 27001.',
+topo:{w:740,h:360,nodes:[{id:'ADMIN',t:'pc',x:90,y:90,sub:'10.1.99.10'},{id:'NAPAD',t:'pc',x:90,y:280,sub:'napadalec'},{id:'R1',t:'r',x:380,y:185,tb:[40,-170]},{id:'SYSLOG',t:'srv',x:640,y:185,sub:'10.1.250.10'}],
+ links:[['ADMIN','R1','10.1.99.0/24','','Gi0/0/0 .1'],['NAPAD','R1','10.1.110.0/24','','Gi0/0/1 .1'],['R1','SYSLOG','10.1.250.0/24','Gi0/0/2 .1','']]},
+scenes:[
+{t:'Geslo, ki zdrži',p:`Kdor dobi kopijo konfiguracije, lahko gesla ugiba doma. Geslo tipa 7 razkrije v sekundi, MD5 (tip 5) v nekaj urah. Pri **scrypt** (tip 9) vsak poskus traja dolgo: [[enable algorithm-type scrypt secret Skills@2027]].`,
+ hi:['R1'],tb:{R1:['tip 7: takoj','tip 5: ure ali dnevi','tip 9: praktično nikoli']}},
+{t:'Močan SSH',p:`Privzeto SSH sprejme tudi stare algoritme. [[ip ssh server algorithm encryption aes256-ctr]] in [[ip ssh dh min size 4096]] pustita samo močne. Starega odjemalca naprava zavrne že pri dogovoru.`,
+ pk:[['ADMIN>R1','SSH aes256','ctl'],['NAPAD>R1','SSH 3des','bad',.9]]},
+{t:'Poplava na procesor',p:'Pakete skozi napravo usmerja posebno vezje. Paketi **v napravo** (SSH, ping, OSPF) pa gredo v procesor. Nekaj tisoč pingov na sekundo ga zasede in sosedstva OSPF padejo.',
+ pk:[['NAPAD>R1','ping','bad'],['NAPAD>R1','ping','bad',.3],['NAPAD>R1','ping','bad',.6]],tb:{R1:['CPU: 99 %','%OSPF-5-ADJCHG: Down']}},
+{t:'CoPP: meja za procesor',p:`Politiko QoS pripneš na [[control-plane]]. Za ping in SSH dovoliš 64 kb/s, presežek zavržeš. Skrbnik dela naprej, poplava pa se ustavi pred procesorjem.`,
+ pk:[['ADMIN>R1','SSH','ctl'],['NAPAD>R1','ping','bad',.5],['NAPAD>R1','ping','bad',.9]],tb:{R1:['CPU: 4 %','CP-UPRAVLJANJE:','  exceeded → drop']}},
+{t:'Kdo je kaj spremenil',p:`[[parser view OPERATER]] operaterju dovoli samo nekaj ukazov. [[log config]] zapiše vsak vpisan ukaz z imenom in uro ter ga pošlje na syslog. Ko nekaj neha delati, pogledaš zadnje spremembe.`,
+ pk:[['ADMIN>R1','ukaz','ctl'],['R1>SYSLOG','kdo, kdaj, kaj','upd',1]],tb:{R1:['1 netadmin: interface Gi0/0/2','2 netadmin: shutdown']}}],
+cmds:[
+{c:'enable algorithm-type scrypt secret Skills@2027',e:'Geslo tipa 9.',s:0},
+{c:'ip ssh server algorithm encryption aes256-ctr',e:'Samo AES 256.',s:1},
+{c:'ip ssh dh min size 4096',e:'Močna izmenjava ključev.',s:1},
+{c:'control-plane',e:'Tu velja politika za procesor.',s:3},
+{c:'service-policy input COPP',e:'Uporabi politiko.',s:3},
+{c:'parser view OPERATER',e:'Seznam dovoljenih ukazov.',s:4},
+{c:'log config',e:'Dnevnik vpisanih ukazov (pod archive).',s:4},
+{c:'show policy-map control-plane',e:'Koliko paketov je bilo zavrženih.',s:3}]});
+
+/* ======================================================================= */
+A({id:'nadzor',short:'Nadzor in EEM',title:'Nadzor: SNMPv3, traps, EEM in API',desc:'Branje podatkov, takojšnja obvestila, samodejna dejanja in programski dostop.',ch:'varnost',
+intro:'O izpadu hočeš izvedeti pred uporabniki. Naprave zato spremlja nadzorni sistem (Zabbix, PRTG), spremembe na desetih napravah hkrati pa naredi orodje, kot je Ansible.',
+topo:{w:760,h:370,nodes:[{id:'ZABBIX',t:'srv',x:90,y:100,sub:'10.1.250.10'},{id:'ANSIBLE',t:'srv',x:90,y:285,sub:'10.1.250.20'},{id:'R1',t:'r',x:380,y:190,sub:'Lo0 10.255.0.11',tb:[-95,-180]},{id:'ISP',t:'r',x:640,y:190,sub:'ponudnik'}],
+ links:[['ZABBIX','R1','10.1.250.0/24','','Gi0/0/0 .1'],['ANSIBLE','R1','','','Gi0/0/1'],['R1','ISP','203.0.113.0/30','Gi0/1/0 .2','.1']]},
+scenes:[
+{t:'Zabbix sprašuje (SNMP)',p:`Vsako minuto prebere promet na vmesnikih in obremenitev procesorja. **SNMPv3** zahteva uporabnika in promet šifrira. Pogled ([[snmp-server view POGLED internet included]]) omeji, kaj sme brati.`,
+ pk:[['ZABBIX>R1','GET promet?','ctl'],['R1>ZABBIX','842 Mb/s','upd',1.1]],tb:{R1:['skupina NADZOR, v3 priv','bere: POGLED','piše: nič']}},
+{t:'Naprava se oglasi sama (trap)',p:`Povezava pade. R1 ne čaka na naslednje vprašanje, ampak takoj pošlje **trap**. Izvor naj bo Loopback0 ([[snmp-server trap-source Loopback0]]), da sistem vedno ve, katera naprava je to.`,
+ down:['R1|ISP'],pk:[['R1>ZABBIX','trap: linkDown','upd']],tb:{R1:['Gi0/1/0: down','trap → 10.1.250.10']}},
+{t:'Dnevnik, ki ga lahko bereš',p:`Ena okvara sproži na stotine sporočil. [[logging rate-limit all 5 except errors]] jih omeji, [[service sequence-numbers]] oštevilči. Luknja v številkah pomeni, da se je kakšno izgubilo.`,
+ pk:[['R1>ZABBIX','syslog 000127','upd'],['R1>ZABBIX','syslog 000128','upd',.9]],tb:{R1:['000127: %LINK-3-UPDOWN','000128: %BGP-5-ADJCHANGE']}},
+{t:'EEM: naprava dela namesto tebe',p:`Program se zažene ob uri ([[event timer cron name NOC cron-entry "0 3 * * *"]]) ali ob sporočilu v dnevniku. Dejanja tečejo po številkah: najprej enable, nato ukaz.`,
+ hi:['R1'],tb:{R1:['03:00 → SHRANI','1.0 enable','2.0 write memory','3.0 zapiši v dnevnik']}},
+{t:'API: nastavitve s programom',p:`[[netconf-yang]] in [[restconf]] odpreta vmesnik, prek katerega Ansible ali Python bere in spreminja nastavitve kot podatke. Dostop omeji z ACL in samo prek HTTPS.`,
+ pk:[['ANSIBLE>R1','PATCH /restconf','ctl'],['R1>ANSIBLE','204 uspeh','upd',1.2]]}],
+cmds:[
+{c:'snmp-server view POGLED internet included',e:'Kaj sme sistem brati.',s:0},
+{c:'snmp-server group NADZOR v3 priv read POGLED',e:'Skupina: overjanje in šifriranje, samo branje.',s:0},
+{c:'snmp-server host 10.1.250.10 version 3 priv zabbix',e:'Kam gredo traps.',s:1},
+{c:'logging rate-limit all 5 except errors',e:'Največ 5 sporočil na sekundo.',s:2},
+{c:'event manager applet SHRANI',e:'Ustvari program EEM.',s:3},
+{c:'action 2.0 cli command "write memory"',e:'Dejanje programa.',s:3},
+{c:'restconf',e:'Vklopi programski vmesnik.',s:4},
+{c:'show event manager policy registered',e:'Programi, ki čakajo na dogodek.',s:3}]});
+
+/* ======================================================================= */
+A({id:'dot1x',short:'802.1X in MAB',title:'802.1X – vrata se odprejo šele po prijavi',desc:'Prijava prek strežnika RADIUS, MAB za tiskalnike, VLAN za goste in izpad strežnika.',ch:'varnost',
+intro:'V sejni sobi je prosta mrežna vtičnica. Brez zaščite je vsak, ki vanjo priklopi računalnik, v omrežju podjetja. Pri **802.1X** stikalo vrata odpre šele, ko prijavo potrdi strežnik RADIUS. Uporabljajo ga podjetja, šole in bolnišnice.',
+topo:{w:760,h:380,nodes:[{id:'PC',t:'pc',x:90,y:80,sub:'služben računalnik'},{id:'TISK',t:'pc',x:90,y:200,sub:'tiskalnik'},{id:'GOST',t:'pc',x:90,y:320,sub:'gost'},{id:'ASW',t:'sw',x:380,y:200,tb:[-95,-190]},{id:'NPS',t:'srv',x:640,y:200,sub:['RADIUS','10.1.250.10']}],
+ links:[['PC','ASW','','','Gi1/0/10'],['TISK','ASW','','','Gi1/0/11'],['GOST','ASW','','','Gi1/0/12'],['ASW','NPS','','Gi1/0/24','']]},
+scenes:[
+{t:'Vrata so zaprta',p:`[[authentication port-control auto]]: dokler se naprava ne prijavi, stikalo na vratih sprejema samo prijavo (EAPoL). Vse drugo zavrže, tudi DHCP.`,
+ pk:[['PC>ASW','DHCP','bad'],['GOST>ASW','ping','bad',.5]],tb:{ASW:['Gi1/0/10 Unauthorized','Gi1/0/11 Unauthorized','Gi1/0/12 Unauthorized']}},
+{t:'Prijava prek RADIUS',p:'Računalnik pošlje ime in geslo ali certifikat. Stikalo prijave **ne preverja samo**, ampak jo posreduje strežniku. Ta odgovori z Accept in lahko določi tudi VLAN.',
+ pk:[['PC>ASW','EAP: prijava','ctl'],['ASW>NPS','RADIUS zahteva','ctl',1],['NPS>ASW','Accept, VLAN 110','upd',2.2]],tb:{ASW:['Gi1/0/10 Authorized','  VLAN 110, dot1x']}},
+{t:'Tiskalnik: MAB',p:`Tiskalnik 802.1X ne pozna. Stikalo nekaj časa čaka, nato namesto prijave pošlje njegov **naslov MAC** ([[mab]]). Zaščita je šibkejša, saj se MAC da ponarediti, zato mu strežnik dodeli omejen VLAN.`,
+ pk:[['ASW>TISK','EAP: kdo si?','ctl'],['ASW>NPS','MAC tiskalnika','ctl',1.3],['NPS>ASW','Accept, VLAN 130','upd',2.4]],tb:{ASW:['Gi1/0/11 Authorized','  VLAN 130, mab']}},
+{t:'Gost in izpad strežnika',p:`Gost se ne more prijaviti, zato dobi VLAN 950 samo z internetom ([[authentication event fail action authorize vlan 950]]). Če ne dela **strežnik**, zaposleni ne smejo ostati brez omrežja: [[authentication event server dead action authorize vlan 951]].`,
+ pk:[['GOST>ASW','napačna prijava','ctl'],['ASW>NPS','RADIUS','ctl',.8],['NPS>ASW','Reject','bad',1.8]],tb:{ASW:['Gi1/0/12 VLAN 950','  (gostje)']}},
+{t:'Sprememba med sejo (CoA)',p:'Protivirusni program na računalniku najde okužbo. Strežnik stikalu sam pošlje zahtevo **CoA**: napravo odklopi ali jo prestavi v karanteno. Stikalo mora za to poslušati ukaze strežnika.',
+ pk:[['NPS>ASW','CoA: VLAN 999','upd']],tb:{ASW:['Gi1/0/10 VLAN 999','  (karantena)']}}],
+cmds:[
+{c:'aaa new-model',e:'Vklopi AAA, brez tega 802.1X ne dela.',s:1},
+{c:'aaa authentication dot1x default group radius',e:'Prijave preverja RADIUS.',s:1},
+{c:'dot1x system-auth-control',e:'Vklopi 802.1X na stikalu.',s:0},
+{c:'authentication port-control auto',e:'Vrata čakajo na prijavo.',s:0},
+{c:'dot1x pae authenticator',e:'Stikalo zahteva prijavo.',s:1},
+{c:'mab',e:'Rezerva: prijava z naslovom MAC.',s:2},
+{c:'authentication event server dead action authorize vlan 951',e:'VLAN ob izpadu strežnika.',s:3},
+{c:'show authentication sessions',e:'Kdo je na vratih in kako se je prijavil.',s:2}]});
 
 })();

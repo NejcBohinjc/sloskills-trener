@@ -95,11 +95,16 @@ lldp run :: Za odkrivanje sosedov vklopite nelastniški protokol.
 no (cdp|lldp) :: Naprava naj proti ponudniku ne razkriva podatkov o sebi.
 cdp :: Za odkrivanje sosedov vklopite lastniški protokol.
 ip tftp source-interface :: Prenos datotek naj ima za izvor vmesnik Loopback0.
+ip tftp blocksize :: Prenosi datotek naj bodo čim hitrejši.
+ip ftp (username|password) :: Na strežnik z datotekami naj se naprava prijavi z danim uporabnikom in geslom.
+ip ftp source-interface :: Prenos datotek naj ima za izvor vmesnik Loopback0.
+ip ftp passive :: Prenos datotek mora delovati tudi skozi požarni zid: obe povezavi naj odpre naprava.
+file prompt :: Samodejna kopija naj se izvede brez vprašanj.
 path (boot)?flash: :: Varnostne kopije konfiguracije naj se shranjujejo lokalno na napravi, v imenu datoteke pa naj bosta ime naprave in časovni žig.
 archive|path|write-memory|time-period :: Konfiguracija naj se samodejno arhivira: ob vsakem shranjevanju in, kjer je zahtevano, v rednih časovnih razmikih.
-copy running-config tftp :: Trenutno konfiguracijo shranite na strežnik v datoteko z imenom naprave.
+copy running-config t?ftp :: Trenutno konfiguracijo shranite na strežnik v datoteko z imenom naprave.
 tftp-server :: Naprava naj novim napravam ponuja začetno konfiguracijo, dostop omejite.
-copy tftp :: Konfiguracijo prenesite s strežnika.
+copy t?ftp :: Konfiguracijo prenesite s strežnika.
 copy :: Datoteko prenesite na zahtevano mesto.
 no monitor session :: Odstranite obstoječe zrcaljenje prometa.
 monitor session :: Omogočite analizo prometa uporabnika: promet njegovih vrat se kopira na vrata z analizatorjem.
@@ -260,7 +265,7 @@ neighbor \S+ ebgp-multihop :: Seja naj se vzpostavi, čeprav sosed ni neposredno
 neighbor \S+ soft-reconf :: Prejete poti naj bo mogoče pregledati pred filtriranjem.
 neighbor \S+ maximum-prefix :: Omejite število poti, ki jih sprejmete od soseda.
 neighbor :: Seja s sosedom naj ustreza zahtevam iz tabele.
-vrf definition|rd |address-family ipv4$|vrf forwarding|ip vrf :: Promet gostov naj ima popolnoma ločeno usmerjevalno tabelo.
+vrf definition|rd |address-family ipv4$|vrf forwarding|ip vrf :: Ločeno omrežje (npr. gostje ali kamere) naj ima povsem svojo usmerjevalno tabelo.
 address-family :: Zahteva velja za družino naslovov iz navodil.
 no ipv6 nd ra|ipv6 nd ra suppress :: Oglase usmerjevalnika naj pošilja samo prvo distribucijsko stikalo, drugo naj jih v celoti zaduši.
 ipv6 nd (managed|other|prefix) :: Odjemalci IPv6 naj naslov in nastavitve dobijo od strežnika, ne samodejno.
@@ -343,6 +348,71 @@ mode tunnel :: Zaščita naj skrije tudi izvirne naslove.
 crypto ipsec profile|set (transform-set|ikev2-profile|pfs|security) :: Zaščito uporabite na vseh tunelih med lokacijami.
 crypto map|crypto isakmp|crypto :: Promet med lokacijami zaščitite, kot zahtevajo navodila.
 ip nhrp :: Poslovne enote naj se v centrali prijavijo same in med sabo komunicirajo neposredno.
+aaa authorization network :: Strežnik naj ob prijavi določi tudi, v katero omrežje uporabnik sodi.
+aaa accounting dot1x :: Začetek in konec vsake prijave v omrežje naj se zapišeta na strežniku.
+aaa group server radius|server name :: Strežniki za prijavo v omrežje naj bodo v svoji skupini.
+aaa server radius dynamic-author|client \d\S* server-key :: Strežnik sme že prijavljeno napravo pozneje odklopiti ali prestaviti v drugo omrežje.
+radius-server :: Kadar strežnik za prijavo ne odgovarja, naj ga stikalo nekaj časa ne sprašuje več.
+ip radius source-interface :: Stikalo naj se strežniku za prijavo vedno javlja z istega naslova.
+authentication timer reauthenticate (\d+) :: Prijavljena naprava naj se znova overi na $1 sekund.
+authentication violation :: Neznana naprava na istih vratih naj dostopa ne dobi, vrata pa naj ostanejo prižgana.
+mab$ :: Naprave, ki se ne znajo prijaviti (tiskalniki, kamere), naj stikalo prepozna po naslovu MAC.
+event manager applet|event (track|syslog|timer) :: Na izbrani dogodek naj se naprava odzove sama, brez administratorja.
+action \S+ syslog :: O dogodku naj naprava zapiše sporočilo v dnevnik.
+action \S+ cli command "clear ip nat :: Ob izpadu ponudnika naj se stare preslikave naslovov same počistijo.
+action \S+ cli command "write memory :: Konfiguracija naj se vsako noč shrani sama.
+action \S+ cli :: Spremembe konfiguracije naj se zapišejo v datoteko na napravi.
+parser view|commands exec include|secret \S+$ :: Operater naj ima svoj pogled: samo ukaze, ki jih potrebuje za nadzor.
+control-plane$ :: Procesor naprave zaščitite pred prevelikim številom paketov, namenjenih njej sami.
+monitor session|source interface|destination$|erspan-id|origin ip address|ip address \S+$ :: Kopijo prometa izbranih vrat pošljite na oddaljeno napravo za analizo.
+distribute-list prefix :: Privzeta pot od soseda naj se v usmerjevalno tabelo ne zapiše.
+enable algorithm-type :: Privilegirani način zaščitite z najmočnejšim zgoščevanjem gesla, ki ga naprava pozna.
+security passwords min-length (\d+) :: Gesla na napravi naj imajo najmanj $1 znakov.
+log config|logging enable|logging size|notify syslog|hidekeys :: Zabeleži naj se, kdo je kdaj spremenil konfiguracijo; gesel v zapisu ne sme biti.
+logging console :: Na konzolo naj se izpisujejo samo najnujnejša sporočila.
+logging count :: Naprava naj šteje, kolikokrat se je katero sporočilo ponovilo.
+logging origin-id :: V vsakem zapisu na strežniku naj piše, katera naprava ga je poslala.
+logging rate-limit :: Poplava enakih sporočil naj naprave ne obremeni; napake se morajo vseeno zapisati.
+service sequence-numbers :: Dnevniški zapisi naj bodo oštevilčeni, da se vidi, če kateri manjka.
+service tcp-keepalives :: Prekinjene oddaljene seje naj se zaprejo same.
+if-state nhrp :: Tunel podružnice naj bo prižgan samo, kadar je centrala dosegljiva.
+qos pre-classify :: Prednost govora naj velja tudi za promet, ki gre skozi šifriran tunel.
+ip bgp-community :: Oznake poti naj bodo zapisane v berljivi obliki (AS:številka).
+set community (\S+) :: Oglaševane poti proti ponudniku naj nosijo oznako $1.
+ip dhcp ping :: Pred dodelitvijo naj strežnik preveri, ali je naslov že zaseden.
+ip http|restconf|netconf-yang :: Napravo naj bo mogoče nastavljati tudi programsko, a samo šifrirano, z lokalnim uporabnikom in iz omrežja za upravljanje.
+no service pad|no ip source-route|ip icmp rate-limit :: Izklopite stare funkcije, ki jih omrežje ne potrebuje in jih napadalec lahko zlorabi.
+ip ssh (dh|server algorithm) :: Oddaljen dostop naj dovoli samo najmočnejše šifre in izmenjavo ključev.
+ipv6 access-class :: Oddaljen dostop prek IPv6 dovolite samo iz omrežja za upravljanje.
+ipv6 nd router-preference :: Računalniki naj za prehod izberejo ta usmerjevalnik, kadar jih je več.
+ip multicast-routing|ip pim sparse-mode :: Prenos v živo naj gre samo tja, kjer ga kdo spremlja.
+ip pim rp-address :: Vse naprave naj poznajo isto stičišče, kjer se najdejo pošiljatelji in prejemniki.
+ip pim (bsr|rp)-candidate :: Stičišče za multicast naj naprave izvejo same, brez ročnega vpisa na vsaki.
+ip pim dr-priority :: Na skupnem omrežju naj za prijave prejemnikov skrbi izbrana naprava.
+ip pim query-interval :: Izpad soseda naj naprave za multicast opazijo hitreje.
+ip pim ssm|ip igmp version 3 :: Prejemnik naj izbere tudi pošiljatelja, ne samo skupine.
+ip igmp join-group (\S+) :: Za preizkus naj se naprava sama prijavi v skupino $1.
+ip igmp access-group :: Uporabniki se smejo prijaviti samo v dovoljene skupine.
+ip igmp query-interval :: Naprava naj pogosteje preverja, ali skupino še kdo spremlja.
+ip nbar protocol-discovery|utilization :: Naprava naj meri, kateri programi zasedajo povezavo, in opozori na preobremenitev.
+log-adjacency-changes :: Vsaka sprememba stanja soseda naj se podrobno zapiše v dnevnik.
+maximum-paths (\d+) :: Promet naj se deli na največ $1 enako dobri poti.
+maximum routes (\d+) (\d+) :: Ločeno omrežje sme imeti največ $1 poti, opozorilo naj se sproži pri $2 %.
+no split-horizon :: Podružnice naj prek centrale izvejo tudi za omrežja drugih podružnic.
+mac address-table aging-time (\d+) :: Neaktivne naprave naj stikalo pozabi po $1 sekundah.
+mac address-table static (\S+) vlan (\d+) drop :: Naprava z naslovom MAC $1 v omrežju VLAN $2 ne sme komunicirati.
+mac address-table notification :: Selitev naprave med vrati naj se zapiše v dnevnik.
+ntp access-group :: Čas naj naprava usklajuje samo z dovoljenimi strežniki.
+ntp logging|ntp update-calendar :: Spremembe usklajenosti časa naj se beležijo, točen čas pa naj prenese tudi strojna ura.
+object \d+ :: Izpad naj se upošteva šele, ko ne odgovarja nobena od opazovanih meritev.
+object-group|tcp eq|host \S+$ :: Strežnike in storitve združite v skupine, da bo pravil manj.
+parameter-map type inspect|audit-trail|sessions maximum|tcp idle-time :: Število povezav skozi požarni zid omejite, vsako povezavo pa zabeležite.
+queue-limit|random-detect :: Ob zasičenju naj se najprej zavržejo manj pomembni paketi.
+tag (\S+)$ :: Meritev naj ima oznako $1, da jo v izpisu hitro prepoznaš.
+tcp-connect (\S+) (\d+) :: Naprava naj redno preverja, ali storitev na $1 (vrata $2) odgovarja.
+udp-jitter|tos \d+ :: Izmerite, ali je povezava dovolj dobra za govor (zakasnitev, nihanje, izgube).
+timers throttle :: Ob izpadu naj se nove poti izračunajo hitreje, pri nestabilni povezavi pa naj naprava počaka.
+ttl-security :: Sporočila usmerjevalnega protokola sprejmite samo od neposredno povezanih sosedov.
 `;
 const PS=String.raw`
 (dcdiag|net share|net accounts|nslookup|Resolve-DnsName|repadmin /repl|gpresult|certutil -(verify|cainfo|getreg|ping|url)|pkiview|certlm|certmgr|Get-(?!ADComputer|LapsADPassword|GPO -Name)|hostname|netdom query|nltest|Test-NetConnection|w32tm /query|wbadmin get|ipconfig /all) :: =

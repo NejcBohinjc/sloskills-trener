@@ -13,7 +13,7 @@ const nal=(sc,sd,osn=true)=>{const p=W.SCEN_P(A.seeded(sd),true);p.t27=sd%2===0;
 const najdi=(R,p)=>R.find(r=>r.p===p),SC=id=>W.SCENS.find(s=>s.id===id)||W.SCEN_ID(id);
 
 /* 1) vsaka tema: cela rešitev deluje, prazna naprava ne, razlogi so napisani */
-const GL={ospf:'ospf',eigrp:'eigrp',bgp:'bgp',static:'static',etherchannel:'po',stp:'stp',hsrp:'hsrp',nat:'nat',dhcp:'dhcp',gre:'gre',ipsec:'ipsec',redist:'redist',ospfarea:'ospf',ospfstub:'ospf',ipv6:'ipv6',mgmt:'ntp',acl:'acl',tftp:'tftp',vtpmst:'mst',l2sec:'rob',intervlan:'vlan',vlan:'vlan'};
+const GL={ospf:'ospf',eigrp:'eigrp',bgp:'bgp',static:'static',etherchannel:'po',stp:'stp',hsrp:'hsrp',nat:'nat',dhcp:'dhcp',gre:'gre',ipsec:'ipsec',redist:'redist',ospfarea:'ospf',ospfstub:'ospf',ipv6:'ipv6',mgmt:'ntp',acl:'acl',tftp:'tftp',ftp:'tftp',vtpmst:'mst',l2sec:'rob',intervlan:'vlan',vlan:'vlan',vrf:'vrf',dmvpn:'dmvpn',qos:'qos',zbf:'zbf',sla:'sla',mcast:'mcast',utrd:'ssh',nadzor:'snmp',nac:'dot1x'};
 W.SCENS.forEach((sc,i)=>{if(i%DELOV!==DEL)return;ok(`${sc.id}: tema nima vrstice v pregledu`,GL[sc.id]);let vid=0;
   for(let sd=1;sd<=6;sd++){const v=`${sc.id}#${sd}`,X=nal(sc,sd,sd%3>0),R=X.R(),h=A.mrDelHtml(R,esc);R.forEach(r=>ok(`${v}: pravilna rešitev, a ${r.ime} ne dela: ${r.t} ${r.L.join(' | ')}`,r.ok&&!r.L.length));if(najdi(R,GL[sc.id]))vid++;
     ok(v+' naslov cele rešitve',/Omrežje bi delovalo<\/h3>/.test(h)&&!/undefined|NaN|null/.test(h));
@@ -51,6 +51,21 @@ const P2=[
  ()=>brez('mgmt','ntp',/^ntp server/,/strežnik NTP/,{redko:1}),
  ()=>brez('static','ssh',/^crypto key generate/,/manjka »crypto key generate/),
  ()=>brez('acl','acl',/^ip access-group/,/manjka »ip access-group/),
+ ()=>brez('vrf','vrf',/^vrf forwarding/,/ni v VRF/),
+ ()=>brez('vrf','vrf',/^ip address/,/ni naslova IP/,{x:/loopback\s*[1-9]/i}),
+ ()=>brez('vrf','vrf',/^tunnel destination/,/manjka cilj tunela/,{redko:1}),
+ ()=>brez('dmvpn','dmvpn',/^ip nhrp nhs/,/ni naslova središča/),
+ ()=>brez('dmvpn','dmvpn',/^tunnel key/,/ključ tunela .* ne ujema/,{napr:0,redko:1}),
+ ()=>brez('dmvpn','dmvpn',/^ip nhrp authentication/,/geslo NHRP/,{redko:1}),
+ ()=>brez('dmvpn','dmvpn',/^ip nhrp network-id/,/network-id/),
+ ()=>brez('mcast','mcast',/^ip multicast-routing/,/manjka ip multicast-routing/),
+ ()=>brez('mcast','mcast',/^ip pim sparse-mode/,/PIM ni vklopljen/),
+ ()=>brez('mcast','mcast',/^ip pim (rp-address|rp-candidate)/,/RP/,{napr:0}),
+ ()=>brez('sla','sla',/^ip sla schedule/,/manjka »ip sla schedule/),
+ ()=>brez('utrd','copp',/^service-policy input COPP/,/manjka »service-policy input COPP/),
+ ()=>brez('nadzor','snmp',/^snmp-server user/,/manjka »snmp-server user/),
+ ()=>brez('nac','dot1x',/^mab$/,/manjka »mab«/),
+ ()=>brez('zbf','zbf',/^zone-member security/,/manjka »zone-member/),
  ()=>brez('ospf','shr',/^write memory/,/ni shranjena/)];
 // »shr« je v pregledu samo, kadar konfiguracija ni shranjena
 P2.pop();P2.push(()=>{const X=nal(SC('ospf'),1),R=X.R((d,c)=>/^write memory/.test(c)),r=najdi(R,'shr');ok('neshranjeno: ni opozorila',r&&!r.ok);ok('neshranjeno: naslov',/do ponovnega zagona/.test(A.mrDelHtml(R,esc)))},

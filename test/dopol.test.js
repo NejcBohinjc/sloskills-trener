@@ -3,7 +3,7 @@
 // Zagon: node test/dopol.test.js [del/delov]. Izpis manjkajočih z viri: LUK=1 node test/dopol.test.js
 const fs=require('fs'),path=require('path'),vm=require('vm');
 const root=path.join(__dirname,'..'),read=f=>fs.readFileSync(path.join(root,f),'utf8'),ctx={window:{}};vm.createContext(ctx);
-for(const f of ['data-potek.js','vrstni-red.js','data-cisco.js','data-win.js','data-linux.js','data-igra.js','data-t26.js','data-preveri.js','data-scen.js','data-mix.js','data-2027.js','data-dopol.js','data-vodeno.js','data-razlage.js','data-ios.js','data-kratice.js','data-ukazi.js','data-naloga.js','data-show.js'])vm.runInContext(read(f),ctx,{filename:f});
+for(const f of ['data-potek.js','vrstni-red.js','data-cisco.js','data-win.js','data-linux.js','data-igra.js','data-t26.js','data-preveri.js','data-scen.js','data-mix.js','data-2027.js','data-dopol.js','data-nove.js','data-napr.js','data-vodeno.js','data-razlage.js','data-ios.js','data-kratice.js','data-ukazi.js','data-naloga.js','data-show.js'])vm.runInContext(read(f),ctx,{filename:f});
 const app=read('app.js'),cut=(a,b)=>{const i=app.indexOf(a),j=app.indexOf(b,i);if(i<0||j<0)throw new Error('V app.js ne najdem: '+a);return app.slice(i,j)};
 vm.runInContext(cut('/* ---------- normalizacija Cisco','/* ---------- trener')+'\n'+cut('const ADDR=','\nfunction icon(')+'\n'+read('mreza.js')+'\nthis.API={seeded,classify,mrScen,mrKd,mrUkaz};',ctx,{filename:'app.js (izsek)'});
 const W=ctx.window,{seeded,classify,mrScen,mrKd,mrUkaz}=ctx.API,[DEL,DELOV]=((process.argv||[])[2]||'0/1').split('/').map(Number),fails=new Set();let checks=0;
@@ -32,7 +32,7 @@ if(DEL===0){
    ok('oba načina: premalo '+dva,dva>=20)}
   W.SCEN_DODATKI.forEach(x=>ok(`dodatek ${x.id} (${x.ime}) se nikoli ne pojavi`,VID.has(x.id)));
   // namenoma samo v karticah: VRF in DMVPN zahtevata svojo topologijo, iBGP ni v scenarijih (seja BGP samo proti ponudniku), popravljanje napak ima svoje kartice
-  const IZJ=[/^ip dhcp excluded-address vrf /,/^(vrf |rd |address-family ipv4$|show running-config \| section vrf)/,/^(ip nhrp |tunnel mode gre multipoint)/,/^neighbor # next-hop-self/,/^no (ip route|#)/,/^# permit udp any eq bootpc/,/^undebug all/,/^permit udp any any eq #/,/^show running-config \| (section line con|include routing)/];
+  const IZJ=[/^ip dhcp excluded-address vrf /,/^vrf gosti$/,/^show running-config \| section vrf$/,/^neighbor # next-hop-self/,/^no (ip route|#)/,/^# permit udp any eq bootpc/,/^undebug all/,/^permit udp any any eq #/,/^show running-config \| (section line con|include routing)/];
   const KN=new Map(),zapisi=(SS,src)=>SS.forEach((s,i)=>{if(!classify(SS,i,'ios'))return;const S=[].concat(s[2]).map(vz);if(!KN.has(S[0]))KN.set(S[0],{S:new Set(),src:new Set()});const x=KN.get(S[0]);S.forEach(y=>x.S.add(y));x.src.add(src)});
   ctx.window.CARDS.forEach(c=>[p=>p[0],p=>p[p.length-1]].forEach(pick=>zapisi(c.gen({pick}).steps,'kartica '+c.id)));
   W.TRACKS.forEach(t=>t.labs.forEach(l=>{if((l.mode||t.mode)==='ios')zapisi(l.steps,'vaja '+l.id)}));

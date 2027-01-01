@@ -2,7 +2,7 @@
 const fs=require('fs'),vm=require('vm'),path=require('path');
 const root=path.join(__dirname,'..'),read=f=>fs.readFileSync(path.join(root,f),'utf8');
 const ctx={window:{},console,Uint8Array,Uint32Array,DataView,TextEncoder,TextDecoder,Blob,Response,CompressionStream,DecompressionStream,atob,crypto:globalThis.crypto||require('crypto').webcrypto,ansOf:s=>[].concat(s[2])[0].trim()};vm.createContext(ctx);
-for(const f of['data-potek.js','vrstni-red.js','data-igra.js','data-t26.js','data-scen.js','data-mix.js','data-2027.js','data-dopol.js','pkt.js','data-pkt.js'])vm.runInContext(read(f),ctx);
+for(const f of['data-potek.js','vrstni-red.js','data-igra.js','data-t26.js','data-scen.js','data-mix.js','data-2027.js','data-dopol.js','data-nove.js','data-napr.js','pkt.js','data-pkt.js'])vm.runInContext(read(f),ctx);
 const app=read('app.js'),kos=(a,b)=>app.slice(app.indexOf(a),app.indexOf(b,app.indexOf(a)));
 vm.runInContext(kos('function seeded(','\n')+'\n'+kos('function ptModel','\n}')+'\n}\n'+kos('function ptHosts(','/* ---------- trener')+'\nthis.A={seeded,ptModel,ptHosts}',ctx);
 const W=ctx.window,{seeded,ptModel,ptHosts}=ctx.A,P=W.PKT;let n=0,sl=0;const ok=(k,v)=>{n++;if(!v){sl++;if(sl<=15)console.log('✗ '+k)}};
@@ -11,7 +11,7 @@ const hex=b=>Buffer.from(b).toString('hex');
 ok('Twofish: znani odgovor za ničelni ključ in blok',hex(P._.Twofish(new Uint8Array(16))(new Uint8Array(16)))==='9f589f5cf6122c32b6bfec2f2ae8c35a');
 for(const t of['','a','čšž '.repeat(5000)]){const b=await P.zapri(t);ok('krog '+t.length,await P.odpri(b)===t);if(t){b[b.length>>1]^=1;let e=0;try{await P.odpri(b)}catch(x){e=1}ok('pokvarjena datoteka se zavrne',e)}}
 const naloga=(sc,s)=>{const p=W.SCEN_P(seeded(s),true);p.pt=true;return W.SCEN_GEN(sc,p)};
-for(const sc of W.SCENS)for(let s=1;s<=40;s++){const o=naloga(sc,s),k=`${sc.id}#${s}`;let N;try{N=P.nacrt(o.topo,ptModel)}catch(e){ok(k+': '+e.message,false);continue}
+for(const sc of W.SCENS.filter(s=>!W.NOVE[s.id]))for(let s=1;s<=40;s++){const o=naloga(sc,s),k=`${sc.id}#${s}`;let N;try{N=P.nacrt(o.topo,ptModel)}catch(e){ok(k+': '+e.message,false);continue}
   const V=N.kabli.flatMap(c=>[c[0]+c[1],c[2]+c[3]]);ok(k+': vrata dvakrat',new Set(V).size===V.length);
   ok(k+': število kablov',N.kabli.length===o.topo.links.filter(l=>!l.dash).reduce((a,l)=>a+(l.n||1),0));
   if(s>2)continue;const x=await P.xml(o.topo,ptModel,ptHosts(o));ok(k+': ostanek predloge '+(/@[A-Z]+@/.exec(x)||[''])[0],!/@[A-Z]+@|undefined|NaN/.test(x));

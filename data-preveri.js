@@ -49,7 +49,7 @@ const KARTICE={
  storm:'show running-config | include storm-control',template:'show running-config interface IF1',rootguard:'show running-config interface IF',snoop:'show ip dhcp snooping',
  snoop82:'show ip dhcp snooping',snooprate:'show errdisable recovery',dai:'show ip arp inspection',relay:'show ip interface Vlan110',relayvrata:'show ip interface IF',relaypod:'show ip interface IF',pol3:'show etherchannel summary',psec:'show port-security interface IF',
  ntpmaster:'show ntp associations',vtyacl:'show access-lists',psticky:'show port-security interface IF',errbpdu:'show errdisable recovery',aclseq:'show access-lists',
- syslog:'show logging',snmpv3:'show running-config | include snmp',ntpauth:'show ntp associations',tftpkop:'show running-config | section archive',
+ syslog:'show logging',snmpv3:'show running-config | include snmp',ntpauth:'show ntp associations',ftpkop:'show running-config | section archive',tftpkop:'show running-config | section archive',
  tftpsrv:'show running-config | include tftp',ipsla:'show ip sla statistics',bgpfilter:'show running-config | section router bgp',
  prijava:'show running-config | include login',storitve:'show running-config | include http',natvrata:'show ip nat translations',udld:'show running-config interface IF',
  dtp:'show interfaces IF switchport',minlinks:'show running-config interface Port-channel10',span:'show running-config | include monitor',

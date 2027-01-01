@@ -4,8 +4,8 @@
    Blok (vmesnik, bazen, ACL …) ostane skupaj. Ukazi v privilegiranem načinu so meja, čez katero se nič ne premakne.
    Korak je [poziv, naloga, ukaz, …] ali {p, t, a, ind} (gradnik v data-t26.js). Korak dobi s.f = del postopka (za namig v TemeRed). Test: test/vrstni-red.test.js. */
 (function(){
-const TOP=/^(interface|aaa common-criteria policy |router |ipv6 router |vlan \d|line |ip dhcp pool|ip access-list|key chain|crypto (ikev2 (proposal|policy|keyring|profile)|ipsec|isakmp|map)|spanning-tree mst configuration|class-map|policy-map|template |archive$|ip sla \d+$|route-map |vrf definition |radius server |time-range |flow (exporter|monitor) |ipv6 (dhcp pool|access-list|nd raguard policy) |zone security |zone-pair )/i,
-  NEST=/^(icmp-echo|address-family|af-interface|topology|key \d|peer |class )/i,ACL=/^(\d+ )?(permit|deny)\b/i,KONEC=/^exit/i,
+const TOP=/^(interface|aaa common-criteria policy |router |ipv6 router |vlan \d|line |ip dhcp pool|ip access-list|key chain|crypto (ikev2 (proposal|policy|keyring|profile)|ipsec|isakmp|map)|spanning-tree mst configuration|class-map|policy-map|template |archive$|ip sla \d+$|route-map |vrf definition |radius server |time-range |flow (exporter|monitor) |ipv6 (dhcp pool|access-list|nd raguard policy) |zone security |zone-pair |event manager applet |control-plane$|parser view |object-group |parameter-map |aaa group server |aaa server radius |monitor session \d+ type |track \d+ (ip sla|list) )/i,
+  NEST=/^(icmp-echo|udp-jitter|tcp-connect|address-family|af-interface|topology|key \d|peer |class |log config$|destination$)/i,ACL=/^(\d+ )?(permit|deny)\b/i,KONEC=/^exit/i,
   // osnova vmesnika (postopka »ip« in »intervlan«) je pri vseh protokolih enaka in vedno prva
   OSN=[/^description /i,/^no switchport$/i,/^encapsulation /i,/^vrf forwarding /i,/^ip address /i,/^ipv6 address /i,/^ipv6 enable$/i,/^no shutdown$/i];
 // ukaz, ki ga omenja več postopkov, spada k svojemu
@@ -55,7 +55,7 @@ function odsek(L){
     b.K.forEach((x,j)=>{const a=uk(x.s),m=/^(neighbor|standby|vrrp) (\d\S*)/.exec(a),o=m?m[0]:'';x.j=j;
       if(KONEC.test(a)){x.c=[1e6,0,0,0];x.f=null;return}
       const oi=vm&&!(b.zap&&/^no shutdown$/i.test(a))?OSN.findIndex(r=>r.test(a)):-1;if(oi>=0){x.c=[-1,0,0,oi];x.f=null;x.osn=1;return}
-      const p=ospf&&/^passive-interface [^d]/i.test(a)?{q:'ospf',L:isci('ospf','passive-interface default')}:ps(a);if(!p){x.c=zad?zad.c:[1e5,0,0,0];x.f=zad?zad.f:null;x.neznan=1;return}
+      const p=ospf&&/^passive-interface [^d]/i.test(a)?{q:'ospf',L:isci('ospf','passive-interface default')}:ps(a);if(!p){x.c=zad?zad.c:[1e5,0,0,0];x.f=zad?zad.f:null;x.neznan=1;if(x.K.length)kljuc(x,false);return}
       const y=p.L.find(z=>z.k===(kor[o]||b.kk))||p.L[0];if(x.K.length)x.kk=y.k;x.c=b.kk&&y.k<b.kk?[ix(p.q),b.kk,1e3,y.n]:[ix(p.q),y.k,o?obj.indexOf(o)+1:0,y.n];x.f=p.q+'.'+y.f;x.F=[ix(p.q),y.f];x.v=y.v;zad=x;
       if(x.K.length)kljuc(x,false)})};
   // isti vmesnik je v nalogi lahko večkrat: »shutdown« v enem in »no shutdown« v drugem bloku

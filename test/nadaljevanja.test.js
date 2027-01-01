@@ -2,14 +2,14 @@
 // Zagon: node test/nadaljevanja.test.js
 const fs=require('fs'),path=require('path'),vm=require('vm');
 const root=path.join(__dirname,'..'),read=f=>fs.readFileSync(path.join(root,f),'utf8'),ctx={window:{}};vm.createContext(ctx);
-for(const f of ['data-potek.js','vrstni-red.js','data-cisco.js','data-win.js','data-linux.js','data-igra.js','data-t26.js','data-preveri.js','data-scen.js','data-mix.js','data-2027.js','data-dopol.js','data-topo.js','data-ios.js','data-naloga.js','data-show.js'])vm.runInContext(read(f),ctx,{filename:f});
+for(const f of ['data-potek.js','vrstni-red.js','data-cisco.js','data-win.js','data-linux.js','data-igra.js','data-t26.js','data-preveri.js','data-scen.js','data-mix.js','data-2027.js','data-dopol.js','data-nove.js','data-napr.js','data-topo.js','data-ios.js','data-naloga.js','data-show.js'])vm.runInContext(read(f),ctx,{filename:f});
 const app=read('app.js'),cut=(a,b)=>{const i=app.indexOf(a),j=app.indexOf(b,i);if(i<0||j<0)throw new Error('V app.js ne najdem: '+a);return app.slice(i,j)};
 vm.runInContext(cut('/* ---------- normalizacija Cisco','/* ---------- trener')+'\n'+read('mreza.js')+'\nthis.API={options,zavrne};',ctx,{filename:'app+mreza'});
 const {options,zavrne}=ctx.API,H=ctx.window.IOSHELP,IFT=ctx.window.IOSIF,fails=[];let n=0;const ok=(t,a)=>{n++;if(!a)fails.push(t)};
 const poziv=m=>m==='exec'?'R1#':m==='config'?'R1(config)#':/^router/.test(m)&&m.includes(':')?`R1(config-${m.split(':')[0]})#`:/^(dhcp-config|cfg-crypto-trans|ipsec-profile)$/.test(m)?`R1(${m})#`:`R1(config-${m})#`,hint=m=>m.split(':')[1]||null;
 const neznan=o=>!o.list.length&&!o.cr&&!o.leaf,q=(m,r)=>options(r,poziv(m),'ios',hint(m));
 // 1) vsaka pot iz seznamov: »?« kaj pokaže ali pove, da nadaljevanje ni popisano; končan ukaz Ekstremno sprejme
-const VZ=[[/^<0\.00/,'20.00'],[/^<1\.0-/,'1.5'],[/^<(-?\d+)/,(x,m)=>m[1]],[/^A\.B\.C\.D\/nn/,'10.1.0.0/16'],[/A\.B\.C\.D/,'10.1.0.0'],[/^X:X.*\//,'2001:db8::/64'],[/^X:X/,'2001:db8::1'],[/^H\.H\.H/,'0011.2233.4455'],[/^hh:mm:ss/,'10:00:00'],[/^hh:mm/,'10:00'],[/^(ASN|aa):nn/,'100:1'],[/^DAY/,'Mon'],[/^MONTH/,'Jan'],[/^(WORD|LINE|CHAR)/,'x1']];
+const VZ=[[/^<0\.00/,'20.00'],[/^<1\.0-/,'1.5'],[/^<(-?\d+)/,(x,m)=>m[1]],[/^A\.B\.C\.D\/nn/,'10.1.0.0/16'],[/^\/nn/,'/16'],[/A\.B\.C\.D/,'10.1.0.0'],[/^X:X.*\//,'2001:db8::/64'],[/^X:X/,'2001:db8::1'],[/^H\.H\.H/,'0011.2233.4455'],[/^hh:mm:ss/,'10:00:00'],[/^hh:mm/,'10:00'],[/^(ASN|aa):nn/,'100:1'],[/^DAY/,'Mon'],[/^MONTH/,'Jan'],[/^(WORD|LINE|CHAR)/,'x1']];
 const vz=w=>{for(const [re,v] of VZ){const m=re.exec(w);if(m)return typeof v==='function'?v(w,m):v}return w};
 for(const m in H){const T=H[m],B=new Set(),go=p=>T['>'+p]||p;(function w(p,s,g){if(B.has(p)||g>14)return;B.add(p);
   if(s){const o=q(m,s+' ');ok(`[${m}] »${s} ?« je neznan ukaz`,!neznan(o));if((T[p]||[]).some(x=>x[0]==='<cr>')&&m!=='exec'){const z=zavrne(poziv(m),s,hint(m));ok(`[${m}] Enter zavrne »${s}«: ${JSON.stringify(z)}`,!z)}}

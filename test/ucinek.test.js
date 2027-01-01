@@ -1,7 +1,7 @@
 // Test posledic napačnega ukaza (ucinek.js): primeri, nobenega pravilnega ukaza ne označi za napačnega, besedila brez smeti in brez rešitve. Zagon: node test/ucinek.test.js
 const fs=require('fs'),path=require('path'),vm=require('vm');
 const root=path.join(__dirname,'..'),read=f=>fs.readFileSync(path.join(root,f),'utf8'),ctx={window:{},console};vm.createContext(ctx);
-for(const f of ['data-potek.js','vrstni-red.js','data-cisco.js','data-win.js','data-linux.js','data-igra.js','data-t26.js','data-preveri.js','data-scen.js','data-mix.js','data-2027.js','data-dopol.js','data-razlage.js','data-ios.js','data-kratice.js','data-ukazi.js','data-naloga.js','data-show.js'])vm.runInContext(read(f),ctx);
+for(const f of ['data-potek.js','vrstni-red.js','data-cisco.js','data-win.js','data-linux.js','data-igra.js','data-t26.js','data-preveri.js','data-scen.js','data-mix.js','data-2027.js','data-dopol.js','data-nove.js','data-napr.js','data-razlage.js','data-ios.js','data-kratice.js','data-ukazi.js','data-naloga.js','data-show.js'])vm.runInContext(read(f),ctx);
 const app=read('app.js'),i=app.indexOf('/* ---------- normalizacija Cisco'),j=app.indexOf('/* ---------- trener',i);
 vm.runInContext(app.slice(i,j)+'\n'+read('mreza.js')+'\n'+read('ucinek.js')+'\nthis.API={cmdCat,routerHint,ansOf};',ctx);
 // konstante iz app.js v brskalniku drugim datotekam niso vidne (samo deklaracije function): v ucinek.js in ucinek-sistem.js jih ne sme biti
