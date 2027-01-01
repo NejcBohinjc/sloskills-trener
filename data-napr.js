@@ -67,6 +67,19 @@ window.SCEN_OSN=(out,stare,osn,p)=>{if(!osn.length)return out;if(stare.length)re
   out.pre=[...(out.pre||[]),...out.tasks.filter(t=>t.title!=='Naslovi vmesnikov'&&!jePrev(t))];out.tasks=out.tasks.filter(t=>t.title==='Naslovi vmesnikov');out.hard='';return out};
 window.SCEN_OSNK=out=>{const D=new Set(out.tasks.filter(t=>t.title!=='Naslovi vmesnikov').map(t=>t.dev));out.pre=[...out.pre||[],...out.tasks.filter(t=>!D.has(t.dev))];out.tasks=out.tasks.filter(t=>D.has(t.dev));return out};
 
+/* Delitev dela (zahteva uporabnika 1. 1. 2027: on dela routing, kolega switching): p.loci = brez izbrane teme iz področja Switching so VLAN-i, dostopna vrata in trunki
+   pri »Usmerjanje med VLAN-i« že nastavljeni. Brez p.dostop (kartica »Osnove in dostop«) ni niti dodatkov z gesli, SSH in VTY (LOCI_DOST; izjema je tema utrd). */
+const L2=/^(switchport\b(?!$)|vlan \d|name |interface |no shutdown$)/,L2V=/^(switchport \w|vlan \d)/,PREV2=/^(end|exit|show |ping )/;
+window.LOCI_DOST=new Set(['osn1','osn2','osn4','exectime','prijava','privileg','vtyacl','aclssh','v6vty']);
+const brezSw=ids=>ids.includes('intervlan')&&!ids.some(x=>window.SCEN_PODR.find(y=>y[0]==='switching')[3].includes(x));
+window.LOCI_DOP=(x,ids,p)=>!p.loci||!(window.LOCI_DOST.has(x.id)&&!p.dostop&&!ids.includes('utrd')||brezSw(ids)&&x.t.includes('vlan')&&x.t.every(t=>t==='intervlan'||!ids.includes(t)));
+window.SCEN_LOCI=(out,ids)=>{if(!brezSw(ids))return out;const T=[],PRE=[];
+  out.tasks.forEach(t=>{const C=t.steps.map(u1).filter(c=>!PREV2.test(c));if(jePrev(t)||!C.some(c=>L2V.test(c)))return T.push(t);if(C.every(c=>L2.test(c)))return PRE.push(t);
+    // stikalo L3: VLAN-i so že nastavljeni, usmerjanje vklopi uporabnik
+    const S=t.steps.filter(s=>!L2.test(u1(s)));if(!S.every(s=>u1(s)==='ip routing'))return T.push(t);PRE.push({...t,steps:t.steps.filter(s=>L2.test(u1(s)))});T.push({...t,title:'Usmerjanje med VLAN-i',req:`Na ${t.dev} vklopi IPv4 usmerjanje.`,steps:S})});
+  if(!PRE.length)return out;const D=new Set(T.filter(t=>!jePrev(t)).map(t=>t.dev));out.tasks=T.filter(t=>D.has(t.dev));out.pre=[...out.pre||[],...PRE];
+  out.hard=(out.hard||'').split('\n').filter(v=>!/^VLAN\|/.test(v)).map(v=>/^SVI\|(?!\+)/.test(v)?[...v.split('|').filter(z=>!/^VLAN-e ustvari|kot trunk/.test(z)),'VLAN-i, dostopna vrata in trunki na stikalih so že nastavljeni.'].join('|'):v).join('\n');return out};
+
 /* ---------- topologija z dovolj napravami ---------- */
 const NAR=new Map(),SILE=[];for(let i=0;i<32;i++)SILE.push({H2:!!(i&1),B2:!!(i&2),D2:!!(i&4),pet:!!(i&8),wan:!!(i&16)});
 // za izbiro preizkusi, katere oblike dajo dovolj naprav: i = izmišljene, s = izseki 2027 brez posega, L = oblike izseka (najmanjše), naj = najboljši približek

@@ -25,6 +25,19 @@ if(moj()){const N=mr27('',[]),J=(d,c,re)=>ok(`2027 ${d}: ${c} nima ${re}`,re.tes
  J('RTR-HQ-01','show ip bgp summary',/203\.0\.113\.1 .*\d+$/m);J('RTR-HQ-01','show ip eigrp neighbors',/Tu1[\s\S]*Tu2/);J('RTR-HQ-01','show crypto ikev2 sa',/READY[\s\S]*READY/);J('RTR-HQ-01','do show ip route | include 10.10.100.0',/^D +10\.10\.100\.0\/24/);
  J('RTR-BR-01','show ip dhcp binding',/10\.10\.100\.1[1-9]/);J('RTR-BR-01','ping 10.1.10.1',/!!!!/);J('RTR-HQ-01','ping 8.8.8.8',/!!!!/);J('ASW-02','show port-security interface g1/0/10',/Secure-up/);J('ASW-02','show spanning-tree mst',/MST1/);J('ASW-02','show mac address-table vlan 110',/STATIC +Gi1\/0\/10/)}
 
+// DHCP: računalnik dobi prvi prosti naslov takoj, ping nanj dela tudi brez prejšnjega »show ip dhcp binding« (zahteva uporabnika 1. 1. 2027)
+if(DEL===1%DELOV)for(const t of ['dhcp','dhcp+eigrp','dhcp+ospf','dhcp+gre','dhcp+ipsec','dhcp+static','dhcp+acl','dhcp+nat'])for(const z of [true,false])for(let sd=1;sd<=3;sd++){const sc=W.SCEN_MIX(t.split('+')),p=W.SCEN_P(seeded(sd*7919),true);p.t27=z;p.pravi=sd===3;p.loci=true;const out=W.SCEN_GEN(sc,p),K=mrKd(sc,out),nov=X=>mrScen(out,d=>X[d],d=>K[d]);let n=0;
+  for(const d of Object.keys(K).filter(d=>K[d].some(e=>/^ip dhcp pool/.test(e.c))))for(const m of go(nov(K),d,'show ip dhcp binding').matchAll(/^(\d+\.\S+) .*Automatic/gm)){n++;const id=`${t}${z?' 27':''}#${sd} ${d} ${m[1]}`;ok('DHCP '+id+': ping brez show',/!!/.test(go(nov(K),d,'ping '+m[1])));ok('DHCP '+id+': traceroute',!/\* +\* +\*/.test(go(nov(K),d,'traceroute '+m[1])));
+    const X={...K,[d]:K[d].filter(e=>!/^ip dhcp pool/.test(e.c)&&!/^ip dhcp pool/.test(e.x[0]||''))};ok('DHCP '+id+': brez bazena ni naslova',!/!/.test(go(nov(X),d,'ping '+m[1]).split('\n').slice(-2)[0]))}
+  ok(`DHCP ${t}${z?' 27':''}#${sd}: najem`,n>0)}
+
+// VPN na topologiji 2027: peer ni vedno 0.0.0.0 (vsi naslovi, vsaka lokacija posebej, javno omrežje); napačen naslov peera ali profila tunel podre
+if(DEL===0){const vid={};for(let sd=1;sd<=40;sd++){const sc=W.SCEN_MIX(['ipsec']),p=W.SCEN_P(seeded(sd*7919),true);p.t27=true;const out=W.SCEN_GEN(sc,p),q=JSON.stringify(out.tasks),v=/peer ANY/.test(q)?'vsi':/peer (PODRUZNICE|CENTRALA)/.test(q)?'omrežje':'lokacija';if(vid[v])continue;vid[v]=1;
+  const K=mrKd(sc,out),H=W.SCEN_HARD(sc,out).devs.map(d=>d.dev).filter(d=>K[d].some(e=>/^tunnel protection/.test(e.c))),sa=X=>{const N=mrScen(out,d=>X[d],d=>K[d]);return H.map(d=>(go(N,d,'show crypto ikev2 sa').match(/READY/g)||[]).length)},n=H.map(d=>K[d].filter(e=>/^tunnel protection/.test(e.c)).length);
+  ok(`VPN ${v}: vsi tuneli READY (${sa(K)} / ${n})`,String(sa(K))===String(n));ok('VPN '+v+': navodilo brez naslovov',!/\d+\.\d+\.\d+\.\d+/.test(out.tasks.filter(t=>/^IKEv2/.test(t.title)).map(t=>t.req).join()));
+  for(const re of [/^address \d/,/^match identity remote address/]){const d=H[0],X={...K,[d]:K[d].map(e=>re.test(e.c)?{...e,c:e.c.replace(/address .*/,'address 9.9.9.9 255.255.255.255')}:e)};ok(`VPN ${v}: napačen ${re} na ${d} podre tunel`,sa(X)[0]===0)}}
+ ok('VPN: vse tri različice ('+Object.keys(vid)+')',Object.keys(vid).length===3)}
+
 // 3) rešitve scenarijev: sosedstva, tuneli, najemi … in dosegljivost računalnikov
 // tretji člen: stanje se zahteva samo na napravah, ki imajo ta ukaz (npr. dostopno stikalo z navadnima trunkoma nima EtherChannela)
 const SEMEN=+process.env.MR_SEMEN||8;

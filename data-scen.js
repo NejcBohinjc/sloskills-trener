@@ -346,7 +346,7 @@ window.SCENS=[
 }},
 
 /* ---------- usmerjanje med VLAN-i ---------- */
-{id:'intervlan',name:'Usmerjanje med VLAN-i',desc:'Router-on-a-stick ali L3 stikalo s SVI vmesniki, računalniki na enem ali dveh dostopnih stikalih.',gen:p=>{
+{id:'intervlan',name:'Usmerjanje med VLAN-i',desc:'Router-on-a-stick ali L3 stikalo s SVI vmesniki. VLAN-i, dostopna vrata in trunki so že nastavljeni, razen če izbereš še temo iz področja Switching.',gen:p=>{
   // roas + dve stikali: verižno za usmerjevalnikom; L3 + dve stikali: vsako na svojem trunku
   const P=plan(p),roas=p.int(0,1)===0,dve=p.int(0,1)===1,SS=names(p,2,'S').slice(0,dve?2:1),[Rn]=roas?names(p,1,'R'):[p.pick(['DSW-1','L3-SW','DSW-'+p.pick(CITY)])],M=p.pick(SMOD),V=vlans(p,3),S=SS[0];
   V.forEach(v=>{v.n=P.lan();v.gw=gwOf(P,v.n)});
@@ -864,7 +864,7 @@ window.SHR_REQ=' Na koncu shrani konfiguracijo.';
 const shrKorak=d=>[d+'#','Shrani konfiguracijo.',['write memory','copy running-config startup-config','write']];
 window.SCEN_SHR=o=>{const Z={};o.tasks.forEach(t=>{if(t.steps.some(jeKfg))Z[t.dev]=t});Object.values(Z).forEach(t=>{t.steps=[...t.steps,shrKorak(t.dev)];t.req=t.req.replace(/([^.!?:])$/,'$1.')+window.SHR_REQ});return o};
 // nove teme (data-nove.js) dobijo osnovo iz starih tem (NOVA_OSN), njihove naloge doda SCEN_DOP
-window.SCEN_GEN=(sc,p)=>{const ids=sc.id.split('+'),nove=window.NOVE?ids.filter(x=>window.NOVE[x]):[],stare=ids.filter(x=>!nove.includes(x)),osn=nove.length?window.NOVA_OSN(stare,nove,p):[],baza=[...stare,...osn];let o;if(p.t27)o=window.SCEN_27(baza,p);else{o=(nove.length?nove.length+stare.length===1&&window.NOVE[nove[0]].gen||window.SCEN_MIX(baza).gen:sc.gen)(p);if(p.rnd()<0.5)mirrorTopo(o.topo)}sirRob(o.topo);if(!p.addr)o.nn=1;if(nove.length)window.SCEN_OSN(o,stare,osn,p);if(p.nap&&window.SCEN_NAP)window.SCEN_NAP(o,stare,p);o=brezPriv(p.pt||p.brez&&typeof p.ospfkey!=='string'&&!nove.length||!window.SCEN_DOP?o:window.SCEN_DOP(o,ids,p));if(nove.length)window.SCEN_OSNK(o);if(p.t27&&!p.pt&&!p.pravi)o=window.NASLOVI_27(o,p);window.VRSTNI.naloge(o.tasks);o.baza=baza;return window.SCEN_SHR(o)}; // ukazi in naloge v vrstnem redu iz Kako deluje
+window.SCEN_GEN=(sc,p)=>{const ids=sc.id.split('+'),nove=window.NOVE?ids.filter(x=>window.NOVE[x]):[],stare=ids.filter(x=>!nove.includes(x)),osn=nove.length?window.NOVA_OSN(stare,nove,p):[],baza=[...stare,...osn];let o;if(p.t27)o=window.SCEN_27(baza,p);else{o=(nove.length?nove.length+stare.length===1&&window.NOVE[nove[0]].gen||window.SCEN_MIX(baza).gen:sc.gen)(p);if(p.rnd()<0.5)mirrorTopo(o.topo)}sirRob(o.topo);if(!p.addr)o.nn=1;if(nove.length)window.SCEN_OSN(o,stare,osn,p);if(p.nap&&window.SCEN_NAP)window.SCEN_NAP(o,stare,p);if(p.loci)window.SCEN_LOCI(o,ids);o=brezPriv(p.pt||p.brez&&typeof p.ospfkey!=='string'&&!nove.length||!window.SCEN_DOP?o:window.SCEN_DOP(o,ids,p));if(nove.length)window.SCEN_OSNK(o);if(p.t27&&!p.pt&&!p.pravi)o=window.NASLOVI_27(o,p);window.VRSTNI.naloge(o.tasks);o.baza=baza;return window.SCEN_SHR(o)}; // ukazi in naloge v vrstnem redu iz Kako deluje
 /* ---------- naslovi v tabeli namesto na sliki (kot na tekmovanju) ---------- */
 // TOPO_TAB(topo) -> {topo: slika brez naslovov IP, tab: [{dev, rows:[[vmesnik, naslov, povezano z]]}]}
 // oznaka vmesnika »G0/1 .5« + omrežje povezave → 10.0.0.5/30; Loopback0, RID in naslovi računalnikov so v node.sub

@@ -393,10 +393,10 @@ window.SCEN_DOP=(out,ids,p)=>{
   const K=Mod(out,ids,p),dop=[],stalno=x=>typeof x.st==='function'?x.st(K):!!x.st,novT=ids.some(NOVA),cl=out.tasks.length;out.hard=out.hard||'';
   const zazeni=x=>{K.id=x.id;K.teme=x.t.filter(K.h);if(out.nap||ids.some(NOVA))K.beri();K.kratko=x.kratko||x.ime;const ok=x.f(K)!==false;if(ok){K.beri();dop.push(x)}return ok},prosto=x=>!dop.includes(x)&&!(x.ne&&dop.some(y=>y.ne===x.ne));
   if(p.ospfkey==='oba'&&O.some(K.h))out.keyM=1; // keyM = 1: oba načina overjanja v tej topologiji nista mogoča (»daj« in SCEN_VEL poiščeta drugo)
-  X.filter(x=>stalno(x)&&x.t.some(K.h)&&(x.id==='ospfkey'?(p.brez?typeof p.ospfkey==='string':p.ospfkey!==false):!p.brez||x.t.some(t=>K.h(t)&&NOVA(t)))).forEach(zazeni); // uporabnik izbere overjanje OSPF (store 'scen-ospfkey'): true = naključno, 'kc' = key chain, 'md5', 'oba', false = brez
+  X.filter(x=>stalno(x)&&x.t.some(K.h)&&window.LOCI_DOP(x,ids,p)&&(x.id==='ospfkey'?(p.brez?typeof p.ospfkey==='string':p.ospfkey!==false):!p.brez||x.t.some(t=>K.h(t)&&NOVA(t)))).forEach(zazeni); // uporabnik izbere overjanje OSPF (store 'scen-ospfkey'): true = naključno, 'kc' = key chain, 'md5', 'oba', false = brez
   if(p.brez){const T=out.tasks;let m=T.length;while(m&&/^Preveri/.test(T[m-1].title))m--;T.splice(m,0,...K.N);out.dop=dop.map(x=>x.id);return out} // preprosta topologija: samo izrecno izbrano overjanje
   // menjava: najprej, kar je uporabnik najmanjkrat videl (p.dod.n), sicer naključno
-  const N=(p.dod||{}).n||{},vsi=(p.dod||{}).vsi,samo=(p.dod||{}).samo,vrsta=p.shuffle(X.filter(x=>!stalno(x)&&x.t.some(K.h)&&(!samo||samo.includes(x.id)))).map((x,i)=>[x,(N[x.id]||0)*1000+i]).sort((a,b)=>a[1]-b[1]).map(x=>x[0]),kvota=vsi||samo?99:ids.length===1?4:ids.length===2?3:2,izb=[];
+  const N=(p.dod||{}).n||{},vsi=(p.dod||{}).vsi,samo=(p.dod||{}).samo,vrsta=p.shuffle(X.filter(x=>!stalno(x)&&x.t.some(K.h)&&window.LOCI_DOP(x,ids,p)&&(!samo||samo.includes(x.id)))).map((x,i)=>[x,(N[x.id]||0)*1000+i]).sort((a,b)=>a[1]-b[1]).map(x=>x[0]),kvota=vsi||samo?99:ids.length===1?4:ids.length===2?3:2,izb=[];
   ids.forEach(t=>{let n=0;vrsta.filter(x=>x.t.includes(t)).forEach(x=>{if(n>=kvota||!prosto(x)||izb.includes(x))return;if(x.zad){izb.push(x);n++}else if(zazeni(x))n++})});
   izb.filter(prosto).forEach(zazeni);
   // nove naloge pred zaključnimi »Preveri«, dodatni show v »Preveri« iste naprave

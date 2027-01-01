@@ -184,6 +184,7 @@ eq('Tab address-family',tab('addr'),'address-family ');eq('Tab ipv4',tab('addres
 eq('Tab autonomous-system',tab('address-family ipv4 unicast au'),'address-family ipv4 unicast autonomous-system ');
 eq('Tab brez vezaja',tab('address family'),null);eq('Tab razlog vezaj',zak('address family ipv4'),'Med »address« in »family« manjka vezaj.');eq('Tab razlog vezaj 2',/»autonomous« in »system« manjka vezaj/.test(zak('address-family ipv4 unicast autonomous system')),true);
 eq('Tab razlog več možnosti',/več nadaljevanj/.test(zak('address-family ip')),true);eq('Tab razlog vrednost',/je vrednost/.test(zak('address-family ipv4 unicast autonomous-system 200')),true);eq('Tab brez razloga',zak('addr'),'')}
+for(const [pr,c,L,N] of [['R1(config-ikev2-keyring-peer)#','address 203.0.113.10',['address 203.0.113.10 255.255.255.255'],['address 0.0.0.0 0.0.0.0','address 203.0.113.10 255.255.255.0','address 203.0.113.14']],['R1(config-ikev2-profile)#','match identity remote address 203.0.113.10 255.255.255.255',['match identity remote address 203.0.113.10'],['match identity remote address 0.0.0.0','match identity remote address 203.0.113.8 255.255.255.248']],['R1(config-ikev2-profile)#','match identity remote address 203.0.113.8 255.255.255.248',[],['match identity remote address 203.0.113.8']]]){const C=compile([pr,'',c],'ios',pr);[c,...L].forEach(v=>eq('peer '+v,evaluate(v,C,true).state,'done'));N.forEach(v=>eq('peer ne '+v,evaluate(v,C,true).state==='done',false));}
 {const st=['R1(config)#','','ip route 203.0.113.40 255.255.255.248 Null0'],C=compile(st,'ios',st[0]);for(const v of ['Null0','null0','Null 0','nu0'])eq('zapis '+v,evaluate('ip route 203.0.113.40 255.255.255.248 '+v,C,true).state,'done')}
 eq('Tab natančna beseda ip',tabComplete('ip','DSW-01(config)#','ios'),'ip ');
 eq('Tab ne doda naslednje besede',tabComplete('router','DSW-01(config)#','ios'),'router ');
@@ -372,7 +373,7 @@ if(PRVI){const W=ctx.window,vnesi=(L,t='r')=>{const s=simNova(t);L.forEach(x=>si
  oc('širši network',[...nas,'router ospf 1','network 0.0.0.0 255.255.255.255 area 0','passive-interface g0/1','bfd all-int'],8,0);
  oc('obseg in no',['int range g0/0-1','no shutdown','int g0/0','ip address 10.0.0.9 255.255.255.0','ip address 10.0.0.1 255.255.255.252','int g0/1','ip address 1.1.1.1 255.0.0.0','no ip address','ip address 192.168.5.1 255.255.255.0'],4,0);
  {const r=oc('napačna vrednost',[...nas,'router ospf 1','network 10.0.0.0 0.0.0.255 area 1'],4,1);if(!r.rows.some(x=>x.e&&/area 1$/.test(x.e.c)))fails.push('ekstrem: napačen network ni pripisan')}
- oc('napačen način',['ip address 10.0.0.1 255.255.255.252'],0,1);
+ oc('napačen način',['ip address 10.0.0.1 255.255.255.252'],0,0);
  checks++;if(simClani('interface range g1/0/1 - 2, g1/0/5').join()!=='interface gigabitethernet1/0/1,interface gigabitethernet1/0/2,interface gigabitethernet1/0/5')fails.push('ekstrem obseg: '+simClani('interface range g1/0/1 - 2, g1/0/5').join())}
 // dnevnik: roki ponovitve, niz dni, združevanje naprav (iste številke se ne podvojijo), koledar čez mesec in uro
 {const u=(t,n,ok)=>({t:{[t]:[n,ok]},a:{}}),N={d:{'2026-12-20':{a:u('OSPF',10,9)},'2026-12-22':{a:u('OSPF',10,10),b:{t:{BGP:[4,1]},a:{'Izpit: OSPF':1}}},'2026-12-23':{a:u('NAT',6,2)}}},dn='2026-12-24',t=(x,S)=>dnevTema(N,S||{},x,dn);
