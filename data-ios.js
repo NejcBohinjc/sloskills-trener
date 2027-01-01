@@ -5833,6 +5833,1577 @@ for(const k in window.IOSHELP){const T={};let cur='';
     if(l[0]==='='){const i=l.lastIndexOf('|');T['>'+l.slice(1,i)]=l.slice(i+1);return}
     const r=rows(l)[0],L=T[cur]=T[cur]||[];if(!L.some(x=>x[0]===r[0]))L.push(r)});
   window.IOSHELP[k]=T}
+/* Dopolnitve: nadaljevanja, ki jih gornji seznami nimajo (»summary-address ?« je prej izpisal »Unrecognized command«). Vrstice po načinih (»## način,način«):
+   »pot :: beseda|opis ; beseda|opis« (IF = vrste vmesnikov, CR = ukaz je lahko končan), »+ :: pot ; pot« = ukaz je tu končan, »pot => cilj« = iste možnosti kot pri cilju ($1 = izbrana beseda iz {…}), {a,b} = vsaka od besed.
+   »?« pred potjo: seznam je samo za »?« in Tab, ker morda ni popoln – ukaza, ki ga tu ni, Ekstremno zaradi njega ne zavrne (T['?'+pot]). */
+const DOP=`## router:ospf
++ :: area <0-4294967295> stub {no-ext-capability no-summary,no-summary no-ext-capability} ; area <0-4294967295> range A.B.C.D A.B.C.D cost <0-16777214> {advertise,not-advertise}
+area <0-4294967295> range A.B.C.D A.B.C.D {advertise,not-advertise} cost :: <0-16777214>|Advertised metric for this range
+area <0-4294967295> range A.B.C.D A.B.C.D {advertise,not-advertise} cost <0-16777214> :: CR
+area <0-4294967295> nssa default-information-originate {no-redistribution,no-summary,metric <0-16777214>,metric-type <1-2>} => area <0-4294967295> nssa default-information-originate
+?area <0-4294967295> virtual-link A.B.C.D authentication {message-digest,null} :: CR
+?area <0-4294967295> virtual-link A.B.C.D authentication key-chain :: LINE|Name of the key-chain
+?area <0-4294967295> virtual-link A.B.C.D authentication-key :: LINE|The OSPF password (key)
+?area <0-4294967295> virtual-link A.B.C.D ttl-security :: hops|maximum number of IP hops allowed
+?area <0-4294967295> capability :: default-exclusion|Configure default exclusion for this area
+?nsf {cisco,ietf} helper :: CR
+?distribute-list prefix WORD gateway :: WORD|Name of an IP prefix-list
+?distribute-list {<1-199>,<1300-2699>,WORD,prefix WORD} out {connected,static,rip} :: CR
+summary-address A.B.C.D A.B.C.D :: not-advertise|Do not advertise when translating OSPF type-7 LSA ; nssa-only|Limit summary to NSSA areas ; tag|Set tag ; CR
+summary-address A.B.C.D A.B.C.D nssa-only :: tag|Set tag ; CR
+summary-address A.B.C.D A.B.C.D tag :: <0-4294967295>|32-bit tag value
+summary-address A.B.C.D A.B.C.D tag <0-4294967295> :: nssa-only|Limit summary to NSSA areas ; CR
+summary-address :: A.B.C.D|IP summary address
+summary-address A.B.C.D :: A.B.C.D|Summary mask
++ :: summary-address A.B.C.D A.B.C.D not-advertise ; shutdown ; ispf ; prefix-suppression ; bfd all-interfaces ; passive-interface default
+area <0-4294967295> stub no-summary :: no-ext-capability|Do not send domain specific capabilities into stub area ; CR
+area <0-4294967295> stub no-ext-capability :: no-summary|Do not send summary LSA into stub area ; CR
+area <0-4294967295> nssa {no-redistribution,no-summary} => area <0-4294967295> nssa
+?area <0-4294967295> nssa default-information-originate :: metric|OSPF default metric ; metric-type|OSPF metric type for default routes ; no-redistribution|No redistribution into this NSSA area ; no-summary|Do not send summary LSA into NSSA ; CR
+?area <0-4294967295> nssa default-information-originate metric :: <0-16777214>|OSPF metric
+?area <0-4294967295> nssa default-information-originate metric-type :: <1-2>|OSPF Link State type
+?area <0-4294967295> nssa translate :: type7|Translate from Type 7 to Type 5
+?area <0-4294967295> nssa translate type7 :: always|Always translate LSAs ; suppress-fa|Suppress forwarding address in translated LSAs
++ :: area <0-4294967295> authentication message-digest ; area <0-4294967295> nssa translate type7 {always,suppress-fa} ; area <0-4294967295> filter-list prefix WORD {in,out}
+area <0-4294967295> range A.B.C.D A.B.C.D {advertise,not-advertise} :: cost|User specified metric for this range ; CR
+area <0-4294967295> range A.B.C.D A.B.C.D cost :: <0-16777214>|Advertised metric for this range
+area <0-4294967295> range A.B.C.D A.B.C.D cost <0-16777214> :: advertise|Advertise this range (default) ; not-advertise|DoNotAdvertise this range ; CR
+area <0-4294967295> filter-list :: prefix|Filter prefixes between OSPF areas
+area <0-4294967295> filter-list prefix :: WORD|Name of an IP prefix-list
+area <0-4294967295> filter-list prefix WORD :: in|Filter networks sent to this area ; out|Filter networks sent from this area
+?area <0-4294967295> virtual-link :: A.B.C.D|ID (IP addr) associated with virtual link neighbor
+?area <0-4294967295> virtual-link A.B.C.D :: authentication|Enable authentication ; authentication-key|Set authentication key ; dead-interval|Dead router detection time ; hello-interval|Hello packet interval ; message-digest-key|Set message digest key ; retransmit-interval|LSA retransmit interval ; transmit-delay|LSA transmission delay ; ttl-security|Enable TTL security check ; CR
+?area <0-4294967295> virtual-link A.B.C.D authentication :: key-chain|Use a key-chain for cryptographic authentication keys ; message-digest|Use message-digest authentication ; null|Use no authentication ; CR
+?area <0-4294967295> virtual-link A.B.C.D message-digest-key :: <1-255>|Key ID
+?area <0-4294967295> virtual-link A.B.C.D message-digest-key <1-255> :: md5|Use MD5 algorithm
+?area <0-4294967295> virtual-link A.B.C.D message-digest-key <1-255> md5 :: LINE|The OSPF password (key)
+?area <0-4294967295> virtual-link A.B.C.D {dead-interval,hello-interval,retransmit-interval,transmit-delay} :: <1-8192>|Seconds
+?area <0-4294967295> sham-link :: A.B.C.D|IP address associated with sham-link source
+?area <0-4294967295> sham-link A.B.C.D :: A.B.C.D|IP address associated with sham-link destination
+?capability :: lls|Link-local Signaling (LLS) support ; opaque|Opaque LSA ; transit|Transit Area ; vrf-lite|Do not perform PE specific checks
++ :: capability {lls,opaque,transit,vrf-lite} ; compatible rfc1583 ; ignore lsa mospf
+?compatible :: rfc1583|compatible with RFC 1583
+ignore :: lsa|Do not complain upon receiving LSA of the specified type
+ignore lsa :: mospf|MOSPF Type 6 LSA
+default-information originate route-map :: WORD|Pointer to route-map entries
+default-information originate route-map WORD => default-information originate
+?default-information originate {metric <0-16777214>,metric-type <1-2>,metric <0-16777214> metric-type <1-2>,metric-type <1-2> metric <0-16777214>} {always,route-map WORD} :: CR
+?default-information originate {metric <0-16777214>,metric-type <1-2>,metric <0-16777214> metric-type <1-2>,metric-type <1-2> metric <0-16777214>} route-map :: WORD|Pointer to route-map entries
+default-metric :: <1-16777214>|Default metric
++ :: default-metric <1-16777214> ; log-adjacency-changes detail ; maximum-paths <1-32> ; router-id A.B.C.D ; network A.B.C.D A.B.C.D area {<0-4294967295>,A.B.C.D} ; auto-cost reference-bandwidth <1-4294967>
+log-adjacency-changes :: detail|Log all state changes ; CR
+discard-route :: external|Discard route for redistributed summarised routes ; internal|Discard route for summarised inter-area routes ; CR
+?discard-route {external,internal} :: <1-255>|Administrative distance ; CR
+?distance :: <1-255>|Administrative distance ; ospf|OSPF distance
+?distance <1-255> :: A.B.C.D|IP Source address ; CR
+?distance <1-255> A.B.C.D :: A.B.C.D|Wildcard bits
+?distance <1-255> A.B.C.D A.B.C.D :: <1-99>|IP Standard access list number ; <1300-1999>|IP Standard expanded access list number ; WORD|Standard access-list name ; CR
+distance ospf :: external|External type 5 and type 7 routes ; inter-area|Inter-area routes ; intra-area|Intra-area routes
+distance ospf {external,inter-area,intra-area} :: <1-255>|Distance
+distance ospf {external,inter-area,intra-area} <1-255> :: external|External type 5 and type 7 routes ; inter-area|Inter-area routes ; intra-area|Intra-area routes ; CR
+distance ospf {external,inter-area,intra-area} <1-255> {external,inter-area,intra-area} => distance ospf external
+?distribute-list :: <1-199>|IP access list number ; <1300-2699>|IP expanded access list number ; WORD|Access-list name ; gateway|Filtering incoming address updates based on gateway ; prefix|Filter prefixes in address updates ; route-map|Filter prefixes based on the route-map
+?distribute-list {<1-199>,<1300-2699>,WORD} :: in|Filter incoming address updates ; out|Filter outgoing address updates
+?distribute-list {prefix,gateway} :: WORD|Name of an IP prefix-list
+?distribute-list prefix WORD :: gateway|Filtering incoming address updates based on gateway ; in|Filter incoming address updates ; out|Filter outgoing address updates
+?distribute-list gateway WORD :: in|Filter incoming address updates
+?distribute-list route-map :: WORD|Route-map name
+?distribute-list route-map WORD :: in|Filter incoming address updates
+?distribute-list route-map WORD in :: CR
+?distribute-list {<1-199>,<1300-2699>,WORD,prefix WORD,gateway WORD} in :: IF ; CR
+?distribute-list {<1-199>,<1300-2699>,WORD,prefix WORD} out :: bgp|Border Gateway Protocol (BGP) ; connected|Connected ; eigrp|Enhanced Interior Gateway Routing Protocol (EIGRP) ; isis|ISO IS-IS ; ospf|Open Shortest Path First (OSPF) ; rip|Routing Information Protocol (RIP) ; static|Static routes ; CR
+?domain-tag :: <1-4294967295>|OSPF domain tag - 32-bit value
+?limit :: retransmissions|Limit the number of retransmissions
+?limit retransmissions :: dc|Demand circuit retransmissions ; non-dc|Non-demand-circuit retransmissions
+?limit retransmissions {dc,non-dc} :: <1-255>|Maximum number of retransmissions ; disable|Disable the limit
+?max-lsa :: <1-4294967294>|Maximum number of non self-generated LSAs this process can receive
+?max-lsa <1-4294967294> :: <1-100>|Threshold value (%) at which to generate a warning msg ; ignore-count|Maximum number of times adjacencies can be suppressed ; ignore-time|Time during which all adjacencies are suppressed ; reset-time|Time after which ignore-count is reset to zero ; warning-only|Only give a warning message when limit is exceeded ; CR
+max-metric router-lsa external-lsa :: <1-16777215>|Overriding metric in external-LSAs ; include-stub|Set maximum metric for stub links in router-LSAs ; on-startup|Set maximum metric temporarily after reboot ; summary-lsa|Override summary-lsa metric with max-metric value ; CR
+max-metric router-lsa external-lsa <1-16777215> => max-metric router-lsa
+max-metric router-lsa {include-stub,summary-lsa} => max-metric router-lsa
+?max-metric router-lsa on-startup <5-86400> {external-lsa,include-stub,summary-lsa} :: CR
+max-metric router-lsa on-startup wait-for-bgp => max-metric router-lsa on-startup <5-86400>
+?mpls :: ldp|routing protocol commands for MPLS LDP ; traffic-eng|routing protocol commands for MPLS Traffic Engineering
+?neighbor :: A.B.C.D|Neighbor address
+?neighbor A.B.C.D :: cost|OSPF cost for point-to-multipoint neighbor ; database-filter|Filter OSPF LSA during synchronization and flooding for point-to-multipoint neighbor ; poll-interval|OSPF dead-router polling interval ; priority|OSPF priority of non-broadcast neighbor ; CR
+?neighbor A.B.C.D priority :: <0-255>|Priority
+?neighbor A.B.C.D cost :: <1-65535>|metric
+?neighbor A.B.C.D poll-interval :: <0-65535>|Seconds
+nsf :: cisco|Cisco Non-stop forwarding ; ietf|IETF graceful restart ; CR
+?nsf {cisco,ietf} :: helper|helper support ; CR
+?queue-depth :: hello|OSPF Hello process queue depth ; update|OSPF Router process queue depth
+?queue-depth {hello,update} :: <1-2147483647>|Maximum number of queued packets ; unlimited|Unlimited queue depth
+redistribute eigrp <1-65535> nssa-only => redistribute eigrp <1-65535>
+redistribute ospf :: <1-65535>|Process ID
+redistribute ospf <1-65535> :: match|Redistribution of OSPF routes ; metric|Metric for redistributed routes ; metric-type|OSPF/IS-IS exterior metric type for redistributed routes ; nssa-only|Limit redistributed routes to NSSA areas ; route-map|Route map reference ; subnets|Consider subnets for redistribution into OSPF ; tag|Set tag for routes redistributed into OSPF ; vrf|VPN Routing/Forwarding Instance ; CR
+redistribute ospf <1-65535> match :: external|Redistribute OSPF external routes ; internal|Redistribute OSPF internal routes ; nssa-external|Redistribute OSPF NSSA external routes
+?redistribute ospf <1-65535> match {external,internal,nssa-external} :: 1|Redistribute external type 1 routes ; 2|Redistribute external type 2 routes ; external|Redistribute OSPF external routes ; internal|Redistribute OSPF internal routes ; nssa-external|Redistribute OSPF NSSA external routes ; metric|Metric for redistributed routes ; metric-type|OSPF/IS-IS exterior metric type for redistributed routes ; route-map|Route map reference ; subnets|Consider subnets for redistribution into OSPF ; tag|Set tag for routes redistributed into OSPF ; CR
+redistribute ospf <1-65535> metric :: <0-16777214>|OSPF default metric
+redistribute ospf <1-65535> metric-type :: 1|Set OSPF External Type 1 metrics ; 2|Set OSPF External Type 2 metrics
+redistribute ospf <1-65535> route-map :: WORD|Pointer to route-map entries
+redistribute ospf <1-65535> tag :: <0-4294967295>|32-bit tag value
+redistribute ospf <1-65535> {nssa-only,subnets,metric <0-16777214>,metric-type 1,metric-type 2,route-map WORD,tag <0-4294967295>} => redistribute ospf <1-65535>
+redistribute {rip,mobile,odr} => redistribute eigrp <1-65535>
+?redistribute lisp => redistribute eigrp <1-65535>
+?redistribute isis :: WORD|ISO routing area tag ; level-1|IS-IS level-1 routes only ; level-1-2|IS-IS level-1 and level-2 routes ; level-2|IS-IS level-2 routes only ; metric|Metric for redistributed routes ; metric-type|OSPF/IS-IS exterior metric type for redistributed routes ; route-map|Route map reference ; subnets|Consider subnets for redistribution into OSPF ; tag|Set tag for routes redistributed into OSPF ; CR
+timers :: lsa|OSPF LSA timers ; pacing|OSPF pacing timers ; throttle|OSPF throttle timers
+timers lsa :: arrival|OSPF LSA arrival timers
+timers lsa arrival :: <0-600000>|The minimum interval in milliseconds between accepting the same LSA
+timers pacing :: flood|OSPF flood pacing timer ; lsa-group|OSPF LSA group pacing timer ; retransmission|OSPF retransmission pacing timer
+timers pacing flood :: <5-100>|The minimum interval in msec to pace limit flooding on interface
+timers pacing lsa-group :: <10-1800>|Interval in sec between group of LSA being refreshed or maxaged
+timers pacing retransmission :: <5-200>|The minimum interval in msec between neighbor retransmissions
+timers throttle :: lsa|OSPF LSA throttle timers ; spf|OSPF SPF throttle timers
+?timers throttle lsa :: <0-600000>|Delay to generate first occurrence of LSA in milliseconds ; all|All LSA types
+timers throttle lsa <0-600000> :: <1-600000>|Minimum delay between originating the same LSA in milliseconds
+timers throttle lsa <0-600000> <1-600000> :: <1-600000>|Maximum delay between originating the same LSA in milliseconds
+timers throttle spf :: <1-600000>|Delay between receiving a change to SPF calculation in milliseconds
+timers throttle spf <1-600000> :: <1-600000>|Delay between first and second SPF calculation in milliseconds
+timers throttle spf <1-600000> <1-600000> :: <1-600000>|Maximum wait time in milliseconds for SPF calculations
++ :: timers lsa arrival <0-600000> ; timers pacing flood <5-100> ; timers pacing lsa-group <10-1800> ; timers pacing retransmission <5-200> ; timers throttle lsa <0-600000> <1-600000> <1-600000> ; timers throttle spf <1-600000> <1-600000> <1-600000> ; traffic-share min across-interfaces
+traffic-share :: min|All traffic shared among min metric paths
+traffic-share min :: across-interfaces|Use different interfaces for equal-cost paths
+ttl-security :: all-interfaces|Enable TTL security check on all interfaces
+ttl-security all-interfaces :: hops|maximum number of IP hops allowed ; CR
+ttl-security all-interfaces hops :: <1-254>|maximum number of hops allowed
++ :: ttl-security all-interfaces hops <1-254>
+## router:eigrp,router-af-topology
+?neighbor {A.B.C.D,X:X:X:X::X} <if> :: CR
+?summary-metric {A.B.C.D A.B.C.D,A.B.C.D/nn} distance :: <1-255>|Administrative distance
+?distribute-list prefix WORD gateway :: WORD|Name of an IP prefix-list
+?timers graceful-restart :: purge-time|EIGRP graceful-restart purge-time timer
+?timers graceful-restart purge-time :: <20-300>|Graceful-restart purge time in seconds
++ :: auto-summary ; shutdown ; eigrp event-logging ; eigrp log-neighbor-changes ; eigrp stub receive-only ; exit-af-topology ; maximum-paths <1-32> ; variance <1-128> ; eigrp router-id A.B.C.D ; default-metric <1-4294967295> <0-4294967295> <0-255> <1-255> <1-65535>
+?bfd :: all-interfaces|Enable BFD on all interfaces ; interface|Enable BFD on specific interface
+?bfd interface :: IF
++ :: bfd all-interfaces ; passive-interface default
+default-information :: in|Accept input default routing information ; out|Accept output default routing information
+?default-information {in,out} :: <1-199>|IP access list number ; WORD|IP access-list name ; CR
+?distance :: <1-255>|Administrative distance ; eigrp|IP-EIGRP distance
+?distance <1-255> :: A.B.C.D|IP Source address ; CR
+?distance <1-255> A.B.C.D :: A.B.C.D|Wildcard bits
+distance eigrp :: <1-255>|Distance for internal routes
+distance eigrp <1-255> :: <1-255>|Distance for external routes
++ :: distance eigrp <1-255> <1-255>
+?distribute-list :: <1-199>|IP access list number ; <1300-2699>|IP expanded access list number ; WORD|Access-list name ; gateway|Filtering incoming address updates based on gateway ; prefix|Filter prefixes in address updates ; route-map|Filter prefixes based on the route-map
+?distribute-list {<1-199>,<1300-2699>,WORD} :: in|Filter incoming address updates ; out|Filter outgoing address updates
+?distribute-list {prefix,gateway} :: WORD|Name of an IP prefix-list
+?distribute-list prefix WORD :: gateway|Filtering incoming address updates based on gateway ; in|Filter incoming address updates ; out|Filter outgoing address updates
+?distribute-list gateway WORD :: in|Filter incoming address updates
+?distribute-list route-map :: WORD|Route-map name
+?distribute-list route-map WORD :: in|Filter incoming address updates ; out|Filter outgoing address updates
+?distribute-list {<1-199>,<1300-2699>,WORD,prefix WORD,gateway WORD,route-map WORD} {in,out} :: IF ; CR
+?eigrp default-route-tag :: <1-4294967295>|Route tag value ; A.B.C.D|Route tag in dotted decimal format
+eigrp event-log-size :: <0-4294967295>|Number of IP-EIGRP event log entries
+eigrp log-neighbor-warnings :: <1-65535>|Seconds between repeated warnings ; CR
+eigrp stub leak-map :: WORD|Route-map name
++ :: eigrp event-log-size <0-4294967295> ; eigrp log-neighbor-warnings <1-65535>
+?metric :: maximum-hops|Advertise IP-EIGRP routes greater than <hops> as unreachable ; weights|Modify EIGRP metric coefficients
+metric maximum-hops :: <1-255>|Hop count
+metric weights :: <0-8>|Type Of Service (Only TOS 0 supported)
+metric weights <0-8> :: <0-255>|K1
+metric weights <0-8> <0-255> :: <0-255>|K2
+metric weights <0-8> <0-255> <0-255> :: <0-255>|K3
+metric weights <0-8> <0-255> <0-255> <0-255> :: <0-255>|K4
+metric weights <0-8> <0-255> <0-255> <0-255> <0-255> :: <0-255>|K5
+?metric weights <0-8> <0-255> <0-255> <0-255> <0-255> <0-255> :: CR
++ :: metric maximum-hops <1-255>
+neighbor :: A.B.C.D|Neighbor address ; X:X:X:X::X|Neighbor IPv6 address
+?neighbor {A.B.C.D,X:X:X:X::X} :: IF
+offset-list :: <0-99>|Access list of networks to apply offset (0 selects all networks) ; <1300-1999>|Access list of networks to apply offset (expanded range) ; WORD|Access-list name
+offset-list {<0-99>,<1300-1999>,WORD} :: in|Perform offset on incoming updates ; out|Perform offset on outgoing updates
+offset-list {<0-99>,<1300-1999>,WORD} {in,out} :: <0-2147483647>|Offset
+?offset-list {<0-99>,<1300-1999>,WORD} {in,out} <0-2147483647> :: IF ; CR
+redistribute {bgp <1-4294967295>,connected,eigrp <1-65535>,rip,static} route-map :: WORD|Pointer to route-map entries
+redistribute {bgp <1-4294967295>,eigrp <1-65535>,rip,connected,static} route-map WORD :: metric|Metric for redistributed routes ; CR
+redistribute {bgp <1-4294967295>,eigrp <1-65535>,rip,connected,static} route-map WORD metric => redistribute ospf <1-65535> metric
+?redistribute {isis,lisp,mobile,odr} :: metric|Metric for redistributed routes ; route-map|Route map reference ; CR
+?redistribute {isis,lisp,mobile,odr} route-map :: WORD|Pointer to route-map entries
+redistribute {isis,lisp,mobile,odr} metric => redistribute ospf <1-65535> metric
+?summary-metric :: A.B.C.D|IP address ; A.B.C.D/nn|IP prefix
+?summary-metric A.B.C.D :: A.B.C.D|IP network mask
+?summary-metric {A.B.C.D A.B.C.D,A.B.C.D/nn} :: <1-4294967295>|Bandwidth metric in Kbits per second ; distance|administrative distance
+?timers :: active-time|EIGRP time limit for active state ; graceful-restart|EIGRP graceful-restart timers ; nsf|EIGRP NSF timers
+timers active-time :: <1-65535>|EIGRP active-state time limit in minutes ; disabled|disable EIGRP time limit for active state ; CR
++ :: timers active-time {<1-65535>,disabled} ; traffic-share balanced ; traffic-share min across-interfaces
+traffic-share :: balanced|Share inversely proportional to metric ; min|All traffic shared among min metric paths
+traffic-share min :: across-interfaces|Use different interfaces for equal-cost paths
+## router:eigrp
+address-family :: ipv4|Address Family IPv4 ; ipv6|Address Family IPv6
+?address-family {ipv4,ipv6} :: unicast|Address Family Unicast ; vrf|Specify a specific virtual routing/forwarding instance
+?address-family {ipv4,ipv6} {vrf,unicast vrf} :: WORD|Virtual Routing/Forwarding instance name
+?address-family {ipv4,ipv6} unicast :: vrf|Specify a specific virtual routing/forwarding instance
+?address-family {ipv4,ipv6} {vrf,unicast vrf} WORD :: autonomous-system|Specify Address-Family Autonomous System Number ; CR
+?address-family {ipv4,ipv6} {vrf,unicast vrf} WORD autonomous-system :: <1-65535>|Autonomous System
+## router:eigrpn
++ :: shutdown ; address-family ipv4 autonomous-system <1-65535>
+?address-family ipv6 :: autonomous-system|Specify Address-Family Autonomous System Number ; unicast|Address Family Unicast ; vrf|Specify a specific virtual routing/forwarding instance
+?address-family {ipv6,ipv6 unicast,ipv4 multicast} autonomous-system :: <1-65535>|Autonomous System
+?address-family {ipv6 unicast,ipv4 multicast} :: autonomous-system|Specify Address-Family Autonomous System Number ; vrf|Specify a specific virtual routing/forwarding instance
+?address-family {ipv4,ipv4 unicast,ipv4 multicast,ipv6,ipv6 unicast} vrf :: WORD|Virtual Routing/Forwarding instance name
+?address-family {ipv4,ipv4 unicast,ipv4 multicast,ipv6,ipv6 unicast} vrf WORD :: autonomous-system|Specify Address-Family Autonomous System Number
+?address-family {ipv4,ipv4 unicast,ipv4 multicast,ipv6,ipv6 unicast} vrf WORD autonomous-system :: <1-65535>|Autonomous System
+?service-family :: ipv4|Address Family IPv4 ; ipv6|Address Family IPv6
+?service-family {ipv4,ipv6} :: autonomous-system|Specify Service-Family Autonomous System Number ; vrf|Specify a specific virtual routing/forwarding instance
+?service-family {ipv4,ipv6} autonomous-system :: <1-65535>|Autonomous System
+## router-af:eigrpn
+?neighbor {A.B.C.D,X:X:X:X::X} <if> :: CR
+?maximum-prefix <1-4294967295> {dampened,warning-only} :: CR
+?timers graceful-restart :: purge-time|EIGRP graceful-restart purge-time timer
+?timers graceful-restart purge-time :: <20-300>|Graceful-restart purge time in seconds
++ :: af-interface default ; exit-address-family ; shutdown ; topology base ; eigrp log-neighbor-changes ; eigrp stub receive-only ; eigrp router-id A.B.C.D ; eigrp log-neighbor-warnings <1-65535>
+?eigrp default-route-tag :: <1-4294967295>|Route tag value ; A.B.C.D|Route tag in dotted decimal format
+eigrp log-neighbor-warnings :: <1-65535>|Seconds between repeated warnings ; CR
+eigrp stub leak-map :: WORD|Route-map name
+?maximum-prefix :: <1-4294967295>|Maximum number of prefixes acceptable from all neighbors
+?maximum-prefix <1-4294967295> :: <1-100>|Threshold value (%) at which to generate a warning msg ; dampened|Exponentially increase restart-time interval ; reset-time|Duration after which restart history is cleared ; restart|Duration for which a prefix source is ignored ; restart-count|Number of times sessions are auto-restarted ; warning-only|Only give warning message when limit is exceeded ; CR
+?metric :: rib-scale|Modify EIGRP RIB scaling factor ; weights|Modify EIGRP metric coefficients
+metric rib-scale :: <1-255>|Rib scale value
+?metric weights :: <0-8>|Type Of Service (Only TOS 0 supported)
+?metric weights <0-8> :: <0-255>|K1
++ :: metric rib-scale <1-255>
+neighbor :: A.B.C.D|Neighbor address ; X:X:X:X::X|Neighbor IPv6 address
+?neighbor {A.B.C.D,X:X:X:X::X} :: IF
+?remote-neighbors :: source|Specify the source interface
+?remote-neighbors source :: IF
+?timers :: graceful-restart|EIGRP graceful-restart timers ; nsf|EIGRP NSF timers
+?topology WORD :: tid|Topology ID
+?topology WORD tid :: <1-65535>|Topology ID
+## router-af-interface
++ :: authentication mode md5 ; bfd ; exit-af-interface ; passive-interface ; shutdown ; split-horizon ; bandwidth-percent <1-999999> ; authentication key-chain WORD ; dampening-change <1-100> ; dampening-interval <1-65535>
+next-hop-self :: no-ecmp-mode|Disable the optimization that checks only the first path ; CR
++ :: next-hop-self no-ecmp-mode
+dampening-change :: <1-100>|Percent interface metric must change to cause update ; CR
+dampening-interval :: <1-65535>|Time interval in seconds to check interface metrics ; CR
+?summary-address A.B.C.D/nn :: leak-map|Allow dynamic prefixes based on the leak-map ; CR
+summary-address {A.B.C.D A.B.C.D,A.B.C.D/nn} leak-map :: WORD|Route-map name
++ :: summary-address {A.B.C.D A.B.C.D,A.B.C.D/nn} leak-map WORD
+## router:bgp,router-af:bgp
++ :: bgp bestpath as-path {ignore,multipath-relax} ; bgp bestpath med {confed,missing-as-worst} ; bgp bestpath {cost-community,igp-metric} ignore ; neighbor A.B.C.D prefix-list WORD {in,out} ; neighbor A.B.C.D maximum-prefix <1-2147483647> warning-only ; neighbor A.B.C.D {next-hop-unchanged allpaths,remove-private-as all,as-override split-horizon,shutdown graceful}
+?bgp bestpath {cost-community,igp-metric} :: ignore|Ignore it when choosing the best path
+?{distribute-list <1-199>,distribute-list <1300-2699>,distribute-list WORD,distribute-list prefix WORD,distribute-list gateway WORD,neighbor A.B.C.D distribute-list <1-199>,neighbor A.B.C.D distribute-list <1300-2699>,neighbor A.B.C.D distribute-list WORD} {in,out} :: CR
+?neighbor A.B.C.D local-as <1-4294967295> no-prepend :: replace-as|Replace real AS with local AS in the EBGP updates ; CR
+?redistribute ospf <1-65535> match {external,internal,nssa-external} {1,2} :: external|Redistribute OSPF external routes ; internal|Redistribute OSPF internal routes ; metric|Metric for redistributed routes ; nssa-external|Redistribute OSPF NSSA external routes ; route-map|Route map reference ; CR
++ :: auto-summary ; synchronization ; exit-address-family ; bgp always-compare-med ; bgp deterministic-med ; bgp log-neighbor-changes ; default-information originate ; default-metric <1-4294967295> ; bgp router-id A.B.C.D ; bgp router-id vrf auto-assign
+aggregate-address :: A.B.C.D|Aggregate address
+aggregate-address A.B.C.D :: A.B.C.D|Aggregate mask
+aggregate-address A.B.C.D A.B.C.D :: advertise-map|Set condition to advertise attribute ; as-set|Generate AS set path information ; attribute-map|Set attributes of aggregate ; route-map|Set parameters of aggregate ; summary-only|Filter more specific routes from updates ; suppress-map|Conditionally filter more specific routes from updates ; CR
+aggregate-address A.B.C.D A.B.C.D {as-set,summary-only} => aggregate-address A.B.C.D A.B.C.D
+aggregate-address A.B.C.D A.B.C.D {advertise-map,attribute-map,route-map,suppress-map} :: WORD|Route map to control attribute advertisement
+aggregate-address A.B.C.D A.B.C.D {advertise-map WORD,attribute-map WORD,route-map WORD,suppress-map WORD} => aggregate-address A.B.C.D A.B.C.D
+?bgp bestpath :: as-path|Configures a BGP routing process to consider the AS path ; compare-routerid|Compare router-id for identical EBGP paths ; cost-community|cost community ; igp-metric|igp metric ; med|MED attribute
+?bgp bestpath as-path :: ignore|Ignore as-path length in selecting a route ; multipath-relax|Relax AS_PATH requirement for multipath
+?bgp bestpath med :: confed|Compare MED among confederation paths ; missing-as-worst|Treat missing MED as the least preferred one
+?bgp bestpath compare-routerid :: CR
+bgp cluster-id :: <1-4294967295>|Route-Reflector Cluster-id as 32 bit quantity ; A.B.C.D|Route-Reflector Cluster-id in IP address format
+bgp confederation :: identifier|AS number ; peers|Peer ASs in BGP confederation
+bgp confederation identifier :: <1-4294967295>|Autonomous system number ; <1.0-XX.YY>|Autonomous system number
+?bgp confederation peers :: <1-4294967295>|Autonomous system number ; <1.0-XX.YY>|Autonomous system number
+?bgp dampening :: <1-45>|Half-life time for the penalty ; route-map|Route-map to specify criteria for dampening ; CR
+bgp default :: ipv4-unicast|Activate ipv4-unicast for a peer by default ; local-preference|local preference (higher=more preferred) ; route-target|Control behavior based on Route-Target attributes
+bgp default local-preference :: <0-4294967295>|Configure default local preference value
+bgp default route-target :: filter|Control automatic VPN Route-Target filtering
++ :: bgp default ipv4-unicast ; bgp default local-preference <0-4294967295> ; bgp default route-target filter ; bgp cluster-id {<1-4294967295>,A.B.C.D} ; bgp confederation identifier {<1-4294967295>,<1.0-XX.YY>}
+?bgp graceful-restart :: extended|Enable Graceful-Restart Extension ; restart-time|Set the max time needed to restart and come back up ; stalepath-time|Set the max time to hold onto restarting peer's stale paths ; CR
+?bgp graceful-restart {restart-time,stalepath-time} :: <1-3600>|Delay value (seconds)
+?bgp listen :: limit|maximum number of BGP Dynamic Subnet Range Neighbors ; range|Configure BGP dynamic neighbors listen range
+?bgp listen limit :: <1-5000>|maximum number
+?bgp listen range :: A.B.C.D/nn|IPv4 network range
+?bgp listen range A.B.C.D/nn :: peer-group|member of the peer-group
+?bgp listen range A.B.C.D/nn peer-group :: WORD|peer-group name
+bgp router-id interface :: IF
+bgp router-id vrf :: auto-assign|Automatically assign per VRF bgp id
+default-information :: originate|Distribute a default route
+default-metric :: <1-4294967295>|Default metric
+?distance :: <1-255>|Administrative distance ; bgp|BGP distance ; mbgp|MBGP distance
+?distance <1-255> :: A.B.C.D|IP Source address
+distance bgp :: <1-255>|Distance for routes external to the AS
+distance bgp <1-255> :: <1-255>|Distance for routes internal to the AS
+distance bgp <1-255> <1-255> :: <1-255>|Distance for local routes
++ :: distance bgp <1-255> <1-255> <1-255>
+?distribute-list :: <1-199>|IP access list number ; <1300-2699>|IP expanded access list number ; WORD|Access-list name ; gateway|Filtering incoming address updates based on gateway ; prefix|Filter prefixes in address updates
+?distribute-list {<1-199>,<1300-2699>,WORD} :: in|Filter incoming address updates ; out|Filter outgoing address updates
+?distribute-list {prefix,gateway} :: WORD|Name of an IP prefix-list
+?distribute-list {prefix WORD,gateway WORD} :: in|Filter incoming address updates ; out|Filter outgoing address updates
+maximum-paths :: <1-32>|Number of paths ; eibgp|Both eBGP and iBGP paths as multipath ; ibgp|iBGP-multipath
+maximum-paths {eibgp,ibgp} :: <1-32>|Number of paths
+?maximum-paths {<1-32>,eibgp <1-32>,ibgp <1-32>} :: CR
++ :: neighbor A.B.C.D {activate,disable-connected-check,advertisement-interval <0-600>,weight <0-65535>,version <4-4>,route-reflector-client,peer-group WORD,ebgp-multihop <1-255>,remote-as <1-4294967295>,remote-as <1.0-XX.YY>,prefix-list WORD in,prefix-list WORD out,route-map WORD in,route-map WORD out,soft-reconfiguration inbound,filter-list <1-500> in,filter-list <1-500> out} ; neighbor A.B.C.D fall-over bfd {check-control-plane-failure,multi-hop,single-hop,strict-mode} ; neighbor A.B.C.D fall-over route-map WORD
+neighbor A.B.C.D advertisement-interval :: <0-600>|time in seconds
+neighbor A.B.C.D allowas-in :: <1-10>|Number of occurances of AS number ; origin|Only accept my AS in the as-path if the route originated in my AS ; CR
++ :: neighbor A.B.C.D allowas-in {<1-10>,origin}
+neighbor A.B.C.D fall-over route-map :: WORD|Name of route-map
+?neighbor A.B.C.D local-as :: <1-4294967295>|AS number used as local AS ; <1.0-XX.YY>|AS number used as local AS ; CR
+?neighbor A.B.C.D local-as <1-4294967295> :: no-prepend|Do not prepend local-as to updates from ebgp peers ; CR
+neighbor A.B.C.D next-hop-self :: all|Enable next-hop-self for both eBGP and iBGP received paths ; CR
++ :: neighbor A.B.C.D next-hop-self all
+neighbor A.B.C.D peer-group :: WORD|peer-group name ; CR
+neighbor A.B.C.D password <0-7> :: LINE|The password
+?neighbor A.B.C.D send-community :: both|Send Standard and Extended Community attributes ; extended|Send Extended Community attribute ; standard|Send Standard Community attribute ; CR
+?neighbor A.B.C.D shutdown :: graceful|Gracefully shut down this neighbor ; CR
++ :: neighbor A.B.C.D send-community {both,extended,standard}
+neighbor A.B.C.D soft-reconfiguration :: inbound|Allow inbound soft reconfiguration for this neighbor
+neighbor A.B.C.D timers :: <0-65535>|Keepalive interval ; connect|BGP connect timer
+neighbor A.B.C.D timers <0-65535> :: <0-65535>|Holdtime
+neighbor A.B.C.D timers <0-65535> <0-65535> :: <0-65535>|Minimum hold time from neighbor ; CR
+neighbor A.B.C.D timers connect :: <1-65535>|Connect timer
++ :: neighbor A.B.C.D timers {<0-65535> <0-65535> <0-65535>,connect <1-65535>}
+neighbor A.B.C.D version :: <4-4>|Neighbor's BGP version
+neighbor A.B.C.D weight :: <0-65535>|default weight
+?neighbor A.B.C.D prefix-list :: WORD|Name of a prefix list
+?neighbor A.B.C.D prefix-list WORD :: in|Filter incoming updates ; out|Filter outgoing updates
+?neighbor A.B.C.D route-map :: WORD|Name of route map
+?neighbor A.B.C.D route-map WORD :: in|Apply map to incoming routes ; out|Apply map to outbound routes
+neighbor {WORD,X:X:X:X::X} => neighbor A.B.C.D
+neighbor A.B.C.D :: advertise-map|specify route-map for conditional advertisement ; as-override|Override matching AS-number while sending update ; capability|Advertise capability to the peer ; default-originate|Originate default route to this neighbor ; distribute-list|Filter updates to/from this neighbor ; filter-list|Establish BGP filters ; inherit|Inherit a template ; maximum-prefix|Maximum number of prefixes accepted from this peer ; next-hop-unchanged|Propagate next hop unchanged for iBGP paths to this neighbor ; remove-private-as|Remove private AS number from outbound updates ; route-reflector-client|Configure a neighbor as Route Reflector client ; route-server-client|Configure a neighbor as Route Server client ; soo|Site-of-Origin extended community ; transport|Transport options ; unsuppress-map|Route-map to selectively unsuppress suppressed routes
+neighbor A.B.C.D default-originate :: route-map|Route-map to specify criteria to originate default ; CR
+neighbor A.B.C.D default-originate route-map :: WORD|route-map name
+neighbor A.B.C.D filter-list :: <1-500>|AS path access list
+neighbor A.B.C.D filter-list <1-500> :: in|Filter incoming routes ; out|Filter outgoing routes
+?neighbor A.B.C.D distribute-list :: <1-199>|IP access list number ; <1300-2699>|IP access list number (expanded range) ; WORD|IP Access-list name
+?neighbor A.B.C.D distribute-list {<1-199>,<1300-2699>,WORD} :: in|Filter incoming updates ; out|Filter outgoing updates
+?neighbor A.B.C.D maximum-prefix :: <1-2147483647>|maximum no. of prefix limit
+?neighbor A.B.C.D maximum-prefix <1-2147483647> :: <1-100>|Threshold value (%) at which to generate a warning msg ; restart|Restart bgp connection after limit is exceeded ; warning-only|Only give warning message when limit is exceeded ; CR
+?neighbor A.B.C.D remove-private-as :: all|Remove all private AS numbers ; CR
+?neighbor A.B.C.D next-hop-unchanged :: allpaths|Propagate next hop unchanged for all paths (iBGP and eBGP) to this neighbor ; CR
+?neighbor A.B.C.D as-override :: split-horizon|Maintain Split Horizon while sending update ; CR
+?neighbor A.B.C.D transport :: connection-mode|Specify passive or active connection ; path-mtu-discovery|Use transport path MTU discovery
+?neighbor A.B.C.D unsuppress-map :: WORD|Name of route map
++ :: neighbor A.B.C.D route-server-client ; neighbor A.B.C.D default-originate route-map WORD
+network A.B.C.D route-map :: WORD|Name of the route map
+network A.B.C.D mask A.B.C.D route-map :: WORD|Name of the route map
++ :: network A.B.C.D backdoor ; network A.B.C.D mask A.B.C.D backdoor
+redistribute :: connected|Connected ; eigrp|Enhanced Interior Gateway Routing Protocol (EIGRP) ; isis|ISO IS-IS ; iso-igrp|IGRP for OSI networks ; lisp|Locator ID Separation Protocol (LISP) ; mobile|Mobile routes ; odr|On Demand stub Routes ; ospf|Open Shortest Path First (OSPF) ; ospfv3|OSPFv3 ; rip|Routing Information Protocol (RIP) ; static|Static routes
+redistribute eigrp :: <1-65535>|Autonomous system number
+redistribute ospf :: <1-65535>|Process ID
+redistribute {connected,eigrp <1-65535>,mobile,odr,rip} :: metric|Metric for redistributed routes ; route-map|Route map reference ; CR
+?redistribute {static,isis,lisp} :: metric|Metric for redistributed routes ; route-map|Route map reference ; CR
+redistribute ospf <1-65535> :: match|Redistribution of OSPF routes ; metric|Metric for redistributed routes ; route-map|Route map reference ; vrf|VPN Routing/Forwarding Instance ; CR
+redistribute ospf <1-65535> match :: external|Redistribute OSPF external routes ; internal|Redistribute OSPF internal routes ; nssa-external|Redistribute OSPF NSSA external routes
+?redistribute ospf <1-65535> match {external,internal,nssa-external} :: 1|Redistribute external type 1 routes ; 2|Redistribute external type 2 routes ; external|Redistribute OSPF external routes ; internal|Redistribute OSPF internal routes ; nssa-external|Redistribute OSPF NSSA external routes ; metric|Metric for redistributed routes ; route-map|Route map reference ; CR
+redistribute {connected,eigrp <1-65535>,mobile,odr,rip,ospf <1-65535>,static,isis,lisp} metric :: <0-4294967295>|Default metric
+redistribute {connected,eigrp <1-65535>,mobile,odr,rip,ospf <1-65535>,static,isis,lisp} route-map :: WORD|Pointer to route-map entries
+?redistribute {connected,eigrp <1-65535>,mobile,odr,rip,ospf <1-65535>,static,isis,lisp} metric <0-4294967295> :: route-map|Route map reference ; CR
+?redistribute {connected,eigrp <1-65535>,mobile,odr,rip,ospf <1-65535>,static,isis,lisp} route-map WORD :: metric|Metric for redistributed routes ; CR
+table-map :: WORD|route-map name
+?table-map WORD :: filter|Selective route download ; CR
+## router:bgp
+address-family ipv4 {multicast,unicast} :: CR
+address-family ipv4 vrf :: WORD|Specify VRF name
++ :: address-family ipv4 vrf WORD
+?address-family ipv6 :: multicast|Address Family modifier ; unicast|Address Family modifier ; vrf|Specify parameters for a VPN Routing/Forwarding instance ; CR
+?address-family ipv6 {multicast,unicast} :: CR
+?address-family l2vpn :: evpn|Address Family modifier ; vpls|Address Family modifier
+?address-family vpnv4 :: multicast|Address Family modifier ; unicast|Address Family modifier ; CR
+?address-family {l2vpn evpn,l2vpn vpls,vpnv4 unicast,vpnv4 multicast} :: CR
+?scope :: global|Global scope ; vrf|VRF scope
+template :: peer-policy|Template configuration for policy parameters ; peer-session|Template configuration for session parameters
+template {peer-policy,peer-session} :: WORD|Template name
++ :: template {peer-policy,peer-session} WORD
+timers :: bgp|BGP timers
+timers bgp :: <0-65535>|Keepalive interval
+timers bgp <0-65535> :: <0-65535>|Holdtime
+timers bgp <0-65535> <0-65535> :: <0-65535>|Minimum hold time from neighbor ; CR
++ :: timers bgp <0-65535> <0-65535> <0-65535>
+## rtr
+?area <0-4294967295> {stub no-summary,nssa no-summary,nssa no-redistribution,nssa default-information-originate,range X:X:X:X::X/<0-128> advertise,range X:X:X:X::X/<0-128> not-advertise} :: CR
+?redistribute {connected,static,bgp <1-65535>,eigrp <1-65535>,ospf <1-65535>} metric :: <0-16777214>|OSPF default metric
+?redistribute {connected,static,bgp <1-65535>,eigrp <1-65535>,ospf <1-65535>} metric-type :: 1|Set OSPF External Type 1 metrics ; 2|Set OSPF External Type 2 metrics
+?redistribute {connected,static,bgp <1-65535>,eigrp <1-65535>,ospf <1-65535>} route-map :: WORD|Pointer to route-map entries
+?redistribute {connected,static,bgp <1-65535>,eigrp <1-65535>,ospf <1-65535>} tag :: <0-4294967295>|32-bit tag value
+?redistribute {bgp,eigrp,ospf} <1-65535> :: include-connected|Include connected ; metric|Metric for redistributed routes ; metric-type|OSPF/IS-IS exterior metric type for redistributed routes ; route-map|Route map reference ; tag|Set tag for routes redistributed into OSPF ; CR
+?distribute-list prefix-list WORD {in,out} :: IF ; CR
+?summary-prefix X:X:X:X::X/<0-128> not-advertise :: CR
+?summary-prefix X:X:X:X::X/<0-128> tag :: <0-4294967295>|32-bit tag value
++ :: shutdown ; bfd all-interfaces ; log-adjacency-changes detail ; passive-interface default ; router-id A.B.C.D ; auto-cost reference-bandwidth <1-4294967> ; default-metric <1-16777214> ; maximum-paths <1-64>
+bfd :: all-interfaces|Enable BFD on all interfaces
+auto-cost :: reference-bandwidth|Use reference bandwidth method to assign OSPF cost
+auto-cost reference-bandwidth :: <1-4294967>|The reference bandwidth in terms of Mbits per second
+log-adjacency-changes :: detail|Log all state changes ; CR
+default-metric :: <1-16777214>|Default metric
+maximum-paths :: <1-64>|Number of paths
+area :: <0-4294967295>|OSPF area ID as a decimal value ; A.B.C.D|OSPF area ID in IP address format
+area A.B.C.D => area <0-4294967295>
+?area <0-4294967295> :: authentication|Enable authentication ; default-cost|Set the summary default-metric for this area ; encryption|Enable encryption ; nssa|Specify a NSSA area ; range|Summarize routes matching address/mask (border routers only) ; stub|Specify a stub area ; virtual-link|Define a virtual link and its parameters
+?area <0-4294967295> stub :: no-summary|Do not send inter-area prefix LSAs into stub area ; CR
+?area <0-4294967295> range :: X:X:X:X::X/<0-128>|IPv6 prefix
+?area <0-4294967295> range X:X:X:X::X/<0-128> :: advertise|Advertise this range (default) ; cost|User specified metric for this range ; not-advertise|DoNotAdvertise this range ; CR
+?area <0-4294967295> nssa :: default-information-originate|Originate Type 7 default into NSSA area ; no-redistribution|No redistribution into this NSSA area ; no-summary|Do not send summary LSA into NSSA ; CR
+?area <0-4294967295> default-cost :: <0-16777215>|Stub's advertised external route metric
+default-information :: originate|Distribute a default route
+default-information originate :: always|Always advertise default route ; metric|OSPF default metric ; metric-type|OSPF metric type for default routes ; route-map|Route-map reference ; CR
+default-information originate metric :: <0-16777214>|OSPF metric
+default-information originate metric-type :: 1|Set OSPF External Type 1 metrics ; 2|Set OSPF External Type 2 metrics
+default-information originate route-map :: WORD|Pointer to route-map entries
+default-information originate {always,metric <0-16777214>,metric-type 1,metric-type 2,route-map WORD} => default-information originate
+?distance :: <1-254>|Administrative distance ; ospf|OSPFv3 distance
+?distribute-list :: prefix-list|Filter connections based on an IPv6 prefix-list
+?distribute-list prefix-list :: WORD|IPv6 prefix-list name
+?distribute-list prefix-list WORD :: in|Filter incoming routing updates ; out|Filter outgoing routing updates
+?redistribute :: bgp|Border Gateway Protocol (BGP) ; connected|Connected ; eigrp|Enhanced Interior Gateway Routing Protocol (EIGRP) ; isis|ISO IS-IS ; ospf|Open Shortest Path First (OSPF) ; rip|IPv6 Routing Information Protocol (RIPv6) ; static|Static Routes
+?redistribute {connected,static} :: metric|Metric for redistributed routes ; metric-type|OSPF/IS-IS exterior metric type for redistributed routes ; route-map|Route map reference ; tag|Set tag for routes redistributed into OSPF ; CR
+?redistribute {bgp,eigrp,ospf} :: <1-65535>|Process ID or autonomous system number
+summary-prefix :: X:X:X:X::X/<0-128>|IPv6 prefix
+?summary-prefix X:X:X:X::X/<0-128> :: not-advertise|Do not advertise when translating OSPF type-7 LSA ; tag|Set tag ; CR
+?timers :: lsa|OSPFv3 LSA timers ; pacing|OSPFv3 pacing timers ; throttle|OSPFv3 throttle timers
+## route-map
++ :: set ip next-hop verify-availability A.B.C.D <1-65535> track <1-1000> ; match source-protocol connected ; match source-protocol static
+?set community {<1-4294967295>,aa:nn,gshut,internet,local-AS,no-advertise,no-export} :: <1-4294967295>|community number ; aa:nn|community number in aa:nn format ; additive|Add to the existing community ; gshut|Graceful Shutdown (well-known community) ; internet|Internet (well-known community) ; local-AS|Do not send outside local AS (well-known community) ; no-advertise|Do not advertise to any peer (well-known community) ; no-export|Do not export to next AS (well-known community) ; CR
+?set community none :: CR
+?match source-protocol {bgp,eigrp,ospf} :: <1-65535>|Process ID or autonomous system number ; CR
+?continue :: <1-65535>|Route-map entry sequence number ; CR
+description :: LINE|Comment for this route-map statement
+match ip {address,next-hop,route-source} prefix-list :: WORD|IP prefix-list name
+?match ip {address,next-hop,route-source} prefix-list WORD :: WORD|IP prefix-list name ; CR
+?match ip {next-hop,route-source} :: <1-199>|IP access-list number ; <1300-2699>|IP access-list number (expanded range) ; WORD|IP standard access-list name ; prefix-list|Match entries of prefix-lists ; CR
+?match ip {address,next-hop,route-source} {<1-199>,<1300-2699>} :: <1-199>|IP access-list number ; WORD|IP access-list name ; CR
+match interface :: IF
+?match ipv6 :: address|Match address of route or match packet ; next-hop|Match next-hop address of route ; route-source|Match advertising source address of route
+?match ipv6 address :: WORD|IPv6 access-list name ; prefix-list|IPv6 prefix-list
+?match ipv6 address prefix-list :: WORD|IPv6 prefix-list name
+?match as-path :: <1-500>|AS path access-list ; CR
+?match community :: <1-99>|Community-list number (standard) ; <100-500>|Community-list number (expanded) ; WORD|Community-list name
+match length :: <0-2147483647>|Minimum packet length
+match length <0-2147483647> :: <0-2147483647>|Maximum packet length
++ :: match length <0-2147483647> <0-2147483647>
+?match local-preference :: <0-4294967295>|Preference value ; CR
+?match metric :: <0-4294967295>|Metric value ; external|Match route using EIGRP external metric
+match route-type :: external|external route (BGP, EIGRP and OSPF type 1/2) ; internal|internal route (including OSPF intra/inter area) ; level-1|IS-IS level-1 route ; level-2|IS-IS level-2 route ; local|locally generated route ; nssa-external|nssa-external route (OSPF type 1/2)
+?match route-type {external,internal,level-1,level-2,local,nssa-external} :: CR
+?match source-protocol :: bgp|Border Gateway Protocol (BGP) ; connected|Connected ; eigrp|Enhanced Interior Gateway Routing Protocol (EIGRP) ; isis|ISO IS-IS ; ospf|Open Shortest Path First (OSPF) ; rip|Routing Information Protocol (RIP) ; static|Static routes
+?match tag :: <0-4294967295>|Tag value ; A.B.C.D|Tag value in Dotted Decimal Format ; list|Route Tag List/Tag List Name
+?set as-path prepend last-as :: <1-10>|Number of last-AS prepends
+?set as-path replace :: any|Replace each AS number in the AS path with the local AS number ; WORD|AS number sequence
+?set community :: <1-4294967295>|community number ; aa:nn|community number in aa:nn format ; additive|Add to the existing community ; gshut|Graceful Shutdown (well-known community) ; internet|Internet (well-known community) ; local-AS|Do not send outside local AS (well-known community) ; no-advertise|Do not advertise to any peer (well-known community) ; no-export|Do not export to next AS (well-known community) ; none|No community attribute
+set default :: interface|Default output interface
+set {interface,default interface} :: IF
+?set ip default :: next-hop|Next hop along path
+?set ip default next-hop :: A.B.C.D|IP address of next hop ; verify-availability|Verify if default nexthop is reachable
+?set ip address :: prefix-list|IP prefix-list
+set ip df :: <0-1>|Don't fragment bit
+set ip next-hop {peer-address,self} :: CR
+?set ip next-hop recursive :: A.B.C.D|IP address of recursive next hop
+?set ip next-hop verify-availability :: A.B.C.D|IP address of next hop ; CR
+?set ip next-hop verify-availability A.B.C.D :: <1-65535>|Sequence to insert into next-hop list
+?set ip next-hop verify-availability A.B.C.D <1-65535> :: track|Set the next hop depending on the state of a tracked object
+?set ip next-hop verify-availability A.B.C.D <1-65535> track :: <1-1000>|tracked object number
+?set ip precedence :: <0-7>|Precedence value ; critical|Set critical precedence (5) ; flash|Set flash precedence (3) ; flash-override|Set flash override precedence (4) ; immediate|Set immediate precedence (2) ; internet|Set internetwork control precedence (6) ; network|Set network control precedence (7) ; priority|Set priority precedence (1) ; routine|Set routine precedence (0) ; CR
+?set ip vrf :: WORD|VPN Routing/Forwarding instance name
+?set ipv6 :: address|Set IP address ; default|Set default information ; next-hop|IPv6 Next hop ; precedence|Set precedence field
+?set metric :: <0-4294967295>|Metric value or Bandwidth in Kbits per second ; +|Add metric ; -|Subtract metric
+set metric-type :: external|IS-IS external metric ; internal|IS-IS internal metric or Use IGP metric as the MED for BGP ; type-1|OSPF external type 1 metric ; type-2|OSPF external type 2 metric
++ :: set metric-type {external,internal,type-1,type-2} ; set origin {igp,incomplete} ; set weight <0-65535> ; set ip df <0-1>
+?set origin :: igp|local IGP ; incomplete|unknown heritage
+?set tag :: <0-4294967295>|Tag value ; A.B.C.D|Tag value in Dotted Decimal Format
+set weight :: <0-65535>|Weight value
+set vrf :: WORD|VPN Routing/Forwarding instance name
+## if
++ :: ip arp gratuitous {local,none} ; encapsulation dot1Q <1-4094> second-dot1q any ; arp arpa ; no ip address ; cdp tlv {app,location} ; udld port
+?ip address dhcp hostname :: WORD|hostname string
+?ip address dhcp client-id :: IF
+?carrier-delay msec :: <0-1000>|Carrier Transitions delay milliseconds
+ip :: hold-time|Configures EIGRP-IPv4 hold time ; next-hop-self|Configures EIGRP-IPv4 next-hop-self
+ip next-hop-self :: eigrp|Enhanced Interior Gateway Routing Protocol (EIGRP)
++ :: ip next-hop-self eigrp <1-65535>
++ :: cdp enable ; channel-group <1-128> mode {active,auto,desirable,on,passive} ; channel-protocol {lacp,pagp} ; duplex {auto,full,half} ; speed {10,100,1000,nonegotiate} ; dot1x pae {authenticator,both,supplicant} ; ip access-group {<1-199>,<1300-2699>,WORD} {in,out} ; ip address A.B.C.D A.B.C.D secondary ; ip arp inspection trust ; ip arp inspection limit none ; ip dhcp snooping trust ; ip flow {ingress,egress} ; ip local-proxy-arp ; ip mask-reply ; ip nat enable ; ip ospf authentication {message-digest,null} ; ip ospf {mtu-ignore,shutdown,flood-reduction} ; ip ospf network {broadcast,non-broadcast,point-to-point} ; ip verify source mac-check ; ipv6 address autoconfig ; ipv6 {enable,cef,redirects,unreachables} ; lacp rate {fast,normal} ; lldp {receive,transmit} ; no keepalive ; shutdown ; spanning-tree bpduguard {disable,enable} ; spanning-tree bpdufilter {disable,enable} ; spanning-tree guard {loop,none,root} ; spanning-tree link-type {point-to-point,shared} ; spanning-tree portfast {disable,network,trunk} ; spanning-tree portfast edge trunk ; storm-control action {shutdown,trap} ; switchport {host,autostate} ; switchport access vlan dynamic ; switchport mode {access,dot1q-tunnel,trunk} ; switchport mode dynamic {auto,desirable} ; switchport mode private-vlan {promiscuous,trunk} ; switchport port-security violation {protect,restrict,shutdown} ; switchport trunk allowed vlan {all,none} ; switchport trunk encapsulation {dot1q,isl,negotiate} ; switchport trunk native vlan tag ; switchport voice vlan {dot1p,none,untagged} ; tunnel mode gre {ip,ipv6,multipoint} ; tunnel mode ipsec {ipv4,ipv6} ; tunnel protection ipsec profile WORD shared ; udld port {aggressive,disable} ; vrrp <1-255> shutdown ; access-session {closed,port-control force-authorized,port-control force-unauthorized} ; authentication {open,periodic} ; authentication port-control {force-authorized,force-unauthorized} ; device-tracking ; standby <0-4095> track <1-1000> {shutdown,decrement <1-255>} ; standby use-bia ; port-channel standalone-disable ; standby <0-4095> priority <0-255> ; standby <0-4095> timers <1-254> <2-255> ; standby version <1-2> ; vrrp <1-255> priority <1-254> ; switchport access vlan <1-4094> ; switchport trunk native vlan <1-4094> ; ip ospf {cost <1-65535>,priority <0-255>,hello-interval <1-65535>,dead-interval <1-65535>} ; bfd interval <50-9999> min_rx <50-9999> multiplier <3-50> ; ip dhcp snooping limit rate <1-2048>
+?speed auto :: 10|Include 10 Mbps in auto-negotiation advertisement ; 100|Include 100 Mbps in auto-negotiation advertisement ; 1000|Include 1000 Mbps in auto-negotiation advertisement ; CR
+?arp :: arpa|Standard arp protocol ; timeout|Set ARP cache timeout
+arp timeout :: <0-2147483>|Seconds
+?auto :: qos|Configure AutoQoS
+?bandwidth inherit :: <1-10000000>|Bandwidth in kilobits ; CR
+?bfd echo :: CR
+bfd template :: WORD|Name of the template
+?carrier-delay :: <0-60>|Carrier Transitions delay seconds ; msec|delay specified in milliseconds
+?cdp tlv :: app|Application TLV ; location|Location TLV
+?channel-group auto :: CR
+?crypto :: ipsec|Set IPSec parameters ; map|Assign a Crypto Map
+?crypto map :: WORD|Crypto Map tag
+?crypto ipsec :: client|Specify client-related commands ; df-bit|Handling of encapsulated DF bit ; fragmentation|Handling of fragmentation of near-MTU sized packets
+?dampening :: <1-30>|Half-life time for penalty ; CR
+delay :: <1-16777215>|Throughput delay (tens of microseconds)
++ :: delay <1-16777215> ; arp timeout <0-2147483>
+?dot1x {max-reauth-req,max-req,max-start} :: <1-10>|Enter a value between 1 and 10
+?dot1x credentials :: WORD|Credentials profile name
+?dot1x timeout :: auth-period|Timeout for supplicant reply ; held-period|Timeout for authentication retries ; quiet-period|QuietPeriod in Seconds ; ratelimit-period|Ratelimit Period in seconds ; server-timeout|Timeout for Radius Retries ; start-period|Timeout for EAPOL-start retries ; supp-timeout|Timeout for supplicant reply ; tx-period|Timeout for supplicant retries
+?dot1x timeout {auth-period,held-period,quiet-period,ratelimit-period,server-timeout,start-period,supp-timeout,tx-period} :: <1-65535>|Enter a value between 1 and 65535
+?flowcontrol :: receive|receive pause frames ; send|send pause frames
+flowcontrol {receive,send} :: desired|Allow but do not require flow-control packets on port ; off|Disable flow-control packets on port ; on|Enable flow-control packets on port
++ :: flowcontrol {receive,send} {desired,off,on}
+hold-queue :: <0-240000>|Queue length
+hold-queue <0-240000> :: in|Input queue ; out|Output queue
++ :: hold-queue <0-240000> {in,out}
+?ip address dhcp :: client-id|Specify client-id to use ; hostname|Specify value for hostname option ; CR
+ip address pool :: WORD|Name of the DHCP pool
+?ip arp gratuitous :: local|Accept only local gratuitous arps ; none|Ignore gratuitous arps
+ip arp timeout :: <0-2147483>|Seconds
+?ip arp inspection limit rate <0-2048> :: burst|Configure Burst parameters for ARP packets ; CR
+?ip arp inspection limit rate <0-2048> burst :: interval|Configure Burst interval for ARP packets
+ip authentication :: key-chain|key-chain ; mode|mode
+ip authentication key-chain :: eigrp|Enhanced Interior Gateway Routing Protocol (EIGRP)
+ip authentication key-chain eigrp :: <1-65535>|Autonomous system number
+ip authentication key-chain eigrp <1-65535> :: WORD|name of key-chain
+ip authentication mode :: eigrp|Enhanced Interior Gateway Routing Protocol (EIGRP)
+ip authentication mode eigrp :: <1-65535>|Autonomous system number
+ip authentication mode eigrp <1-65535> :: md5|Keyed message digest
++ :: ip authentication key-chain eigrp <1-65535> WORD ; ip authentication mode eigrp <1-65535> md5
+ip bandwidth-percent :: eigrp|Enhanced Interior Gateway Routing Protocol (EIGRP)
+ip bandwidth-percent eigrp :: <1-65535>|Autonomous system number
+ip bandwidth-percent eigrp <1-65535> :: <1-999999>|Maximum bandwidth percentage that EIGRP may use
+ip {hello-interval,hold-time} :: eigrp|Enhanced Interior Gateway Routing Protocol (EIGRP)
+ip {hello-interval,hold-time} eigrp :: <1-65535>|Autonomous system number
+ip {hello-interval,hold-time} eigrp <1-65535> :: <1-65535>|Seconds
+ip {next-hop-self,split-horizon} eigrp :: <1-65535>|Autonomous system number
+ip split-horizon :: eigrp|Enhanced Interior Gateway Routing Protocol (EIGRP) ; CR
++ :: ip bandwidth-percent eigrp <1-65535> <1-999999> ; ip {hello-interval,hold-time} eigrp <1-65535> <1-65535> ; ip split-horizon eigrp <1-65535> ; ip arp timeout <0-2147483>
+?ip dhcp client :: broadcast-flag|Set the broadcast flag ; client-id|Specify client-id to use ; default-router|Default router option ; hostname|Specify value for hostname option ; lease|Specify a requested lease time ; request|Specify options to request from the server ; route|DHCP Client route option ; update|Dynamic DNS update
+?ip dhcp relay :: information|DHCP relay information option ; source-interface|Set source interface for relayed messages
+?ip dhcp relay information :: check-reply|Validate relay information in BOOTREPLY ; option|Insert relay information in BOOTREQUEST ; option-insert|Insert relay information in BOOTREQUEST ; policy-action|Define reforwarding policy ; trusted|Received DHCP packet may contain relay info option with zero giaddr
+?ip dhcp relay source-interface :: IF
+?ip dhcp snooping information :: option|DHCP Snooping information option
+?ip dhcp snooping information option :: allow-untrusted|DHCP Snooping information option allow-untrusted
+?ip dhcp snooping vlan :: <1-4094>|DHCP Snooping vlan number
+?ip directed-broadcast :: <1-199>|A standard IP access list number ; <1300-2699>|A standard IP expanded access list number ; CR
+ip flow monitor WORD sampler :: WORD|Flow Sampler name
+ip helper-address global :: A.B.C.D|IP destination address
+?ip helper-address vrf :: WORD|VRF name
+?ip helper-address vrf WORD :: A.B.C.D|IP destination address
+ip helper-address A.B.C.D :: CR
+?ip igmp :: access-group|IGMP group access group ; join-group|IGMP join multicast group ; querier-timeout|IGMP previous querier timeout ; query-interval|IGMP host query interval ; query-max-response-time|IGMP max query response value ; snooping|IGMP snooping ; static-group|IGMP static multicast group ; version|IGMP version
+ip igmp version :: <1-3>|version number
+ip igmp query-interval :: <1-18000>|Query interval in seconds
+?ip igmp {join-group,static-group} :: A.B.C.D|IP group address
+ip nbar :: protocol-discovery|Enable protocol discovery
+?ip ospf authentication-key :: <0-7>|Encryption type (0 for not yet encrypted, 7 for proprietary) ; LINE|The OSPF password (key)
+ip ospf message-digest-key <1-255> md5 <0-7> :: LINE|The OSPF password (key)
+?ip ospf bfd :: disable|Disable BFD on this interface ; CR
++ :: ip ospf bfd disable ; ip ospf database-filter all out ; ip ospf resync-timeout <1-65535> ; ip ospf retransmit-interval <1-65535> ; ip ospf transmit-delay <1-65535>
+ip ospf database-filter :: all|Filter all LSA
+ip ospf database-filter all :: out|Outgoing LSA
+ip ospf dead-interval minimal :: hello-multiplier|Set multiplier for Hellos
+ip ospf dead-interval minimal hello-multiplier :: <3-20>|Number of Hellos sent within 1 second
++ :: ip ospf dead-interval minimal hello-multiplier <3-20>
+?ip ospf demand-circuit :: ignore|Ignore demand circuit auto-negotiation requests ; CR
+?ip ospf lls :: disable|Disable LLS on this interface ; CR
+?ip ospf prefix-suppression :: disable|Disable prefix suppression ; CR
+ip ospf network point-to-multipoint :: non-broadcast|Specify non-broadcast point-to-mpoint network ; CR
++ :: ip ospf network point-to-multipoint non-broadcast
+ip ospf {resync-timeout,retransmit-interval,transmit-delay} :: <1-65535>|Seconds
+ip ospf ttl-security :: disable|Disable TTL Security on this interface ; hops|maximum number of IP hops allowed ; CR
+ip ospf ttl-security hops :: <1-254>|maximum number of hops allowed
++ :: ip ospf ttl-security {disable,hops <1-254>}
+?ip ospf <1-65535> area {<0-4294967295>,A.B.C.D} :: secondaries|Include or exclude secondary IP addresses ; CR
+?ip ospf <1-65535> area {<0-4294967295>,A.B.C.D} secondaries :: none|Do not advertise secondary IP addresses
+?ip pim :: bfd|BFD parameters ; bidir-neighbor-filter|PIM Bidir-capable peering filter ; bsr-border|Border of PIM domain ; dense-mode|Enable PIM dense-mode operation ; dr-priority|PIM router DR priority ; neighbor-filter|PIM peering filter ; passive|Enable PIM passive interface operation ; query-interval|PIM router query interval ; sparse-dense-mode|Enable PIM sparse-dense-mode operation ; sparse-mode|Enable PIM sparse-mode operation
++ :: ip pim {bfd,bsr-border,dense-mode,passive,sparse-dense-mode,sparse-mode}
+?ip route-cache :: cef|Enable Cisco Express Forwarding ; flow|Enable Flow fast-switching cache ; policy|Enable fast-switching policy cache for outgoing packets ; same-interface|Enable fast-switching on the same interface ; CR
+ip summary-address eigrp <1-65535> {A.B.C.D A.B.C.D,A.B.C.D/nn} leak-map :: WORD|Route-map name
+?ip summary-address eigrp <1-65535> A.B.C.D/nn :: <1-255>|Administrative distance ; leak-map|Allow dynamic prefixes based on the leak-map ; CR
+?ip summary-address rip :: A.B.C.D|IP address
+?ip summary-address rip A.B.C.D :: A.B.C.D|IP network mask
+?ip summary-address eigrp <1-65535> {A.B.C.D A.B.C.D,A.B.C.D/nn} {<1-255>,leak-map WORD} :: CR
+?ip tcp adjust-mss :: <500-1460>|Maximum segment size in bytes
+?ip tcp compression-connections :: <3-256>|Number of connections
+?ip tcp header-compression :: iphc-format|Compress using IPHC format ; passive|Compress only for destinations which send compressed headers ; CR
+ip unnumbered :: IF
+?ip unreachables :: CR
+?ip verify source tracking :: CR
+?ip verify unicast notification :: threshold|Set the drop rate threshold
+ip verify unicast source reachable-via any :: allow-default|Allow default route to match when checking source address ; <1-199>|A standard or extended IP access list number ; <1300-2699>|A standard or extended IP expanded access list number ; CR
+?ip verify unicast source reachable-via {any allow-default,rx allow-self-ping,rx allow-default allow-self-ping,rx l2-src} :: CR
+?ip virtual-reassembly :: drop-fragments|drop all fragments ; in|Apply on ingress ; max-fragments|Maximum number of fragments per reassembly ; max-reassemblies|Maximum number of concurrent reassemblies ; out|Apply on egress ; timeout|Timeout for reassembly ; CR
+?ip vrf :: forwarding|Configure forwarding table ; receive|Add Interface Address into VRF Table
+?ip vrf forwarding :: WORD|Table name
+ip nhrp authentication :: WORD|NHRP Authentication key
+?ip nhrp group :: WORD|NHRP group name
+ip nhrp holdtime :: <1-65535>|advertised NHRP holdtime in seconds
+ip nhrp max-send :: <1-65535>|number of packets
+ip nhrp max-send <1-65535> :: every|set interval
+ip nhrp max-send <1-65535> every :: <10-65535>|interval in seconds
+ip nhrp map A.B.C.D :: A.B.C.D|IP NBMA address ; X:X:X:X::X|IPv6 NBMA address
+?ip nhrp map A.B.C.D {A.B.C.D,X:X:X:X::X} :: CR
+?ip nhrp map group :: WORD|NHRP group name
++ :: ip nhrp authentication WORD ; ip nhrp holdtime <1-65535> ; ip nhrp max-send <1-65535> every <10-65535> ; ip nhrp server-only
+?ip nhrp registration :: no-unique|Don't set unique flag ; timeout|Registration timeout
+?ip nhrp registration timeout :: <1-65535>|Registration timeout in seconds
+?ip nhrp redirect timeout :: <2-30>|Interval in seconds
+?ip nhrp nhs {A.B.C.D,A.B.C.D nbma A.B.C.D,A.B.C.D nbma A.B.C.D multicast} {priority,cluster} :: <0-255>|Priority or cluster number
+?ip nhrp nhs dynamic :: nbma|Specify NBMA address or FQDN
+?ip nhrp nhs fallback :: <0-60>|Fallback time in seconds
+?ip nhrp nhs cluster :: <0-10>|Cluster number
+ipv6 address {WORD,X:X:X:X::X/<0-128>} :: anycast|Configure as an anycast ; eui-64|Use eui-64 interface identifier ; CR
+?ipv6 address WORD :: X:X:X:X::X/<0-128>|IPv6 prefix sub-bits
+?ipv6 address X:X:X:X::X/<0-128> {anycast,eui-64} :: CR
+ipv6 address X:X:X:X::X :: link-local|Use link-local address
++ :: ipv6 address X:X:X:X::X link-local
+?ipv6 address dhcp :: rapid-commit|Enable Rapid-Commit ; CR
+?ipv6 dhcp client :: information|Configure information refresh option ; pd|Prefix-Delegation ; request|Request an option ; vendor-class|Set vendor class
+?ipv6 dhcp relay :: destination|Configure relay destination ; option|Relay agent option ; source-interface|Set source interface for relayed messages ; trust|Trust the relay agent
+ipv6 dhcp relay destination :: X:X:X:X::X|IPv6 address ; global|Relay destination is in the global table ; vrf|Relay destination VRF
+?ipv6 dhcp relay destination X:X:X:X::X :: IF ; CR
+?ipv6 dhcp server {WORD allow-hint,WORD rapid-commit,WORD preference <0-255>,automatic} :: CR
+ipv6 dhcp server WORD preference :: <0-255>|Preference value
+ipv6 eigrp :: <1-65535>|Autonomous system number
+?ipv6 mtu :: <1280-9216>|MTU (bytes)
+?ipv6 nd {ns-interval,reachable-time} :: <0-3600000>|Interval in milliseconds
+?ipv6 nd prefix :: X:X:X:X::X/<0-128>|IPv6 prefix ; default|Specify prefix default parameters ; framed-ipv6-prefix|Prefix from RADIUS
+?ipv6 nd prefix {X:X:X:X::X/<0-128>,default} :: <0-4294967295>|Valid Lifetime (secs) ; at|Expire prefix at a specific time/date ; infinite|Infinite Valid Lifetime ; no-advertise|Do not advertise prefix ; no-autoconfig|Do not use prefix for autoconfiguration ; CR
+?ipv6 nd other-config-flag :: CR
+ipv6 nd router-preference :: High|High default router preference ; Low|Low default router preference ; Medium|Medium default router preference
+ipv6 nd ra hop-limit :: unspecified|Advertise zero as the hop limit
+?ipv6 nd ra {interval,lifetime} :: <0-9000>|Seconds
+?ipv6 nd ra mtu :: suppress|Suppress the MTU option
+?ipv6 nd ra suppress all :: CR
+?ipv6 nd ra dns :: server|DNS server ; search-list|DNS search list
+?ipv6 nd raguard attach-policy {vlan,WORD vlan} :: <1-4094>|VLAN list ; add|Add VLANs ; all|All VLANs ; except|All VLANs except ; none|No VLANs ; remove|Remove VLANs
+?ipv6 ospf {<1-65535> area <0-4294967295>,<1-65535> area A.B.C.D} :: instance|Set the OSPF instance ; CR
+?ipv6 ospf authentication :: ipsec|Use IPsec authentication ; null|Use no authentication
+?ipv6 ospf {cost,dead-interval,hello-interval,retransmit-interval,transmit-delay} :: <1-65535>|Value
+ipv6 ospf network :: broadcast|Specify OSPF broadcast multi-access network ; non-broadcast|Specify OSPF NBMA network ; point-to-multipoint|Specify OSPF point-to-multipoint network ; point-to-point|Specify OSPF point-to-point network
+ipv6 ospf priority :: <0-255>|Priority
+?ipv6 ospf encryption :: ipsec|Use IPsec encryption ; null|Use no encryption
++ :: ipv6 ospf network {broadcast,non-broadcast,point-to-point} ; ipv6 ospf mtu-ignore ; ipv6 ospf priority <0-255>
+?ipv6 router :: eigrp|Enhanced Interior Gateway Routing Protocol (EIGRP) ; isis|IS-IS Routing for IPv6 ; ospf|OSPF ; rip|IPv6 Routing Information Protocol (RIPv6)
+ipv6 unnumbered :: IF
+?ipv6 verify :: unicast|Enable per packet validation for unicast
+?keepalive :: <0-32767>|Keepalive period (default 10 seconds) ; CR
+?keepalive <0-32767> :: <1-255>|Keepalive retries ; CR
+lacp max-bundle :: <1-8>|Max number of ports to bundle in this Port Channel
+?lacp min-bundle :: <1-8>|Min number of ports to bundle in this Port Channel
+?lldp med-tlv-select :: inventory-management|LLDP MED Inventory Management TLV ; location|LLDP MED Location TLV ; network-policy|LLDP MED Network Policy TLV ; power-management|LLDP MED Power Management TLV
+?lldp tlv-select :: power-management|IEEE 802.3 DTE Power via MDI TLV
+?logging :: event|Interface events
+?logging event :: bundle-status|BUNDLE/UNBUNDLE messages ; link-status|UPDOWN and CHANGE messages ; spanning-tree|Spanning-tree Interface events ; status|Spanning-tree state change messages ; subif-link-status|Sub-interface UPDOWN and CHANGE messages ; trunk-status|TRUNK status messages
+?mac :: access-group|MAC access-group configuration commands
+?mac access-group :: WORD|ACL name
+?mtu :: <64-9216>|MTU size in bytes
+negotiation :: auto|Enable link autonegotiation
++ :: negotiation auto ; lacp max-bundle <1-8>
+?ntp :: broadcast|Configure NTP broadcast service ; disable|Disable NTP traffic (both IP and IPv6) ; multicast|Configure NTP multicast service
+?pagp :: learn-method|PAgP port learning method ; port-priority|PAgP port priority ; timer|PAGP timer
+?power :: inline|Inline power configuration ; efficient-ethernet|Energy efficient ethernet
+?power inline :: auto|Automatically detect and power inline devices ; consumption|Configure the inline device consumption ; never|Never apply inline power ; police|Police the power drawn on the port ; port|Configure Port Power Level ; static|High priority inline power interface
+?power inline {auto,never} :: CR
+?service-policy type :: control|Configure control policy ; inspect|Configure CBAC Policy Map
+?snmp :: ifindex|Persist ifindex for the interface ; trap|Allow a specific SNMP trap
+?snmp trap :: link-status|Allow SNMP LINKUP and LINKDOWN traps ; mac-notification|MAC Address notification for the interface
+spanning-tree cost :: <1-200000000>|port path cost
+?spanning-tree port-priority :: <0-240>|port priority in increments of 16
+spanning-tree mst :: WORD|MST instance list, example 0,2-4,6,8-12
+?spanning-tree mst WORD :: cost|Change the interface spanning tree path cost for an instance ; port-priority|Change the spanning tree port priority for an instance
+spanning-tree vlan :: WORD|vlan range, example: 1,3-5,7,9-11
+?spanning-tree vlan WORD :: cost|Change an interface's per VLAN spanning tree path cost ; port-priority|Change an interface's spanning tree port priority
+?spanning-tree {mst,vlan} WORD cost :: <1-200000000>|Change an interface's per VLAN spanning tree path cost
+?spanning-tree {mst,vlan} WORD port-priority :: <0-240>|port priority in increments of 16
++ :: spanning-tree cost <1-200000000>
+standby <0-4095> authentication md5 key-string {0,7} :: WORD|Key string (64 chars max)
+standby <0-4095> authentication md5 key-string WORD timeout :: <0-32767>|Timeout in seconds
+standby <0-4095> authentication text :: WORD|Plain text authentication string (8 chars max)
+?standby <0-4095> follow :: WORD|Name of HSRP group to follow
+standby <0-4095> mac-address :: H.H.H|MAC address
+standby <0-4095> name :: WORD|name string
+standby <0-4095> preempt delay {reload,sync,minimum <0-3600> reload,minimum <0-3600> sync} :: <0-3600>|Number of seconds to delay
+?standby <0-4095> preempt delay {reload,sync,minimum <0-3600> reload,minimum <0-3600> sync} <0-3600> :: minimum|Delay at least this long ; reload|Delay after reload ; sync|Wait for IP redundancy clients ; CR
+standby <0-4095> timers msec :: <15-999>|Hello interval in milliseconds
+?standby <0-4095> timers msec <15-999> :: <1-255>|Hold time in seconds ; msec|Specify hold time in milliseconds
+?standby <0-4095> timers msec <15-999> msec :: <50-3000>|Hold time in milliseconds
+standby <0-4095> ip A.B.C.D :: secondary|Make this IP address a secondary virtual IP address ; CR
++ :: standby <0-4095> ip A.B.C.D secondary ; standby <0-4095> authentication text WORD ; standby <0-4095> name WORD ; standby <0-4095> mac-address H.H.H ; standby bfd
+standby delay :: minimum|Minimum delay ; reload|Delay after reload
+?standby delay {minimum,reload} :: <0-10000>|Number of seconds to delay
+standby {authentication,follow,ip,ipv6,mac-address,name,preempt,priority,timers,track} => standby <0-4095> $1
+?standby mac-refresh :: <0-255>|Number of seconds between refreshes
+?standby redirect :: disable|Disable sending of ICMP Redirect messages from this interface ; enable|Allow sending of ICMP Redirect messages from this interface ; timers|Adjust redirect timers ; unknown|Allow redirects to non-HSRP routers ; CR
+?standby bfd :: CR
+spanning-tree bpdufilter :: disable|Disable BPDU filtering for this interface ; enable|Enable BPDU filtering for this interface
+?storm-control broadcast level :: <0.00 - 100.00>|Enter rising threshold ; bps|Enter suppression level in bits per second ; pps|Enter suppression level in packets per second
+?storm-control broadcast level {bps,pps} :: WORD|Enter rising threshold
+?switchport access vlan name :: WORD|Name of the VLAN
+?switchport voice vlan name :: WORD|Name of the VLAN
+switchport port-security aging :: static|Enable aging for configured secure addresses ; time|Port-security aging time ; type|Port-security aging type
+switchport port-security aging time :: <1-1440>|Aging time in minutes. Enter a value between 1 and 1440
+switchport port-security aging type :: absolute|Absolute aging (default) ; inactivity|Aging based on inactivity time period
++ :: switchport port-security aging {static,time <1-1440>,type absolute,type inactivity}
+?switchport port-security mac-address forwarding-table :: CR
+?switchport port-security mac-address sticky :: H.H.H|48 bit mac address ; vlan|set VLAN ID of the VLAN on which this address can be learned ; CR
+?switchport port-security mac-address H.H.H :: vlan|set VLAN ID of the VLAN on which this address can be learned ; CR
+?switchport port-security maximum <1-4097> :: vlan|Max secure addresses per vlan ; CR
+?switchport priority :: default|Set a priority for untagged traffic ; extend|Set a priority for appliance
+?switchport trunk pruning :: vlan|Set VLANs enabled for pruning when interface is in trunking mode
+?switchport private-vlan association :: host|Set the private VLAN host association ; mapping|Set the private VLAN promiscuous mapping
+switchport private-vlan mapping :: <2-4094>|Primary normal range VLAN ID of the private VLAN promiscuous port mapping ; trunk|Set the private vlan trunk configuration
+?switchport private-vlan mapping <2-4094> :: WORD|Secondary VLAN IDs of the private VLAN promiscuous port mapping ; add|Add a VLAN to private VLAN list ; remove|Remove a VLAN from private VLAN list
+?switchport private-vlan mapping <2-4094> {add,remove} :: WORD|Secondary VLAN IDs
+?switchport trunk allowed vlan except :: WORD|VLAN IDs of the allowed VLANs when this port is in trunking mode
+?switchport trunk allowed vlan remove :: WORD|VLAN IDs of disallowed VLANS when this port is in trunking mode
+encapsulation dot1Q <1-4094> :: native|Make this as native vlan ; second-dot1q|Configure this subinterface as a 1Q-in-1Q subinterface ; CR
++ :: encapsulation dot1Q <1-4094> native
+?encapsulation dot1Q <1-4094> second-dot1q :: <1-4094>|Second (inner) VLAN IDs ; any|Any second (inner) VLAN not explicitly configured on another subinterface
+?tunnel bandwidth :: receive|Receive bandwidth ; transmit|Transmit bandwidth
+?tunnel bandwidth {receive,transmit} :: <0-10000000>|Bandwidth in kilobits
+tunnel checksum :: CR
+?tunnel destination dynamic :: CR
+tunnel key :: <0-4294967295>|key
++ :: tunnel key <0-4294967295>
+?tunnel mode {ipip,ipv6ip} :: CR
+?tunnel mode {ipip,ipv6ip} :: decapsulate-any|Decapsulate any ; 6to4|IPv6 automatic tunnelling using 6to4 ; isatap|IPv6 automatic tunnelling using ISATAP
+tunnel path-mtu-discovery :: age-timer|Set PMTUD aging timer ; min-mtu|Min pmtud mtu allowed ; CR
+?tunnel protection ipsec profile WORD isakmp-profile :: WORD|ISAKMP profile name
+?tunnel source dynamic :: CR
+tunnel tos :: <0-255>|Tunnel TOS
+tunnel ttl :: <1-255>|TTL
+?tunnel vrf :: WORD|VPN Routing/Forwarding instance name ; multiplexing|Tunnel VRF multiplexing
++ :: tunnel tos <0-255> ; tunnel ttl <1-255>
+?vrf forwarding WORD downstream :: WORD|Downstream VRF name
+vrrp <1-255> address-family {ipv4,ipv6} :: CR
+vrrp <1-255> authentication md5 key-chain :: LINE|name of key-chain
+vrrp <1-255> authentication md5 key-string {0,7} :: WORD|Key string (64 chars max)
+?vrrp <1-255> authentication md5 key-string WORD :: timeout|Set the timeout value ; CR
+vrrp <1-255> authentication text :: WORD|Plain text authentication string (8 chars max)
+vrrp <1-255> description :: LINE|Up to 80 characters describing this group
+vrrp <1-255> ip A.B.C.D :: secondary|Specify an additional VRRP address for this group ; CR
+vrrp <1-255> preempt delay :: minimum|Delay at least this long
+vrrp <1-255> preempt delay minimum :: <0-3600>|Number of seconds to delay
+vrrp <1-255> timers :: advertise|Set the Advertisement timer ; learn|Learn timer values from current Master
+vrrp <1-255> timers advertise :: <1-255>|Advertisement interval in seconds ; msec|Specify time in milliseconds
+vrrp <1-255> timers advertise msec :: <50-999>|Advertisement interval in milliseconds
+vrrp <1-255> track <1-1000> decrement :: <1-255>|Decrement value
++ :: vrrp <1-255> ip A.B.C.D secondary ; vrrp <1-255> authentication text WORD ; vrrp <1-255> preempt delay minimum <0-3600> ; vrrp <1-255> timers learn ; vrrp <1-255> timers advertise <1-255> ; vrrp <1-255> timers advertise msec <50-999> ; vrrp <1-255> track <1-1000> decrement <1-255>
+{access-session,authentication} control-direction :: both|Control traffic in both directions ; in|Control inbound traffic only
+{access-session,authentication} host-mode :: multi-auth|Multiple Authentication Mode ; multi-domain|Multiple Domain Mode ; multi-host|Multiple Host Mode ; single-host|SINGLE HOST Mode
++ :: {access-session,authentication} control-direction {both,in} ; {access-session,authentication} host-mode {multi-auth,multi-domain,multi-host,single-host}
+?authentication event :: fail|Configure failed authentication actions/parameters ; linksec|Configure link security actions/parameters ; no-response|Configure non-responsive host actions/parameters ; server|Configure actions for AAA server events
+?authentication {order,priority} :: dot1x|Authentication method dot1x allowed ; mab|Authentication method mab allowed ; webauth|Authentication method webauth allowed
+?authentication {order,priority} {dot1x,mab} :: dot1x|Authentication method dot1x allowed ; mab|Authentication method mab allowed ; webauth|Authentication method webauth allowed ; CR
+?authentication timer :: inactivity|Interval in seconds after which if there is no activity then the client is unauthorized ; reauthenticate|Time in seconds after which an automatic re-authentication should be initiated ; restart|Interval in seconds after which an attempt should be made to authenticate an unauthorized port
+?authentication timer {inactivity,reauthenticate,restart} :: <1-65535>|Seconds ; server|Obtain the value from the server
+authentication violation :: protect|Configure port to be protected ; replace|Remove existing session and add the new one ; restrict|Generate warning ; shutdown|Configure action as shutdown
++ :: authentication violation {protect,replace,restrict,shutdown}
+?authentication fallback :: WORD|Fallback profile name
+?port-channel port :: load-balance|Load balance method
+?port-channel {load-defer,load-balance} :: CR
+## line
++ :: activation-character {CHAR,default,none} ; escape-character {CHAR,default,none} ; transport {input,output} {ssh telnet,telnet ssh} ; session-timeout <0-35791> output
++ :: {exec,motd-banner,shutdown,logging synchronous,login local,login authentication default} ; access-class {<1-199>,<1300-2699>,WORD} out ; transport {input,output} {all,none,ssh,telnet} ; transport preferred {none,ssh,telnet} ; exec-timeout <0-35791> <0-2147483> ; privilege level <0-15> ; login authentication WORD
+access-class {<1-199>,<1300-2699>,WORD} in :: vrf-also|Same access list is applied for all VRFs ; CR
++ :: access-class {<1-199>,<1300-2699>,WORD} in vrf-also
+?transport {input,output} {ssh,telnet} :: ssh|TCP/IP SSH protocol ; telnet|TCP/IP Telnet protocol ; CR
+transport output :: all|All protocols ; none|No protocols ; ssh|TCP/IP SSH protocol ; telnet|TCP/IP Telnet protocol
+transport preferred :: none|No protocols ; ssh|TCP/IP SSH protocol ; telnet|TCP/IP Telnet protocol
+absolute-timeout :: <0-10000>|Absolute timeout interval in minutes
+{activation-character,escape-character} :: CHAR|Character or its decimal equivalent ; default|Use default ; none|Disable
+autocommand :: LINE|Appropriate EXEC command
+history :: size|Set history buffer size
+history size :: <0-256>|Size of history buffer
+length :: <0-512>|Number of lines on screen (0 for no pausing)
+width :: <0-512>|Number of characters on a screen line
+location :: LINE|One line describing the terminal's location
+logout-warning :: <0-4294967295>|Warning time in seconds ; CR
+password {0,7} :: LINE|The line password
+session-timeout :: <0-35791>|Session timeout interval in minutes
+?session-timeout <0-35791> :: output|Include output traffic as well as input traffic ; CR
+stopbits :: 1|One stop bit ; 1.5|One and one-half stop bits ; 2|Two stop bits
+terminal-type :: WORD|Terminal type
++ :: absolute-timeout <0-10000> ; history size <0-256> ; length <0-512> ; width <0-512> ; stopbits {1,1.5,2} ; terminal-type WORD ; logout-warning <0-4294967295>
+## vlan
++ :: media {ethernet,fastethernet,fd-net,fddi,tokenring,trn-net} ; backupcrf {disable,enable}
+?{are,ste} :: <0-13>|Maximum number of hops for this VLAN
+?backupcrf :: disable|Disable backup CRF ; enable|Enable backup CRF
+?media :: ethernet|VLAN media type is Ethernet ; fastethernet|VLAN media type is Fast Ethernet ; fd-net|VLAN media type is FDDI net ; fddi|VLAN media type is FDDI ; tokenring|VLAN media type is Token Ring ; trn-net|VLAN media type is Token Ring net
+mtu :: <576-18190>|Value of VLAN Maximum Tranmission Unit
+{parent,tb-vlan1,tb-vlan2} :: <0-1005>|VLAN number
+private-vlan association {add,remove} :: WORD|VLAN IDs of the private VLANs to be configured
+ring :: <1-4095>|Ring Number of FDDI or Token Ring type VLANs
+said :: <1-4294967294>|IEEE 802.10 SAID
+state :: active|VLAN Active State ; suspend|VLAN Suspended State
+stp :: type|Spanning tree type
++ :: remote-span ; shutdown ; private-vlan {community,isolated,primary} ; state {active,suspend} ; name WORD ; mtu <576-18190>
+## mst
++ :: abort ; name WORD ; revision <0-65535>
+?show :: current|Display the current MST configuration ; pending|Display the pending MST configuration ; CR
+private-vlan :: synchronize|Set up the configuration for private VLANs
+## std-nacl
+?{deny,permit} {Hostname or A.B.C.D A.B.C.D,Hostname or A.B.C.D,any,host Hostname or A.B.C.D} log :: WORD|User defined cookie (max of 64 char) ; CR
+## archive
++ :: maximum <1-14> ; time-period <1-525600> ; write-memory
+?path {bootflash:,flash:,ftp:,http:,https:,scp:,tftp:} :: CR
+log :: config|Logging changes to the running configuration
+?rollback :: filter|Rollback filter ; retry|Rollback retry
+## ip-sla
+?{dhcp,tcp-connect,path-echo,path-jitter,udp-echo,udp-jitter,icmp-jitter} :: Hostname or A.B.C.D|Destination IP address or hostname
+?dns :: WORD|Host name or IP address to be resolved
+?{ftp,http} :: get|Get operation
+?icmp-echo Hostname or A.B.C.D source-ip :: Hostname or A.B.C.D|Source IP address or hostname
+?icmp-echo X:X:X:X::X :: source-interface|Source Interface (ingress icmp packet interface) ; source-ip|Source Address ; CR
+## ip-sla-echo
++ :: frequency <1-604800> ; threshold <0-60000> ; timeout <0-604800000> ; verify-data
+data-pattern :: WORD|Hex data pattern
+?history :: buckets-kept|Maximum number of history buckets to collect ; distributions-of-statistics-kept|Maximum number of statistics distribution buckets to capture ; enhanced|Enable enhanced history collection ; filter|Add operation to History when... ; hours-of-statistics-kept|Maximum number of statistics hour groups to capture ; lives-kept|Maximum number of history lives to collect ; statistics-distribution-interval|Statistics distribution interval size
+owner :: WORD|Owner of Entry
+request-data-size :: <0-16384>|Number of bytes in payload
+tag :: WORD|User defined tag
+tos :: <0-255>|Type of Service Value
+vrf :: WORD|vrf name
+## keychain
+key :: <0-2147483647>|Key identifier
+## keychain-key
++ :: cryptographic-algorithm {hmac-sha-1,hmac-sha-256,hmac-sha-384,hmac-sha-512,md5}
+key-string {0,7} :: LINE|The key string
+?{accept-lifetime,send-lifetime} :: hh:mm:ss|Time to start ; local|Specify time in local timezone
+?{accept-lifetime,send-lifetime} local :: hh:mm:ss|Time to start
+?{accept-lifetime,send-lifetime} {hh:mm:ss,local hh:mm:ss} :: <1-31>|Day of the month to start ; MONTH|Month of the year to start
+?{accept-lifetime,send-lifetime} {hh:mm:ss,local hh:mm:ss} <1-31> :: MONTH|Month of the year to start
+?{accept-lifetime,send-lifetime} {hh:mm:ss,local hh:mm:ss} MONTH :: <1-31>|Day of the month to start
+?{accept-lifetime,send-lifetime} {hh:mm:ss,local hh:mm:ss} {<1-31> MONTH,MONTH <1-31>} :: <1993-2035>|Year to start
+?{accept-lifetime,send-lifetime} {hh:mm:ss,local hh:mm:ss} {<1-31> MONTH,MONTH <1-31>} <1993-2035> :: duration|Set key lifetime duration ; hh:mm:ss|Time to stop ; infinite|Never expires
+?{accept-lifetime,send-lifetime} {hh:mm:ss,local hh:mm:ss} {<1-31> MONTH,MONTH <1-31>} <1993-2035> duration :: <1-2147483646>|Duration in seconds
+?{accept-lifetime,send-lifetime} {hh:mm:ss,local hh:mm:ss} {<1-31> MONTH,MONTH <1-31>} <1993-2035> infinite :: CR
+## ikev2-proposal
+?encryption {3des,aes-cbc-128,aes-cbc-192,aes-cbc-256,des} :: 3des|3DES ; aes-cbc-128|AES-CBC-128 ; aes-cbc-192|AES-CBC-192 ; aes-cbc-256|AES-CBC-256 ; des|DES ; CR
+?encryption {aes-gcm-128,aes-gcm-256} :: aes-gcm-128|AES-GCM-128 ; aes-gcm-256|AES-GCM-256 ; CR
+?group {1,2,5,14,15,16,19,20,21,24} :: 1|DH 768 MODP ; 14|DH 2048 MODP ; 15|DH 3072 MODP ; 16|DH 4096 MODP ; 19|DH 256 ECP ; 2|DH 1024 MODP ; 20|DH 384 ECP ; 21|DH 521 ECP ; 24|DH 2048 (256 subgroup) MODP ; 5|DH 1536 MODP ; CR
+?{integrity,prf} {md5,sha1,sha256,sha384,sha512} :: md5|Message Digest 5 ; sha1|Secure Hash Standard ; sha256|Secure Hash Standard 2 (256 bit) ; sha384|Secure Hash Standard 2 (384 bit) ; sha512|Secure Hash Standard 2 (512 bit) ; CR
+prf :: md5|Message Digest 5 ; sha1|Secure Hash Standard ; sha256|Secure Hash Standard 2 (256 bit) ; sha384|Secure Hash Standard 2 (384 bit) ; sha512|Secure Hash Standard 2 (512 bit)
+## ikev2-policy
++ :: match fvrf any
+match :: address|Match address ; fvrf|Match fvrf
+match address :: local|Match local address
+match address local :: A.B.C.D|IP address of local peer ; X:X:X:X::X|IPv6 address of local peer
+match fvrf :: WORD|VRF name ; any|Match any fvrf
+## ikev2-keyring-peer
+description :: LINE|Up to 128 characters describing this peer
+hostname :: WORD|Hostname of the peer
+identity :: address|IP address ; email|Email string ; fqdn|Fully qualified domain name ; key-id|key-id opaque string
+identity address :: A.B.C.D|IP address ; X:X:X:X::X|IPv6 address
+identity {email,fqdn,key-id} :: WORD|Identity string
+pre-shared-key {0,6} :: LINE|Pre-shared key
+?pre-shared-key {local,remote} :: 0|Specifies an UNENCRYPTED password will follow ; 6|Specifies an ENCRYPTED password will follow ; LINE|The UNENCRYPTED (cleartext) pre-shared key ; hex|Key entered in hex string
+## ikev2-profile
+?authentication {local,remote} {pre-share,rsa-sig,ecdsa-sig,eap} :: CR
+?aaa :: accounting|Specify accounting method list ; authentication|Specify authentication method list ; authorization|Specify authorization method list
+?config-exchange :: request|Config exchange request ; set|Config exchange set
+description :: LINE|Up to 128 characters describing this profile
+dpd :: <10-3600>|DPD R-U-THERE interval
+dpd <10-3600> :: <2-60>|DPD Retry Interval
+dpd <10-3600> <2-60> :: on-demand|Send DPD queries only as needed ; periodic|Send DPD queries at regular intervals
++ :: dpd <10-3600> <2-60> {on-demand,periodic} ; lifetime <120-86400> ; ivrf WORD ; shutdown ; match identity remote {email WORD,fqdn WORD,key-id WORD} ; identity local {address A.B.C.D,address X:X:X:X::X,email WORD,fqdn WORD,key-id WORD,dn} ; match fvrf {any,WORD} ; keyring local WORD
+identity :: local|Specify the local IKE identity to use for the negotiation
+identity local :: address|address ; dn|Distinguished Name ; email|Fully qualified email string ; fqdn|Fully qualified domain name string ; key-id|key-id opaque string - proprietary types of identification
+identity local address :: A.B.C.D|IPv4 address ; X:X:X:X::X|IPv6 address
+identity local {email,fqdn,key-id} :: WORD|Identity string
+?initial-contact :: force|Force initial contact processing
+ivrf :: WORD|VRF name
+?keyring aaa :: WORD|AAA method list name
+lifetime :: <120-86400>|lifetime in seconds
+match address :: local|Match local address
+match address local :: A.B.C.D|IP address of local peer ; X:X:X:X::X|IPv6 address of local peer ; interface|Interface
+match certificate :: WORD|Certificate map name
+match fvrf :: WORD|VRF name ; any|Match any fvrf
+?match identity remote {email,fqdn} :: WORD|Identity string ; domain|match the domain part only
+match identity remote key-id :: WORD|key-id opaque string
+?nat :: keepalive|Set NAT keepalive interval
+?pki :: trustpoint|Specify trustpoint
+?virtual-template :: <1-4096>|Virtual-Template interface number
+## ipsec-profile
+description :: LINE|Up to 128 characters describing this profile
+?redundancy :: WORD|Redundancy group name
+?set pfs {group1,group2,group5,group14,group15,group16,group19,group20,group21,group24} :: CR
+?set security-association :: dfbit|Handling of encapsulated DF bit ; dummy|Enable transmitting dummy packets ; ecn|Handling of ECN bit ; idle-time|Automatically delete IPSec SAs after a given idle period ; level|specify a security association granularity level for identities ; lifetime|security association lifetime ; replay|Set replay checking
+set security-association lifetime :: days|Time-based key duration in days ; kilobytes|Volume-based key duration ; seconds|Time-based key duration
+set security-association lifetime seconds :: <120-2592000>|Security association duration in seconds
+?set security-association lifetime kilobytes :: <2560-4294967295>|Security association duration in kilobytes encrypted ; disable|Disable Volume-based Rekey
+?set security-association lifetime days :: <1-30>|Security association duration in days
++ :: set security-association lifetime seconds <120-2592000> ; set ikev2-profile WORD ; responder-only ; set isakmp-profile WORD
+## cfg-crypto-trans
+mode transport :: require|Mode is required ; CR
++ :: mode tunnel ; mode transport require
+## track
+?delay {down <0-180> up,up <0-180> down} <0-180> :: CR
+delay :: down|Delay down change notification ; up|Delay up change notification
+delay {down,up} :: <0-180>|Seconds to delay
+?delay {down,up} <0-180> :: down|Delay down change notification ; up|Delay up change notification ; CR
+?delay {down <0-180> up,up <0-180> down} :: <0-180>|Seconds to delay
+## dhcp-config
+?hardware-address WORD {ethernet,ieee802,<0-255>} :: CR
+?network A.B.C.D /nn or A.B.C.D secondary :: CR
+?accounting :: WORD|Method list name
+?address :: A.B.C.D|IP address
+bootfile :: WORD|Specify the file name
+?class :: WORD|Class name
+client-name :: WORD|Client name
+hardware-address :: WORD|Client hardware address
+?hardware-address WORD :: <0-255>|Hardware type from the "Number Hardware Type" table of RFC 1700 ; ethernet|10Mb Ethernet ; ieee802|IEEE 802 networks ; CR
+?import :: all|Import all supported options
++ :: lease infinite ; lease <0-365> <0-23> <0-59> ; domain-name WORD ; bootfile WORD ; client-name WORD ; import all ; remember ; vrf WORD
+{netbios-name-server,next-server} :: Hostname or A.B.C.D|Server's name or IP address
+netbios-name-server Hostname or A.B.C.D :: Hostname or A.B.C.D|Server's name or IP address ; CR
+netbios-node-type :: b-node|Broadcast node ; h-node|Hybrid node ; m-node|Mixed node ; p-node|Peer-to-peer node
++ :: netbios-node-type {b-node,h-node,m-node,p-node}
+?network A.B.C.D /nn or A.B.C.D :: secondary|Configure as secondary subnet ; CR
+option <0-254> ascii :: WORD|NVT ASCII string
+?option <0-254> hex :: WORD|Hexadecimal string ; none|Zero-length hexadecimal string
+?option <0-254> instance :: <0-255>|Option instance
+option <0-254> ip Hostname or A.B.C.D Hostname or A.B.C.D => option <0-254> ip Hostname or A.B.C.D
++ :: option <0-254> ascii WORD
+?update :: arp|Client ARP table update ; dns|Dynamic DNS update
+?utilization :: mark|Configure percentage utilization mark
+## dhcpv6
+bootfile-url :: WORD|Boot file URL
+?information :: refresh|Information refresh option
+?import :: dns-server|Import IPv6 name server ; domain-name|Import domain name ; information|Import information refresh ; nis|Import NIS ; nisp|Import NISP ; sip|Import SIP ; sntp|Import SNTP
+?link-address :: X:X:X:X::X/<0-128>|IPv6 prefix
+?prefix-delegation :: X:X:X:X::X/<0-128>|IPv6 prefix ; aaa|Acquire prefix from AAA ; pool|IPv6 prefix pool
+?prefix-delegation pool :: WORD|IPv6 prefix pool
+?address prefix X:X:X:X::X/<0-128> lifetime :: <60-4294967295>|Valid lifetime (secs) ; infinite|Infinite lifetime
+?sntp :: address|SNTP server address
+?vendor-specific :: <1-4294967295>|Vendor ID
+## cc-policy
+?lifetime {hour,minute,second} :: <0-59>|Value
+copy :: WORD|Name of the policy to copy from
+## nd-raguard
+device-role {host,monitor,router,switch} :: CR
+?hop-limit :: maximum|Maximum hop limit ; minimum|Minimum hop limit
+{managed-config-flag,other-config-flag} :: off|Flag must be off ; on|Flag must be on
+?match :: ipv6|Match IPv6 access list ; ra|Match RA prefix list
+?router-preference :: maximum|Maximum allowed router preference
++ :: trusted-port ; {managed-config-flag,other-config-flag} {off,on}
+## ipv6-acl
+remark :: LINE|Comment up to 100 characters
+sequence :: <1-4294967294>|Sequence number for this entry
+?{deny,permit} {ipv6,tcp,udp,icmp} :: X:X:X:X::X/<0-128>|IPv6 source prefix x:x::y/<z> ; any|Any source prefix ; host|A single source host
+?{deny,permit} {tcp,udp,icmp} {X:X:X:X::X/<0-128>,any} :: X:X:X:X::X/<0-128>|IPv6 destination prefix x:x::y/<z> ; any|Any destination prefix ; eq|Match only packets on a given port number ; gt|Match only packets with a greater port number ; host|A single destination host ; lt|Match only packets with a lower port number ; neq|Match only packets not on a given port number ; range|Match only packets in the range of port numbers
+?{deny,permit} {ipv6,tcp,udp,icmp} host :: X:X:X:X::X|IPv6 source address
+?{deny,permit} {ipv6,tcp,udp,icmp} {X:X:X:X::X/<0-128>,any} host :: X:X:X:X::X|IPv6 destination address
+?{deny,permit} ipv6 {X:X:X:X::X/<0-128>,any} {X:X:X:X::X/<0-128>,any} {fragments,log,log-input} :: CR
+?{deny,permit} ipv6 {X:X:X:X::X/<0-128>,any} {X:X:X:X::X/<0-128>,any} sequence :: <1-4294967294>|Sequence number for this entry
+?{deny,permit} ipv6 {X:X:X:X::X/<0-128>,any} {X:X:X:X::X/<0-128>,any} time-range :: WORD|Time-range entry name
+## time-range
+absolute :: end|ending time and date ; start|starting time and date
+?absolute {start,end} :: hh:mm|Starting or ending time
+?periodic {Monday,Tuesday,Wednesday,Thursday,Friday,Saturday,Sunday} :: hh:mm|Starting time ; Friday|Friday ; Monday|Monday ; Saturday|Saturday ; Sunday|Sunday ; Thursday|Thursday ; Tuesday|Tuesday ; Wednesday|Wednesday
+## radius-server
+key {0,6,7} :: LINE|The shared key
+?address ipv4 {Hostname or A.B.C.D,Hostname or A.B.C.D auth-port <0-65535>} acct-port :: <0-65535>|Port number
+?address ipv6 :: X:X:X:X::X|IPv6 address
+retransmit :: <0-100>|Number of retries for a transaction (default is 3)
+timeout :: <1-1000>|Wait time (default 5 seconds)
++ :: retransmit <0-100> ; timeout <1-1000> ; non-standard
+## vrf
+address-family ipv4 {multicast,unicast} :: CR
+?address-family ipv6 :: multicast|Address Family modifier ; unicast|Address Family modifier ; CR
+description :: LINE|Up to 244 characters describing this VRF
+route-target :: ASN:nn|Target VPN Extended Community ; both|Both import and export Target-VPN community ; export|Export Target-VPN community ; import|Import Target-VPN community
+route-target {both,export,import} :: ASN:nn|Target VPN Extended Community
+?route-target {ASN:nn,both ASN:nn,export ASN:nn,import ASN:nn} :: CR
+## vrf-af
++ :: exit-address-family
+route-target :: ASN:nn|Target VPN Extended Community ; both|Both import and export Target-VPN community ; export|Export Target-VPN community ; import|Import Target-VPN community
+route-target {both,export,import} :: ASN:nn|Target VPN Extended Community
+?route-target {ASN:nn,both ASN:nn,export ASN:nn,import ASN:nn} :: CR
+?{export,import} :: ipv4|Address family based VRF import/export ; map|Route-map based VRF import/export
+?maximum :: routes|Maximum number of routes allowed
+?maximum routes :: <1-4294967295>|Maximum number of routes allowed
+## cmap,pmap,sec-zone,sec-zone-pair,flow-exporter,flow-monitor
+description :: LINE|Description
+## pmap-c
+set :: cos|Set IEEE 802.1Q/ISL class of service/user priority ; dscp|Set DSCP in IP(v4) and IPv6 packets ; ip|Set IP specific values ; precedence|Set precedence in IP(v4) and IPv6 packets ; qos-group|Set QoS Group
+?set {dscp,ip dscp} :: <0-63>|Differentiated services codepoint value ; af11|Match packets with AF11 dscp (001010) ; af12|Match packets with AF12 dscp (001100) ; af13|Match packets with AF13 dscp (001110) ; af21|Match packets with AF21 dscp (010010) ; af22|Match packets with AF22 dscp (010100) ; af23|Match packets with AF23 dscp (010110) ; af31|Match packets with AF31 dscp (011010) ; af32|Match packets with AF32 dscp (011100) ; af33|Match packets with AF33 dscp (011110) ; af41|Match packets with AF41 dscp (100010) ; af42|Match packets with AF42 dscp (100100) ; af43|Match packets with AF43 dscp (100110) ; cs1|Match packets with CS1(precedence 1) dscp (001000) ; cs2|Match packets with CS2(precedence 2) dscp (010000) ; cs3|Match packets with CS3(precedence 3) dscp (011000) ; cs4|Match packets with CS4(precedence 4) dscp (100000) ; cs5|Match packets with CS5(precedence 5) dscp (101000) ; cs6|Match packets with CS6(precedence 6) dscp (110000) ; cs7|Match packets with CS7(precedence 7) dscp (111000) ; default|Match packets with default dscp (000000) ; ef|Match packets with EF dscp (101110)
+?set ip :: dscp|Set IP DSCP (DiffServ CodePoint) ; precedence|Set IP precedence ; tos|Set IP type of service
+?set {cos,precedence,ip precedence} :: <0-7>|Value
+?bandwidth remaining :: percent|% of the remaining bandwidth ; ratio|ratio for sharing excess bandwidth
+bandwidth remaining {percent,ratio} :: <1-100>|Value
+shape average percent :: <0-100>|Percentage
+priority level :: <1-2>|Multi-level priority queue
+queue-limit :: <1-8192000>|in bytes, <cr> for packets
+random-detect :: discard-class-based|Enable discard-class-based WRED as drop policy ; dscp|parameters for each dscp value ; dscp-based|Enable dscp-based WRED as drop policy ; ecn|explicit congestion notification ; precedence|parameters for each precedence value ; precedence-based|Enable precedence-based WRED as drop policy ; CR
+police cir percent :: <1-100>|Percentage of the interface bandwidth
++ :: pass ; random-detect {dscp-based,precedence-based,ecn}
+?police {<8000-100000000000>,cir <8000-100000000000>} conform-action :: drop|drop packet ; set-dscp-transmit|set dscp and send it ; set-prec-transmit|rewrite packet precedence and send it ; transmit|transmit packet
+## pmap-c-police
+{conform-action,exceed-action,violate-action} :: drop|drop packet ; set-cos-transmit|rewrite packet cos and send it ; set-dscp-transmit|set dscp and send it ; set-prec-transmit|rewrite packet precedence and send it ; transmit|transmit packet
++ :: {conform-action,exceed-action,violate-action} {drop,transmit}
+## template
++ :: spanning-tree bpduguard {disable,enable} ; spanning-tree portfast {disable,network,trunk} ; spanning-tree guard {loop,none,root} ; spanning-tree link-type {point-to-point,shared}
+spanning-tree guard :: loop|Set guard mode to loop guard on interface ; none|Set guard mode to none ; root|Set guard mode to root guard on interface
+spanning-tree link-type :: point-to-point|Consider the interface as point-to-point ; shared|Consider the interface as shared
+spanning-tree bpdufilter :: disable|Disable BPDU filtering for this interface ; enable|Enable BPDU filtering for this interface
+spanning-tree cost :: <1-200000000>|port path cost
+spanning-tree port-priority :: <0-240>|port priority in increments of 16
+?spanning-tree portfast edge :: trunk|Enable portfast edge on the interface even in trunk mode ; CR
+description :: LINE|Up to 200 characters describing this template
+load-interval :: <30-600>|Load interval delay in seconds
+## flow-exporter
+destination Hostname or A.B.C.D vrf :: WORD|VRF name
+dscp :: <0-63>|Differentiated services codepoint value
+ttl :: <1-255>|TTL value
+export-protocol :: ipfix|IPFIX (Version 10) ; netflow-v5|NetFlow Version 5 ; netflow-v9|NetFlow Version 9
+?template :: data|Flow data
+?option :: application-attributes|Application Attributes Table Option ; application-table|Application Table Option ; exporter-stats|Exporter Statistics Option ; interface-table|Interface SNMP-index-to-name Table Option ; sampler-table|Export Sampler Option ; vrf-table|VRF ID-to-name Table Option
++ :: dscp <0-63> ; ttl <1-255> ; export-protocol {ipfix,netflow-v5,netflow-v9} ; output-features
+## flow-monitor
+cache :: entries|Number of entries in the cache ; timeout|Configure flow cache timeout parameters ; type|Configure flow cache type
+cache timeout :: active|Specify the active flow timeout ; inactive|Specify the inactive flow timeout ; update|Specify the update timeout for a permanent flow cache
+cache timeout {active,inactive,update} :: <1-604800>|Timeout value in seconds
+?cache entries :: <16-1048576>|Number of entries
+?cache type :: immediate|The cache ages every record as soon as it is created ; normal|Flows are aged from the cache normally ; permanent|Flows are never aged from the cache
+?statistics :: packet|Packet statistics
+## config
++ :: no enable password ; no enable secret ; aaa new-model ; cdp {advertise-v2,run} ; clock calendar-valid ; crypto logging {session,ikev2} ; ip {source-route,cef,domain-lookup} ; ip domain lookup ; ip routing ; ip http {server,secure-server} ; ip scp server enable ; ip arp inspection validate {src-mac,dst-mac,ip} ; ip sla logging traps ; ipv6 {source-route,unicast-routing,cef} ; lldp run ; logging on ; login on-failure log ; login on-success log ; ntp {authenticate,logging,passive,update-calendar} ; service {compress-config,config,dhcp,nagle,pad,password-encryption,password-recovery,pt-vty-logging,sequence-numbers,slave-log,tcp-keepalives-in,tcp-keepalives-out,tcp-small-servers,telnet-zeroidle,udp-small-servers,unsupported-transceiver,counters max age <0-60>} ; service timestamps log uptime ; spanning-tree {backbonefast,uplinkfast} ; spanning-tree loopguard default ; spanning-tree extend system-id ; spanning-tree mode {mst,pvst,rapid-pvst} ; spanning-tree mst configuration ; spanning-tree etherchannel guard misconfig ; spanning-tree logging ; spanning-tree pathcost method {long,short} ; errdisable recovery cause {all,arp-inspection,bpduguard,channel-misconfig,dhcp-rate-limit,link-flap,loopback,psecure-violation,storm-control,udld} ; vtp pruning ; vtp password WORD hidden ; vtp mode client {mst,unknown,vlan} ; ip dhcp snooping information option allow-untrusted ; ip dhcp snooping verify mac-address ; route-map WORD ordering-seq WORD ; port-channel load-balance {dst-ip,dst-mac,dst-mixed-ip-port,dst-port,src-dst-ip,src-dst-mac,src-dst-mixed-ip-port,src-dst-port,src-ip,src-mac,src-mixed-ip-port,src-port} ; hostname WORD ; vlan dot1q tag native ; vlan internal allocation policy {ascending,descending}
+aaa group :: server|AAA server group definitions
+?aaa group server :: ldap|LDAP server-group definition ; radius|RADIUS server-group definition ; tacacs+|TACACS+ server-group definition
+?aaa group server {ldap,radius,tacacs+} :: WORD|Server-group name
+?aaa session-id :: common|Use the same Session ID for all sessions ; unique|Use a unique Session ID for each accounting service type
+?aaa session-id {common,unique} :: CR
+?aaa authentication attempts :: login|Set the maximum number of login attempts
+?aaa authentication attempts login :: <1-25>|Max No. attempts
+?aaa authentication {banner,fail-message} :: LINE|c message-text c, where 'c' is a delimiting character
+?aaa authentication enable :: default|The default authentication list
+?aaa authentication enable default :: enable|Use enable password for authentication ; group|Use Server-group ; line|Use line password for authentication ; none|NO authentication
+?aaa authentication {login,dot1x} default {local,local-case,enable,line,none,krb5,group ldap,group radius,group tacacs+} :: enable|Use enable password for authentication ; group|Use Server-group ; krb5|Use Kerberos 5 authentication ; line|Use line password for authentication ; local|Use local username authentication ; local-case|Use case-sensitive local username authentication ; none|NO authentication ; CR
+?aaa authentication login default {local,local-case,enable,line,none} {local,local-case,enable,line,none} :: CR
+?aaa authentication {password-prompt,username-prompt} :: LINE|Text of prompt
+?aaa authorization {auth-proxy,network,reverse-access,configuration,cache} :: default|The default authorization list ; WORD|Named authorization list
+?aaa authorization commands :: <0-15>|Enable level
+?aaa authorization commands <0-15> :: default|The default authorization list ; WORD|Named authorization list
+?aaa authorization {config-commands,console} :: CR
+?aaa authorization exec default {local,if-authenticated,none,group radius,group tacacs+,krb5-instance} :: group|Use server-group ; if-authenticated|Succeed if user has authenticated ; krb5-instance|Use Kerberos instance privilege maps ; local|Use local database ; none|No authorization (always succeeds) ; CR
+?aaa authorization exec default group :: WORD|Server-group name ; ldap|Use list of all LDAP hosts ; radius|Use list of all Radius hosts ; tacacs+|Use list of all Tacacs+ hosts
+?aaa authorization exec default {local,if-authenticated,none} {if-authenticated,local,none} :: CR
+?aaa accounting :: commands|For exec (shell) commands ; connection|For outbound connections ; dot1x|For dot1x sessions ; exec|For starting an exec (shell) ; network|For network services ; system|For system events ; update|Enable accounting update records
+?aaa accounting {exec,network,system,dot1x,connection} :: default|The default accounting list ; WORD|Named Accounting list
+?aaa accounting commands :: <0-15>|Enable level
+?aaa server :: radius|RADIUS server definitions
+?aaa server radius :: dynamic-author|Local server profile for RFC 3576 support
+?aaa local :: authentication|Local authentication ; authorization|Local authorization
+access-list {<1-99>,<100-199>,<1300-1999>,<2000-2699>} remark :: LINE|Comment up to 100 characters
+?access-list <1-99> {deny,permit} {Hostname or A.B.C.D A.B.C.D,Hostname or A.B.C.D,any,host Hostname or A.B.C.D} log :: WORD|User defined cookie (max of 64 char) ; CR
+?access-list <100-199> dynamic :: WORD|Name of a Dynamic list
+?alias :: configure|Global configuration mode ; exec|Exec mode ; interface|Interface configuration mode
+?alias {configure,exec,interface} :: WORD|Alias name
+?alias {configure,exec,interface} WORD :: LINE|Alias body
+?arp :: A.B.C.D|IP address of ARP entry ; access-list|Named access-list ; vrf|Configure static ARP for a VPN Routing/Forwarding instance
+?arp A.B.C.D :: H.H.H|48-bit hardware address of ARP entry
+?arp A.B.C.D H.H.H :: arpa|ARP type ARPA
+?arp access-list :: WORD|Access-list name
+?banner incoming :: LINE|c banner-text c, where 'c' is a delimiting character
+?bfd :: map|Configure a BFD map ; slow-timers|Configure the slow rate (echo mode) ; template|BFD template configuration
+?bfd slow-timers :: <1000-30000>|value in milliseconds ; CR
+?bfd template :: multi-hop|BFD multi-hop template ; single-hop|BFD single hop template
+?bfd template {multi-hop,single-hop} :: WORD|Template name
+?boot :: bootstrap|Bootstrap image file ; config|Configuration file ; host|Router-specific config file ; network|Network-wide config file ; system|System image file
+?boot system :: WORD|System image filename ; bootflash:|Boot from bootflash: ; flash|Boot from flash memory ; ftp|Boot from a server via ftp ; tftp|Boot from a tftp server
+cdp holdtime :: <10-255>|Length of time (in sec) that receiver must keep this packet
+cdp timer :: <5-254>|Rate at which CDP packets are sent (in sec)
+cdp source-interface :: IF
++ :: cdp holdtime <10-255> ; cdp timer <5-254> ; config-register WORD
+config-register :: WORD|Config register number
+crypto dynamic-map :: WORD|Dynamic crypto map template tag
+?crypto dynamic-map WORD :: <1-65535>|Sequence to insert into dynamic-map entry
+crypto ikev2 cookie-challenge :: <1-1000>|Maximum number of in-negotiation SAs before cookie challenge
+crypto ikev2 dpd :: <10-3600>|DPD R-U-THERE interval
+?crypto ikev2 {authorization,name-mangler} :: WORD|Name ; policy|IKEv2 authorization policy
+?crypto ikev2 certificate-cache :: <1-2000>|Number of certificates
+?crypto ikev2 diagnose :: error|Diagnose error
+?crypto ikev2 fragmentation :: mtu|MTU value of IKEv2 packets ; CR
+?crypto ikev2 http-url :: cert|Certificate
+?crypto ikev2 limit :: max-in-negotiation-sa|Maximum number of SAs in negotiation ; max-sa|Maximum number of IKEv2 SAs
+?crypto ikev2 nat :: keepalive|Set NAT keepalive interval
+?crypto ikev2 nat keepalive :: <5-3600>|Keepalive interval (secs)
+?crypto ikev2 redirect :: client|Accept redirects ; gateway|Redirect to other gateway
+?crypto ikev2 window :: <1-20>|Window size
+?crypto ikev2 {policy,proposal} default :: CR
+?crypto ipsec df-bit :: clear|Clear DF bit for encapsulated tunnels ; copy|Copy DF bit from inner header ; set|Set DF bit in outer header for encapsulated tunnels
+?crypto ipsec fragmentation :: after-encryption|Perform fragmentation after encryption ; before-encryption|Perform fragmentation before encryption
+?crypto ipsec nat-transparency :: spi-matching|Match inbound SPI to outbound SPI for SA ; udp-encapsulation|Enable UDP encapsulation
+?crypto ipsec profile default :: CR
+?crypto ipsec security-association :: dummy|Enable transmitting dummy packets ; ecn|Handling of ECN bit ; idle-time|Automatically delete IPSec SAs after a given idle period ; lifetime|security association lifetime ; replay|Set replay checking
+?crypto ipsec security-association lifetime :: days|Time-based key duration in days ; kilobytes|Volume-based key duration ; seconds|Time-based key duration
+?crypto ipsec security-association lifetime seconds :: <120-2592000>|Security association duration in seconds
+?crypto ipsec security-association lifetime kilobytes :: <2560-4294967295>|Security association duration in kilobytes encrypted ; disable|Disable Volume-based Rekey
+?crypto ipsec security-association replay :: disable|Disable replay checking ; window-size|Set replay window size.
+?crypto ipsec transform-set WORD {esp-aes,esp-aes 128,esp-3des,esp-des,esp-null} {esp-md5-hmac,esp-sha-hmac,esp-sha256-hmac,esp-sha384-hmac,esp-sha512-hmac} :: CR
+?crypto ipsec transform-set WORD {esp-3des,esp-des,esp-null} :: esp-md5-hmac|ESP transform using HMAC-MD5 auth ; esp-sha-hmac|ESP transform using HMAC-SHA auth ; esp-sha256-hmac|ESP transform using HMAC-SHA256 auth ; esp-sha384-hmac|ESP transform using HMAC-SHA384 auth ; esp-sha512-hmac|ESP transform using HMAC-SHA512 auth ; CR
+?crypto ipsec transform-set WORD esp-gcm :: 128|128 bit keys. ; 192|192 bit keys. ; 256|256 bit keys. ; CR
+?crypto ipsec transform-set WORD esp-gcm {128,192,256} :: CR
+?crypto ipsec transform-set WORD {esp-md5-hmac,esp-sha-hmac,esp-sha256-hmac,esp-sha384-hmac,esp-sha512-hmac,ah-md5-hmac,ah-sha-hmac,ah-sha256-hmac} :: esp-3des|ESP transform using 3DES(EDE) cipher (168 bits) ; esp-aes|ESP transform using AES cipher ; esp-des|ESP transform using DES cipher (56 bits) ; esp-null|ESP transform w/o cipher ; CR
+?crypto isakmp :: aggressive-mode|Disable ISAKMP aggressive mode ; client|Set client configuration policy ; enable|Enable ISAKMP ; identity|Set the identity which ISAKMP will use ; invalid-spi-recovery|Initiate IKE and send Invalid SPI Notify ; keepalive|Set a keepalive interval for use with IOS peers ; key|Set pre-shared key for remote peer ; nat|Set a nat keepalive interval for use with IOS peers ; policy|Set policy for an ISAKMP protection suite ; profile|Define ISAKMP Profiles ; xauth|Set Extended Authentication values
+?crypto isakmp policy :: <1-10000>|Priority of protection suite
+?crypto isakmp policy <1-10000> :: CR
+?crypto isakmp key :: 0|Specifies an UNENCRYPTED password will follow ; 6|Specifies an ENCRYPTED password will follow ; WORD|The UNENCRYPTED (cleartext) user password
+?crypto isakmp key WORD :: address|define shared key with IP address ; hostname|define shared key with hostname
+?crypto isakmp key WORD address :: A.B.C.D|Peer IP address ; ipv6|define shared key with IPv6 address
+?crypto isakmp key WORD address A.B.C.D :: A.B.C.D|Peer IP subnet mask ; no-xauth|Bypasses XAuth for this peer ; CR
+?crypto isakmp keepalive :: <10-3600>|Number of seconds between keep alives
+?crypto isakmp profile :: WORD|profile name
+?crypto isakmp {enable,invalid-spi-recovery} :: CR
+?crypto key generate rsa {general-keys,usage-keys,signature,encryption,exportable} :: exportable|Allow the key to be exported ; label|Provide a label ; modulus|Provide number of modulus bits on the command line ; on|create key on specified device. ; redundancy|Allow the key to be synced to high-availability peer ; storage|Store key on specified device ; CR
+?crypto key generate rsa {label,general-keys label} :: WORD|RSA keypair label
+?crypto key generate rsa {label,general-keys label} WORD :: exportable|Allow the key to be exported ; modulus|Provide number of modulus bits on the command line ; on|create key on specified device. ; storage|Store key on specified device ; CR
+?crypto key generate rsa {label,general-keys label} WORD modulus :: <512-4096>|size of the key modulus [512-4096]
+?crypto key generate ec :: keysize|specify the key size ; label|Provide a label
+?crypto key generate ec keysize :: 256|Specify 256 bits keysize ; 384|Specify 384 bits keysize ; 521|Specify 521 bits keysize
+?crypto key generate ec keysize {256,384,521} :: exportable|Allow the key to be exported ; label|Provide a label ; redundancy|Allow the key to be synced to high-availability peer ; CR
+?crypto key zeroize ec :: WORD|EC keypair label ; CR
+?crypto key pubkey-chain :: rsa|Configure peers' RSA public keys
+?crypto logging :: ikev2|ikev2 logging ; session|logging up/down session
+?crypto map :: WORD|Crypto map tag ; ipv6|IPv6 crypto map
+?crypto map WORD :: <1-65535>|Sequence to insert into crypto map entry ; client|Specify client configuration settings ; isakmp|Specify isakmp configuration settings ; isakmp-profile|Specify isakmp profile to use ; local-address|Interface to use for local address for this crypto map ; redundancy|High availability options for this map
+?crypto map WORD <1-65535> :: gdoi|GDOI ; ipsec-isakmp|IPSEC w/ISAKMP ; ipsec-manual|IPSEC w/manual keying ; CR
+?crypto map WORD <1-65535> ipsec-isakmp :: dynamic|Enable dynamic crypto map support ; profile|Enable crypto map as a crypto-profile ; CR
+?crypto pki :: authenticate|Get the CA certificate ; certificate|Actions on certificates ; enroll|Request a certificate from a CA ; export|Export certificate or PKCS12 file ; import|Import certificate or PKCS12 file ; profile|Define a certificate profile ; server|Enable IOS Certificate server ; token|Configure cryptographic token ; trustpoint|Define a CA trustpoint ; trustpool|Define CA trustpool
+?crypto pki {trustpoint,authenticate,enroll} :: WORD|CA Server Name
+?dot1x credentials :: WORD|Specify a dot1x credential profile name
+?dot1x supplicant :: controlled|Configure controlled ; force-multicast|Force 802.1X supplicant to send multicast packets
+enable algorithm-type :: md5|Encode the password using the MD5 algorithm ; scrypt|Encode the password using the SCRYPT hashing algorithm ; sha256|Encode the password using the PBKDF2 hashing algorithm
+enable algorithm-type {md5,scrypt,sha256} :: secret|Assign the privileged level secret (MAX of 25 characters)
+?enable algorithm-type {md5,scrypt,sha256} secret :: LINE|The UNENCRYPTED (cleartext) 'enable' secret ; level|Set exec level password
+?enable password :: 0|Specifies an UNENCRYPTED password will follow ; 6|Specifies an ENCRYPTED password will follow ; 7|Specifies a HIDDEN password will follow ; LINE|The UNENCRYPTED (cleartext) 'enable' password ; level|Set exec level password
+?enable secret {0,5,8,9} :: LINE|The 'enable' secret
+?enable {secret,password} level :: <1-15>|Level number
+?enable {secret,password} level <1-15> :: 0|Specifies an UNENCRYPTED password will follow ; LINE|The UNENCRYPTED (cleartext) password
+?errdisable detect :: cause|Enable error disable detection
+?errdisable detect cause :: all|Enable error detection on all cases ; arp-inspection|Enable error detection for arp inspection ; bpduguard|Enable error detection on bpdu-guard ; dhcp-rate-limit|Enable error detection on dhcp-rate-limit ; link-flap|Enable error detection on linkstate-flap ; loopback|Enable error detection on loopback
+?errdisable flap-setting :: cause|Set error disable flap cause
+?event :: manager|Event manager configuration commands
+?event manager :: applet|Register an Event Manager applet ; directory|Set Event Manager directory info ; environment|Set an Event Manager global environment variable ; policy|Register an Event Manager policy
+?event manager applet :: WORD|Name of the Event Manager applet
+?fhrp delay :: minimum|Minimum delay ; reload|Delay after reload
+?fhrp version vrrp {v2,v3} :: CR
+?ip access-list helper :: egress|Global Helper
+?ip access-list log-update :: threshold|Set access-list logging threshold
+?ip access-list log-update threshold :: <0-2147483647>|Access-list logging threshold
+?ip access-list logging :: hash-generation|Enable syslog hash code generation ; interval|Set access-list logging interval
+ip access-list resequence :: <1-99>|Standard IP access-list number ; <100-199>|Extended IP access-list number ; WORD|Access-list name
+ip access-list resequence {<1-99>,<100-199>,WORD} :: <1-2147483647>|Starting Sequence Number
+ip access-list resequence {<1-99>,<100-199>,WORD} <1-2147483647> :: <1-2147483647>|Step to increment the sequence number
++ :: ip access-list resequence {<1-99>,<100-199>,WORD} <1-2147483647> <1-2147483647>
+?ip arp inspection filter :: WORD|ARP access-list name
+?ip arp inspection filter WORD :: vlan|Vlans to apply the access-list
+?ip arp inspection filter WORD vlan :: WORD|vlan range, example: 1,3-5,7,9-11
+?ip arp inspection log-buffer :: entries|Number of entries for log buffer ; logs|Logging rate
+?ip arp inspection vlan WORD logging :: acl-match|Logging of packets that match ACLs ; dhcp-bindings|Logging of packet based on DHCP bindings
+?ip arp proxy :: disable|Disable proxy ARP on all interfaces
+?ip arp gratuitous :: local|Accept only local gratuitous arps ; none|Ignore gratuitous arps
+ip as-path :: access-list|Specify an access list number
+ip as-path access-list :: <1-500>|AS path access list number
+ip as-path access-list <1-500> :: deny|Specify packets to reject ; permit|Specify packets to forward
+ip as-path access-list <1-500> {deny,permit} :: LINE|A regular-expression to match BGP AS paths. Use "ctrl-v ?" to enter "?"
+?ip cef :: accounting|Enable CEF accounting ; distributed|Distributed Cisco Express Forwarding ; load-sharing|Load sharing ; optimize|Optimizations ; CR
+?ip community-list :: <1-99>|Community list number (standard) ; <100-500>|Community list number (expanded) ; expanded|Add an expanded community-list entry ; standard|Add a standard community-list entry
+?ip community-list <1-99> :: deny|Specify community to reject ; permit|Specify community to accept
+?ip dhcp bootp :: ignore|Configure DHCP server to selectively ignore BOOTP request packets
+?ip dhcp conflict :: logging|Enable conflict address logging ; resolution|Conflict resolution
+?ip dhcp conflict logging :: CR
+?ip dhcp database :: WORD|Database agent URL
+?ip dhcp ping :: packets|Specify number of ping packets ; timeout|Specify ping timeout
+?ip dhcp ping packets :: <0-10>|Number of ping packets (0 disables ping)
+?ip dhcp ping timeout :: <100-10000>|Ping timeout in milliseconds
+?ip dhcp relay :: bootp|BOOTP specific configuration ; information|DHCP relay information option
+?ip dhcp relay information :: check|Validate relay information in BOOTREPLY ; option|Insert relay information in BOOTREQUEST ; policy|Define reforwarding policy ; trust-all|Received DHCP packets may contain relay info option with zero giaddr
+?ip dhcp snooping database :: bootflash:|Database agent URL ; flash:|Database agent URL ; ftp:|Database agent URL ; tftp:|Database agent URL ; timeout|Configure abort timeout interval ; write-delay|Configure delay timer for writes to URL
+?ip dhcp snooping information option format :: remote-id|Remote id option 82 format
+?ip dhcp snooping verify :: mac-address|DHCP snooping verify mac-address ; no-relay-agent-address|DHCP snooping verify giaddr
+?ip dhcp use :: class|Configure DHCP server to use DHCP CLASS during address allocation ; vrf|Use information from client VRF
+?ip domain list :: WORD|A domain name ; vrf|Specify VRF
+?ip domain {retry,timeout} :: <0-3600>|Value
+?ip domain name vrf :: WORD|VRF name
+?ip domain-name vrf :: WORD|VRF name
+?ip domain lookup :: source-interface|Specify source interface for DNS resolver ; CR
+?ip domain-lookup :: source-interface|Specify source interface for DNS resolver ; CR
+?ip {domain lookup,domain-lookup} source-interface :: IF
+?ip forward-protocol :: nd|Sun's Network Disk protocol ; spanning-tree|Use transparent bridging to flood UDP broadcasts ; udp|Packets to a specific UDP port
+?ip forward-protocol nd :: CR
+?ip forward-protocol udp :: <0-65535>|Port number ; bootpc|Bootstrap Protocol (BOOTP) client (68) ; bootps|Bootstrap Protocol (BOOTP) server (67) ; domain|Domain Name Service (DNS, 53) ; tftp|Trivial File Transfer Protocol (69) ; time|Time (37) ; CR
+?ip ftp :: passive|Connect using passive mode ; password|Specify password for FTP connections ; source-interface|Specify interface for source address in FTP connections ; username|Specify username for FTP connections
+?ip ftp username :: WORD|Specify username for FTP connections
+?ip ftp password :: 0|Specifies an UNENCRYPTED password will follow ; 7|Specifies a HIDDEN password will follow ; LINE|The UNENCRYPTED (cleartext) ftp password
+?ip ftp source-interface :: IF
+?ip host :: WORD|Name of host ; vrf|VRF name
+?ip host WORD :: A.B.C.D|Host IP address ; <0-65535>|Default telnet port number
+?ip host WORD A.B.C.D :: A.B.C.D|Host IP address ; CR
+?ip http access-class :: <1-99>|Access list number ; ipv4|Specify IPv4 Access list ; ipv6|Specify IPv6 Access list
+?ip http authentication :: aaa|Use AAA access control methods ; enable|Use enable passwords ; local|Use local username and passwords
+?ip http authentication {aaa,enable,local} :: CR
+?ip http client :: source-interface|Set interface for source address of all HTTP client connections
+?ip http client source-interface :: IF
+ip http :: secure-port|Secure HTTP (HTTPS) port for listening
+?ip http {port,secure-port} :: <0-65535>|HTTP port ; 443|HTTPS port
+?ip http max-connections :: <1-49>|maximum number of concurrent http server connections
+?ip http path :: WORD|Base path
+?ip icmp :: rate-limit|Rate limit icmp messages ; redirect|Set ICMP redirect message type
+?ip igmp :: snooping|Global IGMP Snooping enable for IGMP ; profile|IGMP profile
+?ip igmp snooping :: querier|IGMP Querier configuration ; vlan|IGMP Snooping enable for VLAN ; CR
+?ip local :: policy|Enable policy routing ; pool|IP Local address pool lists
+?ip local policy :: route-map|Policy route map
+?ip local policy route-map :: WORD|Route map name
+?ip local pool :: WORD|Create named local address pool ; default|Create default local address pool
+?ip local pool WORD :: A.B.C.D|First IP address of range
+?ip local pool WORD A.B.C.D :: A.B.C.D|Last IP address of range ; CR
+?ip multicast-routing :: distributed|Distributed multicast switching ; vrf|Select VPN Routing/Forwarding instance ; CR
+?ip name-server {A.B.C.D,X:X:X:X::X} :: A.B.C.D|Domain server IP address (maximum of 6) ; X:X:X:X::X|Domain server IPv6 address (maximum of 6) ; CR
+?ip name-server {A.B.C.D,X:X:X:X::X} {A.B.C.D,X:X:X:X::X} :: CR
+?ip name-server vrf :: WORD|VRF name
+?ip nat inside destination :: list|Specify access list describing global addresses
+?ip nat inside source route-map :: WORD|Name of route-map
+?ip nat inside source route-map WORD :: interface|Specify interface for global address ; pool|Name pool of global addresses
+?ip nat inside source route-map WORD interface :: IF
+?ip nat inside source route-map WORD {interface <if>,pool WORD} :: overload|Overload an address translation ; oer|Use with vtemplate only. ; CR
+?ip nat inside source route-map WORD pool :: WORD|Name pool of global addresses
+?ip nat inside source route-map WORD {interface <if>,pool WORD} overload :: CR
+?ip nat inside source static A.B.C.D interface :: IF
+?ip nat inside source static network :: A.B.C.D|Inside local network address
+?ip nat inside source static network A.B.C.D :: A.B.C.D|Inside global network address
+?ip nat inside source static network A.B.C.D A.B.C.D :: /nn or A.B.C.D|Network mask
+?ip nat inside source static {A.B.C.D A.B.C.D,tcp A.B.C.D <1-65535> A.B.C.D <1-65535>,udp A.B.C.D <1-65535> A.B.C.D <1-65535>} {extendable,no-alias,no-payload} :: CR
+?ip nat inside source static {A.B.C.D A.B.C.D,tcp A.B.C.D <1-65535> A.B.C.D <1-65535>,udp A.B.C.D <1-65535> A.B.C.D <1-65535>} {route-map,vrf,redundancy} :: WORD|Name
+?ip nat inside source list <1-2699> pool WORD {match-in-vrf,vrf} :: WORD|VRF name ; CR
+?ip nat log :: translations|NAT translation logging
+?ip nat log translations :: syslog|syslog for NAT translations ; flow-export|NetFlow for NAT translations
+?ip nat outside :: source|Source address translation ; CR
+?ip nat outside source :: list|Specify access list describing global addresses ; route-map|Specify route-map ; static|Specify static global->local mapping
+?ip nat outside source static :: A.B.C.D|Outside global IP address ; network|Subnet translation ; tcp|Transmission Control Protocol ; udp|User Datagram Protocol
+?ip nat outside source static A.B.C.D :: A.B.C.D|Outside local IP address
+ip nat pool WORD netmask :: A.B.C.D|Network mask
+ip nat pool WORD prefix-length :: <1-32>|Prefix length
+?ip nat pool WORD A.B.C.D A.B.C.D {netmask A.B.C.D,prefix-length <1-32>} :: type|Specify the pool type ; CR
+?ip nat translation {arp-ping-timeout,dns-timeout,finrst-timeout,icmp-timeout,port-timeout,syn-timeout,timeout,udp-timeout} :: <0-536870>|Timeout in seconds ; never|Never timeout
+?ip nat translation max-entries {all-host,all-vrf,host,list,vrf} :: <1-2147483647>|Number of entries ; WORD|Name or address
+?ip nat translation tcp-timeout never :: CR
+ip prefix-list WORD description :: LINE|Up to 80 characters describing this prefix-list
+?ip prefix-list WORD {permit,deny} A.B.C.D/nn :: ge|Minimum prefix length to be matched ; le|Maximum prefix length to be matched ; CR
+?ip prefix-list WORD {permit,deny} A.B.C.D/nn {ge,le} :: <1-32>|Prefix length
+?ip prefix-list WORD {permit,deny} A.B.C.D/nn ge <1-32> :: le|Maximum prefix length to be matched ; CR
+?ip prefix-list WORD {permit,deny} A.B.C.D/nn le <1-32> :: ge|Minimum prefix length to be matched ; CR
+?ip prefix-list WORD {permit,deny} A.B.C.D/nn ge <1-32> le :: <1-32>|Maximum prefix length
+?ip prefix-list sequence-number :: CR
+?ip radius :: source-interface|Specify interface for source address in RADIUS packets
+?ip radius source-interface :: IF
+ip route A.B.C.D A.B.C.D A.B.C.D <1-255> tag :: <1-4294967295>|Tag value
+?ip route A.B.C.D A.B.C.D {A.B.C.D,A.B.C.D <1-255>} {multicast,permanent} :: CR
+?ip route A.B.C.D A.B.C.D {A.B.C.D tag <1-4294967295>,A.B.C.D <1-255> tag <1-4294967295>,A.B.C.D name WORD,A.B.C.D track <1-1000>} :: <1-255>|Distance metric for this route ; name|Specify name of the next hop ; permanent|permanent route ; tag|Set tag for this route ; track|Install route depending on tracked item ; CR
+?ip route A.B.C.D A.B.C.D <if> :: <1-255>|Distance metric for this route ; A.B.C.D|Forwarding router's address ; dhcp|Default gateway obtained from DHCP ; multicast|multicast route ; name|Specify name of the next hop ; permanent|permanent route ; tag|Set tag for this route ; track|Install route depending on tracked item ; CR
+?ip route A.B.C.D A.B.C.D <if> A.B.C.D :: <1-255>|Distance metric for this route ; name|Specify name of the next hop ; permanent|permanent route ; tag|Set tag for this route ; track|Install route depending on tracked item ; CR
+?ip route A.B.C.D A.B.C.D {<if>,<if> A.B.C.D} <1-255> :: name|Specify name of the next hop ; permanent|permanent route ; tag|Set tag for this route ; track|Install route depending on tracked item ; CR
+?ip route A.B.C.D A.B.C.D dhcp :: <1-255>|Distance metric for this route ; CR
+?ip route vrf :: WORD|VPN Routing/Forwarding instance name
+?ip route vrf WORD :: A.B.C.D|Destination prefix
+?ip route static bfd <if> :: A.B.C.D|Next hop IP address
+?ip route static bfd A.B.C.D :: A.B.C.D|BFD source IP address ; CR
+?ip scp :: server|Server configuration
+ip scp server :: enable|Enable SCP server
+?ip sla {enable,restart} :: <1-2147483647>|Entry Number ; reaction-alerts|Enable IP SLAs reaction alerts
+?ip sla {reaction-configuration,reaction-trigger,reset} :: <1-2147483647>|Entry Number
+?ip sla responder :: tcp-connect|Setup tcp-connect responder ; udp-echo|Setup udp-echo responder ; CR
+?ip sla schedule <1-2147483647> ageout :: <0-2073600>|ageout value
+?ip sla schedule <1-2147483647> {recurring,start-time pending,start-time hh:mm} :: ageout|How long to keep this Entry when inactive ; life|Length of time to execute in seconds ; recurring|Probe to be scheduled automatically every day ; start-time|When to start this entry ; CR
+?ip sla schedule <1-2147483647> start-time {after,random} :: hh:mm:ss|Start after this amount of time from now
+ip ssh authentication-retries :: <0-5>|Number of authentication retries
+?ip ssh dh :: min|Minimum allowed DH key size
+?ip ssh dh min :: size|Minimum allowed DH key size
+?ip ssh dh min size :: 1024|Diffie Group 1 1024-bit key ; 2048|Diffie Group 14 2048-bit key ; 4096|Diffie Group 16 4096-bit key
+?ip ssh dscp :: <0-63>|DSCP value
+?ip ssh logging :: events|Log SSH connection event
+ip ssh maxstartups :: <2-128>|Maximum concurrent sessions allowed
+ip ssh port :: <2000-10000>|Starting (or only) Port number to listen on
+?ip ssh port <2000-10000> :: <2001-10000>|Ending Port number to listen on ; rotary|Rotary group number
+?ip ssh pubkey-chain :: CR
+?ip ssh rsa :: keypair-name|RSA keypair-name to be used for SSH
+ip ssh rsa keypair-name :: WORD|RSA keypair name to be used
+?ip ssh server :: algorithm|Algorithm for SSH server ; certificate|Certificate for SSH server
+?ip ssh server algorithm :: authentication|Authentication algorithm ; encryption|Encryption algorithm ; hostkey|Host key algorithm ; kex|Key Exchange DH algorithm ; mac|MAC algorithm ; publickey|Publickey Algorithm
+ip ssh source-interface :: IF
+?ip ssh stricthostkeycheck :: CR
+ip ssh time-out :: <1-120>|SSH time-out interval (secs)
++ :: ip ssh authentication-retries <0-5> ; ip ssh maxstartups <2-128> ; ip ssh rsa keypair-name WORD ; ip ssh time-out <1-120> ; ip ssh logging events ; ip ssh version <1-2>
+?ip tcp :: adjust-mss|Adjust the mss of transit packets ; mss|TCP initial maximum segment size ; path-mtu-discovery|Enable path-MTU discovery on new TCP connections ; selective-ack|Enable TCP selective-ACK ; synwait-time|Set time to wait on new TCP connections ; timestamp|Enable TCP timestamp option ; window-size|TCP window size
+?ip tftp blocksize :: <512-8192>|Blocksize
+?ip tftp min-timeout :: <1-10>|Timeout in seconds
+?ip vrf :: WORD|VPN Routing/Forwarding instance name
+?ipv6 access-list log-update :: threshold|Set access-list logging threshold
+?ipv6 dhcp database :: WORD|Database agent URL
+?ipv6 dhcp ping :: packets|Specify number of ping packets
+?ipv6 general-prefix :: WORD|IPv6 general prefix name
+?ipv6 general-prefix WORD :: X:X:X:X::X/<0-128>|IPv6 prefix ; 6to4|Generate prefix based on interface's IPv4 address
+ipv6 hop-limit :: <1-255>|Hop limit value
++ :: ipv6 hop-limit <1-255>
+?ipv6 host :: WORD|Name of host
+?ipv6 host WORD :: X:X:X:X::X|Host IPv6 address ; <0-65535>|Default telnet port number
+?ipv6 icmp :: error-interval|Interval between ICMP error messages
+?ipv6 local :: policy|Enable policy routing ; pool|Configure local prefix pool
+?ipv6 multicast-routing :: vrf|VPN Routing/Forwarding instance ; CR
+?ipv6 nd {cache,dad,reachable-time} :: <0-3600000>|Value ; expire|Expire time ; time|Time
+?ipv6 neighbor :: X:X:X:X::X|IPv6 address ; binding|IPv6 address of binding entry
+?ipv6 neighbor X:X:X:X::X :: IF
+?ipv6 prefix-list :: WORD|Name of a prefix list ; sequence-number|Include/exclude sequence numbers in NVGEN
+?ipv6 prefix-list WORD :: deny|Specify packets to reject ; description|Prefix-list specific description ; permit|Specify packets to forward ; seq|sequence number of an entry
+?ipv6 prefix-list WORD {permit,deny} :: X:X:X:X::X/<0-128>|IPv6 prefix <network>/<length>
+?ipv6 prefix-list WORD {permit,deny} X:X:X:X::X/<0-128> :: ge|Minimum prefix length to be matched ; le|Maximum prefix length to be matched ; CR
+ipv6 router eigrp :: <1-65535>|Autonomous system number
+?ipv6 router rip :: WORD|User selected string identifying this process
+?ipv6 route X:X:X:X::X/<0-128> X:X:X:X::X {multicast,permanent,unicast} :: CR
+?ipv6 route X:X:X:X::X/<0-128> X:X:X:X::X name :: WORD|Name for this route
+?ipv6 route X:X:X:X::X/<0-128> X:X:X:X::X tag :: <1-4294967295>|Tag value
+?ipv6 route X:X:X:X::X/<0-128> X:X:X:X::X track :: <1-1000>|tracked object number
+?ipv6 route X:X:X:X::X/<0-128> <if> :: <1-254>|Administrative distance ; X:X:X:X::X|IPv6 address of next-hop ; multicast|Route only usable by multicast ; name|Specify name of the next hop ; nexthop-vrf|Nexthop IPv6 VRF ; permanent|Permanent route ; tag|Tag value ; track|Install route depending on tracked item ; unicast|Route only usable by unicast ; CR
+?ipv6 route X:X:X:X::X/<0-128> <if> X:X:X:X::X :: <1-254>|Administrative distance ; multicast|Route only usable by multicast ; name|Specify name of the next hop ; permanent|Permanent route ; tag|Tag value ; track|Install route depending on tracked item ; unicast|Route only usable by unicast ; CR
+?ipv6 route X:X:X:X::X/<0-128> {X:X:X:X::X <1-254>,<if> <1-254>,<if> X:X:X:X::X <1-254>} :: multicast|Route only usable by multicast ; name|Specify name of the next hop ; permanent|Permanent route ; tag|Tag value ; track|Install route depending on tracked item ; CR
+?ipv6 route vrf :: WORD|VPN Routing/Forwarding instance name
+?key config-key :: password-encrypt|password encryption key
+?license :: accept|Accept license ; boot|License Boot config commands ; smart|Smart licensing commands ; udi|Universal Device Identifier
+?line aux :: <0-0>|First Line number
+lldp holdtime :: <0-65535>|Length of time (in sec) that receiver must keep this packet
+lldp reinit :: <2-5>|Delay (in secs) for LLDP initialization on any interface
+lldp timer :: <5-65534>|Rate at which LLDP packets are sent (in sec)
++ :: lldp holdtime <0-65535> ; lldp reinit <2-5> ; lldp timer <5-65534>
+?logging {buffered,console,monitor,trap,buffered <4096-2147483647>} {alerts,critical,debugging,emergencies,errors,informational,notifications,warnings} :: CR
+?logging {buffered,console,monitor} discriminator :: WORD|Discriminator name
+?logging discriminator :: WORD|String for message discriminator
+?logging facility :: auth|Authorization system ; cron|Cron/at facility ; daemon|System daemons ; kern|Kernel ; local0|Local use ; local1|Local use ; local2|Local use ; local3|Local use ; local4|Local use ; local5|Local use ; local6|Local use ; local7|Local use ; lpr|Line printer system ; mail|Mail system ; news|USENET news ; syslog|Syslog itself ; user|User process ; uucp|Unix-to-Unix copy system
+?logging facility {auth,cron,daemon,kern,local0,local1,local2,local3,local4,local5,local6,local7,lpr,mail,news,syslog,user,uucp} :: CR
+?logging event :: link-status|Globally enable link UPDOWN message ; spanning-tree|Globally enable spanning-tree event message ; trunk-status|Globally enable trunk status message
+?logging host Hostname or A.B.C.D transport :: tcp|Transport Control Protocol ; tls|Transport Layer Security ; udp|User Datagram Protocol
+?logging host Hostname or A.B.C.D transport {tcp,udp} :: port|Specify the TCP/UDP port number ; CR
+?logging host Hostname or A.B.C.D transport {tcp,udp} port :: <1-65535>|Port number
+?logging host Hostname or A.B.C.D vrf :: WORD|VRF name
+?logging host ipv6 :: X:X:X:X::X|IPv6 address of the logging host
+?logging origin-id :: hostname|Use origin hostname as ID ; ip|Use origin IP address as ID ; ipv6|Use origin IPv6 address as ID ; string|Define a unique text string as ID
+?logging rate-limit :: <1-10000>|Messages per second ; all|Rate limit all messages, including debug messages ; console|Rate limit only console messages
+?logging userinfo :: CR
+login delay :: <1-10>|Delay time in seconds
+login quiet-mode :: access-class|Access control list
+login quiet-mode access-class :: <1-199>|Access list number ; <1300-2699>|Expanded access list number ; WORD|Access-list name
++ :: login delay <1-10> ; login quiet-mode access-class {<1-199>,<1300-2699>,WORD}
+login {on-failure,on-success} every :: <1-65535>|Number of attempts
+?mac :: access-list|Named access-list ; address-table|Configure the MAC address table
+?mac access-list :: extended|Extended Access List
+?mac access-list extended :: WORD|Access-list name
+?mac address-table :: aging-time|Set MAC address table entry maximum age ; learning|Enable MAC table learning on VLAN ; notification|Enable/Disable MAC Notification on the switch ; static|static keyword
+?mac address-table aging-time :: <0-0>|Enter 0 to disable aging ; <10-1000000>|Aging time in seconds
+?mac address-table static :: H.H.H|48 bit mac address
+?mac address-table static H.H.H :: vlan|VLAN keyword
+?mac address-table static H.H.H vlan :: <1-4094>|VLAN id of mac address table
+?mac address-table static H.H.H vlan <1-4094> :: drop|drop frames ; interface|interface
+?monitor capture :: WORD|Name of the capture
+?monitor session <1-66> {destination,source} remote :: vlan|Remote SPAN VLAN
+?monitor session <1-66> {destination,source} remote vlan :: <2-4094>|Remote SPAN VLAN ID
+?monitor session <1-66> filter :: ip|Specify IP Access control rules ; ipv6|Specify IPv6 Access control rules ; mac|Specify MAC Access control rules ; vlan|SPAN filter VLAN
+?monitor session <1-66> type :: capture|Capture ; erspan-destination|ERSPAN Destination Session ; erspan-source|ERSPAN Source Session
+ntp access-group :: ipv4|ipv4 access lists ; ipv6|ipv6 access lists ; peer|Provide full access ; query-only|Allow only control queries ; serve|Provide server and query access ; serve-only|Provide only server access
+?ntp access-group {peer,query-only,serve,serve-only} :: <1-99>|Standard IP access list ; <1300-1999>|Standard IP access list (expanded range) ; WORD|Named access list
+?ntp allow :: mode|Allow NTP mode
+ntp authentication-key <1-4294967295> {cmac-aes-128,hmac-sha1,hmac-sha2-256,sha1} :: WORD|Authentication key
+?ntp authentication-key <1-4294967295> {cmac-aes-128,hmac-sha1,hmac-sha2-256,sha1} WORD :: <0-4294967295>|Authentication key encryption type ; CR
+?ntp max-associations :: <0-4294967295>|Number of associations
+?ntp orphan :: <1-16>|Orphan stratum
+?ntp {peer,server} vrf :: WORD|VPN Routing/Forwarding Information
+?ntp {peer,server} ip :: Hostname or A.B.C.D|IP address of peer
+?ntp {peer,server} ipv6 :: X:X:X:X::X|IPv6 address of peer
+?ntp {peer,server} Hostname or A.B.C.D source <if> :: burst|Send a burst when peer is reachable ; iburst|Send a burst when peer is unreachable ; key|Configure peer authentication key ; maxpoll|Maximum poll interval ; minpoll|Minimum poll interval ; prefer|Prefer this peer when possible ; version|Configure NTP version ; CR
+?parser :: config|Configuration ; view|View Commands
+?parser view :: WORD|View Name
+?port-channel auto :: CR
+?port-channel load-balance extended :: dst-ip|Dest IP ; dst-mac|Dest MAC ; dst-port|Dest TCP/UDP Port ; src-ip|Source IP ; src-mac|Source MAC ; src-port|Source TCP/UDP Port ; CR
+?privilege exec {all,reset} :: level|Set privilege level of command ; LINE|Initial keywords of the command to modify
+?privilege configure :: all|All suboption will be set to the same level ; level|Set privilege level of command ; reset|Reset privilege level of command
+?privilege configure level :: <0-15>|Privilege level
+?privilege configure level <0-15> :: LINE|Initial keywords of the command to modify
+?router {isis,iso-igrp} :: WORD|ISO routing area tag ; CR
+?router lisp :: <0-15>|Locator ID Separation Protocol instance ; CR
+?router {mobile,odr,rip} :: CR
+router ospfv3 :: <1-65535>|Process ID
+?router ospf <1-65535> :: vrf|VPN Routing/Forwarding Instance ; CR
+?router ospf <1-65535> vrf :: WORD|VPN Routing/Forwarding Instance (VRF) name
+?sdm :: prefer|Specify the SDM template
+?service prompt :: config|Show a prompt in configuration mode
+?snmp-server {chassis-id,contact,location} :: LINE|Text for this information
+?snmp-server community WORD {ro,rw} :: <1-99>|Std IP accesslist allowing access with this community string ; <1300-1999>|Expanded IP accesslist allowing access with this community string ; WORD|Access-list name ; ipv6|Specify IPv6 Named Access-List ; CR
+?snmp-server community WORD {ro,rw} {<1-99>,<1300-1999>,WORD} :: CR
+?snmp-server community WORD view :: WORD|MIB view to which this community has access
+?snmp-server community WORD view WORD :: <1-99>|Std IP accesslist allowing access with this community string ; ro|Read-only access with this community string ; rw|Read-write access with this community string ; CR
+?snmp-server community WORD ipv6 :: WORD|IPv6 Named Access-List
+?snmp-server enable :: informs|Enable SNMP Informs ; traps|Enable SNMP Traps
+?snmp-server enable traps :: bgp|Enable BGP traps ; config|Enable SNMP config traps ; cpu|Allow cpu related traps ; eigrp|Enable EIGRP traps ; entity|Enable SNMP entity traps ; envmon|Enable SNMP environmental monitor traps ; hsrp|Enable SNMP HSRP traps ; ipsla|Enable SNMP IP SLAs traps ; ospf|Enable OSPF traps ; port-security|Enable SNMP port security traps ; snmp|Enable SNMP traps ; stpx|Enable SNMP STPX MIB traps ; syslog|Enable SNMP syslog traps ; tty|Enable TCP connection traps ; vlancreate|Enable SNMP VLAN created traps ; vlandelete|Enable SNMP VLAN deleted traps ; vtp|Enable SNMP VTP traps ; CR
+?snmp-server engineID :: local|Local SNMP agent ; remote|Remote SNMP agent
+?snmp-server group WORD {v1,v2c,v3 priv,v3 auth,v3 noauth} :: access|specify an access-list associated with this group ; context|specify a context to associate these views for the group ; match|context name match criteria ; notify|specify a notify view for the group ; read|specify a read view for the group ; write|specify a write view for the group ; CR
+?snmp-server group WORD {v1,v2c,v3 priv,v3 auth,v3 noauth} {read,write,notify,context} :: WORD|Name
+?snmp-server group WORD {v1,v2c,v3 priv,v3 auth,v3 noauth} {read WORD,write WORD,notify WORD} :: access|specify an access-list associated with this group ; notify|specify a notify view for the group ; write|specify a write view for the group ; CR
+?snmp-server group WORD {v1,v2c,v3 priv,v3 auth,v3 noauth} access :: <1-99>|Standard IP Access-list allowing access with this group ; WORD|Access-list name ; ipv6|Specify IPv6 Named Access-List
+?snmp-server host :: WORD|IP/IPV6 address of SNMP notification host ; http://|HTTP address of XML notification host
+?snmp-server host WORD :: WORD|SNMPv1/v2c community string or SNMPv3 user name ; informs|Send Inform messages to this host ; traps|Send Trap messages to this host ; version|SNMP version to use for notification messages ; vrf|VPN Routing instance for this host
+?snmp-server host WORD version :: 1|Use SNMPv1 ; 2c|Use SNMPv2c ; 3|Use SNMPv3
+?snmp-server host WORD version {1,2c} :: WORD|SNMPv1/v2c community string or SNMPv3 user name
+?snmp-server host WORD version 3 :: auth|Use the SNMPv3 authNoPriv Security Level ; noauth|Use the SNMPv3 noAuthNoPriv Security Level ; priv|Use the SNMPv3 authPriv Security Level
+?snmp-server host WORD version 3 {auth,noauth,priv} :: WORD|SNMPv3 user name
+?snmp-server host WORD {WORD,version 1 WORD,version 2c WORD,version 3 auth WORD,version 3 noauth WORD,version 3 priv WORD} :: CR
+?snmp-server ifindex :: persist|Persist interface indices
+?snmp-server trap-source :: IF
+?snmp-server user WORD WORD {v1,v2c,v3 access} :: <1-99>|Standard IP Access-list ; WORD|Access-list name ; access|specify an access-list associated with this group ; CR
+?snmp-server user WORD WORD v3 auth sha WORD priv {3des,des} :: WORD|privacy password for user
+?snmp-server view :: WORD|Name of the view
+?snmp-server view WORD :: WORD|MIB view family name
+?snmp-server view WORD WORD :: excluded|MIB family is excluded from the view ; included|MIB family is included in the view
+?snmp-server view WORD WORD {excluded,included} :: CR
+?spanning-tree mst WORD root :: primary|Configure this switch as primary root for this spanning tree ; secondary|Configure switch as secondary root
+?spanning-tree {mst,vlan} WORD root {primary,secondary} :: diameter|Network diameter of this spanning tree ; CR
+spanning-tree mst forward-time :: <4-30>|Number of seconds for the forward delay timer
+spanning-tree mst hello-time :: <1-10>|Number of seconds between generation of config BPDUs
+spanning-tree mst max-age :: <6-40>|Maximum number of seconds the information in a BPDU is valid
+spanning-tree mst max-hops :: <1-255>|Maximum number of hops a BPDU is valid
+spanning-tree vlan WORD forward-time :: <4-30>|Number of seconds for the forward delay timer
+spanning-tree vlan WORD hello-time :: <1-10>|Number of seconds between generation of config BPDUs
+spanning-tree vlan WORD max-age :: <6-40>|Maximum number of seconds the information in a BPDU is valid
++ :: spanning-tree mst {forward-time <4-30>,hello-time <1-10>,max-age <6-40>,max-hops <1-255>} ; spanning-tree vlan WORD {forward-time <4-30>,hello-time <1-10>,max-age <6-40>}
+spanning-tree pathcost :: method|Method to calculate default port path cost
+spanning-tree pathcost method :: long|Use 32 bit based values for default port path costs ; short|Use 16 bit based values for default port path costs
+?spanning-tree portfast {bpdufilter,bpduguard,edge bpdufilter,edge bpduguard} :: default|Enable by default on all portfast ports
+?spanning-tree portfast {bpdufilter default,bpduguard default,edge bpdufilter default,edge bpduguard default,default,edge default,normal default,network default} :: CR
+?spanning-tree portfast {network,normal} :: default|Enable by default on all ports
+spanning-tree extend :: system-id|Extend system-id into priority portion of the bridge id (PVST & Rapid PVST only)
+spanning-tree etherchannel :: guard|Configure guard features for etherchannel
+spanning-tree etherchannel guard :: misconfig|Enable guard to protect against etherchannel misconfiguration
+?track <1-1000> ip route :: A.B.C.D|IP prefix <network>/<length>, e.g., 35.0.0.0/8 ; A.B.C.D/nn|IP prefix <network>/<length>, e.g., 35.0.0.0/8
+?track <1-1000> ip route A.B.C.D :: A.B.C.D|Network mask
+?track <1-1000> ip route {A.B.C.D A.B.C.D,A.B.C.D/nn} :: metric|Track metric threshold ; reachability|Track reachability
+?track <1-1000> ip route {A.B.C.D A.B.C.D,A.B.C.D/nn} reachability :: CR
+?track <1-1000> ip sla <1-2147483647> {state,reachability} :: CR
+?track <1-1000> list :: boolean|Boolean operation ; threshold|Threshold
+?track <1-1000> list boolean :: and|Boolean and ; or|Boolean or
+?track <1-1000> interface <if> :: ip|IP protocol ; ipv6|IPv6 protocol ; line-protocol|Track interface line-protocol
+?track <1-1000> interface <if> line-protocol :: CR
+?track <1-1000> interface <if> ip :: routing|Track ip routing
+?track timer :: application|Polling interval for application ; interface|Polling interval for interface ; ip|Polling interval for IP ; list|Polling interval for list
+?udld recovery :: interval|Recovery interval ; CR
+username WORD algorithm-type :: md5|Encode the password using the MD5 algorithm ; scrypt|Encode the password using the SCRYPT hashing algorithm ; sha256|Encode the password using the PBKDF2 hashing algorithm
+username WORD algorithm-type {md5,scrypt,sha256} :: secret|Specify the secret for the user
+username WORD {privilege <0-15>,common-criteria-policy WORD,} algorithm-type {md5,scrypt,sha256} secret :: LINE|The UNENCRYPTED (cleartext) user secret
+username WORD privilege <0-15> algorithm-type :: md5|Encode the password using the MD5 algorithm ; scrypt|Encode the password using the SCRYPT hashing algorithm ; sha256|Encode the password using the PBKDF2 hashing algorithm
+username WORD privilege <0-15> algorithm-type {md5,scrypt,sha256} :: secret|Specify the secret for the user
+username WORD password {0,7} :: LINE|The user password
+?username WORD secret {0,5,8,9} :: LINE|The user secret
+?username WORD {access-class,privilege <0-15> access-class} :: <1-199>|Access-class number ; <1300-2699>|Expanded Access-class number
+?username WORD {autocommand,privilege <0-15> autocommand} :: LINE|Command to be automatically issued after the user logs in
+?username WORD {nopassword,noescape,nohangup,nocallback-verify,privilege <0-15> nopassword} :: CR
+?username WORD {view,privilege <0-15> view} :: WORD|View Name
+?username WORD user-maxlinks :: <1-255>|Maximum number of inbound links allowed for this user
+?username WORD one-time :: password|Specify the password for the user ; secret|Specify the secret for the user
+?username WORD common-criteria-policy WORD privilege :: <0-15>|User privilege level
+?username WORD common-criteria-policy WORD privilege <0-15> :: password|Specify the password for the user ; secret|Specify the secret for the user
+?vlan access-map :: WORD|Vlan access map tag
+?vlan access-map WORD :: <0-65535>|Sequence to insert to/delete from existing vlan access-map entry ; CR
+?vlan configuration :: WORD|vlan id list
+?vlan dot1q :: tag|tag parameters
+?vlan dot1q tag :: native|tag native vlan
+?vlan filter :: WORD|VLAN map name
+?vlan filter WORD :: vlan-list|VLANs to apply filter to
+?vlan filter WORD vlan-list :: WORD|VLAN id list ; all|Add this filter to all VLANs
+?vlan group :: WORD|VLAN group name
+?vlan internal :: allocation|Internal VLAN allocation
+?vlan internal allocation :: policy|Internal VLAN allocation policy
+?vlan internal allocation policy :: ascending|Allocate internal VLAN in ascending order ; descending|Allocate internal VLAN in descending order
+?vtp file :: WORD|The ascii name of the VTP database file
+?vtp interface :: WORD|The name of the interface providing the VTP ID
+?vtp password WORD :: hidden|Set the VTP password hidden option ; secret|Specify the vtp password in encrypted form ; CR
+?vtp version <1-3> :: CR
+?flow record :: WORD|Name of the flow record
+?zone-pair security WORD source {WORD,default,self} :: destination|Destination zone
+?zone-pair security WORD source {WORD,default,self} destination :: WORD|Name of destination zone ; default|Class map default ; self|Self zone
+?zone-pair security WORD source {WORD,default,self} destination {WORD,default,self} :: CR
+## exec
++ :: configure terminal ; disable ; logout ; disconnect ; copy running-config startup-config
+?enable :: <0-15>|Enable level ; view|Set into the existing view ; CR
+?clock :: read-calendar|Read the hardware calendar into the clock ; set|Set the time and date ; update-calendar|Update the hardware calendar from the clock
+?clock set :: hh:mm:ss|Current Time
+?clock set hh:mm:ss :: <1-31>|Day of the month ; MONTH|Month of the year
+?clock set hh:mm:ss <1-31> :: MONTH|Month of the year
+?clock set hh:mm:ss MONTH :: <1-31>|Day of the month
+?clock set hh:mm:ss {<1-31> MONTH,MONTH <1-31>} :: <1993-2035>|Year
+?clock {read-calendar,update-calendar} :: CR
+?configure {memory,network,overwrite-network} :: CR
+?ping vrf :: WORD|Select VPN Routing/Forwarding instance
+?ping vrf WORD :: WORD|Ping destination address or hostname ; ip|IP echo ; ipv6|IPv6 echo
+?ping vrf WORD WORD => ping WORD
+?ping ipv6 :: WORD|Ping destination address or hostname ; CR
+?ping ipv6 WORD :: data|specify data pattern ; repeat|specify repeat count ; size|specify datagram size ; source|specify source address or name ; timeout|specify timeout interval ; verbose|verbose output ; CR
+?ping WORD data :: <0-65535>|specify data pattern
+?ping WORD tos :: <0-255>|type of service value
+?ping WORD dscp :: <0-63>|Differentiated services codepoint value ; default|Match packets with default dscp (000000) ; ef|Match packets with EF dscp (101110)
+?traceroute {ip,ipv6} :: WORD|Trace route to destination address or hostname ; CR
+?traceroute vrf :: WORD|Select VPN Routing/Forwarding instance
+?traceroute vrf WORD :: WORD|Trace route to destination address or hostname
+?traceroute WORD port :: <0-65535>|Port number
+?traceroute WORD probe :: <1-65535>|Probe count
+?traceroute WORD timeout :: <0-3600>|Timeout in seconds
+?traceroute WORD ttl :: <0-255>|Minimum Time to Live
+?{telnet,ssh} :: WORD|IP address or hostname of a remote system
+?ssh :: -c|Select encryption algorithm ; -l|Log in using this user name ; -m|Select HMAC algorithm ; -o|Specify options ; -p|Connect to this port ; -v|Specify SSH Protocol Version ; -vrf|Specify vrf name ; WORD|IP address or hostname of a remote system
+?ssh -l :: WORD|Login name
+?ssh -l WORD :: -c|Select encryption algorithm ; -p|Connect to this port ; -v|Specify SSH Protocol Version ; WORD|IP address or hostname of a remote system
+?telnet WORD :: <0-65535>|Port number ; /source-interface|Specify source interface ; CR
+?terminal :: default|Set a command to its defaults ; editing|Enable command line editing ; exec-timeout|Set the EXEC timeout ; history|Enable and control the command history function ; length|Set number of lines on a screen ; monitor|Copy debug output to the current terminal line ; no|Negate a command or set its defaults ; width|Set width of the display terminal
+?terminal {length,width} :: <0-512>|Number (0 for no pausing)
+?terminal monitor :: CR
+?terminal no :: monitor|Copy debug output to the current terminal line ; editing|Enable command line editing
+?{debug,undebug} all :: CR
+?{debug,undebug} {arp,lacp,bfd} :: CR
+?{debug,undebug} ip :: bgp|BGP information ; dhcp|Dynamic Host Configuration Protocol ; eigrp|Debug IPv4 EIGRP ; icmp|ICMP transactions ; nat|NAT events ; nhrp|NHRP protocol ; ospf|OSPF information ; packet|General IP debugging and IPSO security transactions ; routing|Routing table events ; ssh|Incoming ssh connections
+?{debug,undebug} ip ospf :: adj|OSPF adjacency ; events|OSPF events ; hello|OSPF hello ; packet|OSPF packets ; spf|OSPF spf
+?{debug,undebug} crypto :: engine|Crypto Engine Debug ; ikev2|IKEv2 debugging ; ipsec|IPSEC processing ; isakmp|ISAKMP Key Management ; pki|PKI Client ; routing|IPSEC Route Events
+?{debug,undebug} eigrp :: fsm|EIGRP Dual Finite State Machine events/actions ; neighbors|EIGRP neighbors ; nsf|EIGRP Non-Stop Forwarding events/actions ; packets|EIGRP packets ; transmit|EIGRP transmission events
+?{debug,undebug} standby :: errors|HSRP errors ; events|HSRP events ; packets|HSRP packets ; terse|Display limited range of HSRP errors, events and packets ; CR
+?dir :: /all|List all files ; /recursive|List files recursively ; bootflash:|Directory or file name ; flash:|Directory or file name ; nvram:|Directory or file name ; CR
+?more :: bootflash:|File to display ; flash:|File to display ; nvram:|File to display ; system:|File to display ; tftp:|File to display
+?show aaa user :: <0-4294967295>|Unique ID ; all|show all users
+?show archive :: config|Archive configuration information ; log|Archive log ; CR
+?show bgp ipv6 :: multicast|Address Family modifier ; unicast|Address Family modifier
+?show cdp entry :: *|all CDP neighbor entries ; WORD|Name of CDP neighbor entry
+?show crypto key pubkey-chain :: rsa|RSA public keys
+?show crypto isakmp :: key|Show ISAKMP preshared keys ; peers|Show ISAKMP peer structures ; policy|Show ISAKMP protection suite policy ; profile|Show ISAKMP profiles ; sa|Show ISAKMP Security Associations
+?show crypto pki :: certificates|Show certificates ; counters|Show PKI Counters ; crls|Show Certificate Revocation Lists ; server|Show Certificate Server ; trustpoints|Show trustpoints
+?show dhcp :: lease|Show DHCP Addresses leased from a server ; server|Show DHCP Servers we know about
+?show interfaces status module :: <1-9>|Module number
+?show ip dhcp server :: statistics|Miscellaneous server statistics
+?show ip http :: client|Show HTTP client information ; server|HTTP server information
+?show ip http server :: all|HTTP server all information ; connection|HTTP server connection information ; statistics|HTTP server statistics information ; status|HTTP server status information
+?show ip ospf database adv-router :: A.B.C.D|Advertising Router link states
+?show ip route vrf :: WORD|VPN Routing/Forwarding instance name ; *|Display all VRFs
+?show ip eigrp vrf :: WORD|VPN Routing/Forwarding instance name ; *|All VPN Routing/Forwarding instances
+?show ipv6 dhcp :: binding|IPv6 DHCP binding information ; interface|IPv6 DHCP information for interface ; pool|IPv6 DHCP pools ; statistics|IPv6 DHCP statistics ; CR
+?show ipv6 eigrp :: events|Events logged ; interfaces|interfaces ; neighbors|Neighbors ; topology|Select Topology ; traffic|Traffic Statistics
+?show ipv6 ospf :: <1-65535>|Process ID number ; border-routers|Border and Boundary Router Information ; database|Database summary ; interface|Interface information ; neighbor|Neighbor list ; CR
+?show lldp entry :: *|All LLDP neighbor entries ; WORD|Name of LLDP neighbor entry
+?show mac address-table address :: H.H.H|48 bit mac address
+?show mac address-table vlan :: <1-4094>|VLAN Id
+?show pagp :: <1-128>|Channel group number ; counters|Traffic information ; internal|Internal information ; neighbor|Neighbor information
+?show radius :: server-group|Display radius server group information ; statistics|Display global statistics
+?show running-config {partition,view} :: WORD|Name
+?show spanning-tree {interface,mst interface} :: IF
+?show vlan id :: WORD|ISL VLAN IDs 1-4094
+?show ip arp inspection :: interfaces|Interface status ; log|DAI log buffer ; statistics|Packet statistics ; vlan|Selected vlan range ; CR
+?show vlan name :: WORD|A VLAN name
+?show bfd neighbors interface :: IF
+?show flow :: exporter|Flow Exporter information ; interface|Flow monitor interface information ; monitor|Flow Monitor information ; record|Flow Record information
+?show zone :: security|Security zone
+?show template {interface,service} :: binding|Show interfaces to which template is bound ; source|Show template source
+?show platform :: hardware|Show platform hardware information ; resources|Show platform resources ; software|Show platform software information ; CR
+?{rename,verify,mkdir,rmdir,cd} :: WORD|File or directory name ; bootflash:|File or directory name ; flash:|File or directory name
+?copy {tftp:,ftp:,scp:,http:,https:,flash:,nvram:,system:} :: bootflash:|Copy to bootflash: file system ; flash:|Copy to flash: file system ; ftp:|Copy to ftp: file system ; null:|Copy to null: file system ; nvram:|Copy to nvram: file system ; running-config|Update (merge with) current system configuration ; scp:|Copy to scp: file system ; startup-config|Copy to startup configuration ; tftp:|Copy to tftp: file system
+?copy {running-config,startup-config,tftp:,ftp:,scp:,http:,https:,flash:} {bootflash:,flash:,ftp:,nvram:,scp:,tftp:,running-config,startup-config} :: CR
+?clear {ip route vrf,ip dhcp binding vrf,ip dhcp conflict vrf,ip eigrp vrf,ip nat translation vrf,arp-cache vrf,crypto sa vrf} :: WORD|VPN Routing/Forwarding instance name
+?clear crypto sa map :: WORD|Crypto map name
+?clear ip bgp {*,all,external,<1-4294967295>,A.B.C.D} {soft in,soft out,in prefix-filter} :: CR
+?clear ip bgp peer-group :: WORD|BGP peer-group name
+?write {network,terminal} :: CR`;
+{const H=window.IOSHELP,E=IF.split('\n').map(l=>l.split('|')),raz=(p,a=[])=>{const m=/\{([^{}]*)\}/.exec(p);return m?m[1].split(',').flatMap(x=>raz(p.slice(0,m.index)+x+p.slice(m.index+m[0].length),[...a,x])):[[p.replace(/ +/g,' ').trim(),a]]};let K=[];
+ const dod=(T,p,L,odp)=>{if(T['>'+p])return;const je=T[p],C=T[p]=je||[];if(!je&&odp)T['?'+p]=1;L.forEach(r=>{if(!C.some(x=>x[0]===r[0]))C.push(r)})};
+ DOP.split('\n').forEach(l=>{if(l.startsWith('## ')){K=l.slice(3).split(',').map(k=>H[k]);return}
+   const odp=l[0]==='?',t=odp?l.slice(1):l,i=t.indexOf(' => '),j=t.indexOf(' :: ');
+   if(i>0){raz(t.slice(0,i)).forEach(([p,a])=>K.forEach(T=>{if(!T[p])T['>'+p]=t.slice(i+4).replace('$1',a[0])}));return}
+   const D=t.slice(j+4).split(' ; ');if(t.startsWith('+ ::')){D.flatMap(x=>raz(x)).forEach(([p])=>K.forEach(T=>dod(T,p,[['<cr>','<cr>']])));return}
+   const L=D.flatMap(x=>x==='IF'?E:x==='CR'?[['<cr>','<cr>']]:[x.split('|')]);raz(t.slice(0,j)).forEach(([p])=>K.forEach(T=>dod(T,p,L,odp)))});
+ // ukaz, ki se konča z vrednostjo in nima popisanega nadaljevanja, je končan; show na koncu sprejme še »|«
+ const VEC=/^(ip sla schedule|clock |aaa |crypto map|neighbor |topology |access-list <[27]00)/,PH=/^(<|WORD|A\.B\.C\.D|Hostname or|X:X|H\.H\.H|\/nn|hh:mm)/;
+ for(const k in H){const T=H[k],B=new Set(),go=p=>T['>'+p]||p;(function w(p){if(B.has(p))return;B.add(p);(T[p]||[]).forEach(([x])=>{if(!x||x==='|'||x==='<cr>'||/^LINE/.test(x))return;const v=!!window.IOSIF[x]||PH.test(x),q=go(window.IOSIF[x]?p+' <if>':p?p+' '+x:x);
+   if(T[q])return w(q);if(k==='exec'&&/^show \S/.test(q)){T[q]=[['|','Output modifiers'],['<cr>','<cr>']];T['?'+q]=1;return} // odprt: simulator (mreza.js) pozna tudi daljše oblike
+   if(v&&!VEC.test(q)){T[q]=[['<cr>','<cr>']];T['?'+q]=1}})})('')}}
 // service timestamps … datetime: msec, localtime, show-timezone in year v poljubnem vrstnem redu
 {const T=window.IOSHELP.config,O={localtime:'Use local time zone for timestamps',msec:'Include milliseconds in timestamp','show-timezone':'Add time zone information to timestamp',year:'Include year in timestamp'};
  (function go(p,left){T[p]=[...left.map(w=>[w,O[w]]),['<cr>','<cr>']];left.forEach(w=>go(p+' '+w,left.filter(x=>x!==w)))})('service timestamps log datetime',Object.keys(O))}
