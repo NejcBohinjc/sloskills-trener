@@ -28,7 +28,9 @@ const V=[
  {id:'rsa',ime:'SSH, dolžina ključa',z:/^crypto key generate rsa/i,d:/^crypto key generate rsa .*modulus (\d+)$/i,o:v=>+v>=4096?[5,'najdaljši ključ']:+v>=3072?[4,'močan ključ']:+v>=2048?[3,'najmanj, kar je danes še sprejemljivo']:[0,'prekratek ključ'],naj:'modulus 4096'}];
 const vr=a=>V.find(x=>x.z.test(a)),low=s=>s.toLowerCase().replace(/\s+/g,' ').trim();
 const OSPF_M=/^ip ospf (authentication( message-digest| key-chain \S+)?|message-digest-key \d+ md5 \S+)$/i;
-function nad(a,c){
+// okl = način overjanja OSPF je uporabnik izbral na kartici: prost je samo algoritem v obesku
+function nad(a,c,okl){
+  if(okl&&OSPF_M.test(a))return false;
   if(/^ip ospf authentication message-digest$/i.test(a)||/^ip ospf (authentication key-chain|message-digest-key) /i.test(a)){
     if(/^ip ospf authentication key-chain \S+$/i.test(c))return true;
     return/message-digest$/i.test(a)?/^ip ospf authentication message-digest$/i.test(c):/^ip ospf message-digest-key \d+ md5 \S+$/i.test(c)&&(!/message-digest-key/i.test(a)||c.split(/\s+/).pop()===a.split(/\s+/).pop())}
@@ -44,27 +46,28 @@ const odpre=(a,c)=>/^crypto ipsec transform-set /i.test(a)&&nad(a,c);
    zahteve poti, ki je uporabnik ni izbral, pa so izpolnjene (manjka(a, E)). */
 const zahteva=(M,id)=>M.items.some(it=>{const v=vr(u(it.s));return v&&v.id===id});
 function dovoli(M,e){const c=e.c,g=[...e.x,c].join('>');
-  if(zahteva(M,'ospf')&&(OSPF_M.test(c)||/(^|>)key chain /i.test(g)||/^area \S+ authentication message-digest$/i.test(c)))return true;
+  if(M.izb!==2&&zahteva(M,'ospf')&&(OSPF_M.test(c)||/(^|>)key chain /i.test(g)||/^area \S+ authentication message-digest$/i.test(c)))return true;
   if(zahteva(M,'eigrp')&&(/(^|>)key chain /i.test(g)||/^authentication key-chain /i.test(c)))return true;
   return zahteva(M,'enc')&&/^prf \S/i.test(c)}
-function manjka(it,E){const a=u(it.s),ob=/^key chain /i.test(it.ctx||'')||/^key chain /i.test(a);
+function manjka(it,E,okl){const a=u(it.s),ob=!okl&&(/^key chain /i.test(it.ctx||'')||/^key chain /i.test(a));
   if(ob)return E.some(e=>/^ip ospf message-digest-key \d+ md5 \S+$/i.test(e.c))&&!E.some(e=>/^ip ospf authentication key-chain /i.test(e.c));
   // AES-GCM celovitost že vsebuje: namesto integrity potrebuje prf
   return false}
-const Z=[[/OSPF med usmerjevalniki overi (?:s key chain [^.]*?\([^)]*\)|z MD5 \([^)]*\)), vrednost ključa je v tabeli\./g,'OSPF med usmerjevalniki overi. Način in algoritem izberi sam, številka ključa je 1, vrednost je v tabeli.'],
+const Z=[[/OSPF med usmerjevalniki overi (?:s key chain|z MD5) [^.|\n]*?, vrednost ključa je v tabeli\./g,'OSPF med usmerjevalniki overi. Način in algoritem izberi sam, številka ključa je 1, vrednost je v tabeli.'],
     [/EIGRP overi s HMAC-SHA-256 \(ključ iz tabele\)/g,'EIGRP overi (ključ iz tabele), algoritem izberi sam'],
     [/uporabnik snmpadmin s SHA in AES 128, geslo/g,'uporabnik snmpadmin, algoritma za overjanje in šifriranje izberi sam, obakrat geslo'],
     [/Uporabi protokol (?:LACP|PAgP)[^.|\n]*\./g,'Protokol za združevanje izberi sam.'],[/Zdru[žz]i ju statično, brez protokola\.|Združi jih statično, brez protokola\./g,'Protokol za združevanje izberi sam.'],[/, \S+ začne pogajanje, \S+ samo odgovarja/g,''],
     [/Algoritme, imena in skupni ključ \(PSK\) vzemi iz tabele\./g,'Imena in skupni ključ (PSK) vzemi iz tabele. Algoritme izberi sam: varnejši prinesejo več točk, na obeh straneh morajo biti enaki.'],[/\(ključ RSA 2048 bitov\)/g,'(dolžino ključa RSA izberi sam)']],
-  txt=t=>Z.reduce((s,[a,b])=>s.replace(a,b),t);
+  txt=(t,okl)=>Z.slice(okl?1:0).reduce((s,[a,b])=>s.replace(a,b),okl?t.replace(/\(ključ 1, HMAC-SHA-512\)/g,'(ključ 1, algoritem izberi sam)'):t);
 function skrij(out){
   if(out.izb)return out;out.izb=1;
-  out.hard=txt(out.hard||'');if(out.note)out.note=out.note.replace(/Protokol in način sta v navodilu naloge, vrata so na sliki\./,'Vrata so na sliki.');
+  out.hard=txt(out.hard||'',out.okl);if(out.note)out.note=out.note.replace(/Protokol in način sta v navodilu naloge, vrata so na sliki\./,'Vrata so na sliki.');
   [out.topo.legend,...(out.topo.legends||[])].filter(Boolean).forEach(L=>L.forEach(r=>{const v=r[1];if(typeof v!=='string')return;
-    if(/^IKEv2 proposal$/i.test(r[0]))r[1]=v.replace(/:.*$/,': šifriranje, celovitost in skupino DH izberi sam');else if(/^Transform-set$/i.test(r[0]))r[1]=v.replace(/:.*$/,': algoritme izberi sam');else if(r[0]==='Overjanje OSPF')r[1]='ključ 1, način in algoritem izberi sam'}));
+    if(/^IKEv2 proposal$/i.test(r[0]))r[1]=v.replace(/:.*$/,': šifriranje, celovitost in skupino DH izberi sam');else if(/^Transform-set$/i.test(r[0]))r[1]=v.replace(/:.*$/,': algoritme izberi sam');else if(r[0]==='Overjanje OSPF')r[1]=out.okl?'key chain OSPF, ključ 1, algoritem izberi sam':'ključ 1, način in algoritem izberi sam'}));
   return out}
-function oceni(D){
-  const R=[];V.forEach(v=>{const N=D.filter(d=>d.steps.some(s=>v.z.test(u(s))));if(!N.length)return;
+const V_OKL={z:/^cryptographic-algorithm /i,d:/^cryptographic-algorithm (\S+)$/i,ime:'OSPF, algoritem v key chain',naj:'hmac-sha-512'};
+function oceni(D,okl){
+  const R=[];V.map(v=>okl&&v.id==='ospf'?{...v,...V_OKL}:v).forEach(v=>{const N=D.filter(d=>d.steps.some(s=>v.z.test(u(s))));if(!N.length)return;
     const I=N.map(d=>{const L=d.E.filter(e=>v.d.test(e.c)).map(e=>{const m=v.d.exec(e.c);return low(m.slice(1).find(Boolean)||'')}),gcm=v.id==='int'&&d.E.some(e=>/^encryption aes-gcm/i.test(e.c)),prf=d.E.some(e=>/^prf /i.test(e.c));
         let o=L.length?L.map(v.o).sort((a,b)=>a[0]-b[0])[0]:[0,'ni nastavljeno'];if(gcm&&!prf)o=[0,'AES-GCM potrebuje prf, sicer predlog ni popoln'];return{dev:d.dev,L:[...new Set(L)],o}}),
       naj=I.slice().sort((a,b)=>a.o[0]-b.o[0])[0],druz=v.druz||(x=>x),K=new Set(I.map(i=>i.L.map(druz).sort().join()));
