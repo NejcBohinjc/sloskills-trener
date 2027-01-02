@@ -32,6 +32,7 @@ sta spet taka kot pred njim.
   Sam izbereš, kaj je v nalogi (naslavljanje, ime in SSH …) in kaj vidiš med reševanjem (koliko ukazov manjka, ali je ukaz pravilen, namigi).
   **Ekstremno**: simulator topologije – prosto preklapljaš med napravami in vpisuješ ukaze, stran ne pove, kaj je prav in koliko jih manjka;
   po oddaji dobiš pregled po napravah (kaj je prav, kaj manjka, kaj je odveč). `show running-config` in `show ip interface brief` kažeta, kar si vpisal.
+- **Kviz** – za učenje na telefonu: Cisco, Linux in Windows, zaprta in odprta vprašanja ter ukazi. Možnosti so ob vsaki ponovitvi drugačne, napačno odgovorjena se vrnejo.
 - **Ukazi** – zbirka vseh ukazov (Cisco, Windows, Linux) z razlago: iskanje, filtri po temi, oznaka »ne znam« in osvojeni ukazi.
   Izbrani sklop vadiš vrstico po vrstico: na pamet (vidiš samo nalogo) ali s prepisovanjem. Napol opravljena vaja preživi osvežitev.
 - **Topologija 2027** (Konfiguracija 2027 → Topologija) – celotno omrežje z vsemi naslovi; vklopiš plasti (VLAN, STP, HSRP, OSPF, EIGRP, BGP, NAT …)

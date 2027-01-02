@@ -449,6 +449,7 @@ function mergeData(L,R){
   if(both('ssk-ukazi'))out['ssk-ukazi']=JSON.stringify({...(J(R['ssk-ukazi'])||{}),...(J(L['ssk-ukazi'])||{})});
   per('ssk-scen-vod',(a,b)=>a||b);per('ssk-casi',(a,b)=>Math.min(a,b));per('ssk-scen-dop',(a,b)=>Math.max(a,b));
   per('ssk-show',(a,b)=>Math.max(a,b));per('ssk-show-kviz',(a,b)=>Math.max(a,b));per('ssk-show-branje',(a,b)=>Math.max(a,b));per('ssk-ponastavi',(a,b)=>Math.max(a,b));
+  per('ssk-kviz-v',(a,b)=>a[1]>=b[1]?a:b); // pri vsakem vprašanju velja novejši odgovor
   per('ssk-vm',(a,b)=>({...b,...a}));
   per('ssk-nevem',(a,b)=>Math.abs(a)>=Math.abs(b)?a:b);per('ssk-nevem-nal',(a,b)=>a.length>=b.length?a:b);
   per('ssk-naloga',(a,b)=>{const o={...b};Object.keys(a).forEach(d=>{const x=a[d],y=b[d];o[d]=!y||(x.done&&!y.done)||x.ok?x:y});return o});
@@ -3528,6 +3529,7 @@ function route(){kanSelitev();OBL_SILA=null;
   else if(h==='priprava'||h.startsWith('p-')){tab='priprava';viewPrep(main,h==='priprava'?null:h.slice(2))}
   else if(h==='ukazi')viewUkazi(main);
   else if(h==='ponastavi'||h.startsWith('r-')){tab='ponastavi';viewPonastavi(main,h==='ponastavi'?null:h.slice(2),{$,esc,store,dnevDejavnost,LABS})}
+  else if(h==='kviz')viewKviz(main,{$,esc,store,cmdCat,dnevDejavnost,pravilen:(t,u)=>evaluate(t,compile(u.s,u.m,u.s[0]),true).state==='done'}); // kviz.js
   else if(h==='kratice')viewKratice(main);
   else if(h==='show')viewShow(main);
   else if(h==='show-napake'){tab='show';viewShowQ(main)}

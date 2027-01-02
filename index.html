@@ -15,7 +15,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;600&family=Source+Serif+4:opsz,wght@8..60,600&display=swap" rel="stylesheet">
 <!-- v glavi in brez defer: tema se nastavi pred prvim izrisom, da stran ne utripne -->
-<script src="tema.js?v=140"></script>
+<script src="tema.js?v=141"></script>
 <style>
 :root{color-scheme:light dark;
 --bg:light-dark(#fff,#10191e);--ink:light-dark(#121212,#e8eef1);--mut:light-dark(#4a5560,#9fb0ba);
@@ -364,6 +364,14 @@ svg.scen .dl,svg.scen .ds,svg.scen .zl{paint-order:stroke;stroke:var(--bg);strok
 .ptreq li,.ptver li{margin:.35em 0}.ptwarn{background:var(--pan);border-left:4px solid #e6a23c;padding:8px 12px;border-radius:0 6px 6px 0}
 .ptsheet pre{background:var(--pan);border-radius:8px;padding:10px 14px;overflow-x:auto}.ptsheet pre code{background:none;padding:0}.pthb{display:flex;gap:8px;margin:6px 0}.pthb .ghost,.pth .ghost{font-size:13px;padding:3px 10px;min-height:30px}.pthb [aria-expanded=true]{background:var(--pan);opacity:1}.ptreq .pth{margin:6px 0 12px}.ptreq .pth .ndot{margin-right:4px}.ptreq .ptu{display:block;margin-top:4px}.ptreq .ptu[hidden]{display:none}.ptreq>li{margin-bottom:14px}
 #ptl+h2{margin-top:28px}.ptl{list-style:none;padding:0;margin:0 0 1em}.ptl li{display:flex;gap:12px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line)}.ptl .chk{flex:none}.ptn{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px;overflow-wrap:anywhere}.ptn a{font-weight:600}#ptnum,#ptnt{font:inherit;background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:6px;padding:2px 6px}
+/* kviz (#kviz): na telefonu med vprašanji ni glave, gumbi so vedno na dnu */
+.kvh{display:flex;align-items:center;justify-content:space-between;gap:12px}.kvh h1{margin:0}.kvm{display:none}.kvz .chip{min-height:40px;padding:7px 14px;font-size:15px}.kvz h3{margin-bottom:0}.kvo{margin:-.6em 0 0}.kvt{margin:16px 0}.kvt summary{min-height:44px;display:flex;align-items:center;cursor:pointer}.kvt small{color:var(--mut)}
+.kvn{display:flex;align-items:center;justify-content:space-between;gap:12px;background:var(--pan);border-radius:10px;padding:10px 14px;margin:14px 0}
+.kvb{position:sticky;bottom:0;display:flex;gap:8px;background:var(--bg);padding:12px 0 max(12px,env(safe-area-inset-bottom));margin-top:12px;z-index:2}.kvb button{flex:1;min-height:50px;font-size:16px}.kvb .btn{flex:2}
+.kvtop{display:flex;align-items:center;gap:12px}.kvtop .xbtn{width:44px;height:44px;flex:none}.kvtop .note{white-space:nowrap;font-variant-numeric:tabular-nums}.kvi{color:var(--mut);font-size:14px;margin:14px 0 8px}.kvq{font:600 20px/1.4 Inter,system-ui,sans-serif;margin:0 0 16px}.kvq:focus{outline:0}
+.kvz .opt{min-height:54px;font-size:16px;line-height:1.4;overflow-wrap:anywhere}.kvz .opt code,.kvz .why code{background:var(--bg)}.kvz .opts{gap:9px}.kvz .why{margin-top:14px;overflow-wrap:anywhere}.kvk{font-size:12.5px;line-height:1.5;padding:12px;height:auto;min-height:0;overflow-x:auto;white-space:pre;margin:0 0 16px}
+.kvod textarea{width:100%;font:16px/1.45 "JetBrains Mono",ui-monospace,monospace;padding:12px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);resize:vertical}.kvod textarea:focus{outline:3px solid var(--slate);outline-offset:1px}.kvp{font:14px "JetBrains Mono",monospace;color:var(--mut);margin:0 0 6px;overflow-wrap:anywhere}.kvp2{margin-bottom:8px}.kvp2>b{display:block;font-size:14px;color:var(--mut)}.kvp2 span{font-weight:600}.kvu{display:inline-block;white-space:pre-wrap;font-size:15px}.kv1{color:var(--ok)}.kv0{color:var(--bad)}
+@media(max-width:700px){.kvm{display:block}body:has(.kvz:not(.meni)) .tabs,body:has(.kvz.igra) :is(header,footer){display:none}.kvz.igra{padding-top:10px}.kvz{padding-bottom:0}}
 @media print{header,footer,.shead button,.ipst,.ptdone,#ptnew,#ptprint,#ptback,.navrh{display:none!important}.ptpart{break-inside:auto}.ptsheet details.ref,.pthb,.pth{display:none!important}body{background:#fff;color:#000}}
 /* napredek */
 .hd .hdr{margin-left:auto;display:flex;gap:8px;flex:none}
@@ -513,7 +521,7 @@ label.chk{cursor:pointer}label.chk:hover{background:color-mix(in srgb,var(--slat
   <nav class="tabs" aria-label="Področja">
    <a href="#topologija"><i>1</i>Topologija</a><a href="#priprava"><i>2</i>Priprava</a><a href="#t26"><i>3</i>Konfiguracija 2027</a><a href="#igra"><i>4</i>Igra</a><a href="#scenariji"><i>5</i>Scenariji</a><a href="#pt"><i>6</i>Packet Tracer</a>
    <span class="sep" aria-hidden="true"></span>
-   <a href="#ukazi">Ukazi</a><a href="#show">Show</a><a href="#ponastavi">Ponastavi</a><a href="#kako">Kako deluje</a><a href="#kratice">Kratice</a><a href="#dnevnik">Dnevnik</a><a href="#statistika">Statistika</a>
+   <a href="#kviz">Kviz</a><a href="#ukazi">Ukazi</a><a href="#show">Show</a><a href="#ponastavi">Ponastavi</a><a href="#kako">Kako deluje</a><a href="#kratice">Kratice</a><a href="#dnevnik">Dnevnik</a><a href="#statistika">Statistika</a>
    <details class="more"><summary>Vaje</summary><div class="menu"><a href="#net">Cisco</a><a href="#win">Windows</a><a href="#lin">Linux</a></div></details>
    <a href="#iskanje" class="ico" aria-label="Iskanje" title="Iskanje"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5 21 21"/></svg></a>
    <button type="button" class="ico tema" id="tema" aria-label="Temni način" title="Temni način"><svg class="luna" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5z" stroke-linejoin="round"/></svg><svg class="sonce" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M5.3 18.7l1.4-1.4M17.3 6.7l1.4-1.4"/></svg></button>
@@ -536,35 +544,36 @@ label.chk{cursor:pointer}label.chk:hover{background:color-mix(in srgb,var(--slat
  <p id="pmsg" class="pmsg" aria-live="polite"></p>
  <p class="lnav"><span></span><button type="button" class="ghost" id="pclose">Zapri</button></p></dialog>
 <!-- ?v= ob vsaki spremembi poveča, da brskalnik ne uporabi stare različice iz predpomnilnika -->
-<script src="data-potek.js?v=140"></script><script src="vrstni-red.js?v=140"></script>
-<script src="data-cisco.js?v=140"></script>
-<script src="data-win.js?v=140"></script>
-<script src="data-linux.js?v=140"></script>
-<script src="data-topo.js?v=140"></script>
-<script src="data-igra.js?v=140"></script>
-<script src="data-t26.js?v=140"></script>
-<script src="data-preveri.js?v=140"></script>
-<script src="data-scen.js?v=140"></script>
-<script src="data-mix.js?v=140"></script>
-<script src="data-2027.js?v=140"></script><script src="data-dopol.js?v=140"></script><script src="data-nove.js?v=140"></script><script src="data-napr.js?v=140"></script>
-<script src="data-vodeno.js?v=140"></script>
-<script src="data-prip.js?v=140"></script>
-<script src="data-ios.js?v=140"></script>
-<script src="data-anim.js?v=140"></script>
+<script src="data-potek.js?v=141"></script><script src="vrstni-red.js?v=141"></script>
+<script src="data-cisco.js?v=141"></script>
+<script src="data-win.js?v=141"></script>
+<script src="data-linux.js?v=141"></script>
+<script src="data-topo.js?v=141"></script>
+<script src="data-igra.js?v=141"></script>
+<script src="data-t26.js?v=141"></script>
+<script src="data-preveri.js?v=141"></script>
+<script src="data-scen.js?v=141"></script>
+<script src="data-mix.js?v=141"></script>
+<script src="data-2027.js?v=141"></script><script src="data-dopol.js?v=141"></script><script src="data-nove.js?v=141"></script><script src="data-napr.js?v=141"></script>
+<script src="data-vodeno.js?v=141"></script>
+<script src="data-prip.js?v=141"></script>
+<script src="data-ios.js?v=141"></script>
+<script src="data-anim.js?v=141"></script>
 
-<script src="data-razlage.js?v=140"></script>
-<script src="data-kratice.js?v=140"></script>
-<script src="data-ukazi.js?v=140"></script>
-<script src="data-naloga.js?v=140"></script><script src="data-pola.js?v=140"></script>
-<script src="data-show.js?v=140"></script>
-<script src="data-reset.js?v=140"></script>
-<script src="mreza.js?v=140"></script><script src="deluje.js?v=140"></script><script src="izbira.js?v=140"></script>
-<script src="navodila-txt.js?v=140"></script>
-<script src="pkt.js?v=140"></script>
-<script src="reset.js?v=140"></script><script src="ucinek.js?v=140"></script><script src="ucinek-sistem.js?v=140"></script>
-<script src="pregled.js?v=140"></script><script src="data-vrednosti.js?v=140"></script><script src="naslovi.js?v=140"></script>
-<script src="data-branje.js?v=140"></script><script src="data-branje-leks.js?v=140"></script>
-<script src="branje.js?v=140"></script>
-<script src="data-selitev.js?v=140"></script><script src="app.js?v=140"></script>
+<script src="data-razlage.js?v=141"></script>
+<script src="data-kratice.js?v=141"></script>
+<script src="data-ukazi.js?v=141"></script>
+<script src="data-naloga.js?v=141"></script><script src="data-pola.js?v=141"></script>
+<script src="data-show.js?v=141"></script>
+<script src="data-reset.js?v=141"></script>
+<script src="mreza.js?v=141"></script><script src="deluje.js?v=141"></script><script src="izbira.js?v=141"></script>
+<script src="navodila-txt.js?v=141"></script>
+<script src="pkt.js?v=141"></script>
+<script src="reset.js?v=141"></script><script src="ucinek.js?v=141"></script><script src="ucinek-sistem.js?v=141"></script>
+<script src="pregled.js?v=141"></script><script src="data-vrednosti.js?v=141"></script><script src="naslovi.js?v=141"></script>
+<script src="data-branje.js?v=141"></script><script src="data-branje-leks.js?v=141"></script>
+<script src="branje.js?v=141"></script>
+<script src="data-kviz.js?v=141"></script><script src="kviz.js?v=141"></script>
+<script src="data-selitev.js?v=141"></script><script src="app.js?v=141"></script>
 </body>
 </html>
