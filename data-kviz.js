@@ -22,8 +22,8 @@ window.KVIZ=[
 - OSPF
 - Notranji EIGRP
 - iBGP
-- Statična pot do sosednjega AS
-- Zunanji EIGRP
+- eBGP in iBGP, ker sta isti protokol
+- Tista z najnižjo metriko
 ! Razdalje: eBGP 20, EIGRP 90, OSPF 110, iBGP 200. Zmaga najmanjša.
 ? Statična pot naj bo rezerva poti, ki jo sicer prinese OSPF. Katera razdalja je prava?
 = 120
@@ -66,9 +66,43 @@ window.KVIZ=[
 - Da sosedje povzetka ne oglašujejo nazaj
 ! Brez Null0 bi paket za neuporabljeno podomrežje odšel po privzeti poti nazaj k sosedu in nastala bi zanka. Samodejni povzetek izgine, ko ni več nobenega podomrežja.
 
+? Ping z RTR-BR-01 na 10.1.10.20 uspe. Računalnik v LAN-u PE-01 svoj prehod doseže, 10.1.10.20 pa ne. Kaj preveriš najprej?
+= Ali centrala pozna pot do LAN-a PE-01
+- Ali RTR-BR-01 pozna pot do 10.1.10.0/24
+- Ali centrala pozna pot do omrežja tunela
+- Ali je tunel na obeh straneh up/up
+- Ali 10.1.10.20 odgovarja na ICMP
+- Ali je IKEv2 na RTR-BR-01 v stanju READY
+! Ping z usmerjevalnika ima za izvor naslov tunela, zato dokaže pot tja, tunel in odgovor cilja. Ne dokaže pa poti nazaj do LAN-a. Preveriš jo s [[ping 10.1.10.20 source …]] z naslovom LAN-a.
+? DSW-01 kot ABR oglašuje povzetek 10.1.0.0/18. VLAN 130 (10.1.30.0/24) izpade povsod, drugi VLAN-i delajo. Kaj se zgodi s paketom za 10.1.30.5, ki ga dobi RTR-HQ-01?
+= Pošlje ga DSW-01, ta pa ga zavrže prek Null0
+- Zavrže ga RTR-HQ-01, ker /24 ni več v tabeli
+- RTR-HQ-01 ga pošlje po privzeti poti k ponudniku
+- Kroži med RTR-HQ-01 in DSW-01, dokler ne poteče TTL
+- Pošlje ga DSW-01, ta pa ga po privzeti poti vrne
+- Povzetek se umakne, zato ga zavrže RTR-HQ-01
+! Povzetek velja, dokler obstaja vsaj eno podomrežje. RTR-HQ-01 pozna samo /18. Na DSW-01 je za /18 pot v Null0 natančnejša od privzete, zato zanke ni.
+? RTR-HQ-01 ima rezervno privzeto pot z razdaljo 250, seja BGP s ponudnikom je Established. V tabeli je vseeno ta pot. Kaj je vzrok?
+~ RTR-HQ-01#show ip route | include 0.0.0.0/0
+~ S*    0.0.0.0/0 [250/0] via 203.0.113.1
+= Ponudnik po BGP ne pošilja privzete poti
+- Pot eBGP ima razdaljo 200 in je zato slabša
+- Statična pot ima vedno prednost pred BGP
+- Na RTR-HQ-01 manjka [[network 0.0.0.0]]
+- Privzeta pot iz BGP gre samo v tabelo BGP
+- Naslednji skok obeh poti je isti, zato obvelja S
+! eBGP ima razdaljo 20 in bi izpodrinil 250. Če ga v tabeli ni, privzeta pot ne pride. [[network 0.0.0.0]] bi jo oglaševal ponudniku, ne pa prejel. Preveriš s [[show ip bgp 0.0.0.0]].
+? Katere naslove ujame zapis [[10.1.0.0 0.0.254.255]] v ACL?
+= 10.1.x.x s sodim tretjim oktetom
+- 10.1.x.x z lihim tretjim oktetom
+- Vse od 10.1.0.0 do 10.1.254.255
+- Samo 10.1.0.0/23
+- Vse od 10.1.0.0 do 10.1.1.255
+- Samo omrežje 10.1.254.0/24
+! V nadomestni maski 1 pomeni »ni pomembno«. 254 je 11111110: zadnji bit tretjega okteta mora biti 0, torej sodo število. Maska ni nujno zvezna.
 # c-ospf|OSPF podrobneje
 ? Sosednji napravi sta FULL, a poti prek te povezave ni v tabeli. Na eni strani piše [[ip ospf network point-to-point]], na drugi nič. Kaj je vzrok?
-= Različna tipa omrežja: opisa povezave v bazi LSDB se ne ujemata
+= Opisa te povezave v bazi LSDB se ne ujemata
 - Različna časa hello, zato se poti ne izmenjajo
 - Na povezavi ni izvoljenega DR, zato LSA ne potujejo
 - Vmesnik point-to-point potrebuje masko /30
@@ -116,7 +150,7 @@ window.KVIZ=[
 - Pot O IA, ker LSA tipa 3 prevlada nad tipom 1
 ! Vrstni red je O, O IA, E1/N1, E2/N2. Cena se primerja šele znotraj iste vrste.
 ? Povezavi 1 Gb/s in 10 Gb/s imata v OSPF isto ceno 1. Kaj narediš?
-= Povečaš referenčno pasovno širino na vseh usmerjevalnikih
+= Povsod povečaš referenčno pasovno širino
 - Na hitrejši povezavi zvišaš prioriteto OSPF
 - Na počasnejši povezavi skrajšaš čas hello
 - Nastaviš [[maximum-paths 1]], da izbere hitrejšo
@@ -140,6 +174,78 @@ window.KVIZ=[
 - Na ASBR z [[area 0 range]]
 ! [[area … range]] na ABR povzema notranje poti med območji. Ukaz na vmesniku je za EIGRP.
 
+? DSW-01 vidi RTR-HQ-01 v stanju INIT, RTR-HQ-01 pa DSW-01 sploh nima na seznamu. Kaj iz tega sledi?
+= Hello od DSW-01 do RTR-HQ-01 ne pridejo ali jih ta zavrne
+- Hello od RTR-HQ-01 do DSW-01 ne pridejo ali jih ta zavrne
+- MTU se razlikuje, zato se izmenjava baze ne začne
+- Obe napravi imata isti router-id in se zavračata
+- Vmesnik na DSW-01 je pasiven, na RTR-HQ-01 pa ne
+- Obe napravi imata prioriteto 0, zato ni DR
+! INIT pomeni: slišim soseda, a v njegovem hello ni mojega router-id. RTR-HQ-01 torej DSW-01 ne sliši (ACL, overjanje). S pasivnim vmesnikom DSW-01 soseda sploh ne bi imel, MTU ustavi šele EXSTART.
+? Na segmentu so štirje usmerjevalniki OSPF. Med dvema je stanje že eno uro [[2WAY/DROTHER]]. Kaj narediš?
+= Nič, za ti dve napravi je to končno stanje
+- Uskladiš MTU, ker se je izmenjava baze ustavila
+- Uskladiš tip omrežja, ker eden pričakuje DR
+- Zaženeš [[clear ip ospf process]], da se volitve ponovijo
+- Obema zvišaš prioriteto, ker sta zdaj na 0
+- Uskladiš časa hello in dead na obeh straneh
+! DROTHER izmenja bazo samo z DR in BDR, z drugimi DROTHER ostane v 2-WAY. Različni časi sosedstva sploh ne bi dovolili, različen MTU bi se ustavil v EXSTART.
+? Edina usmerjevalnika na povezavi Ethernet imata oba [[ip ospf priority 0]]. V kakšnem stanju obstaneta?
+= 2-WAY, ker DR ni izvoljen
+- FULL, ker pri dveh napravah DR ni potreben
+- EXSTART, ker ni določeno, kdo je master
+- INIT, ker prioriteta 0 ustavi hello
+- FULL, poti pa niso v tabeli
+- EXCHANGE, ker ni BDR za potrditev
+! Ethernet je broadcast, zato potrebuje DR. Prioriteta 0 pomeni, da naprava ne kandidira. Rešitev je prioriteta vsaj 1 na eni strani ali [[ip ospf network point-to-point]] na obeh.
+? Do istega omrežja vodita O E1 s ceno 150 in O E2 s ceno 20. Katero pot uporabi OSPF?
+= E1, ker ima ta vrsta vedno prednost pred E2
+- E2, ker je 20 manj kot 150
+- E2, ker se ji notranja cena ne prišteje
+- Obe, ker imata isto administrativno razdaljo
+- Tisto, katere ASBR je bližje
+- E1, vendar samo, če je ASBR v istem območju
+! Vrstni red je O, O IA, E1, E2 in šele nato cena. Ceni E1 in E2 se med seboj ne primerjata.
+? ABR ima [[area 10 range 10.1.0.0 255.255.192.0]]. V območju 10 so 10.1.10.0/24, 10.1.40.0/24 in 10.1.70.0/24. Kaj vidi območje 0?
+= 10.1.0.0/18 in posebej 10.1.70.0/24
+- Samo 10.1.0.0/18
+- 10.1.0.0/18 in vsa tri omrežja /24
+- Samo tri omrežja /24, ker povzetek ne pokrije vseh
+- 10.1.0.0/17, ker zajame vsa tri omrežja
+- 10.1.0.0/18 in posebej 10.1.40.0/24
+! /18 pokrije tretji oktet od 0 do 63. Omrežje 70 je zunaj, zato gre naprej neodvisno od povzetka.
+? Območje 10 je NSSA, brez [[no-summary]]. Notranji usmerjevalnik nima privzete poti. Kaj dodaš na ABR?
+= [[area 10 nssa default-information-originate]]
+- [[default-information originate always]]
+- [[area 10 nssa no-redistribution]]
+- [[area 10 default-cost 1]]
+- [[area 10 stub no-summary]]
+- [[area 10 range 0.0.0.0 0.0.0.0]]
+! V navadni NSSA ABR privzete poti ne doda sam, samo pri [[no-summary]]. [[default-information originate]] ustvari LSA tipa 5, ki v NSSA ne sme.
+? Na obeh straneh je [[ip ospf message-digest-key 1 md5 …]] z enakim ključem, [[ip ospf authentication message-digest]] pa na nobeni. Kaj je res?
+= Sosedstvo nastane, a ni overjeno
+- Sosedstvo nastane in je overjeno z MD5
+- Sosedstvo ne nastane, ker vrsta ni določena
+- Sosedstvo nastane, ključ pa se pošilja nešifriran
+- Sosedstvo ne nastane, dokler ni ključa v procesu
+- Sosedstvo obstane v stanju EXSTART
+! Ključ sam overjanja ne vklopi. Preveriš s [[show ip ospf interface]]: če ni vrstice o message digest, overjanja ni.
+? OSPF overjaš s key chain in HMAC-SHA-256. Niz in algoritem sta enaka, na eni strani je [[key 1]], na drugi [[key 2]]. Kaj se zgodi?
+= Sosedstva ni, ujemati se mora tudi številka ključa
+- Sosedstvo nastane, ker se primerja samo niz
+- Sosedstvo nastane, ker se številka ključa dogovori
+- Sosedstva ni, ker mora OSPF uporabljati ključ 0
+- Sosedstvo nastane, a se posodobitve zavračajo
+- Sosedstvo obstane v stanju EXCHANGE
+! Paket nosi številko ključa. Prejemnik poišče ključ s to številko, in če ga nima, paket zavrže.
+? Tunel GRE ima [[bandwidth 100]], referenčna pasovna širina OSPF je privzeta. Kolikšna je cena OSPF?
+= 1000
+- 1
+- 100
+- 10
+- 10000
+- 65535
+! Cena = 100 Mb/s : 100 kb/s = 1000. Zato OSPF tunel brez popravka cene ali pasovne širine skoraj nikoli ne izbere.
 # c-eigrp|EIGRP in redistribucija
 ? Najboljša pot ima FD 3000. Rezervna ima skupno metriko 4500, sosed pa zanjo oglašuje 3200. Je feasible successor?
 = Ne, ker 3200 ni manj kot 3000
@@ -190,6 +296,51 @@ window.KVIZ=[
 - Da s sosedi uporablja unicast namesto multicasta
 ! Stub ustavi poizvedbe (query) in prepreči, da bi bila tranzit. Poti iz središča še vedno dobi vse.
 
+? Nastavljeno je [[variance 2]]. Katere poti so v tabeli?
+~ Pot  FD (metrika)   RD (sosedova)
+~ A    10000           8000
+~ B    19000           9000
+~ C    15000          11000
+~ D    21000           8000
+= A in B
+- A, B in C
+- A in C
+- A, B in D
+- Samo A
+- A, B, C in D
+! C ni feasible successor (11000 ni manj kot 10000). D je, a 21000 presega 2 × 10000. Veljati morata oba pogoja.
+? Katero administrativno razdaljo ima povzetek EIGRP na napravi, ki ga ustvari, in katero pri sosedu?
+= 5 na napravi, 90 pri sosedu
+- 90 na napravi, 90 pri sosedu
+- 5 na napravi, 170 pri sosedu
+- 90 na napravi, 5 pri sosedu
+- 5 na napravi, 5 pri sosedu
+- 0 na napravi, 90 pri sosedu
+! Lokalna pot v Null0 ima 5. Sosed povzetek vidi kot navadno notranjo pot EIGRP.
+? RTR-BR-01 ima [[eigrp stub connected summary]] in [[redistribute static]]. Statične poti v centrali ni. Zakaj?
+= Stub oglašuje samo navedene vrste, manjka [[static]]
+- Pri [[redistribute static]] manjka metrika
+- Stub oglašuje samo omrežja iz ukaza [[network]]
+- Centrala zunanjih poti od soseda stub ne sprejme
+- Na tunelu centrale manjka [[no split-horizon]]
+- Zunanjo pot EIGRP izpodrine povzetek centrale
+! Stub omeji, kaj naprava pove sosedom. Za statične poti metrika ni obvezna, vzame se z izhodnega vmesnika.
+? Omrežje partnerja je v EIGRP zunanje (D EX). RTR-HQ-01 ga prenese v OSPF. RTR-HQ-02 ga dobi iz obeh protokolov. Katero pot uporabi?
+= Pot OSPF, ker je 110 manj kot 170
+- Pot EIGRP, ker je 90 manj kot 110
+- Pot EIGRP, ker jo je dobil iz izvornega protokola
+- Obe poti, ker je omrežje enako
+- Pot OSPF, ker ima nižjo metriko
+- Pot EIGRP, ker so zunanje poti OSPF na koncu
+! Notranji EIGRP (90) bi zmagal, zunanji (170) izgubi proti vsem potem OSPF. Zato dvojna redistribucija rada naredi ovinek ali zanko.
+? V [[redistribute ospf 1 metric 100000 10 255 1 1500]]: kaj pomenijo številke po vrsti?
+= Pasovna širina, zakasnitev, zanesljivost, obremenitev, MTU
+- Zakasnitev, pasovna širina, zanesljivost, obremenitev, MTU
+- Pasovna širina, zakasnitev, obremenitev, zanesljivost, MTU
+- Pasovna širina, zanesljivost, zakasnitev, obremenitev, MTU
+- Pasovna širina, zakasnitev, zanesljivost, MTU, obremenitev
+- Zakasnitev, pasovna širina, obremenitev, zanesljivost, MTU
+! Pasovna širina je v kb/s, zakasnitev v desetinah mikrosekunde, 255 je popolna zanesljivost, 1 najmanjša obremenitev.
 # c-bgp|BGP in rob omrežja
 ? Seja eBGP med naslovoma Loopback obeh usmerjevalnikov ne zaživi, ping med njima dela, [[update-source]] je nastavljen. Kaj manjka?
 = [[ebgp-multihop 2]]
@@ -234,12 +385,56 @@ window.KVIZ=[
 ? Spremenil si route-map za soseda BGP. Kako jo uveljaviš brez prekinitve seje?
 = [[clear ip bgp … soft]]
 - [[clear ip bgp …]] brez dodatka
+- [[clear ip bgp … dampening]]
+- [[clear ip bgp … flap-statistics]]
 - [[clear ip route *]]
 - [[shutdown]] in [[no shutdown]] soseda
-- [[clear arp-cache]]
-- [[copy running-config startup-config]]
 ! Soft osveži poti z route refresh. Druga in četrta možnost sejo podreta, [[clear ip route]] pa politike BGP ne dotakne.
 
+? Kaj v [[show ip bgp]] pomeni oznaka [[r>]] pred omrežjem?
+= Najboljša pot v BGP, v tabeli pa je pot drugega izvora
+- Najboljša pot v BGP, prejeta od route reflectorja
+- Najboljša pot v BGP, a naslednji skok ni dosegljiv
+- Pot je zavrnil vhodni route-map, zato ni v tabeli
+- Pot je začasno umaknjena, ker je prepogosto nihala
+- Pot je zastarela in čaka na obnovo seje
+! r je RIB-failure. Pogosto je vzrok ista predpona iz OSPF, EIGRP ali statične poti. Pot se sosedom BGP privzeto vseeno oglašuje.
+? Za isto omrežje imaš tri poti. Katero izbere BGP?
+~ Pot  LocPrf  AS-path               MED
+~ A    100     64496 64500           10
+~ B    100     64497 64499 64500      0
+~ C    200     64498 64501 64502 64500  50
+= C, ker se local preference primerja pred dolžino AS-path
+- A, ker ima najkrajši AS-path
+- B, ker ima najnižji MED
+- A, ker local preference velja samo za lastne poti
+- B, ker se MED primerja pred AS-path
+- A in C, ker se promet deli po local preference
+! Vrstni red: weight, local preference, lasten izvor, AS-path, origin, MED. Višji local preference zmaga ne glede na AS-path.
+? R1, R2 in R3 so v istem AS. Seji iBGP sta R1–R2 in R2–R3. R3 ne dobi poti, ki jih oglašuje R1. Zakaj?
+= R2 poti iz iBGP ne posreduje drugim sosedom iBGP
+- R3 pot zavrne, ker je v AS-path njegov AS
+- R1 svojih poti ne oglaša brez [[next-hop-self]]
+- R2 jih posreduje šele, ko so tudi v OSPF
+- R3 potrebuje [[ebgp-multihop]], ker R1 ni sosed
+- R2 pot posreduje, a s tem izgubi local preference
+! To je pravilo split horizon za iBGP. Rešitev je polna mreža sej ali R2 kot route reflector. Znotraj AS se AS-path ne spremeni, zato tam zanke ne zazna.
+? Od ponudnika želiš sprejeti samo privzeto pot. Katera vrstica seznama predpon je prava?
+= [[permit 0.0.0.0/0]]
+- [[permit 0.0.0.0/0 le 32]]
+- [[permit 0.0.0.0/0 ge 1]]
+- [[permit 0.0.0.0/32]]
+- [[deny 0.0.0.0/0 ge 1]]
+- [[permit 0.0.0.0/0 ge 32]]
+! Brez [[ge]] in [[le]] se mora ujemati natanko dolžina /0. [[le 32]] dovoli vse. Sam [[deny]] ne dovoli ničesar, ker je na koncu še skriti deny.
+? Kaj ujame [[ip prefix-list LAN permit 10.1.0.0/16 le 24]]?
+= 10.1.0.0/16 in njegova podomrežja do vključno /24
+- Samo podomrežja /24 znotraj 10.1.0.0/16
+- Podomrežja od /24 do /32 znotraj 10.1.0.0/16
+- Samo 10.1.0.0/16 in 10.1.0.0/24
+- Podomrežja od /17 do /24, sam /16 pa ne
+- Vsa omrežja z masko /16 ali krajšo
+! [[le 24]] razširi pogoj od navedene dolžine /16 do /24. Za same /24 bi napisal [[ge 24 le 24]].
 # c-nat|NAT in ACL
 ? Na zunanjem vmesniku je vhodni ACL, strežnik 10.1.40.20 pa je s statičnim NAT objavljen kot 198.51.100.3. Kateri ciljni naslov dovoliš v ACL?
 = 198.51.100.3, ker se vhodni ACL preveri pred prevajanjem
@@ -260,19 +455,11 @@ window.KVIZ=[
 ? Razširjeni ACL na vmesniku v smeri [[out]] prepoveduje ICMP. Z istega usmerjevalnika ping skozi ta vmesnik vseeno dela. Zakaj?
 = Odhodni ACL ne preverja prometa, ki ga ustvari usmerjevalnik sam
 - ICMP se v razširjenem ACL prepove samo na vhodu
-- Ping uporablja UDP, ne ICMP
+- Pravilo ujame odgovore, ne pa zahtev ping
 - Pravilo velja šele po [[clear access-list counters]]
-- ACL je prezrt, dokler na vmesniku ni nastavljen NAT
-- Na vmesniku je lahko samo standardni ACL
+- ACL velja samo za promet, ki ga prevede NAT
+- Ping uporabi naslov vmesnika, tega pa ACL ne preverja
 ! Lastni promet naprave gre mimo odhodnega ACL. Zato ACL preizkušaj z druge naprave.
-? Kje praviloma postaviš razširjeni ACL, ki enemu omrežju prepove en strežnik?
-= Čim bližje izvoru, na vhod
-- Čim bližje cilju, na izhod
-- Na linijo VTY strežnikovega prehoda
-- Na vmesnik Loopback usmerjevalnika
-- Na vmesnik proti ponudniku, v smeri noter
-- Na vseh vmesnikih hkrati, v obe smeri
-! Razširjeni ACL pozna cilj, zato promet ustavi takoj in ne obremenjuje omrežja. Bližje cilju sodi standardni, ki pozna samo izvor.
 ? Po dodajanju ACL na vmesnik sosedstvo OSPF čez nekaj časa pade, ping pa dela. Kaj je manjkalo?
 = Dovoljenje za protokol OSPF
 - Dovoljenje za UDP 520
@@ -290,6 +477,34 @@ window.KVIZ=[
 - Dovoli pakete seje šele, ko usmerjevalnik vidi celoten začetni dogovor
 ! Gleda samo zastavice, stanja sej pa ne pozna. Začetni SYN od zunaj se zato ustavi, ponarejen ACK pa ne.
 
+? Gostje še vedno pridejo v notranje omrežje. Kako popraviš?
+~ RTR-HQ-01#show access-lists GOSTI
+~ Extended IP access list GOSTI
+~     10 permit ip 10.1.20.0 0.0.0.255 any (812 matches)
+~     20 deny ip 10.1.20.0 0.0.0.255 10.1.0.0 0.0.255.255
+= Vrstico 10 izbrišeš in jo dodaš kot 30
+- Dodaš 30 z enakim deny in besedo [[log]]
+- Dodaš 30 [[deny ip any any]]
+- ACL na vmesniku obrneš iz smeri in v out
+- V vrstici 20 zamenjaš izvor in cilj
+- Vrstico 20 izbrišeš in jo dodaš kot 15
+! ACL se bere od zgoraj, prvo ujemanje obvelja. Deny mora biti pred splošnim permit, 15 je še vedno za 10.
+? Na SVI VLAN-a 120 je vhodni ACL z edino vrstico [[permit ip 10.1.20.0 0.0.0.255 any]]. Odjemalci ne dobijo naslova DHCP. Zakaj?
+= Prva zahteva ima izvor 0.0.0.0, ki ga ACL ne dovoli
+- Odgovor strežnika pride na SVI in ga ACL zavrže
+- Prva zahteva ima izvor 169.254.x.x, ki ga ACL ne dovoli
+- [[ip helper-address]] deluje samo brez ACL na vmesniku
+- ACL dovoli IP, zahteva DHCP pa je UDP
+- Zahteva ima cilj 255.255.255.255, ki ga [[any]] ne zajame
+! Odjemalec še nima naslova. Dodaš [[permit udp host 0.0.0.0 eq bootpc host 255.255.255.255 eq bootps]]. Odgovor strežnika gre skozi SVI v smeri out.
+? Strežnik 10.1.40.20 je s statičnim NAT objavljen kot 198.51.100.3. Z interneta dela, notranji računalnik pa 198.51.100.3 ne doseže. Zakaj?
+= Cilj se prevede samo pri paketih z vmesnika outside
+- Notranji ACL za PAT prevede tudi naslov strežnika
+- Statični NAT dovoli samo seje, začete od zunaj
+- Usmerjevalnik lastnih javnih naslovov nima v tabeli
+- Statični in dinamični NAT ne delujeta hkrati
+- Strežnik odgovori z javnim naslovom, ki ga PC zavrne
+! Notranji promet vstopi skozi vmesnik inside, tam se prevaja izvor in ne cilj. Običajna rešitev je, da notranji DNS vrne naslov 10.1.40.20.
 # c-l2|Stikala, STP in EtherChannel
 ? Kolikšna je privzeta prioriteta korenskega mostu za VLAN 110 pri rapid-pvst?
 = 32878
@@ -323,14 +538,6 @@ window.KVIZ=[
 - Vrata preidejo v learning in čakajo na odločitev sosedov
 - Vrata postanejo root port, stikalo pa v dnevnik zapiše opozorilo
 ! Root guard se sam odpravi, ko boljši BPDU prenehajo. V err-disabled vrže BPDU Guard, BPDU pa tiho zavrže BPDU Filter.
-? Stikali sta povezani z LACP v načinu [[active]], [[show etherchannel summary]] pa kaže Po10(SD) in vrata (I). Kaj je najverjetneje?
-= Druga stran ne govori LACP, zato vrata delajo samostojno
-- Hitrost vrat se razlikuje, zato so vrata suspendirana
-- Port-channel nima naslova IP
-- Na trunku ni dovoljen noben VLAN
-- Obe strani sta active, kar ni dovoljeno
-- Manjka [[spanning-tree portfast trunk]]
-! (I) pomeni stand-alone: sosed ni poslal LACP. Pri neskladni nastavitvi bi bila oznaka (s).
 ? Med dvema napravama teče ena sama velika datoteka prek EtherChannela 4 × 1 Gb/s. Kolikšna je največja hitrost?
 = Približno 1 Gb/s
 - Približno 4 Gb/s
@@ -364,6 +571,22 @@ window.KVIZ=[
 - Skupina ima vedno dva aktivna usmerjevalnika
 ! Pri VRRP je naslov lahko celo resnični naslov vmesnika (prioriteta 255). Tudi pri VRRP zmaga višja prioriteta.
 
+? DSW-01 ima HSRP prioriteto 150 in [[track 1 decrement 30]], DSW-02 prioriteto 110. Preempt je na obeh. Uplink na DSW-01 pade. Kdo je aktiven?
+= DSW-01, ker ima še vedno 120
+- DSW-02, ker sledenje izklopi skupino
+- DSW-02, ker ima zdaj višjo prioriteto
+- DSW-02, ker preempt prevzame ob vsakem izpadu
+- DSW-01, dokler ne poteče hold time, nato DSW-02
+- Oba, ker DSW-01 ne pošilja več hello
+! 150 − 30 = 120, kar je več kot 110. Zmanjšanje mora biti večje od razlike, torej vsaj 41.
+? ASW-02 ima v eni skupini LACP dva kabla do DSW-01 in dva do DSW-02. Stikali nista v skladu (stack). Kaj nastane?
+= Združi se samo par proti enemu od stikal DSW
+- Združijo se vsi štirje, ker je številka skupine enaka
+- Ne združi se noben kabel, ker se skupina ne ujema
+- Nastaneta dva Port-channela z isto številko
+- Združijo se vsi štirje, STP pa blokira polovico
+- Združijo se vsi štirje, a promet teče samo po dveh
+! LACP v eno skupino sprejme samo vrata z istim sistemskim ID soseda. To je zaščita pred napačno povezanimi kabli.
 # c-dhcp|DHCP in varnost dostopa
 ? DHCP strežnik je v drugem omrežju. Kje nastaviš [[ip helper-address]]?
 = Na vmesniku L3, ki je prehod odjemalcev
@@ -374,7 +597,7 @@ window.KVIZ=[
 - V bazenu DHCP na samem strežniku
 ! Broadcast odjemalca pride samo do prehoda njegovega VLAN-a. Ta ga kot unicast pošlje strežniku.
 ? Po čem strežnik DHCP izbere bazen za zahtevo, ki pride prek posrednika?
-= Po naslovu vmesnika, ki ga posrednik vpiše v zahtevo (giaddr)
+= Po naslovu, ki ga posrednik vpiše v zahtevo
 - Po izvornem naslovu MAC odjemalca
 - Po vmesniku, na katerega je zahteva prispela
 - Po številki VLAN v oznaki 802.1Q
@@ -391,14 +614,14 @@ window.KVIZ=[
 ! Na nezaupanja vrednih vratih stikalo zavrže ponudbe strežnika. Zaupanje na vratih odjemalcev bi zaščito izničilo.
 ? Po vklopu dinamičnega pregleda ARP (DAI) tiskalnik s statičnim naslovom ne dela več. Zakaj?
 = Ni v tabeli vezav, ki jo polni DHCP snooping
-- DAI zavrže vse okvirje brez oznake 802.1Q
-- Tiskalnik ne podpira šifriranega ARP
-- DAI dovoli samo en MAC na vratih
-- DAI dovoli ARP samo prek zaupanja vrednih vrat odjemalcev
-- Tiskalnik ima drugačen privzeti prehod kot računalniki
+- DAI zavrže okvirje ARP brez oznake 802.1Q
+- Tiskalnik odgovarja z ARP, ki ga ni nihče zahteval
+- DAI na vratih dovoli samo en naslov MAC
+- DAI dovoli ARP samo na vratih s trust
+- Tiskalnik ima drugačen prehod kot računalniki
 ! DAI primerja ARP s tabelo DHCP snooping. Za statične naprave potrebuješ ACL za ARP ali ročno vezavo. Število MAC omejuje port security.
 ? Port security v načinu [[restrict]]: kaj se zgodi ob neznanem naslovu MAC?
-= Okvirji se zavržejo in zabeležijo, vrata ostanejo vklopljena
+= Okvirji se zavržejo, kršitev se zabeleži
 - Vrata gredo v err-disabled
 - Okvirji se zavržejo brez vsakega zapisa
 - Novi naslov zamenja najstarejšega
@@ -464,15 +687,15 @@ window.KVIZ=[
 - Vklopljen OSPFv2 na istih vmesnikih
 ! Router-id je 32-bitni in se sicer vzame iz naslova IPv4. Sosedstvo teče prek naslovov link-local, zato globalni na povezavi ni potreben.
 
+? [[show ipv6 route]] kaže pot OSPF prek FE80::2, GigabitEthernet0/0/0. [[ping FE80::2]] brez dodatka ne steče. Zakaj?
+= Naprava ne ve, skozi kateri vmesnik naj gre
+- Naslovi link-local na ping privzeto ne odgovarjajo
+- Sosed mora za ping imeti tudi globalni naslov
+- Na vmesniku manjka [[ipv6 unicast-routing]]
+- Naslednji skok OSPF je samo oznaka, ne pravi naslov
+- V tabeli ni poti za omrežje FE80::/10
+! Isti FE80::2 je lahko na vsaki povezavi. Zato naprava vpraša za Output Interface, prav tako ga potrebuje statična pot.
 # c-wan|GRE, IPsec, DMVPN in VRF
-? Tunel GRE se stalno vklaplja in izklaplja, v dnevniku je »recursive routing«. Kaj je narobe?
-= Pot do cilja tunela se je naučil prek samega tunela
-- Cilj tunela ni v isti podmreži kot izvor
-- Na tunelu manjka [[keepalive]]
-- MTU tunela je prevelik
-- Izvor tunela je Loopback namesto fizičnega vmesnika
-- Druga stran ima drugačno številko tunela
-! Zunanji naslov druge strani mora biti dosegljiv po fizični povezavi. Javnih omrežij zato ne oglašuj v protokolu, ki teče čez tunel.
 ? Zakaj je za GRE, zaščiten z IPsec med istima naslovoma, primernejši način transport?
 = Ne doda še ene glave IP
 - Ne potrebuje izmenjave ključev
@@ -482,12 +705,12 @@ window.KVIZ=[
 - Zmanjša šifrirne ključe na polovico
 ! GRE že ima zunanjo glavo IP z istima naslovoma, način tunnel bi jo podvojil (20 bajtov). Multicast prenaša GRE v obeh načinih.
 ? [[show crypto ikev2 sa]] kaže READY, prometa prek tunela pa ni, sosedstva EIGRP tudi ne. Kaj preveriš najprej?
-= [[show crypto ipsec sa]]: ali rasteta števca encaps in decaps
-- [[show crypto ikev2 proposal]]: ali je predlog še pripet
+= [[show crypto ipsec sa]]: ali rasteta oba števca
+- [[show crypto ikev2 proposal]]: ali sta predloga enaka
 - [[show ip nat translations]]: ali je UDP 500 preveden
-- [[show crypto key mypubkey rsa]]: ali ključ obstaja
-- [[show vlan brief]]: ali VLAN tunela obstaja
-- [[show crypto ikev2 profile]]: ali je vnaprej deljeni ključ enak
+- [[show crypto ikev2 profile]]: ali je identiteta prava
+- [[show ip eigrp topology]]: ali je naslednik izbran
+- [[show ip interface Tunnel1]]: ali je MTU 1400
 ! READY pove, da je prva faza uspela, torej so predlog, ključ in UDP 500 v redu. Naslednja stopnja so asociacije IPsec.
 ? Na vmesnik z naslovom vpišeš [[vrf forwarding GOSTI]]. Kaj se zgodi?
 = Naslov IP se odstrani in ga moraš vpisati znova
@@ -522,15 +745,69 @@ window.KVIZ=[
 - Podporo za multicast, ki je p2p ne zna
 ! Cilj določi NHRP sproti. Šifriranje še vedno naredi IPsec, tunel pa potrebuje naslov.
 
+? Na RTR-HQ-01 raste samo encaps, na RTR-BR-01 pa samo decaps. Kaj je najverjetneje narobe?
+= RTR-BR-01 odgovorov ne pošilja v tunel
+- RTR-HQ-01 prometa ne pošilja v tunel
+- Skupni ključ se na eni strani razlikuje
+- Transform-set se na eni strani razlikuje
+- Ponudnik med lokacijama zavrača ESP
+- RTR-HQ-01 prejetih paketov ne zna dešifrirati
+! Paketi pridejo in se dešifrirajo, torej sta ključ in nabor prava. Nazaj ne gre nič: na RTR-BR-01 preveriš pot do izvornega omrežja.
+? Pri vzpostavljanju IKEv2 vidiš NO_PROPOSAL_CHOSEN že v prvi izmenjavi (IKE_SA_INIT). Kaj se ne ujema?
+= Algoritmi ali skupina DH v predlogu IKEv2
+- Skupni ključ v keyringu na eni od strani
+- Šifriranje ali integriteta v transform-set
+- Naslov v [[match identity remote]] v profilu
+- Način transport ali tunnel v transform-set
+- Način overjanja lokalne in oddaljene strani
+! V prvi izmenjavi se dogovorijo samo algoritmi IKE. Ključ in identiteta prideta na vrsto v IKE_AUTH, transform-set za njima.
+? IKE_SA_INIT uspe, IKE_AUTH pa konča z AUTHENTICATION_FAILED. Kje iščeš?
+= V skupnem ključu in identiteti v profilu
+- V skupini DH in algoritmih predloga IKEv2
+- V transform-set in njegovem načinu
+- V požarnem zidu, ki ustavi UDP 500
+- V poti do omrežja na drugi strani tunela
+- V nastavitvi MTU in MSS na tunelu
+! Ker je prva izmenjava uspela, so algoritmi in UDP 500 v redu. Ostane, kdo si in s katerim ključem to dokažeš.
+? Podružnica z naslovom 203.0.113.14 se ne poveže, druga z 203.0.113.10 se. Kaj popraviš?
+~ crypto ikev2 keyring IKEv2_KEYRING
+~  peer PODRUZNICE
+~   address 203.0.113.8 255.255.255.248
+~   pre-shared-key Skills@2027
+~ crypto ikev2 profile IKEv2_PROFILE_INET
+~  match identity remote address 203.0.113.10 255.255.255.255
+= Naslov v profilu, ker sprejme samo .10
+- Masko v keyringu, ker sega samo do .13
+- Naslov v keyringu, ker mora biti .9
+- Ime peera, ker mora biti enako imenu naprave
+- Masko v keyringu, ker mora biti nadomestna
+- Keyring, ker vsaka podružnica potrebuje svoj peer
+! Keyring /29 pokrije .8 do .15, torej ima ključ za obe. Profil pa z masko /32 sprejme eno samo. Dodaš vrstico za .14 ali uporabiš isti /29.
+? Fizična povezava ima MTU 1500. Koliko podatkov IP prenese čisti GRE brez šifriranja, ne da bi razdelil paket?
+= 1476 bajtov
+- 1400 bajtov
+- 1480 bajtov
+- 1472 bajtov
+- 1460 bajtov
+- 1452 bajtov
+! GRE doda 4 bajte, nova glava IP 20, skupaj 24. 1400 je varna vrednost, ko je dodan še IPsec, 1460 pa največji MSS brez tunela.
+? Podružnica je za domačim usmerjevalnikom, ki dela PAT. Kako potuje šifrirani promet IPsec?
+= ESP v paketih UDP na vratih 4500
+- ESP neposredno, kot protokol IP 50
+- ESP v paketih UDP na vratih 500
+- ESP v seji TCP na vratih 443
+- AH neposredno, kot protokol IP 51
+- ESP v paketih GRE, protokol IP 47
+! PAT potrebuje številke vrat, ESP pa jih nima. IKEv2 zazna NAT in preklopi na UDP 4500 (NAT-T). Na vmesnih zidovih morata biti odprta UDP 500 in 4500.
+? DMVPN faza 2 z EIGRP: poslovalnici poznata omrežji druga druge, promet med njima pa vedno teče prek središča. Kaj manjka v središču?
+= [[no ip next-hop-self eigrp 100]]
+- [[no ip split-horizon eigrp 100]]
+- [[ip nhrp map multicast dynamic]]
+- [[ip nhrp network-id 1]]
+- [[tunnel mode gre multipoint]]
+- [[no ip summary-address eigrp 100]]
+! Središče sebe vpiše kot naslednji skok, zato promet pride k njemu. Brez [[no ip split-horizon]] omrežij sploh ne bi poznali.
 # c-odz|BFD, IP SLA in EEM
-? [[bfd interval 300 min_rx 300 multiplier 3]]: kdaj BFD približno zazna izpad?
-= Po 900 ms
-- Po 300 ms
-- Po 600 ms
-- Po 3 s
-- Po 90 ms
-- Po 1,2 s
-! Čas zaznave je interval krat množitelj: 300 ms × 3.
 ? Na vmesnikih obeh strani je [[bfd interval …]], [[show bfd neighbors]] pa je prazen. Zakaj?
 = Noben protokol še ne uporablja BFD
 - BFD potrebuje svoj naslov Loopback
@@ -549,11 +826,11 @@ window.KVIZ=[
 ! Meritev mora vedno iti prek A: cilj pripneš s statično potjo prek A ali meriš njegov neposredni naslov.
 ? Nastavil si [[ip sla 1]] in [[track 1 ip sla 1 reachability]], a je track ves čas Down. Kaj manjka?
 = [[ip sla schedule 1 life forever start-time now]]
-- [[ip sla responder]] na cilju
+- [[ip sla responder]] na napravi, ki jo meriš
 - [[ip sla enable reaction-alerts]]
 - [[track 1 list boolean and]]
 - [[ip sla logging traps]]
-- [[ip route … track 1]] za cilj meritve
+- [[ip route … track 1]] za pot do cilja meritve
 ! Meritev brez urnika ne teče. Za navaden ping odzivnik na cilju ni potreben.
 ? Program EEM z [[action 1.0 cli command "configure terminal"]] ne naredi ničesar. Kaj je treba dodati pred tem?
 = Ukaz [[enable]] kot prvo dejanje
@@ -564,6 +841,22 @@ window.KVIZ=[
 - Ukaz [[action 0.5 syslog msg]]
 ! EEM začne v uporabniškem načinu, zato je [[configure terminal]] brez [[enable]] neveljaven.
 
+? Naprava A ima [[bfd interval 300 min_rx 300 multiplier 3]], naprava B [[bfd interval 500 min_rx 500 multiplier 3]]. Po kolikšnem času A zazna izpad B?
+= 1500 ms
+- 900 ms
+- 500 ms
+- 1200 ms
+- 2400 ms
+- 1800 ms
+! Velja počasnejša od obeh vrednosti: B pošilja na 500 ms, večkratnik je 3. 900 ms bi bilo, če bi imeli obe strani 300.
+? V OSPF je [[bfd all-interfaces]], na Gi1/0/2 pa ni ukaza [[bfd interval]]. Kaj velja na tej povezavi?
+= Seje BFD ni, izpad zazna dead timer OSPF
+- Seja BFD teče s privzetimi 50 ms
+- Sosedstvo OSPF pade, ker BFD ne odgovori
+- Seja BFD teče z vrednostmi prvega vmesnika
+- Sosedstvo OSPF ostane v stanju INIT
+- Seja BFD teče, a izpada ne sporoči OSPF
+! OSPF se samo prijavi na BFD, časi pa so nastavitev vmesnika. Brez njih BFD na vmesniku ni.
 # c-qos|QoS, požarni zid in multicast
 ? Kaj je razlika med shaping in policing?
 = Shaping presežek zadrži v vrsti, policing ga zavrže ali preoznači
@@ -581,14 +874,6 @@ window.KVIZ=[
 - Presežek se preoznači v DSCP 0 in pošlje
 - Povezava se začasno razširi na 700 kb/s
 ! Prednostna vrsta je ob zasičenju omejena, da ne izstrada drugih. Zagotovljeno najmanjšo širino brez omejitve da [[bandwidth]].
-? Katera vrednost DSCP je EF, ki se uporablja za govor?
-= 46
-- 34
-- 40
-- 26
-- 48
-- 32
-! 34 je AF41 (video), 26 je AF31, 40 je CS5.
 ? Požarni zid po območjih: Gi0/0 je v območju INSIDE, Gi0/1 pa v nobenem. Kaj se zgodi s prometom med njima?
 = Zavrže se
 - Prepusti se, ker par območij ni določen
@@ -610,8 +895,8 @@ window.KVIZ=[
 - Ali je na vseh vmesnikih dense-mode
 - Ali ima izvor naslov iz omrežja sprejemnika
 - Ali je skupina v območju 224.0.0.0/24
-- Ali je na sprejemniku nastavljen naslov 224.0.0.1
-- Ali je TTL vseh paketov natanko 1
+- Ali je sprejemnik v istem VLAN-u kot RP
+- Ali je na sprejemniku IGMP verzije 3
 ! V sparse-mode se izvor in sprejemnik najprej srečata pri RP. Skupin 224.0.0.0/24 usmerjevalniki sploh ne posredujejo.
 ? Kaj je pregled RPF pri multicastu?
 = Paket mora priti po vmesniku, ki vodi nazaj k izvoru
@@ -622,6 +907,14 @@ window.KVIZ=[
 - Usmerjevalnik mora imeti najnižji naslov na segmentu
 ! Če pride po drugem vmesniku, se zavrže, sicer bi nastajale zanke. Zato asimetrične poti multicast pogosto ustavijo.
 
+? V [[class-map match-all GOVOR]] sta vrstici [[match dscp ef]] in [[match dscp af41]]. Kaj ujame?
+= Nobenega paketa
+- Pakete z oznako EF ali AF41
+- Samo pakete z oznako EF
+- Samo pakete z oznako AF41
+- Vse pakete z DSCP od AF41 do EF
+- Pakete EF, AF41 pa v razred class-default
+! Pri [[match-all]] mora veljati vse hkrati, paket pa ima eno samo oznako. Uporabiš [[match-any]] ali obe vrednosti v eni vrstici.
 # c-upr|Dostop, NTP, SNMP in dnevniki
 ? [[logging trap warnings]]: katera sporočila gredo na strežnik syslog?
 = Stopnje 0 do 4
@@ -647,39 +940,15 @@ window.KVIZ=[
 - [[ntp update-calendar]]
 - [[service timestamps log datetime]]
 ! Šele [[ntp authenticate]] vklopi zahtevo po overjanju, pri strežniku pa dodaš še [[key]]. Prefer vpliva samo na izbiro.
-? Katera raven SNMPv3 preveri geslo in tudi šifrira vsebino?
-= [[priv]]
-- [[auth]]
-- [[noauth]]
-- [[v2c]]
-- [[encrypted]]
-- [[rw]]
-! [[auth]] samo overi in zaščiti pred spremembo, vsebina ostane berljiva. v2c ni raven, ampak starejša verzija.
-? SSH ne dela, [[show ip ssh]] izpiše »SSH Disabled«. Kaj je vzrok?
-= Ni para ključev RSA
-- Na VTY je [[transport input telnet]]
-- Ni lokalnega uporabnika
-- Na VTY manjka [[login local]]
-- Ura naprave ni nastavljena
-- Na vmesniku je ACL, ki ustavi TCP 22
-! Strežnik SSH se vklopi, ko obstaja ključ. Ostale tri napake prijavo preprečijo, SSH pa bi bil vseeno Enabled.
-? Zakaj linije VTY 5–15 nastaviš enako strogo kot 0–4?
-= Šesta hkratna prijava sicer dobi linijo z drugačnimi pravili
-- Linije 5–15 so namenjene samo konzoli
-- SSH uporablja samo linije od 5 naprej
-- Brez njih [[access-class]] na 0–4 ne velja
-- Linije 5–15 sicer prevzamejo geslo konzole
-- Linije 5–15 sicer ne prikažejo sporočila dneva
-! Naprava dodeli prvo prosto linijo. Ko je prvih pet zasedenih, velja nastavitev linij 5–15.
 `),
 ...beri('Windows',String.raw`
 # w-ad|AD DS in domenski krmilniki
 ? WIN-AD02 še ni v domeni. Kateri DNS mora imeti, da ga lahko povišaš v dodatni krmilnik?
 = Naslov WIN-AD01
 - Svoj naslov
-- Naslov prehoda
+- Naslov privzetega prehoda
 - 127.0.0.1, nato WIN-AD01
-- 10.1.40.1 kot prehod in javni 8.8.8.8
+- Javni 8.8.8.8, nato WIN-AD01
 - Naslov strežnika DHCP
 ! Domeno najde po zapisih SRV, ki so samo na AD01. Šele po povišanju ima svoj DNS z repliciranimi conami.
 ? Kaj naredi [[Install-WindowsFeature AD-Domain-Services]]?
@@ -723,22 +992,37 @@ window.KVIZ=[
 - Računalnik brez točnega časa ne dobi naslova DHCP
 ! Vozovnice Kerberos imajo časovni žig. Večji zamik pomeni zavrnjeno overjanje.
 ? Po povišanju [[net share]] ne pokaže SYSVOL in NETLOGON. Kaj to pomeni?
-= Krmilnik še ni pripravljen, začetna replikacija ni končana
+= Začetna replikacija še ni končana
 - Deljenje datotek je v požarnem zidu izklopljeno
 - Krmilnik nima vloge Global Catalog
-- V domeni še ni nobenega GPO
+- V domeni še ni nobenega svojega GPO
 - Krmilnik nima nameščenih orodij RSAT
 - Krmilnik je izgubil vlogo PDC Emulator
 ! Deljenji nastaneta, ko se SYSVOL prvič uskladi. Dokler ju ni, krmilnik prijav ne streže pravilno.
-? Zakaj navideznega krmilnika ne smeš klonirati kot navaden strežnik?
-= Nastaneta dva z isto identiteto, replikacija se pokvari
-- Klon izgubi vse zapise DNS
-- Klon lahko deluje samo kot RODC
-- Windows klonirani disk zavrne
-- Klon ne more več pridobiti naslova od DHCP
-- Klon prevzame vse vloge FSMO prvotnega
-! Kopija ima isto ime, SID in identiteto baze. Kloniraj čisto sliko (sysprep) in jo šele nato povišaj.
-
+? Krmilnik DC02 je bil ugasnjen 200 dni, življenjska doba izbrisanih objektov (tombstone) je 180 dni. Kaj narediš?
+= Odstraniš ga iz domene in znova povišaš
+- Prižgeš ga in počakaš na naslednjo replikacijo
+- Prižgeš ga in poženeš [[repadmin /syncall /AdeP]]
+- Prižgeš ga in mu znova nastaviš geslo DSRM
+- Prižgeš ga in nanj preneseš vlogo PDC Emulator
+- Podaljšaš življenjsko dobo na 365 dni in ga prižgeš
+! Po tem času je drugod izbris že pozabljen, zato bi DC02 izbrisane objekte vrnil (lingering objects). Podaljšanje dobe tega za nazaj ne popravi.
+? Strežnik z vlogo RID Master ne dela že več tednov. Kaj bo najprej opaziti?
+= Na krmilniku ni več mogoče ustvariti novih uporabnikov
+- Sprememba gesla na drugem krmilniku ne velja takoj
+- Shema ne sprejme razširitve za LAPS
+- V gozd ni mogoče dodati nove domene
+- Ure odjemalcev se začnejo razhajati
+- Prijava z obstoječimi uporabniki ne uspe
+! Vsak krmilnik ima zalogo RID-ov in dela, dokler je ne porabi. Gesla in čas ureja PDC Emulator, shemo Schema Master, domene Domain Naming Master.
+? DC01 z vlogami FSMO je nepovratno pokvarjen. Kako vloge dobiš na DC02?
+= [[Move-ADDirectoryServerOperationMasterRole]] z možnostjo [[-Force]]
+- [[Move-ADDirectoryServerOperationMasterRole]] brez [[-Force]]
+- [[Install-ADDSDomainController]] z istim imenom DC01
+- [[netdom query fsmo]] na DC02, nato ponovni zagon
+- [[repadmin /syncall]] na DC02, nato ponovni zagon
+- [[Uninstall-ADDSDomainController]] na DC02
+! Brez [[-Force]] se prenos dogovori s starim nosilcem, ki ga ni. Z njim vlogo prevzameš (seize). DC01 potem ne sme več v omrežje.
 # w-ou|OU, uporabniki in skupine
 ? Zakaj GPO ne moreš povezati na vgrajeni Computers v korenu domene?
 = Ker je vsebnik (CN), ne OU
@@ -789,6 +1073,14 @@ window.KVIZ=[
 - Ponovno povezavo deljenja z drugo črko pogona
 ! Članstva so zapisana v žetonu, ki nastane ob prijavi. GPO na članstvo tu ne vpliva.
 
+? [[New-ADUser … -AccountPassword $vrstica.geslo]] pri uvozu iz CSV javi napako o vrsti podatka. Kaj popraviš?
+= Geslo pretvoriš v SecureString
+- Geslo v CSV zapišeš v narekovajih
+- Datoteko CSV shraniš v zapisu UTF-8
+- Dodaš parameter [[-Enabled $true]]
+- Geslo zapišeš kot zgostitev NTLM
+- Parameter zamenjaš s [[-Password]]
+! [[ConvertTo-SecureString $vrstica.geslo -AsPlainText -Force]]. Brez [[-Enabled $true]] bi ukaz uspel, račun pa bi bil onemogočen.
 # w-dnst|DNS
 ? [[Add-DnsServerResourceRecordA … -CreatePtr]] ustvari zapis A, zapisa PTR pa ne. Zakaj?
 = Ni reverzne cone za to omrežje
@@ -818,8 +1110,8 @@ window.KVIZ=[
 = Ostane, ker nima časovnega žiga
 - Izbriše se po seštevku obeh intervalov
 - Izbriše se ob prvem čiščenju
-- Spremeni se v dinamičnega
-- Preimenuje se in označi kot podvojen
+- Ob prvi osvežitvi postane dinamičen
+- Izbriše se, če računalnik več ne odgovarja
 - Ostane samo, če ima ustrezen PTR
 ! Statični zapisi imajo žig 0 in jih čiščenje preskoči, razen če jim staranje ročno vklopiš.
 ? Staranje si vklopil na coni, stari zapisi pa ostajajo tudi po mesecu dni. Kaj manjka?
@@ -834,15 +1126,15 @@ window.KVIZ=[
 = V coni creditbank.com
 - V coni creditbank.local
 - V coni _msdcs.creditbank.local
-- V reverzni coni strežnika CRLCA
-- V datoteki hosts na korenskem CA
-- V coni creditbank.local kot zapis A namesto CNAME
+- V coni pki.creditbank.local
+- V reverzni coni strežnika WIN-CRLCA
+- V posredovalniku za creditbank.com
 ! Odjemalec išče točno ime iz certifikata. Vzdevek v creditbank.local bi bil pki.creditbank.local.
 ? Kateri zapis odjemalec išče, da najde domenski krmilnik?
 = SRV _ldap._tcp.dc._msdcs.<domena>
-- MX _kerberos.<domena>
-- CNAME dc.<domena>
-- TXT _gc._tcp.<domena>
+- SRV _ldap._udp.<domena>
+- CNAME _msdcs.dc.<domena>
+- SRV _kpasswd._tcp.dc._msdcs.<domena>
 - NS skills.<domena>
 - A _msdcs.<domena>
 ! Zapise SRV registrira storitev Netlogon. Če manjkajo, jih obnoviš z njenim ponovnim zagonom.
@@ -855,6 +1147,22 @@ window.KVIZ=[
 - Odgovore partnerja podpiše z DNSSEC
 ! Navadni posredovalnik dobi vse neznane poizvedbe. Kopijo cone hrani sekundarna cona.
 
+? Odjemalec ima strežnika DNS 10.1.40.10 (DC) in 8.8.8.8. Občasno ne najde skills.local. Zakaj?
+= 8.8.8.8 odgovori, da imena ni, in to obvelja
+- 8.8.8.8 ne odgovori, zato poizvedba prepozno pride do DC
+- DC odgovore za skills.local posreduje na 8.8.8.8
+- Odjemalec oba odgovora primerja in izbere javnega
+- DC zavrne odjemalca, ki uporablja še drug strežnik
+- 8.8.8.8 vrne zastarel zapis iz predpomnilnika
+! Odgovor »ne obstaja« je veljaven odgovor. Odjemalci v domeni zato uporabljajo samo domenske strežnike, ti pa imajo posredovalnik.
+? [[nslookup]] ob zagonu izpiše »Default Server: UnKnown«, poizvedbe pa delajo. Kaj manjka?
+= Zapis PTR za naslov strežnika DNS
+- Zapis A za ime strežnika DNS
+- Posredovalnik na strežniku DNS
+- Domenska pripona na odjemalcu
+- Zapis NS v coni skills.local
+- Zapis SRV za storitev DNS
+! nslookup za naslov strežnika poišče ime v reverzni coni. Na razreševanje drugih imen to ne vpliva.
 # w-dhcpt|DHCP
 ? Strežnik DHCP v domeni ima obseg, odjemalci pa ne dobijo naslovov. Storitev teče. Kaj preveriš najprej?
 = Ali je strežnik avtoriziran v AD
@@ -864,29 +1172,21 @@ window.KVIZ=[
 - Ali je maska obsega krajša od /24
 - Ali ima strežnik dinamičen naslov iz istega obsega
 ! Neavtoriziran strežnik v domeni naslovov ne deli ([[Add-DhcpServerInDC]]). Odjemalcu za najem ni treba biti v domeni.
-? Katere možnosti DHCP so privzeti prehod, strežnik DNS in domensko ime?
-= 3, 6, 15
-- 3, 15, 6
-- 1, 6, 66
-- 6, 3, 44
-- 3, 6, 66
-- 6, 15, 3
-! 1 je maska, 66 strežnik TFTP, 44 WINS.
 ? DNS strežnik je nastavljen na ravni strežnika, obsega in rezervacije, vsakič drugače. Kaj dobi rezervirani računalnik?
 = Vrednost z rezervacije
 - Vrednost z obsega
 - Vrednost s strežnika
 - Vse tri vrednosti po vrsti
-- Vrednost, ki je bila nastavljena zadnja
-- Vrednost, ki jo ima že nastavljeno ročno v BIOS-u
+- Vrednost, nastavljeno zadnjo
+- Vrednost z obsega in rezervacije
 ! Bolj natančna raven prepiše splošnejšo: strežnik < obseg < rezervacija.
 ? Zakaj za dinamične posodobitve DNS nastaviš namenski račun, če DHCP teče na krmilniku?
-= Da zapisi niso v lasti računa krmilnika in jih lahko ureja tudi drugi strežnik
-- Ker krmilnik brez njega v DNS ne more pisati
-- Ker se sicer najemi ne shranijo v bazo
-- Da odjemalec ne potrebuje pravice do DNS
-- Ker DHCP sicer ne more ustvariti rezervacij
-- Da se najemi podaljšajo brez povezave z DC
+= Da zapisi niso v lasti računa krmilnika
+- Ker krmilnik v DNS sicer ne more pisati
+- Da lahko odjemalec zapis ureja sam
+- Ker se zapisi PTR sicer ne ustvarijo
+- Da se zapisi ob izteku najema izbrišejo
+- Ker DHCP na krmilniku sicer ni avtoriziran
 ! V varni coni sme zapis spreminjati njegov lastnik. S skupnim računom zapise posodabljata oba strežnika DHCP, krmilnik pa ne uporablja svojih visokih pravic.
 ? Razlika med načinoma failover Load Balance in Hot Standby?
 = Pri Load Balance delita oba, pri Hot Standby eden čaka
@@ -947,29 +1247,21 @@ window.KVIZ=[
 - Tisti, ki je bil ustvarjen zadnji
 ! Manjša številka ima prednost, vedno velja en sam PSO. Če je PSO dodeljen neposredno uporabniku, zmaga ta.
 ? Zakaj poleg zgodovine gesel nastaviš še najnižjo starost 1 dan?
-= Da uporabnik ne zamenja gesla večkrat zapored in se vrne na staro
-- Da ima skrbnik čas za potrditev novega gesla
+= Da se uporabnik ne vrne takoj na staro geslo
 - Da se novo geslo replicira na vse krmilnike
-- Da se račun po menjavi ne zaklene
-- Da se geslo LAPS ne zamenja hkrati
-- Da geslo ne poteče med delovnim časom
+- Da se račun ob pogosti menjavi ne zaklene
+- Da uporabnik geslo zamenja najmanj enkrat na dan
+- Da novo geslo začne veljati šele naslednji dan
+- Da skrbnik menjavo v enem dnevu lahko razveljavi
 ! Brez najnižje starosti zgodovino obideš v nekaj minutah.
 ? [[LockoutDuration 0]] v politiki zaklepanja pomeni:
 = Račun ostane zaklenjen, dokler ga skrbnik ne odklene
 - Zaklepanje je izklopljeno
 - Račun se odklene takoj po pravilnem geslu
-- Račun je zaklenjen do polnoči
-- Račun se odklene po 30 minutah
-- Račun se ob zaklepu izbriše iz skupin
+- Račun se zaklene že ob prvem napačnem geslu
+- Račun se odklene po privzetih 30 minutah
+- Račun je zaklenjen, dokler se števec ne ponastavi
 ! Zaklepanje izklopi [[LockoutThreshold 0]], ne trajanje 0.
-? GPO na računalnik ne učinkuje. S čim najhitreje vidiš, ali je bil uporabljen ali zavrnjen in zakaj?
-= [[gpresult /h C:\r.html]]
-- [[gpupdate /force]]
-- [[Get-GPO -All]]
-- [[repadmin /showrepl]]
-- [[Get-GPOReport -All -ReportType Xml]]
-- [[dcdiag /test:sysvolcheck]]
-! Poročilo našteje uporabljene in zavrnjene politike z razlogom. [[gpupdate]] samo osveži, [[Get-GPO]] pa pokaže, kaj obstaja v domeni.
 ? Iz varnostnega filtra GPO odstraniš Authenticated Users in dodaš skupino uporabnikov. Politika ne dela več. Kaj manjka?
 = Pravica branja za računalnike
 - Pravica Apply za skrbnike domene
@@ -979,6 +1271,38 @@ window.KVIZ=[
 - Pravica Read za skupino Domain Admins
 ! Politiko uporabnika bere računalnik v svojem imenu. Authenticated Users ali Domain Computers zato potrebujejo vsaj Read.
 
+? GPO A na domeni in GPO B na OU nastavljata isto vrednost, oba sta Enforced. Kateri obvelja v tej OU?
+= A, ker pri Enforced zmaga višja raven
+- B, ker se OU obdela zadnja
+- B, ker je bližje uporabniku
+- Tisti z nižjo številko link order
+- Nobeden, obvelja privzeta vrednost
+- Tisti, ki je bil spremenjen zadnji
+! Brez Enforced bi zmagal B. Enforced vrstni red obrne: nižja raven višje ne more preglasiti.
+? Na isti OU sta povezana GPO z link order 1 in 2, oba nastavljata isto vrednost. Kateri obvelja?
+= Link order 1, ker se obdela zadnji
+- Link order 2, ker se obdela zadnji
+- Link order 1, ker se obdela prvi
+- Link order 2, ker ima večjo težo
+- Tisti, ki je bil povezan prej
+- Tisti z ožjim varnostnim filtrom
+! Povezave na isti ravni se obdelajo od največje številke proti 1. Kar se obdela zadnje, ostane.
+? Loopback je v načinu Merge. GPO uporabnika in GPO na OU računalnika nastavita isto uporabniško vrednost. Kaj obvelja?
+= Vrednost iz GPO na OU računalnika
+- Vrednost iz GPO na OU uporabnika
+- Strožja od obeh vrednosti
+- Nobena, v načinu Merge se izključita
+- Vrednost iz GPO z nižjo številko link order
+- Vrednost iz politike na ravni domene
+! Pri Merge se politike računalnika obdelajo za uporabnikovimi, zato ob sporu zmagajo. Pri Replace se uporabnikove sploh ne berejo.
+? Preusmeritev map (Folder Redirection) si nastavil v GPO in pognal [[gpupdate /force]]. Mapa je še vedno lokalna. Kaj sledi?
+= Odjava in ponovna prijava uporabnika
+- Ponovni zagon krmilnika domene
+- [[gpupdate /target:computer]] na odjemalcu
+- Povezava GPO tudi na OU z računalniki
+- Vklop loopback v načinu Replace
+- Vklop Enforced na povezavi GPO
+! Preusmeritev map in namestitev programov se izvedeta samo ob prijavi oziroma zagonu, ne med delom.
 # w-laps|LAPS
 ? V politiki LAPS si nastavil dolžino in kompleksnost, gesel v AD pa ni. Kaj je najverjetneje izpuščeno?
 = Backup directory ni nastavljen na Active Directory
@@ -996,24 +1320,7 @@ window.KVIZ=[
 - Skrbnikom dovoli ponastavitev gesla računalnika
 - Na OU poveže privzeti GPO za LAPS
 ! Branje daš z [[Set-LapsADReadPasswordPermission]], shemo razširi [[Update-LapsADSchema]], takojšnjo menjavo pa naredi [[Reset-LapsPassword]] na računalniku.
-? Kolikokrat v gozdu poženeš [[Update-LapsADSchema]]?
-= Enkrat
-- Na vsakem krmilniku posebej
-- Na vsakem upravljanem računalniku
-- Ob vsaki novi OU
-- Po vsaki spremembi politike gesel
-- Na vsaki lokaciji AD enkrat
-! Shema je skupna celemu gozdu in se replicira.
-
 # w-pki1|PKI: korenski CA
-? Zakaj je korenski CA izklopljen in zunaj domene?
-= Njegov zasebni ključ tako ni dosegljiv po omrežju
-- Ker Standalone CA v domeni ne deluje
-- Da odjemalci ne potrebujejo njegovega certifikata
-- Ker domena dovoli samo en CA
-- Ker korenski CA zna izdati samo en certifikat
-- Da njegov CRL nikoli ne poteče
-! Če napadalec dobi ključ korena, pade cela PKI. Standalone CA v domeni sicer lahko deluje. Odjemalci morajo korenu še vedno zaupati.
 ? CAPolicy.inf si v C:\Windows kopiral po namestitvi AD CS. Kaj je z nastavitvami?
 = Pri namestitvi niso bile upoštevane
 - Veljajo po [[Restart-Service certsvc]]
@@ -1055,13 +1362,21 @@ window.KVIZ=[
 - Ker SUBCA sicer zavrne certifikat korena
 ! Izklopljen CA ne more objavljati vsak dan. SUBCA, ki je stalno prižgan, ima kratek CRL in delta.
 
+? ROOTCA je bil ugasnjen 7 mesecev, njegov CRL velja 6 mesecev. Kaj se zgodi najprej?
+= Storitev certsvc na SUBCA se ne zažene
+- SUBCA sam podpiše nov CRL za korenski CA
+- Odjemalci korenskemu certifikatu ne zaupajo več
+- Certifikat korenskega CA poteče skupaj s CRL
+- Težave ni, ker je korenski CA zaupanja vreden
+- Težave ni, ker SUBCA objavlja svoj delta CRL
+! CRL korena lahko podpiše samo koren. Prižgeš ga, objaviš s [[certutil -crl]] in datoteko kopiraš na CDP.
 # w-pki2|PKI: SUBCA, CRL in predloge
 ? Storitev certsvc na SUBCA se ne zažene, koda 0x80092013. Kaj to pomeni?
-= Preklica ni mogoče preveriti, ker CRL korena ni dosegljiv
-- Certifikat SUBCA je preklican
+= CRL korenskega CA ni dosegljiv ali je potekel
+- Certifikat SUBCA je na korenskem CA preklican
 - Zasebni ključ ne ustreza certifikatu
 - Ime CA v certifikatu je napačno
-- Predloga certifikata ni objavljena
+- Predloga za SUBCA na korenskem CA ni objavljena
 - Baza CA že vsebuje drug certifikat
 ! Preveri DNS pki, spletni strežnik in ali je datoteka root.crl res na naslovu iz certifikata. Certifikat ni pokvarjen.
 ? Osnovni CRL se prek spleta prenese, delta CRL pa vrne napako 404.11. Kaj nastaviš v IIS?
@@ -1075,10 +1390,10 @@ window.KVIZ=[
 ? Zakaj naj bo naslov CDP [[http]] in ne [[https]]?
 = Za preverjanje certifikata strežnika bi spet potreboval CRL
 - Ker IIS datotek .crl prek TLS ne streže
-- Ker CRL vsebuje zasebne ključe
-- Ker je https počasnejši od LDAP
+- Ker CRL vsebuje podatke, ki niso za javnost
+- Ker certifikat strežnika ne sme izdati isti CA
 - Ker https deluje samo znotraj domene
-- Ker bi se zgostitev CRL pri prenosu spremenila
+- Ker odjemalec pri https CRL vedno vzame iz predpomnilnika
 ! Nastal bi krog. CRL je podpisan, zato šifriranje prenosa ni potrebno.
 ? SUBCA ne more objaviti CRL v \\WIN-CRLCA\CRL. Pravice deljenja so Full Control. Kaj preveriš?
 = Pravice NTFS za račun WIN-SUBCA$
@@ -1091,10 +1406,10 @@ window.KVIZ=[
 ? V nastavitvi CRLPublicationURLs je predpona [[65:]]. Kaj pomeni?
 = Sem objavi osnovni in delta CRL
 - Ta naslov vpiši v CDP izdanih certifikatov
-- Objavi CRL 65-krat na leto
-- Objavi samo delta CRL prek LDAP
-- Objavi osnovni CRL vsakih 65 ur
+- Sem objavi osnovni CRL, delta pa ne
+- Sem objavi delta CRL, osnovnega pa ne
 - Ta naslov vpiši v razširitev AIA
+- Naslov delta CRL vpiši v osnovni CRL
 ! 65 = 1 (objavi CRL) + 64 (objavi delta). V CDP gre naslov z 2, v CRL za iskanje delta s 4, skupaj 6.
 ? Prilagojena predloga je v certtmpl.msc, pri zahtevi certifikata pa je ni. Kaj najprej?
 = Predlogo objaviš na CA
@@ -1131,21 +1446,21 @@ window.KVIZ=[
 ? Root si objavil s [[certutil -dspublish -f root.cer RootCA]]. Odjemalec v domeni mu še ne zaupa. Kaj sproži prenos?
 = [[gpupdate /force]] na odjemalcu
 - [[certutil -crl]] na ROOTCA
-- [[iisreset]] na CRLCA
-- [[repadmin /kcc]] na odjemalcu
+- [[certutil -pulse]] na ROOTCA
+- [[repadmin /kcc]] na krmilniku
 - [[Restart-Service certsvc]] na SUBCA
-- [[Update-LapsADSchema]] na krmilniku
+- [[iisreset]] na CRLCA
 ! Odjemalci objavljene korene iz AD prenesejo ob osvežitvi politike ali vpisovanja certifikatov.
 
+? Odjemalci zaupajo korenskemu CA, spletna stran pa nekaterim javi neznanega izdajatelja. Strežnik pošilja samo svoj certifikat. Kaj manjka?
+= Certifikat SUBCA v verigi, ki jo pošilja strežnik
+- Certifikat ROOTCA v verigi, ki jo pošilja strežnik
+- Ime strani v polju Subject Alternative Name
+- Dosegljiv CRL, ki ga objavlja SUBCA
+- Zasebni ključ v shrambi na odjemalcu
+- Namen Server Authentication v predlogi
+! Odjemalec mora sestaviti pot do korena. Nekateri vmesni certifikat že imajo ali ga prenesejo prek AIA, zato napaka ni povsod.
 # w-dat|Datoteke, DFS in kvote
-? Deljenje dovoli Everyone Full Control, NTFS pa skupini samo Read. Kaj lahko uporabnik naredi prek omrežja?
-= Samo bere
-- Vse, ker je deljenje širše
-- Vse, razen brisanja mape
-- Nič, ker sta pravici različni
-- Bere in ustvarja nove datoteke
-- Vse, če je lokalni skrbnik svojega računalnika
-! Prek omrežja velja strožja od obeh. Ob prijavi na strežniku samem štejejo samo pravice NTFS.
 ? Uporabnik naj map, ki jih ne sme brati, sploh ne vidi. Kaj vklopiš?
 = Access-based enumeration
 - Blokado dedovanja NTFS
@@ -1170,14 +1485,6 @@ window.KVIZ=[
 - Šifrira promet med odjemalcem in strežnikom
 - Uporabniku izbere strežnik z najnovejšo datoteko
 ! Imenski prostor samo usmerja. Če imaš dva cilja brez replikacije, uporabniki vidijo različne datoteke.
-? Kaj je razlika med trdo in mehko kvoto FSRM?
-= Trda prepreči zapis, mehka samo obvešča
-- Trda velja za mapo, mehka za uporabnika
-- Trda velja takoj, mehka po 24 urah
-- Trda šteje datoteke, mehka velikost
-- Trda velja za deljenje, mehka za NTFS
-- Trdo nastavi skrbnik, mehko uporabnik sam
-! Enako je pri filtrih: aktivni prepreči, pasivni samo zapiše.
 ? Za vsako novo podmapo oddelka naj samodejno velja 5 GB. Kaj uporabiš?
 = Auto apply kvoto na nadrejeni mapi
 - Navadno kvoto na nadrejeni mapi
@@ -1187,14 +1494,38 @@ window.KVIZ=[
 - Pravico NTFS z omejitvijo velikosti
 ! Navadna kvota bi omejila vse skupaj. Kvota NTFS šteje po uporabniku na pogonu.
 
+? Mapa podeduje [[Deny Write]] za skupino Pripravniki, na sami mapi pa je izrecno [[Allow Modify]] za Prodaja. Ana je v obeh. Ali lahko piše?
+= Da, ker je dovoljenje izrecno, prepoved pa podedovana
+- Da, ker Modify vsebuje več pravic kot Write
+- Da, ker se pravice obeh skupin seštejejo, prepoved pa je samo ena
+- Ne, ker prepoved vedno velja pred dovoljenjem
+- Ne, ker podedovane pravice veljajo pred izrecnimi
+- Ne, ker članstvo v dveh skupinah pravice izniči
+! Vrstni red: izrecni deny, izrecni allow, podedovani deny, podedovani allow. »Deny vedno zmaga« drži samo na isti ravni.
+? Skupini daš [[icacls D:\Deli /grant "Prodaja:(CI)M"]]. Kaj velja za datoteke, ki nastanejo v D:\Deli?
+= Od te pravice ne podedujejo nič
+- Podedujejo pravico Modify
+- Podedujejo samo pravico branja
+- Podedujejo jo šele v podmapah
+- Podedujejo jo, mapa sama pa ne
+- Podedujejo jo po ponovni prijavi
+! (CI) deduje samo na mape, (OI) na datoteke. Običajno želiš [[(OI)(CI)M]].
+? Deljenje dovoli skupini Prodaja samo Read, NTFS pa Modify. Ana iz Prodaje sedi neposredno za strežnikom in odpre D:\Deli. Kaj lahko?
+= Spreminja datoteke, ker pravice deljenja lokalno ne veljajo
+- Samo bere, ker velja strožja od obeh pravic
+- Samo bere, ker ima deljenje prednost pred NTFS
+- Spreminja datoteke, ker se pravici seštejeta
+- Nič, ker je mapa dostopna samo prek deljenja
+- Spreminja datoteke, ker ima Modify prednost pred Read
+! Pravice deljenja se preverijo samo ob dostopu prek omrežja (\\strežnik\deljenje). Prek omrežja bi Ana samo brala.
 # w-var|Varnost, RDP in AppLocker
 ? Ustvariš prvo pravilo AppLocker za izvršljive datoteke, brez privzetih. Kaj se zgodi, ko politika velja?
-= Vse, česar pravilo ne dovoli, je prepovedano, tudi sistemski programi
-- Prepovedan je samo program iz pravila
-- Pravilo samo beleži, dokler ne dodaš drugega
-- Omejeni so samo lokalni skrbniki
-- Dovoljeno ostane vse, kar je podpisal Microsoft
-- Prepovedani so samo skripti in namestitveni programi
+= Prepovedano je vse, česar pravilo ne dovoli
+- Prepovedano je samo, kar pravilo izrecno navede
+- Prepovedani so samo programi brez podpisa
+- Pravilo samo beleži, dokler ni privzetih pravil
+- Prepovedani so samo programi zunaj C:\Windows
+- Omejeni so uporabniki, lokalni skrbniki pa ne
 ! Zbirka z vsaj enim pravilom dovoli samo našteto. Zato najprej privzeta pravila za Windows in Program Files.
 ? Politika AppLocker je na odjemalcu, prepovedani program pa se zažene. Katera storitev ne teče?
 = Application Identity
@@ -1209,34 +1540,50 @@ window.KVIZ=[
 - Po izdajatelju
 - Po poti
 - Po imenu datoteke
-- Po velikosti in datumu datoteke
+- Po imenu in različici
 - Po lastniku datoteke
 ! Brez podpisa pravilo izdajatelja ne gre, pot pa se spreminja. Slabost: po posodobitvi programa je treba novo zgostitev.
-? Kaj doda NLA pri oddaljenem namizju?
-= Uporabnika preveri, preden ustvari sejo
-- Povezavo preseli na vrata 443
-- Zahteva pametno kartico
-- Dovoli samo računalnike iz domene
-- Promet RDP stisne in pospeši
-- Zaklene račun po prvi napačni prijavi
-! Strežnik nepreverjenim ne porabi virov za prijavno okno, zato je napadalna površina manjša.
 ? V registru je fDenyTSConnections = 0, a povezava RDP od drugod ne uspe. Kaj je najverjetneje?
 = Požarni zid nima vklopljene skupine Remote Desktop
-- Vrednost mora biti 1
+- Vrednost mora biti 1, nato ponovni zagon
 - Manjka vloga Remote Desktop Services
-- Uporabnik mora biti Enterprise Admin
-- Strežnik nima javnega certifikata
-- Storitev Remote Registry je izklopljena
+- Uporabnik mora biti v skupini Domain Admins
+- Strežnik nima certifikata, ki ga je izdal javni CA
+- Storitev Remote Registry na strežniku ne teče
 ! 0 pomeni »ne zavračaj«. Za skrbniški dostop vloga RDS ni potrebna.
 ? Pravilo požarnega zidu TCP 445 dovoli, drugo isti promet blokira. Kaj velja?
-= Blokada
-- Dovoljenje
-- Pravilo, ustvarjeno prej
-- Pravilo z manjšo številko
-- Pravilo, ki ima krajše ime
+= Prepoved, ker velja pred dovoljenjem
+- Dovoljenje, ker velja pred prepovedjo
+- Pravilo, ki je bilo ustvarjeno prej
 - Pravilo z ožjim obsegom naslovov
+- Pravilo, ki ga je postavil GPO
+- Privzeto dejanje profila, ker se izničita
 ! V Windows izrecna blokada prevlada nad navadnim dovoljenjem, vrstnega reda ni.
 
+? Uporabnik je v skupini Remote Desktop Users, na domenski krmilnik pa se prek RDP ne more prijaviti. Zakaj?
+= Politika krmilnikov to pravico daje samo skrbnikom
+- Na krmilniku skupina Remote Desktop Users ne obstaja
+- Krmilnik dovoli RDP samo brez preverjanja NLA
+- Uporabnik mora biti v skupini Domain Computers
+- Krmilnik potrebuje vlogo Remote Desktop Session Host
+- Uporabnik mora imeti geslo, krajše od 30 dni
+! Pravico Allow log on through Remote Desktop Services na krmilnikih določa politika (Default Domain Controllers Policy) in je privzeto samo za Administrators.
+? AppLocker dovoli vse podpisane programe in prepoveduje pot [[C:\Temp\*]]. Uporabnik v C:\Temp zažene podpisan program. Kaj se zgodi?
+= Ne zažene se, ker prepoved velja pred dovoljenjem
+- Zažene se, ker je pravilo po izdajatelju bolj natančno
+- Zažene se, ker se pravila po izdajatelju preverijo prva
+- Ne zažene se, ker se pravila po poti preverijo prva
+- Zažene se, v dnevnik pa se zapiše opozorilo
+- Ne zažene se, ker AppLocker sprejme samo eno vrsto pravil
+! Vrsta pravila in vrstni red nista pomembna: če se ujema katerikoli Deny, program ne teče.
+? Pravilo požarnega zidu dovoli RDP samo za profil Domain. Strežnik v domeni je dobil nov naslov DNS in krmilnika ne najde več. Kaj bo z RDP?
+= Ne dela, ker omrežje ni več prepoznano kot domensko
+- Dela, ker je strežnik še vedno član domene
+- Dela, ker se profil določi samo ob vključitvi v domeno
+- Ne dela, ker pravilo brez krmilnika izgubi podpis
+- Dela, a samo za lokalne uporabnike strežnika
+- Ne dela, ker se požarni zid brez krmilnika ugasne
+! Profil Domain velja, ko je krmilnik na tem omrežju dosegljiv. Sicer velja Public ali Private. Preveriš z [[Get-NetConnectionProfile]].
 # w-dia|Diagnostika, lokacije in čas
 ? Kateri ukaz najhitreje pokaže povzetek napak replikacije vseh krmilnikov?
 = [[repadmin /replsummary]]
@@ -1247,37 +1594,45 @@ window.KVIZ=[
 - [[net share]]
 ! [[/syncall]] replikacijo sproži, [[dcdiag /test:dns]] preveri DNS, [[nltest]] pa pove, kateri krmilnik je našel odjemalec.
 ? Prijava javi, da zaupanje med računalnikom in domeno ni uspelo. Kaj popraviš brez izstopa iz domene?
-= [[Test-ComputerSecureChannel -Repair]]
+= [[Test-ComputerSecureChannel]] s popravilom
 - [[gpupdate /force]]
-- [[Reset-LapsPassword]]
-- [[ipconfig /registerdns]]
-- [[nltest /dsregdns]]
+- [[Reset-LapsPassword]] na tem računalniku
+- [[ipconfig /registerdns]] in ponovna prijava
+- [[nltest /dsregdns]] na krmilniku domene
 - [[netdom query fsmo]]
 ! Geslo računa računalnika se ne ujema več, pogosto po vrnitvi na posnetek. Ukaz ga ponastavi, pri tem potrebuješ račun domene.
 ? Odjemalci v Mariboru se prijavljajo na krmilniku v Ljubljani, čeprav imajo svojega. Kaj manjka?
 = Njihovo podomrežje ni dodeljeno lokaciji MARIBOR
 - Krmilnik v Mariboru nima vloge PDC
 - V Mariboru ni strežnika DHCP
-- Na odjemalcih ni nastavljen WINS
-- V DNS manjka zapis CNAME za Maribor
+- Odjemalci imajo DNS krmilnika v Ljubljani
+- Povezava med lokacijama ima previsoko ceno
 - Krmilnik v Mariboru je Global Catalog
 ! Lokacijo odjemalec določi po podomrežju. Brez ujemanja dobi katerikoli krmilnik.
 ? Z [[New-ADReplicationSite]] ustvariš lokacijo in vanjo premakneš krmilnik, replikacija pa se ne vzpostavi. Kaj preveriš?
 = Ali je lokacija v povezavi (site link)
-- Ali ima lokacija svojo domeno
-- Ali je v lokaciji vsaj en odjemalec
-- Ali je lokacija povezana z GPO
-- Ali ima krmilnik v njej nov naslov MAC
-- Ali je vklopljen AD Recycle Bin
+- Ali ima lokacija svoj obseg DHCP
+- Ali ima lokacija svojo cono DNS
+- Ali je krmilnik v njej tudi Global Catalog
+- Ali je vloga PDC Emulator v isti lokaciji
+- Ali je v lokaciji že kakšen odjemalec
 ! Nova lokacija iz PowerShella ni v nobeni povezavi, zato KCC ne more načrtovati poti.
-? Ping do DC01 dela, prijava v domeno ne. Kako preveriš, ali je dosegljiv LDAP?
-= [[Test-NetConnection dc01 -Port 389]]
-- [[Resolve-DnsName dc01 -Type PTR]]
-- [[tracert dc01]]
-- [[arp -a]]
-- [[Test-Path \\dc01\c$]]
-- [[nslookup dc01]]
-! Ping pove samo, da naprava odgovarja na ICMP. Vrata TCP preveri samo prva možnost.
+? Lokaciji Ljubljana in Maribor povezuje site link s privzetimi nastavitvami. Uporabnika ustvariš v Ljubljani. Kdaj ga najpozneje pričakuješ v Mariboru?
+= V 180 minutah
+- V 15 minutah
+- V 15 sekundah
+- V 5 minutah
+- V 60 minutah
+- V 24 urah
+! Med lokacijami je privzeti razmik 180 minut, najmanjši 15. Znotraj lokacije se sprememba razpošlje v sekundah.
+? [[w32tm /query /source]] na krmilniku s PDC Emulator vrne »Local CMOS Clock«. Kaj to pomeni?
+= Zunanji vir časa ni nastavljen ali ni dosegljiv
+- Čas dobiva od drugega krmilnika v domeni
+- Čas dobiva od gostitelja navideznih strojev
+- To je pravilno, ker je PDC vrh domene
+- Storitev W32Time na krmilniku ne teče
+- Krmilnik je vlogo PDC predal drugemu
+! Cela domena sledi PDC, ta pa zdaj samo svoji uri. Nastaviš [[w32tm /config /manualpeerlist:… /syncfromflags:manual /reliable:yes /update]].
 `),
 ...beri('Linux',String.raw`
 # l-nett|Omrežje in ime
@@ -1305,23 +1660,14 @@ window.KVIZ=[
 - [[iface ens192 inet dhcp]]
 - [[up ip link show]]
 ! Brez auto (ali allow-hotplug ens192) ga ifupdown ob zagonu ne vklopi, ročni [[ifup ens192]] pa deluje.
-? Kako najhitreje vidiš naslove vseh vmesnikov v kratki obliki?
-= [[ip -br a]]
-- [[ip r]]
-- [[ss -tulpn]]
-- [[ip neigh]]
-- [[ip -s link]]
-- [[nmcli dev wifi]]
-! [[ip r]] so poti, [[ss]] vrata, [[ip neigh]] tabela sosedov (ARP).
-? Strežnik doseže naprave v svojem omrežju, drugih pa ne. Kaj preveriš najprej?
-= [[ip route]]: ali obstaja vrstica default
-- [[ip neigh]]: ali je prehod v tabeli
-- [[resolvectl status]]: ali je DNS pravi
-- [[ss -tulpn]]: ali posluša na vratih 53
-- [[hostname -f]]: ali je ime popolno
-- [[ip link]]: ali je vmesnik v stanju UP
-! Brez privzete poti paket sploh nima kam. Tabela sosedov pove nekaj šele, ko pot obstaja.
-
+? [[curl http://192.168.50.30]] takoj vrne »Connection refused«. Kaj že veš?
+= Strežnik je dosegljiv, na vratih 80 pa nič ne sprejema
+- Strežnik je dosegljiv, požarni zid pa pakete tiho zavrže
+- Strežnik ni dosegljiv, ker do njega ni poti
+- Spletna storitev teče, a strani ni našla
+- Spletna storitev teče, a zahteva HTTPS
+- Strežnik je ugasnjen, odgovori pa prehod
+! Zavrnitev je odgovor RST: nihče ne posluša ali pa zid zavrača z reject. Pri drop bi čakal do »timed out«, pri manjkajoči strani bi dobil 404.
 # l-aptt|apt in paketi iz ISO
 ? V sources.list imaš [[deb file://mnt/ISO trixie main]]. Kaj se zgodi?
 = Napaka, ker pot potrebuje tri poševnice
@@ -1355,20 +1701,11 @@ window.KVIZ=[
 - [[apt show --installed]]
 - [[dpkg -s paket]]
 ! [[dpkg -L]] našteje datoteke nameščenega paketa, [[apt-mark hold]] zamrzne različico.
-? Kateri paket vsebuje datoteko /usr/sbin/sshd, ki je že na sistemu?
-= Pove [[dpkg -S /usr/sbin/sshd]]
-- Pove [[dpkg -L /usr/sbin/sshd]]
-- Pove [[apt search sshd]]
-- Pove [[which sshd]]
-- Pove [[apt-cache depends sshd]]
-- Pove [[dpkg -c /usr/sbin/sshd]]
-! -S išče po datoteki, -L po paketu. [[which]] vrne samo pot.
-
 # l-sshu|Uporabniki, sudo in SSH
 ? [[usermod -G docker ana]] brez [[-a]]: kaj je posledica?
-= Ana ostane samo v skupini docker, iz drugih dodatnih izpade
-- Ana dobi docker kot dodatno skupino
-- Ani se zamenja glavna skupina
+= Ana izpade iz vseh drugih dodatnih skupin
+- Ana dobi docker kot še eno dodatno skupino
+- Ani se glavna skupina zamenja z docker
 - Ukaz javi napako
 - Ani se domača mapa prestavi v /home/docker
 - Ukaz skupino docker najprej ustvari
@@ -1382,9 +1719,9 @@ window.KVIZ=[
 - Datoteka mora pripadati skupini sudo
 ! Preskočene so tudi datoteke, ki se končajo z ~. Ime naj bo npr. lin_admins, pravice 0440, sintakso preveri [[visudo -c]].
 ? V sshd_config si nastavil [[PasswordAuthentication no]], gesla pa še delujejo. V /etc/ssh/sshd_config.d/ je datoteka z [[yes]]. Zakaj zmaga ta?
-= Pri sshd velja prva prebrana vrednost, Include je na vrhu
+= Pri sshd obvelja vrednost, ki je prebrana prva
 - Datoteke v mapi .d vedno prepišejo glavno
-- Vrednost yes je močnejša od no
+- Pri nasprotju obvelja manj stroga vrednost
 - sshd glavne datoteke ob obstoječi mapi .d ne bere
 - Datoteke v mapi .d se preberejo zadnje
 - Geslo je dovoljeno, dokler obstaja ssh-agent
@@ -1413,15 +1750,30 @@ window.KVIZ=[
 - Samo root sme spreminjati pravice mape
 - Mapa je deljena prek Sambe
 ! To je setgid. Brisanje samo svojih datotek omeji sticky bit (t na koncu).
-? Uporabnik naj datoteko bere in piše, skupina bere, ostali nič. Katere pravice?
-= 640
-- 644
-- 660
-- 750
-- 600
-- 740
-! 6 = rw, 4 = r, 0 = nič. 644 bi dovolil branje vsem, 750 je za mape in programe.
-
+? Na konec sshd_config, za blok [[Match User ana]], dodaš [[PermitRootLogin no]]. Root se še vedno prijavi. Zakaj?
+= Vrstica spada v blok Match in velja samo za ano
+- Vrstica velja šele po [[systemctl daemon-reload]]
+- Root je izjema, dokler je v skupini sudo
+- Vrednost mora biti [[prohibit-password]]
+- Blok Match nastavitve pod seboj izklopi
+- Vrstica mora biti v datoteki ssh_config
+! Blok Match traja do naslednjega Match ali konca datoteke. Splošne nastavitve morajo biti pred njim. Preveriš s [[sshd -T]].
+? V sudoers sta po vrsti [[%admins ALL=(ALL) NOPASSWD: ALL]] in [[%admins ALL=(ALL) ALL]]. Ali sudo vpraša za geslo?
+= Da, ker obvelja zadnje ujemanje
+- Ne, ker obvelja prvo ujemanje
+- Ne, ker je NOPASSWD močnejši
+- Da, ker je geslo pri skupinah obvezno
+- Ne, ker se pravili združita
+- Da, ker je NOPASSWD dovoljen samo za en ukaz
+! Pri sudoers velja zadnja ustrezna vrstica, pri sshd_config pa prva prebrana vrednost. Ravno obratno.
+? Uporabnik ima [[umask 027]]. Kakšne pravice dobita nova datoteka in nova mapa?
+= 640 in 750
+- 750 in 750
+- 644 in 755
+- 640 in 640
+- 660 in 770
+- 600 in 750
+! Datoteka začne s 666, mapa s 777. Umask odvzame skupini pisanje (2), ostalim vse (7).
 # l-bindt|DNS: BIND
 ? V coni lab.local je vrstica [[@ IN NS lin-proxy01.lab.local]] brez pike na koncu. Kako jo razume BIND?
 = lin-proxy01.lab.local.lab.local
@@ -1431,21 +1783,13 @@ window.KVIZ=[
 - lab.local.lin-proxy01
 - Kot zapis, ki kaže na korensko cono
 ! Imenu brez končne pike doda ime cone. Sintaksa je pravilna, zato napako pokaže šele [[named-checkzone]], ker tak NS nima naslova.
-? Spremenil si zapis na glavnem strežniku, sekundarni pa vrača starega. Kaj si pozabil?
-= Povečati serial v SOA
-- Povečati TTL zapisa
-- Dodati zapis PTR
-- Dodati sekundarnega v [[forwarders]]
-- Spremeniti ime datoteke cone
-- Skrajšati čas expire v SOA
-! Sekundarni cono prenese samo, če je serial višji od njegovega.
 ? [[named-checkconf]] ne javi napake, cona pa se ne naloži. S čim nadaljuješ?
-= [[named-checkzone lab.local /etc/bind/db.lab.local]]
+= [[named-checkzone]] za cono lab.local
 - [[rndc flush]]
-- [[dig lab.local SOA @8.8.8.8]]
+- [[dig]] za zapis SOA na 8.8.8.8
 - [[named-checkconf -p]]
-- [[dig -x 192.168.50.21]]
-- [[systemctl enable named]]
+- [[dig -x]] za naslov strežnika
+- [[systemctl enable]] za storitev named
 ! Brez [[-z]] named-checkconf vsebine con ne preveri. [[-p]] samo izpiše nastavitve, [[rndc flush]] sprazni predpomnilnik.
 ? Pogled za vse (any) je v named.conf pred pogledom za notranje omrežje. Kaj se zgodi?
 = Tudi notranji dobijo odgovore iz pogleda any
@@ -1472,14 +1816,30 @@ window.KVIZ=[
 - [[dig @192.168.50.21 192.168.50.11 A]]
 ! -x sam sestavi ime 11.50.168.192.in-addr.arpa. Tretja možnost išče PTR za dobesedno ime »192.168.50.11«.
 ? Zakaj javni strežnik DNS neznanim odjemalcem ne sme dovoliti rekurzije?
-= Napadalci ga izrabijo za ojačene napade na druge
+= Ker bi bil uporaben za napade na druge
 - Ker bi jim pokazal celotno vsebino con
 - Ker rekurzija izklopi predpomnilnik
-- Ker rekurzija deluje samo prek TCP
+- Ker mora pri rekurziji odgovoriti prek TCP
 - Ker bi s tem lahko spreminjali zapise
 - Ker rekurzija razkrije ključ DNSSEC
 ! Majhna poizvedba s ponarejenim izvorom sproži velik odgovor proti žrtvi. Izpis con omejuje [[allow-transfer]].
 
+? Sekundarni strežnik v dnevniku zapiše »Transfer status: REFUSED«. Kaj popraviš na primarnem?
+= Sekundarnega dodaš v [[allow-transfer]]
+- Sekundarnega dodaš v [[allow-query]]
+- Sekundarnega dodaš v [[allow-recursion]]
+- Sekundarnega dodaš v [[also-notify]]
+- Sekundarnega dodaš v [[forwarders]]
+- Povečaš serial v zapisu SOA
+! REFUSED pomeni, da strežnik je dosegljiv, a prenosa ne dovoli. [[also-notify]] samo obvesti o spremembi, serial pa odloča, ali je prenos potreben.
+? V coni sta vrstici [[www IN CNAME splet]] in [[www IN A 192.168.50.30]]. Kaj se zgodi?
+= Cona se ne naloži, ker CNAME ne sme imeti drugih zapisov
+- Odgovori izmenično enkrat z A, drugič s CNAME
+- Obvelja zapis A, ker je bolj neposreden
+- Obvelja CNAME, ker je v datoteki prvi
+- Obvelja zadnja vrstica, prva se preskoči z opozorilom
+- Naloži se, [[www]] pa vrne oba zapisa hkrati
+! Ime s CNAME je samo vzdevek. [[named-checkzone]] javi »CNAME and other data«.
 # l-dbt|MariaDB in LAMP
 ? Uporabnik 'zabbix'@'localhost' obstaja, prijava z 192.168.50.12 pa je zavrnjena. Zakaj?
 = Račun velja samo za povezave z istega strežnika
@@ -1507,30 +1867,21 @@ window.KVIZ=[
 ! Strežnik preveri, kateri uporabnik sistema se povezuje prek vtičnice. Zato [[sudo mariadb]] deluje.
 ? Stran todo_list.php v brskalniku pokaže izvorno kodo. Kaj manjka?
 = libapache2-mod-php
-- php-mysql
-- mariadb-server
+- php-mysql in mariadb-server
+- php-common
 - php-cli
-- apache2-utils
+- apache2-utils in php-cli
 - php-curl
 ! Apache datoteke ne da v izvajanje in jo pošlje kot besedilo. Brez php-mysql bi dobil napako 500 ali prazno stran.
-? Spletna aplikacija samo bere eno bazo. Katera dodelitev je prava?
-= [[GRANT SELECT ON todo_db.* TO …]]
-- [[GRANT SELECT ON *.* TO …]]
-- [[GRANT USAGE ON todo_db.* TO …]]
-- [[GRANT ALL PRIVILEGES ON todo_db.* TO …]]
-- [[GRANT SELECT, GRANT OPTION ON *.* TO …]]
-- [[GRANT INSERT, UPDATE ON todo_db.* TO …]]
-! Načelo najmanjših pravic. USAGE ne dovoli ničesar, *.* pa odpre vse baze.
-
+? Obstajata 'ana'@'%' in 'ana'@'localhost' z različnima gesloma. Ana se na samem strežniku prijavi z geslom prvega računa. Kaj se zgodi?
+= Zavrnjena je, ker obvelja natančnejši 'localhost'
+- Uspe, ker % zajame tudi localhost
+- Uspe, ker strežnik preizkusi oba računa
+- Zavrnjena je, ker sta dva računa z istim imenom
+- Uspe, a dobi pravice računa 'localhost'
+- Zavrnjena je, ker % velja samo za TCP
+! Strežnik izbere en račun, najprej tistega z natančnejšim gostiteljem, in preveri samo njegovo geslo.
 # l-kon|Zabojniki: Podman in Docker
-? [[podman run -p 8080:80 …]]: kaj pomenita številki?
-= Gostitelj 8080, zabojnik 80
-- Gostitelj 80, zabojnik 8080
-- Odprt obseg vrat od 80 do 8080
-- 8080 za TCP in 80 za UDP
-- Gostitelj 8080, zabojnik izbere prosta vrata do 80
-- Notranja vrata 8080, zunanja 80
-! Vrstni red je vedno gostitelj:zabojnik, enako pri nosilcih ([[-v]]).
 ? Navaden uporabnik s Podmanom ne more objaviti vrat 80. Zakaj?
 = Vrata pod 1024 so privzeto rezervirana za root
 - Rootless Podman objave vrat ne podpira
@@ -1558,19 +1909,11 @@ window.KVIZ=[
 ? Dva zabojnika Docker na privzetem omrežju bridge se po imenu ne najdeta. Kaj je rešitev?
 = Lastno omrežje z [[docker network create]]
 - Objava vrat z [[-p]] pri obeh
-- Ponovni zagon z [[--restart always]]
-- Skupni nosilec z [[-v]]
-- Zagon obeh z istim imenom slike
-- Vnos obeh v /etc/hosts gostitelja
+- Skupni nosilec z [[-v]] pri obeh
+- Možnost [[--hostname]] pri obeh
+- Vnos imen v /etc/hosts na gostitelju
+- Možnost [[--dns]] z naslovom gostitelja
 ! Razreševanje imen je vgrajeno v uporabniška omrežja, v privzetem bridge ga ni.
-? Zabojnik izbrišeš in ustvariš znova, podatki pa morajo ostati. Kaj je potrebno?
-= Podatki v nosilcu, podanem z [[-v]]
-- Oznaka slike z [[podman tag]]
-- Ustavitev s [[podman stop]] pred brisanjem
-- Možnost [[--restart always]]
-- Zagon z možnostjo [[--rm]]
-- Shranitev slike s [[podman save]]
-! Sloj zabojnika se izbriše skupaj z njim. Nosilec živi ločeno.
 ? Brez interneta imaš sliko v datoteki .tar, shranjeno s [[podman save]]. Kako jo dobiš v lokalno shrambo?
 = [[podman load -i slika.tar]]
 - [[podman import slika.tar]]
@@ -1579,15 +1922,6 @@ window.KVIZ=[
 - [[podman cp slika.tar]]
 - [[podman commit slika.tar]]
 ! [[import]] je za datotečni sistem iz [[export]] in izgubi podatke o slojih in zagonu.
-? Zabojnik se takoj po zagonu ustavi. Kaj je prvi korak?
-= [[podman logs ime]]
-- [[podman exec -it ime bash]]
-- [[podman rm -f ime]]
-- [[podman port ime]]
-- [[podman pull]] iste slike
-- [[podman network prune]]
-! [[exec]] deluje samo v tekočem zabojniku, izbris pa bi odstranil dokaze.
-
 # l-zbx|Zabbix in SNMP
 ? Pasivni pregled: kdo se povezuje kam?
 = Strežnik na agenta, TCP 10050
@@ -1606,36 +1940,36 @@ window.KVIZ=[
 - [[Timeout]]
 ! Server našteje, kdo sme spraševati agenta. ServerActive je naslov, kamor agent sam pošilja.
 ? Aktivni pregledi ne delajo, v dnevniku strežnika je »host not found«. Kaj se ne ujema?
-= [[Hostname]] agenta in ime gostitelja v Zabbixu
-- Naslov IP vmesnika in DNS ime
+= [[Hostname]] agenta in gostitelj v Zabbixu
+- Naslov v [[ListenIP]] in vmesnik gostitelja
 - Različica agenta in strežnika
 - Skupnost SNMP na obeh straneh
-- Skupina gostiteljev in predloga
+- Skupina gostiteljev in predloga za agenta
 - Časovni pas strežnika in agenta
 ! Aktivni agent se predstavi z imenom, ki mora biti enako do črke natančno.
 ? [[snmpwalk]] s pravo skupnostjo vrne samo podatke system, vmesnikov pa ne. Zakaj?
-= Pogled (view) v snmpd.conf je omejen na systemonly
+= Pogled v snmpd.conf je omejen na systemonly
 - snmpd posluša samo na 127.0.0.1
-- Skupnost dovoli samo pisanje
+- Skupnost v snmpd.conf dovoli samo pisanje
 - Vmesniki so na voljo samo v SNMPv3
 - Odgovor je omejen na 20 vrstic
-- Manjkajo datoteke MIB za vmesnike
+- Na strežniku manjkajo datoteke MIB za vmesnike
 ! Privzeti snmpd.conf v Debianu dovoli ozek pogled. Če bi poslušal samo lokalno, ne bi dobil ničesar.
 ? Kaj preveriš, če [[snmpwalk]] z drugega strežnika poteče (Timeout), lokalno pa dela?
 = Naslov poslušanja in UDP 161 v požarnem zidu
-- TCP 161 v požarnem zidu in certifikat
+- Dovoljen TCP 161 v požarnem zidu strežnika
 - UDP 162 na strani odjemalca
 - Ime gostitelja v /etc/hosts
-- TCP 10050 na odjemalcu
+- Skupnost v snmpd.conf in TCP 10050
 - UDP 514 na strežniku
 ! SNMP uporablja UDP 161, na 162 gredo obvestila trap. snmpd privzeto pogosto posluša samo lokalno.
 ? Uvoz sheme Zabbix javi napako 1419 o binarnem dnevniku. Kaj začasno nastaviš?
 = [[log_bin_trust_function_creators = 1]]
-- [[max_allowed_packet = 1]]
-- [[skip_name_resolve = 1]]
-- [[innodb_strict_mode = 0]]
+- [[max_allowed_packet = 64M]]
+- [[binlog_expire_logs_seconds = 0]]
+- [[log_slave_updates = OFF]]
 - [[bind-address = 0.0.0.0]]
-- [[sql_mode = TRADITIONAL]]
+- [[innodb_file_per_table = ON]]
 ! Ob vklopljenem binarnem dnevniku navaden uporabnik brez tega ne sme ustvariti prožilcev. Po uvozu jo vrni na 0.
 
 # l-prx|Posredniki: Squid, Nginx, HAProxy
@@ -1647,14 +1981,6 @@ window.KVIZ=[
 - Odpre se samo prek HTTPS
 - Squid vpraša za uporabniško ime
 ! Pravila se berejo od zgoraj navzdol. Prepoved mora biti pred splošnim dovoljenjem.
-? Na katerih vratih privzeto posluša Squid?
-= 3128
-- 8080
-- 3306
-- 1080
-- 8000
-- 443
-! 3306 je MySQL, 1080 SOCKS, 8080 pogosta vrata spletnih aplikacij.
 ? Stran v sites-available si uredil, [[nginx -t]] je v redu, strani pa ni. Kaj manjka?
 = Povezava v sites-enabled in reload
 - Zapis v /etc/hosts na strežniku
@@ -1664,12 +1990,12 @@ window.KVIZ=[
 - Pravica izvajanja na datoteki strani
 ! Nginx bere samo sites-enabled, zato je tudi [[nginx -t]] brez povezave ni preveril.
 ? Zaledni strežnik za Nginxom v dnevniku vidi samo naslov posrednika. Kaj dodaš?
-= [[proxy_set_header X-Real-IP $remote_addr]]
-- [[proxy_set_header Host $host]]
+= [[proxy_set_header]] z naslovom odjemalca
+- [[proxy_set_header]] z imenom strani
 - [[proxy_pass_request_body on]]
-- [[server_name $remote_addr]]
+- [[server_name]] z naslovom odjemalca
 - [[proxy_redirect off]]
-- [[access_log off]]
+- [[access_log]] v obliki combined
 ! Glava Host prenese ime strani, ne odjemalca. Zaledni strežnik mora glavo tudi zapisovati.
 ? HAProxy ne sprejme certifikata za [[bind *:443 ssl crt splet.pem]]. Kaj mora biti v datoteki?
 = Certifikat in zasebni ključ skupaj
@@ -1696,14 +2022,30 @@ window.KVIZ=[
 - Reload poveča število delovnih procesov
 ! Ob napaki v nastavitvah reload obdrži staro delujočo različico, restart pa strežnik ustavi.
 
+? Nginx ima [[location /app/ { proxy_pass http://10.0.0.5/; }]]. Odjemalec zahteva /app/seznam. Katero pot dobi zaledni strežnik?
+= /seznam
+- /app/seznam
+- /app/app/seznam
+- /app/
+- //seznam
+- /
+! Poševnica za naslovom v [[proxy_pass]] pomeni, da se /app/ zamenja z /. Brez nje bi zaledje dobilo /app/seznam.
+? HAProxy dela v načinu [[mode tcp]], zaledje pa naj dobi glavo X-Forwarded-For. Zakaj [[option forwardfor]] ne učinkuje?
+= V načinu tcp HAProxy zahteve HTTP ne bere, potrebuje [[mode http]]
+- V načinu tcp mora biti [[option forwardfor]] v razdelku global
+- V načinu tcp glavo doda samo skupaj z besedo [[check]]
+- V načinu tcp se glava imenuje X-Real-IP
+- V načinu tcp glavo doda samo pri [[balance source]]
+- V načinu tcp glavo odstrani zaledni strežnik
+! Pri tcp samo prenaša bajte, zato glave ne more vstaviti. Pri šifriranem prometu mora HAProxy tudi zaključiti TLS.
 # l-log|Rsyslog in dnevniki
 ? [[*.* @@10.1.40.111:514]]: kako se pošiljajo dnevniki?
 = Prek TCP
 - Prek UDP
 - Prek TLS
+- Prek TCP in UDP hkrati
+- Prek UDP s potrditvijo
 - Na dva strežnika hkrati
-- Prek UDP, vsak zapis dvakrat
-- Prek relacijske baze
 ! En @ je UDP, dva sta TCP. TLS potrebuje dodatne nastavitve.
 ? Odjemalec pošilja z @@, strežnik ima naložen samo imudp. Kaj vidiš?
 = Na odjemalcu zavrnjeno povezavo na 514
@@ -1713,14 +2055,6 @@ window.KVIZ=[
 - Zapise z napačnim časom
 - Nič posebnega, strežnik sam preklopi na TCP
 ! Na TCP 514 nihče ne posluša. Potrebna sta modul imtcp in njegov input.
-? Kako na odjemalcu narediš preskusni zapis za centralni dnevnik?
-= [[logger "test"]]
-- [[echo "test" > /var/log/syslog]]
-- [[journalctl "test"]]
-- [[rsyslogd -N1 "test"]]
-- [[dmesg -n 1 "test"]]
-- [[systemctl kill -s HUP rsyslog]]
-! Samo logger gre skozi sistem dnevnikov. Neposreden zapis v datoteko rsyslog ne pošlje, [[-N1]] pa preveri konfiguracijo.
 ? Kaj v pravilih strežnika naredi vrstica [[& stop]]?
 = Zapisi prejšnjega pravila se ne obdelujejo naprej
 - rsyslog se po napaki ustavi
@@ -1729,43 +2063,34 @@ window.KVIZ=[
 - Zavrže zapise s tem imenom storitve na odjemalcu
 - Konča branje konfiguracijskih datotek v mapi .d
 ! Oddaljeni zapisi se tako ne podvojijo še v lokalnem /var/log/syslog.
-? Storitev se ne zažene. Kateri ukaz pokaže njene zadnje zapise?
-= [[journalctl -u ime -e]]
-- [[systemctl list-units ime]]
-- [[dmesg -T ime]]
-- [[systemctl cat ime]]
-- [[loginctl show-user ime]]
-- [[systemd-analyze blame ime]]
-! [[systemctl cat]] izpiše datoteko enote, dmesg pa sporočila jedra.
-
+? [[journalctl -b -1]] javi, da podatkov o prejšnjem zagonu ni. Kaj je vzrok?
+= Dnevnik je samo v /run, mape /var/log/journal ni
+- Dnevnik prejšnjega zagona prevzame rsyslog
+- Za prejšnji zagon je potreben [[journalctl -k]]
+- Dnevnik je bil ob ugašanju stisnjen v .gz
+- Uporabnik ni v skupini systemd-journal
+- V journald.conf je nastavljen [[Storage=persistent]]
+! Pri [[Storage=auto]] je dnevnik trajen samo, če mapa /var/log/journal obstaja. /run je v pomnilniku.
 # l-nft|Požarni zid
 ? Pravila nftables si dodal z [[nft add rule]], po ponovnem zagonu jih ni. Kaj manjka?
 = Zapis v /etc/nftables.conf in vklopljena storitev
 - Ukaz [[nft commit]]
-- Možnost [[persistent]] pri verigi
+- Možnost [[persistent]] pri verigi, ki jo naložiš
 - Ponovni zagon omrežja
-- Ponovna namestitev paketa nftables
+- Paket iptables-persistent, ki pravila shrani
 - Ukaz [[nft flush ruleset]] pred zagonom
 ! Ukaz spremeni samo tekoče stanje. Shraniš z [[nft list ruleset > /etc/nftables.conf]] in [[systemctl enable nftables]].
 ? Veriga input ima policy drop in dovoljena samo vrata 22. Strežnik sam ne more več do DNS. Zakaj?
-= Odgovori niso dovoljeni, manjka established,related
-- Veriga output privzeto vse zavrže
-- DNS potrebuje dovoljena vhodna vrata 53
+= Veriga input zavrže odgovore strežnika DNS
+- Veriga output brez pravil zavrže vse poizvedbe
+- Strežnik potrebuje dovoljena vhodna vrata 53
 - policy drop velja tudi za izhod
 - DNS uporablja samo IPv6, ki je izklopljen
 - Strežnik potrebuje pravilo za ICMP
 ! Poizvedba odide, odgovor pa pride na vhod in ga nobeno pravilo ne dovoli. Vhodna vrata 53 bi potreboval strežnik DNS.
-? Prek SSH na novem strežniku poženeš [[ufw enable]] brez pravil. Kaj tvegaš?
-= Nove povezave SSH bodo zavrnjene
-- Strežnik izgubi naslov IP
-- Izbrišejo se pravila Dockerja
-- Nič, ufw SSH vedno dovoli
-- Strežnik preklopi na nftables in izgubi SSH ključe
-- Odprta vrata se zapišejo v fstab
-! Privzeto je vhod zavrnjen. Najprej [[ufw allow 22/tcp]], šele nato vklop.
 ? V pravilu za bazo želiš dovoliti samo lin-zbx01 (.12). Katera vrstica ufw je prava?
 = [[ufw allow from 192.168.50.12 to any port 3306 proto tcp]]
-- [[ufw allow 3306/tcp from 192.168.50.12]]
+- [[ufw allow in on any from any to 192.168.50.12 port 3306 proto tcp]]
 - [[ufw allow to 192.168.50.12 port 3306 proto tcp]]
 - [[ufw limit 3306/tcp]]
 - [[ufw deny from 192.168.50.12 to any port 3306]]
@@ -1780,6 +2105,22 @@ window.KVIZ=[
 - Nobeno, ker mora biti najprej [[counter]]
 ! V verigi se pregled konča pri prvi dokončni odločitvi. Zato splošni drop sodi na konec.
 
+? Dve verigi na istem kaveljčku input: prva (priority 0) SSH sprejme, druga (priority 10) ima policy drop in nobenega pravila. Kaj bo s SSH?
+= Zavrže se, ker accept konča samo prvo verigo
+- Sprejme se, ker accept velja za ves kaveljček
+- Sprejme se, ker ima nižja prioriteta prednost
+- Zavrže se, ker se prioriteta 10 obdela prva
+- Sprejme se, ker prazna veriga ne velja
+- Zavrže se, ker je pri dveh verigah privzeti drop
+! V nftables je accept dokončen samo za trenutno verigo, paket gre še v naslednjo. Drop je dokončen takoj.
+? [[ufw deny 8080]] velja, zabojnik Docker z [[-p 8080:80]] pa je od zunaj vseeno dosegljiv. Zakaj?
+= Preusmerjen promet ne gre skozi pravila ufw za input
+- Docker ob zagonu pravila ufw izklopi
+- Pravilo ufw brez navedbe protokola velja samo za UDP
+- Pravilo bi moralo prepovedati vrata 80
+- Docker posluša kot root, zato ga ufw vedno izpusti
+- Pravilo velja šele po ponovnem zagonu zabojnika
+! Docker doda svoja pravila NAT in forward. Vrata objaviš samo lokalno z [[-p 127.0.0.1:8080:80]] ali pravilo daš v verigo DOCKER-USER.
 # l-tls|Splet in certifikati
 ? Brskalnik javi, da ime strani ne ustreza certifikatu, čeprav je CN pravilen. Kaj manjka?
 = Ime v razširitvi subjectAltName
@@ -1791,62 +2132,29 @@ window.KVIZ=[
 ! Sodobni brskalniki CN ne upoštevajo več, gledajo samo SAN.
 ? Kaj v [[openssl req -x509 …]] pomeni [[-x509]]?
 = Nastane samopodpisan certifikat namesto zahteve
-- Nastane zahteva, ki jo podpiše CA
+- Nastane zahteva, ki jo pozneje podpiše CA
 - Ključ se zapiše v obliki PKCS#12
 - Izpiše se vsebina obstoječega certifikata
 - Certifikat velja samo za strežnik HTTPS
 - Uporabi se različica X.509 v1
 ! Brez -x509 dobiš CSR. Vsebino certifikata izpiše [[openssl x509 -text]].
-? Kaj pošlješ overitelju, da ti izda certifikat?
-= Datoteko CSR
-- Zasebni ključ
-- Zasebni ključ in CSR
-- Samopodpisan certifikat
-- Datoteko PKCS#12 z geslom
-- Javni ključ in geslo zasebnega ključa
-! V CSR sta javni ključ in ime, podpisana z zasebnim ključem. Zasebni ključ nikoli ne zapusti strežnika.
 ? Lastnemu CA naj zaupa celoten sistem Debian. Kam gre ca.crt in kaj sledi?
 = V /usr/local/share/ca-certificates/, nato [[update-ca-certificates]]
 - V /etc/ssl/private/, nato [[systemctl reload ssl]]
-- V /etc/ssl/certs/, nato [[openssl verify]]
+- V /etc/ssl/certs/, nato [[openssl rehash /etc/ssl/private]]
 - V /etc/apache2/ssl/, nato [[a2enmod ssl]]
-- V /etc/ca-certificates.conf, nato [[apt update]]
+- V /usr/share/ca-certificates/, nato [[systemctl daemon-reload]]
 - V ~/.ssh/, nato [[ssh-add]]
 ! Datoteka mora imeti končnico .crt in biti v obliki PEM. Mapa private je za ključe.
-? Kaj naredi [[-nodes]] pri ustvarjanju ključa?
-= Ključ ni zaščiten z geslom
-- Certifikat nima vmesnih overiteljev
-- Ključ velja samo na tem strežniku
-- Ustvari se samo javni ključ
-- Ključ se ne shrani na disk
-- Certifikat ne more biti preklican
-! »No DES«: storitev lahko ključ prebere brez vpisa gesla, zato ga varujejo samo pravice datoteke.
-? Apache po [[a2ensite splet]] strani še ne streže. Kaj je naslednje?
-= [[systemctl reload apache2]]
-- [[a2enconf splet]]
-- [[apachectl configtest]]
-- [[update-rc.d apache2 enable]]
-- [[a2dissite 000-default]]
-- [[a2enmod splet]]
-! a2ensite ustvari samo povezavo. configtest preveri sintakso, naloži pa je ne.
-
+? [[openssl s_client -connect splet:443]] javi »unable to get local issuer certificate«, certifikat strežnika pa je veljaven. Kaj je najverjetneje?
+= Veriga do zaupanja vrednega korena ni popolna
+- Certifikatu manjka ime strežnika v subjectAltName
+- Zasebni ključ na strežniku ne ustreza certifikatu
+- Certifikat je potekel, ura odjemalca pa zaostaja
+- Strežnik podpira samo starejšo različico TLS
+- Certifikat je bil preklican in je na seznamu CRL
+! Napaka govori o izdajatelju: veriga do znanega korena ni popolna. Pri neujemanju ključa se spletni strežnik sploh ne zažene.
 # l-dsk|RAID, LVM in fstab
-? Štirje diski po 2 TB v RAID 5. Koliko prostora imaš?
-= 6 TB
-- 8 TB
-- 4 TB
-- 5 TB
-- 7 TB
-- 3 TB
-! Za pariteto gre velikost enega diska. 4 TB bi dala RAID 6 ali RAID 10.
-? Koliko diskov lahko hkrati odpove v RAID 6, ne da izgubiš podatke?
-= Dva
-- Enega
-- Tri
-- Polovico
-- Nobenega
-- Enega, drugega samo z rezervnim diskom
-! RAID 6 ima dvojno pariteto. RAID 10 preživi dva samo, če nista v istem paru.
 ? [[lvextend -L +1G]] brez [[-r]] uspe, [[df -h]] pa kaže staro velikost. Kaj manjka?
 = Povečanje datotečnega sistema
 - Ponovni zagon strežnika
@@ -1855,24 +2163,16 @@ window.KVIZ=[
 - Brisanje starih posnetkov LVM
 - Ponovno formatiranje nosilca
 ! Povečan je samo nosilec. Za ext4 poženeš [[resize2fs]], [[-r]] pa to naredi sam.
-? V katerem vrstnem redu gradiš LVM?
-= pvcreate, vgcreate, lvcreate, mkfs
-- vgcreate, pvcreate, lvcreate, mkfs
-- pvcreate, lvcreate, vgcreate, mkfs
-- mkfs, pvcreate, vgcreate, lvcreate
-- vgcreate, lvcreate, pvcreate, mkfs
-- pvcreate, vgcreate, mkfs, lvcreate
-! Fizični nosilec, skupina, logični nosilec, šele na njem datotečni sistem.
 ? Po ponovnem zagonu se polje pojavi kot /dev/md127 namesto md0. Kaj si izpustil?
 = Zapis v mdadm.conf in [[update-initramfs -u]]
-- Zapis v fstab z UUID
-- Ukaz [[mdadm --assemble --force]]
+- Zapis v fstab z UUID in [[mount -a]]
+- Ukaz [[mdadm --assemble --force]] in ponovni zagon
 - Oznako particije z [[e2label]]
 - Datotečni sistem na polju
 - Zapis v /etc/hosts
 ! Ob zagonu sistem polja iz initramfs ne pozna in mu da nadomestno ime.
 ? Zakaj v fstab raje UUID kot /dev/sdb1?
-= Ime naprave se lahko po zagonu ali menjavi diska spremeni
+= Ime naprave se lahko ob zagonu spremeni
 - Priklop z UUID je hitrejši
 - /dev/sdb1 v fstab ni dovoljen
 - UUID vključi samodejno preverjanje diska
@@ -1888,6 +2188,22 @@ window.KVIZ=[
 - [[systemctl status fstab]]
 ! mount -a priklopi vse iz fstab in javi napake. Druga dva samo izpišeta naprave, fsck pa preverja datotečne sisteme.
 
+? V RAID 10 iz štirih diskov odpovesta dva. Kaj je s podatki?
+= Ostanejo, če diska nista iz istega zrcalnega para
+- Ostanejo vedno, ker prenese izpad dveh
+- Izgubljeni so vedno, ker prenese izpad enega
+- Ostanejo, če sta diska iz istega zrcalnega para
+- Ostanejo, a samo za branje
+- Ostanejo, če je vmes še rezervni disk
+! Vsak par hrani iste podatke. Če odpovesta oba iz para, polovica podatkov manjka. RAID 6 prenese katerakoli dva.
+? Nosilec LVM z datotečnim sistemom XFS želiš zmanjšati z 20 na 10 GB. Kako?
+= Podatke prekopiraš na nov, manjši nosilec
+- [[lvreduce -r -L 10G]], ki zmanjša tudi datotečni sistem
+- [[xfs_growfs -D]] z manjšo velikostjo, nato [[lvreduce]]
+- [[resize2fs 10G]], nato [[lvreduce -L 10G]]
+- [[lvreduce -L 10G]], nato [[xfs_repair]]
+- Odklopiš nosilec in poženeš [[lvresize -l 50%VG]]
+! XFS se lahko samo poveča. [[resize2fs]] je za ext4, ki ga odklopljenega lahko tudi zmanjšaš.
 # l-dat|NFS, Samba, FTP, rsync in cron
 ? V /etc/exports piše [[/srv/nfs 192.168.50.21 (rw,sync)]] s presledkom pred oklepajem. Kaj to pomeni?
 = .21 dobi privzete možnosti, rw velja za vse druge
@@ -1929,20 +2245,12 @@ window.KVIZ=[
 - Prvi ohrani pravice, drugi ne
 - Prvi izbriše odvečne datoteke v /backup, drugi ne
 ! Poševnica na koncu vira pomeni »vsebina te mape«. Z [[--delete]] je ta napaka lahko draga.
-? Kdaj se izvede [[30 2 * * 1]]?
-= Vsak ponedeljek ob 2:30
-- Vsak dan januarja ob 2:30
-- Prvega v mesecu ob 2:30
-- Vsak ponedeljek ob 30 in 2 uri
-- Vsako uro v ponedeljek, od 2. do 30. minute
-- Prvega januarja ob 2:30
-! Polja: minuta, ura, dan v mesecu, mesec, dan v tednu.
 ? vsftpd javi »refusing to run with writable root inside chroot()«. Kaj dodaš?
 = [[allow_writeable_chroot=YES]]
 - [[write_enable=NO]]
-- [[chroot_local_user=NO]]
+- [[chroot_list_enable=YES]]
 - [[pasv_enable=YES]]
-- [[anonymous_enable=YES]]
+- [[anon_mkdir_write_enable=YES]]
 - [[local_umask=022]]
 ! Uporabnik je zaprt v mapo, v katero sme pisati. Rešitev je tudi nezapisljiv koren z zapisljivo podmapo.
 ? Prijava FTP prek požarnega zidu uspe, izpis mape pa obvisi. Kaj manjka?
@@ -1950,7 +2258,7 @@ window.KVIZ=[
 - Dovoljena vrata TCP 22
 - Dovoljena vrata UDP 21
 - Pravica branja na domači mapi
-- Dovoljen ICMP od odjemalca
+- Dovoljena vrata TCP 20 na odjemalcu
 - Certifikat TLS na strežniku FTP
 ! Ukazi tečejo po 21, podatki po ločenih vratih. Določi [[pasv_min_port]] in [[pasv_max_port]] ter ju dovoli.
 ? Stikalo ne more naložiti nove datoteke na tftpd-hpa: »File not found«. Mapa je zapisljiva. Kaj manjka?
@@ -1962,6 +2270,38 @@ window.KVIZ=[
 - Dovoljen protokol TCP 21 v požarnem zidu
 ! Brez --create strežnik sprejme samo že obstoječe datoteke. TFTP uporablja UDP 69 in prijave ne pozna.
 
+? Kdaj se izvede opravilo [[0 3 1 * 1]]?
+= Prvega v mesecu in vsak ponedeljek ob 3:00
+- Prvega v mesecu, samo če je ponedeljek, ob 3:00
+- Prvi ponedeljek v mesecu ob 3:00
+- Prvega januarja in vsak ponedeljek ob 3:00
+- Vsak ponedeljek ob 3:01
+- Prvega v mesecu ob 3:00, dan v tednu se ne upošteva
+! Če sta omejena dan v mesecu in dan v tednu, cron opravilo izvede, ko se ujema katerikoli od njiju.
+? Skripta iz ukazne vrstice dela, iz crona pa javi »command not found«. Kaj je vzrok?
+= cron ima krajši PATH kot prijavljen uporabnik
+- cron skripte vedno požene z uporabnikom nobody
+- cron zahteva končnico .sh v imenu datoteke
+- cron skripti odvzame pravico izvajanja
+- cron nima dostopa do map zunaj /etc
+- cron potrebuje ponovni zagon po vsaki spremembi
+! cron ne prebere .bashrc in .profile. V skripti uporabi celo pot do ukaza ali PATH nastavi na vrhu crontab.
+? Deljenje Samba ima [[read only = no]] in ano v [[valid users]]. Ana datoteke vidi, zapisati pa ne more. Kaj preveriš?
+= Pravice mape na datotečnem sistemu
+- Geslo ane v [[smbpasswd]]
+- Vrata TCP 445 v požarnem zidu
+- Nastavitev [[browseable]] za to deljenje
+- Ime delovne skupine na odjemalcu
+- Lupino ane v /etc/passwd
+! Prijava in branje delata, torej so geslo, vrata in valid users v redu. Samba nikoli ne da več, kot dovoli sistem.
+? V /etc/exports dodaš vrstico, odjemalec pa novega izvoza ne vidi. Kaj poženeš na strežniku?
+= [[exportfs -ra]]
+- [[exportfs -v]]
+- [[mount -a]]
+- [[systemctl daemon-reload]]
+- [[showmount -e localhost]]
+- [[rpcinfo -p]]
+! [[exportfs -ra]] datoteko prebere znova. [[-v]] in [[showmount]] samo pokažeta, kar je trenutno izvoženo.
 # l-vpnt|OpenVPN
 ? Odjemalec se poveže in pinga 10.8.0.1, strežnikov v 192.168.50.0/24 pa ne. Strežnik VPN ima posredovanje vklopljeno, pot je poslana. Kaj še manjka?
 = Strežniki ne poznajo poti nazaj do 10.8.0.0/24
@@ -1981,14 +2321,14 @@ window.KVIZ=[
 ! Izbris datoteke ne pomaga, certifikat ostane veljaven. Menjava CA bi izklopila vse.
 ? Kaj doda [[tls-crypt ta.key]]?
 = Strežnik brez skupnega ključa sploh ne odgovori
-- Podatki se šifrirajo z drugim algoritmom
-- Odjemalec ne potrebuje certifikata
+- Podatki se šifrirajo še drugič, z drugim algoritmom
+- Odjemalec ne potrebuje več svojega certifikata
 - Strežnik lahko posluša na TCP
 - Promet se pred šifriranjem stisne
 - Odjemalci dobijo stalne naslove
 ! Zaščiti in skrije kontrolni kanal, zato strežnika ni mogoče zlahka odkriti. Certifikati so še vedno potrebni.
 ? Kaj naredi [[push "route 192.168.50.0 255.255.255.0"]]?
-= Odjemalcu doda pot do omrežja podjetja prek tunela
+= Odjemalcu doda pot do omrežja prek tunela
 - Strežniku doda pot do odjemalcev
 - Ves promet odjemalca preusmeri v tunel
 - Omrežju podjetja doda pot do odjemalcev
@@ -1996,12 +2336,20 @@ window.KVIZ=[
 - Odjemalcu nastavi naslov iz 192.168.50.0/24
 ! Ves promet preusmeri [[redirect-gateway]]. Pot nazaj moraš na prehodu podjetja nastaviti posebej.
 
+? Odjemalec OpenVPN po minuti javi »TLS key negotiation failed to occur within 60 seconds«. Kaj preveriš najprej?
+= Ali paketi sploh pridejo do vrat strežnika
+- Ali je odjemalčev certifikat na seznamu preklicanih
+- Ali strežnik odjemalcu pošlje pravo pot s [[push]]
+- Ali je na strežniku vklopljeno posredovanje paketov
+- Ali imata obe strani enak obseg naslovov tunela
+- Ali ima odjemalec prost vmesnik tun
+! Odgovora ni bilo, zato dogovor ni niti začel teči. Pri preklicanem certifikatu bi strežnik v dnevniku zapisal napako preverjanja.
 # l-adt|Linux v domeni AD
 ? [[realm discover skills.local]] ne najde domene, ping do DC01 po naslovu IP dela. Kaj je vzrok?
-= Linux ne uporablja DNS domenskega krmilnika
+= Linux sprašuje drug strežnik DNS
 - Paket samba ni nameščen
 - Računalnik še nima računa v AD
-- Ura odstopa od DC01 za 2 minuti
+- Ura odstopa od DC01 za več kot 2 minuti
 - Manjka skupina lin_sudo_users
 - Vrata TCP 22 na DC01 so zaprta
 ! Domena se išče po zapisih SRV v DNS. Račun računalnika nastane šele ob [[realm join]].
@@ -2021,48 +2369,23 @@ window.KVIZ=[
 - [[usermod -aG lin_sudo_users]] za vsakega uporabnika
 - [[pam-auth-update --enable lin_sudo_users]]
 ! AllowUsers pričakuje uporabnike, za skupine je AllowGroups, in to samo za SSH. Permit velja za vse prijave prek SSSD.
-? V sudoers želiš dati pravice skupini iz AD. Kako se začne vrstica?
-= Z znakom %
-- Z znakom @
-- Z znakom #
-- Z besedo group:
-- Z znakom $
-- Z znakom +
-! Brez % bi sudo ime razumel kot uporabnika. Pri polnih imenih dodaš še @domena.
-? [[kinit]] javi »Clock skew too great«. Kaj popraviš?
-= Sinhronizacijo časa z DC
-- Časovni pas v /etc/timezone
-- Veljavnost vozovnice v krb5.conf
-- Geslo računalnika v AD
-- Zapis PTR za DC
-- Dolžino ključa v keytab
-! Kerberos dovoli 5 minut razlike v času UTC, zato časovni pas sam po sebi ne vpliva.
-
+? [[id ana@skills.local]] vrne uporabnika, [[id ana]] pa ne. Kaj nastaviš v sssd.conf?
+= [[use_fully_qualified_names = False]]
+- [[ldap_id_mapping = False]]
+- [[cache_credentials = False]]
+- [[access_provider = simple]]
+- [[fallback_homedir = /home/%u]]
+- [[krb5_store_password_if_offline = True]]
+! Povezava z domeno dela, le ime mora biti popolno. [[fallback_homedir]] določa samo domačo mapo.
 # l-sysd|Storitve in diagnostika
 ? Kaj naredi [[systemctl enable nginx]] brez [[--now]]?
-= Zažene se ob naslednjem zagonu sistema, zdaj pa ne
+= Zažene se šele ob naslednjem zagonu sistema
 - Zažene se takoj in ob vsakem zagonu
 - Zažene se takoj, po zagonu sistema pa ne
-- Dovoli zagon navadnim uporabnikom
+- Zažene se, ko jo zahteva druga storitev
 - Ustvari datoteko enote, če je ni
 - Zažene se ob prvi prijavi uporabnika
 ! Takojšen zagon je [[start]], oboje skupaj [[enable --now]].
-? Spremenil si datoteko enote .service. Kaj poženeš pred [[restart]]?
-= [[systemctl daemon-reload]]
-- [[systemctl reset-failed]]
-- [[systemctl reenable]]
-- [[systemctl isolate]]
-- [[systemctl enable --now]]
-- [[journalctl --rotate]]
-! systemd mora datoteke enot znova prebrati, sicer uporabi staro različico.
-? [[ss -tlnp]] kaže 127.0.0.1:3306. Kaj to pomeni za druge strežnike?
-= Do baze ne morejo, ker posluša samo lokalno
-- Do baze lahko, če poznajo geslo
-- Do baze ne morejo zaradi požarnega zidu
-- Do baze lahko samo prek UDP
-- Do baze lahko samo iz istega podomrežja
-- Do baze lahko, če je v DNS zapis zanjo
-! Za dostop od drugod mora biti 0.0.0.0 ali naslov strežnika. Požarnega zidu ss ne kaže.
 ? Disk ima po [[df -h]] še 40 % prostora, zapis pa javi »No space left on device«. Kaj preveriš?
 = [[df -i]]
 - [[free -h]]
@@ -2073,11 +2396,11 @@ window.KVIZ=[
 ! Lahko je zmanjkalo inodov, npr. zaradi milijonov majhnih datotek.
 ? Izbrisal si velik dnevnik, [[df]] pa ne kaže več prostora. Zakaj?
 = Proces ima datoteko še odprto
-- Datoteka je v smetnjaku
-- df se osveži šele ob zagonu
-- Prostor je rezerviran za root
-- Dnevnik se je samodejno znova ustvaril enako velik
-- Prostor se sprosti po [[sync]]
+- Prostor se sprosti šele po ukazu [[sync]]
+- Prostor je rezerviran za uporabnika root
+- Datotečni sistem čaka na [[fstrim]]
+- Inode ostane zaseden do ponovnega zagona
+- Datoteko še hrani [[logrotate]] v svoji mapi
 ! Prostor se sprosti, ko proces datoteko zapre ali se znova zažene. Najde ga [[lsof +L1]].
 ? Kaj naredi [[systemctl mask]] v primerjavi z [[disable]]?
 = Prepreči vsak zagon, tudi ročnega in odvisnega
@@ -2087,107 +2410,116 @@ window.KVIZ=[
 - Zažene storitev z nižjimi pravicami
 - Zamrzne njeno različico ob posodobitvah
 ! Pri disable jo lahko še vedno zažene druga enota ali ti ročno.
+? Enota app.service ima [[After=mariadb.service]] in ničesar drugega. MariaDB je onemogočena (disabled). Kaj bo ob zagonu sistema?
+= app se zažene, MariaDB pa ne
+- app se ne zažene, ker MariaDB manjka
+- app zažene tudi MariaDB, nato še sebe
+- app čaka, dokler MariaDB ne zaženeš ročno
+- app se zažene in po napaki ustavi MariaDB
+- Zaženeta se hkrati, ker vrstni red odpade
+! After določa samo vrstni red, če se zaganjata obe. Odvisnost določi [[Requires=]] ali [[Wants=]].
 `)];
-/* Dodatne napačne možnosti za poglavja Priprave (po vrsti: najprej njihov kviz, nato »napake«), da je tudi tam izbor vsakič drugačen. */
+/* Možnosti za vprašanja iz poglavij Priprave (po vrsti: najprej njihov kviz, nato »napake«). null = vprašanje je za kviz prelahko in ga ni,
+   2 niza = dodatni napačni možnosti, 5 = vse napačne, 6 = pravilna in vse napačne (krajše ali verjetnejše kot v poglavju). */
 window.KVIZ_PRIP={
 strategija:[
- ["MST → trunki in EtherChannel → OSPF → VTP in VLAN-i → SVI in HSRP","SVI in HSRP → OSPF → MST → trunki in EtherChannel → VTP in VLAN-i"],
- ["VLAN nastane, a ostane suspendiran do potrditve primarnega","Ukaz se shrani in izvede ob naslednjem ponovnem zagonu"],
- ["Ali sta na obeh straneh enaka številka vmesnika Tunnel in opis","Ali je naslov Loopback0 v OSPF"],
- ["Vrstice, v katerih sta hkrati interface in ip address","Samo prvo vrstico z interface in prvo z ip address"],
- ["Samo nastavitve vmesnikov, ker so zapisane v flash","VLAN-i in gesla, ker so v NVRAM"]],
+ null,
+ ["IOS zavrne, ker VLAN-e spreminja samo primarni strežnik","VLAN nastane in se razširi, ker je DSW-02 server","VLAN nastane samo lokalno, ker DSW-02 ni primarni","VLAN nastane, DSW-01 pa ga ob naslednji posodobitvi izbriše","IOS zavrne, ker ob ukazu manjka geslo VTP","VLAN nastane, a ostane suspendiran do potrditve"],
+ ["Ali ima druga stran pravi tunnel destination in naslov","Ali je predlog IKEv2 na obeh straneh enak","Ali je EIGRP na tunelu pasiven na eni strani","Ali imata obe strani isto številko vmesnika Tunnel","Ali je na obeh straneh nastavljen ip mtu 1400","Ali je naslov tunela oglaševan v OSPF"],
+ ["Vrstice, ki se začnejo z interface ali z ip address","Samo vmesnike, ki imajo nastavljen naslov IP","Cel blok vsakega vmesnika, ki ima naslov IP","Vrstice, v katerih sta interface in ip address hkrati","Nič, ker IOS znaka | znotraj include ne sprejme"],
+ ["VLAN-i, ker so v vlan.dat na flash","Nič, ker je bilo vse samo v RAM","VLAN-i in SVI, ker so v vlan.dat na flash","VLAN-i in gesla, ker so v NVRAM","Ime naprave in ključ SSH, ker sta v NVRAM","Vse, ker konfiguracijo obnovi VTP z DSW-02"]],
 topologija:[
- ["Da, a šele ko ročno spremeniš prioriteto STP","Ne, ker DSW-01 brez DSW-02 ne prenaša prometa"],
- ["9","12"],
+ null,
+ null,
  ["Loopback1 z 10.20.100.1/32 in oglaševanje v EIGRP","SVI Vlan100 z 10.20.100.1/24 na RTR-BR-02"],
  ["ip address 10.1.30.2 255.255.255.0 in standby 130 ip 10.1.30.1","ip address 10.1.30.3 255.255.255.0 in standby 30 ip 10.1.130.1"],
- ["198.51.100.7, ker je .8 broadcast","198.51.100.14"],
- ["RTR-HQ-02 ne podpira CDP, zato je prikazan na napačnih vratih","Čas holdtime soseda RTR-HQ-02 je potekel"]],
+ null,
+ ["Kabla do RTR-HQ-02 in ASW-02 sta zamenjana","Na Gi1/0/2 je CDP izklopljen","Na Gi1/0/2 manjka no switchport","Naslov na Gi1/0/2 je iz napačnega omrežja","Vnos RTR-HQ-02 je star, holdtime še ni potekel","RTR-HQ-02 uporablja napačen svoj vmesnik"]],
 osnove:[
- ["Ime domene brez imena naprave","Naslov vmesnika Loopback0"],
- ["Tip 6 (AES)","Tip 8 (PBKDF2)"],
+ null,
+ ["Tip 7, ki se da razvozlati","Tip 5, zgostitev MD5","Tip 9, zgostitev scrypt","Tip 8, zgostitev PBKDF2","Tip 6, šifrirano z AES","Tip 0, v čistem besedilu"],
  ["login local na line vty, brez transport input","enable secret in transport input ssh na line vty"],
- ["timezone","utc-offset"],
+ null,
  ["Skills!geslo","S2027geslo"],
- ["Na VTY manjka transport input ssh","Verzija 1.99 dovoli samo odjemalce SSHv1"],
- ["Uporabnik nima privilegija 15","Ključ RSA je krajši od 1024 bitov"]],
+ ["Ni ključa RSA, ker ni nastavljene domene","Na VTY je samo transport input telnet","Ključ RSA je krajši od 768 bitov","Vklopljena je samo verzija SSH 1","Ni lokalnega uporabnika z geslom","Na VTY manjka login local"],
+ ["Na vty je login namesto login local","Uporabnik nima privilegija 15","Na vty manjka access-class za odjemalca","Geslo tipa 7 pri SSH ne velja","Ključ RSA je krajši od 1024 bitov","Linije od 5 do 15 niso nastavljene"]],
 vlan:[
- ["V načinu vmesnika trunk proti DSW-02","Pod interface Vlan1"],
+ null,
  ["Odstrani VLAN 999 s seznama, ostali ostanejo","Dovoli vse VLAN-e do 999"],
- ["STP na obeh straneh izklopi vsa vrata v VLAN 1","Označen promet VLAN 999 se na obeh straneh zavrže"],
- ["Ali ima ASW-01 naslov na SVI Vlan130","Ali je ASW-01 nastavljen kot primarni strežnik"],
+ ["CDP javi neujemanje, netagiran promet pristane v drugem VLAN-u","Trunk se ne vzpostavi, dokler native VLAN-a nista enaka","VTP prek tega trunka preneha deliti VLAN-e","Nič, ker je native VLAN samo lokalna nastavitev","Označen promet VLAN-a 999 se na obeh straneh zavrže","Trunk dela, netagiran promet pa druga stran vedno zavrže"],
+ ["Ali sta domena in geslo VTP enaka in je zveza trunk","Ali je VLAN 130 dovoljen na access vratih","Ali ima ASW-01 naslov na SVI Vlan130","Ali je na DSW-01 HSRP za VLAN 130 aktiven","Ali je ASW-01 root za instanco z VLAN-om 130","Ali je bil na ASW-01 pognan vtp primary"],
  ["Da MST teče samo na trunkih proti DSW-01","Da ASW-01 spreminja regijo MST na ostalih stikalih"],
- ["Stikalo teče v verziji 1, domena pa zahteva verzijo 3","Pruning je izklopljen, zato se VLAN-i ne prenesejo"],
- ["VTP je izbrisal VLAN 110 zaradi višje revizije","Native VLAN 999 ni označen, zato trunk zavrže ostale"]],
+ ["Domena je »Skills«, drugje pa »skills«","Pruning je izklopljen, zato se VLAN-i ne prenesejo","Na ASW-02 manjka ukaz vtp primary","Verzija 3 VLAN-e deli samo med strežniki","Client VLAN-e dobi šele po ponovnem zagonu","Vseh 5 mest v tabeli VLAN-ov je že zasedenih"],
+ ["Seznam dovoljenih VLAN-ov je bil prepisan, ostal je 999","Native VLAN 999 ni označen, zato trunk zavrže ostale","VLAN 110 je na tem trunku blokiral STP","VTP je VLAN 110 izbrisal zaradi višje revizije","Trunk je v načinu on in se s sosedom ne dogovori","VLAN 110 je s trunka izločil VTP pruning"]],
 stp:[
  ["Ime, revizija in verzija VTP","Ime, prioriteta in hello čas"],
- ["Nastavi prioriteto 5000 samo za VLAN 1","Zaokroži na 8192"],
+ ["Ukaz zavrne, ker 5000 ni večkratnik 4096","Nastavi prioriteto 5000 za instanco 1","Prioriteto zaokroži navzdol na 4096","Prioriteto zaokroži navzgor na 8192","Nastavi 5001, ker prišteje številko instance","Nastavi prioriteto 5000 samo za VLAN 1"],
  ["Na vrata DSW proti usmerjevalnikom RTR-HQ","Na vsa vrata v stanju alternate"],
- ["Stikalo prevzame vlogo root, če ima nižjo prioriteto","Vrata zavržejo BPDU-je in normalno prenašajo promet"],
- ["show spanning-tree root","show spanning-tree vlan 1"],
- ["Nativni VLAN se na vratih ne ujema (PVID)","UDLD je zaznal enosmerno povezavo"],
- ["Instanca 1 ima preveč VLAN-ov, da bi veljala","VLAN 1 mora biti v instanci 0, sicer stikalo ne kandidira"]],
+ ["Vrata gredo v err-disabled, dokler jih ne obnoviš","Vrata se zaprejo in odprejo, ko BPDU-ji prenehajo","Vrata izgubijo portfast in gredo skozi običajni STP","Vrata preidejo v stanje root-inconsistent","Vrata BPDU-je zavržejo, promet pa teče naprej","Vrata ostanejo odprta, v dnevnik se zapiše opozorilo"],
+ null,
+ null,
+ ["Ime »Skills« ni »skills«, zato je DSW-01 v svoji regiji","VLAN 1 mora biti v instanci 0, sicer DSW-01 ne kandidira","Prioriteta 4096 v MST velja samo za instanco 0","Revizija je 1, obvelja pa stikalo z revizijo 0","V instanci 1 so trije VLAN-i, v regiji pa jih je največ dva","DSW-02 ima nižji MAC, ta pa odloči pred prioriteto"]],
 etherchannel:[
- ["on – on","passive – active"],
- ["(D) – vrata brez povezave","(w) – čaka na združitev"],
- ["Na globalni ravni s port-channel load-balance","Na prvem članu, drugi ga prevzamejo"],
- ["Ker se sicer izbrišejo naslovi MAC na vratih","Ker ukaz sicer velja samo za prvi vmesnik v obsegu"],
- ["Root guard na obeh koncih Port-channela","Loop guard na vseh članih skupine"],
- ["Sosed je v načinu on in zavrača LACP zaradi hitrosti","Dosežena je največja dovoljena velikost skupine"]],
+ null,
+ ["(s) – suspendiran","(I) – samostojen","(D) – ugasnjen","(H) – v rezervi","(P) – v skupini","(w) – čaka na združitev"],
+ null,
+ null,
+ null,
+ ["Druga stran LACP ne uporablja ali pa sta obe passive","Seznam dovoljenih VLAN-ov se na članih razlikuje","Skupina na drugi strani ima drugačno številko","Presežena je meja štirih članov v skupini","DSW-01 je passive, sosed pa active","Hitrost se razlikuje, zato so vrata suspendirana"]],
 l3:[
- ["»Prehod naj bo dosegljiv najpozneje v 1 sekundi«","»Navidezni naslov naj bo prvi v omrežju«"],
- ["Ko uplink pade, se prioriteta poveča za 60, da prehod ostane","Ko uplink pade, se po 60 sekundah zamenja navidezni naslov"],
- ["DSW-02 zavrača RA drugih naprav na istem VLAN-u","DSW-02 oglaša predpono brez zastavice A"],
- ["Ker ima VLAN 140 previsoko številko za SVI","Ker HSRP za VLAN 140 še ni aktiven"],
- ["Stikalo usmerja samo prek OSPF, ne med VLAN-i z lastnimi naslovi","SVI padejo v stanje down, dokler ni privzete poti"],
- ["DSW-02 ima napačno masko na Vl110, zato ne vidi soseda na ravni ICMP","Skupina 110 je prevelika za HSRP verzije 1, zato se ne zažene"]],
+ null,
+ ["Ko uplink pade, se prioriteta zmanjša za 60","Ko uplink pade, se prioriteta nastavi na 60","Ko uplink pade, HSRP preklopi po 60 sekundah","Ko uplink pade, se SVI ugasne za 60 sekund","Ko uplink pade, se prioriteta soseda zviša za 60","Ko uplink pade, se hello skrajša na 60 ms"],
+ ["DSW-02 ne pošilja RA, zato ni prehod odjemalcev","DSW-02 pošilja RA brez zastavice A, zato ni SLAAC","DSW-02 zavrača RA drugih naprav v istem VLAN-u","DSW-02 odgovarja na RS, rednih RA pa ne pošilja","DSW-02 si sam ne določi več naslova prek SLAAC","DSW-02 na tem vmesniku ne usmerja več IPv6"],
+ ["VLAN 140 ne obstaja ali v njem ni aktivnih vrat","Na vmesniku Vlan140 manjka no shutdown","Na stikalu manjka globalni ukaz ip routing","Vmesnik Vlan140 še nima naslova IP","HSRP za skupino 140 še ni v stanju Active","VLAN 140 ni v nobeni instanci MST"],
+ ["SVI delajo, promet med VLAN-i pa se ne usmerja","SVI ne sprejmejo naslova IP, dokler ga ne vklopiš","SVI so v stanju up/down, dokler ni privzete poti","Med VLAN-i dela, proti RTR-HQ pa se ne usmerja","Odjemalci ne dosežejo niti svojega prehoda","SVI delajo, odjemalci pa ne dobijo odgovora ARP"],
+ ["DSW-02 ne prejema hello od DSW-01","DSW-01 ima nižjo prioriteto in se zato ne oglasi","Na DSW-02 je preempt, zato DSW-01 stalno izriva","Navidezni naslov je na obeh enak, kar sproži spor","Skupina 110 je prevelika za HSRP verzije 1","Obe stikali imata prioriteto 100, zato sta obe aktivni"]],
 ospf:[
- ["Ker network na vmesniku izklopi BFD","Ker se z network območja ne da določiti"],
+ null,
  ["Različna router-id","Različni časi hello"],
  ["10.1.0.0/19","10.1.0.0/17"],
  ["Metrika privzete poti je višja od 1","DSW-ja imata vklopljen passive-interface default"],
  ["default-information originate na RTR-HQ","ip ospf hello-interval 1 na obeh straneh"],
- ["Cena vmesnika je 1, zato je povezava neuporabna","Številka procesa se razlikuje od soseda"],
- ["Različna čas hello in dead","Podvojen router-id v območju"]],
+ ["Vmesnik Gi1/0/1 je pasiven","DSW-01 je DR, sosed pa pričakuje BDR","Cena 1 je prenizka za fizično povezavo","Območje na Gi1/0/1 se razlikuje od soseda","Router-id je naslov Loopback0, ki ni oglaševan","Maska /30 pri tipu broadcast ni dovoljena"],
+ ["Ključ ali način overjanja se na koncih razlikuje","Čas hello ali dead se na koncih razlikuje","Router-id je na obeh koncih enak","Naslov 10.0.1.13 ni v istem omrežju","Vmesnik Gi1/0/2 je na eni strani pasiven","MTU se na koncih razlikuje"]],
 rob:[
- ["Prevajanje deluje samo za ICMP","Vsak paket dobi drug naslov"],
+ null,
  ["Blok je v tabeli samo kot statična pot v Null0","Manjka neighbor … activate za IPv6"],
- ["Ali je v ACL na koncu izrecni permit any","Ali ima ponudnik pot do 10.0.0.0/8"],
+ ["Ali sta ip nat inside in outside na pravih vmesnikih","Ali ima ponudnik pot do notranjih omrežij","Ali je na koncu ACL vrstica permit ip any any","Ali je zunanji vmesnik naveden tudi v ACL","Ali je časovnik prevodov daljši od 60 sekund","Ali je seja BGP v stanju Established"],
  ["Sosed je sprejel sejo in čaka na prve poti","Usmerjevalnik je izbran za aktivnega v paru"],
- ["Številko AS soseda","Število oglašenih predpon"],
- ["Zunanji vmesnik je napačen, mora biti Loopback1","Čas prevodov je potekel, zato so števci 0"]],
+ null,
+ ["Na notranjih vmesnikih manjka ip nat inside","ACL ne ujame nobenega notranjega naslova","Na usmerjevalniku manjka privzeta pot","Zunanji vmesnik bi moral biti Loopback1","Prevodi so potekli, zato so števci na 0","V pravilu NAT manjka beseda overload"]],
 wan:[
- ["Ker crypto map dovoli samo en protokol na vmesnik","Ker EIGRP zahteva vmesnik s privatnim naslovom"],
- ["keyring ← proposal; policy ← profile; transform-set ← IPsec profil","proposal ← keyring; policy ← transform-set; IKEv2 profil ← IPsec profil"],
- ["Naslov druge strani tunela","Vmesnik proti DSW-01"],
- ["Ključ PSK je na eni strani napačen","Druga stran šifrira z drugim algoritmom in zavrača prejete pakete v prvi fazi"],
- ["Da se TCP seje delijo po obeh tunelih","Da GRE prenaša multicast"],
- ["Ponudnik na povezavi omejuje promet GRE","Številka tunela se na drugi strani ne ujema"]],
+ ["Crypto map ne prenaša multicasta, hello EIGRP pa je multicast","Crypto map prenaša samo TCP in UDP, EIGRP pa je svoj protokol","EIGRP potrebuje pasovno širino, ki je crypto map nima","EIGRP ne deluje pri manjšem MTU, ki ga povzroči ESP","Crypto map zamenja izvorni naslov, zato EIGRP soseda zavrne","EIGRP svoje pakete šifrira sam, dvojno šifriranje pa ni mogoče"],
+ null,
+ null,
+ ["Pošiljamo šifrirano, odgovorov pa ne dobimo","Pošiljamo nešifrirano, odgovori pa so šifrirani","Skupni ključ se na eni strani ne ujema","Druga stran pošilja, mi pa ne znamo dešifrirati","Seja IKEv2 še ni vzpostavljena","Naš promet se sploh ne ujame v pravilo za šifriranje"],
+ ["Ker glave GRE in IPsec vzamejo del prostora v paketu","Ker IKEv2 paketov nad 1400 bajtov ne sprejme","Ker EIGRP pri večjem MTU ne vzpostavi sosedstva","Ker ponudniki prenašajo največ 1400 bajtov","Ker tunel brez tega ne prenaša multicasta","Ker ESP šifrira samo v blokih po 1360 bajtov"],
+ ["Pot do cilja tunela prihaja po tunelu samem","Do cilja tunela vodita dve enako dobri poti","Naslova tunela na koncih sta v različnih omrežjih","Na drugi strani manjka tunnel destination","Keepalive GRE se izgublja zaradi premajhnega MTU","Izvor tunela je Loopback namesto fizičnega vmesnika"]],
 eigrp:[
  ["Pasovna širina in zakasnitev vmesnikov","Maska naslovov Loopback"],
- ["offset-list","metric weights"],
- ["Ker se sicer redistribuirajo samo poti z oznako","Ker brez metrike EIGRP poti razglasi za povezane"],
- ["Pod key chain","Pod vmesnikom tunela"],
- ["OSPF in EIGRP se med seboj izklopita na skupnih vmesnikih","Poti dobijo naključno oznako, zato jih sosedje zavržejo"],
- ["Loopback1 ni nastavljen kot stub","Ključ overjanja na tunelu se ne ujema s sosedom, zato vmesnika ni na seznamu"]],
+ null,
+ ["Ker cene OSPF ne zna pretvoriti v svojo metriko","Ker bi poti sicer dobile razdaljo 170","Ker bi poti sicer označil kot notranje","Ker bi sicer prevzel ceno OSPF, ki je previsoka","Ker OSPF svoje cene drugim protokolom ne razkrije","Ker bi sicer prenesel samo poti s klasično masko"],
+ null,
+ null,
+ ["Tunnel1 je pasiven ali ni zajet v stavku network","Številka AS se razlikuje od soseda","Ključ overjanja se razlikuje od soseda","Tunnel1 ima prenizko pasovno širino za hello","Ponudnik multicasta prek Tunnel1 ne prenaša","K-vrednosti se razlikujejo od soseda"]],
 pe:[
- ["Naslov IP podvmesnika","Native VLAN na trunku stikala"],
- ["access vlan 100 z vklopljenim portfast","trunk, na katerem je dovoljen samo native VLAN"],
- ["Ker samodejno odgovarja na zahteve ARP drugih naprav","Ker se v EIGRP oglaša brez stavka network"],
- ["Vse naslove, ki so že v najemu","Naslov tunela do RTR-HQ"],
- ["Ukaz encapsulation manjka, zato podvmesnik ne deluje","Glavni vmesnik mora imeti svoj naslov IP"]],
+ null,
+ null,
+ null,
+ null,
+ ["Fizični vmesnik Gi0/0/1 je ugasnjen","Fizični vmesnik Gi0/0/1 nima naslova IP","Na Gi0/0/1.100 manjka encapsulation dot1Q","Na Gi0/0/1.100 manjka ip helper-address","V bazenu DHCP ni določen privzeti prehod","Vrata stikala proti RTR-BR-01 so v načinu access"]],
 varnost:[
- ["Na vratih, kjer je vklopljen portfast","Na vseh vratih v VLAN 110"],
- ["Da stikalo ne beleži vezav v bazo","Da odjemalci dobijo naslov brez posrednika"],
- ["ntp server 10.255.0.11 key 1","ntp access-group serve 10.255.0.11"],
- ["Dovoli samo ukaze show uporabnikom z ACL","Omeji število hkratnih sej SSH"],
- ["switchport port-security aging time","switchport port-security violation protect"],
- ["Snooping deluje šele po ponovnem zagonu stikala","VLAN 120 preprečuje delovanje VLAN 110"]],
+ null,
+ ["Ker strežnik zahtevo z dodano opcijo 82 lahko zavrne","Ker opcija 82 zamenja naslov MAC odjemalca","Ker stikalo vezav z opcijo 82 ne shrani v tabelo","Ker opcija 82 deluje samo na vratih s trust","Ker posrednik zahteve z opcijo 82 ne pošlje z giaddr","Ker odjemalec odgovora z opcijo 82 ne razume"],
+ null,
+ ["Omeji, kam se lahko povežeš z naprave","Omeji, kateri uporabniki se lahko prijavijo","Filtrira promet SSH, ki gre skozi napravo","Omeji, na kateri naslov naprave se povežeš","Filtrira ves promet, ki je namenjen napravi"],
+ null,
+ ["Uplink ni trust, opcija 82 pa je vklopljena","VLAN 110 v snoopingu ni vklopljen","Na Gi1/0/10 manjka trust za odjemalca","Gi1/0/10 nima omejitve zahtev, zato se zapre","Snooping nima shranjene baze vezav na flash","VLAN 110 potrebuje tudi vklopljen pregled ARP"]],
 preverjanje:[
- ["Ali je NAT na RTR-HQ vklopljen za 10.20.100.0/24","Ali ima PE-02 naslov v istem omrežju kot DSW-01"],
- ["Vmesnik je v err-disabled","Vmesnik čaka na naslov od DHCP"],
- ["Duplikat naslova IP na izvoru","TTL na izvoru je prenizek"],
- ["show interfaces Vlan110 switchport","show vlan brief"],
- ["RTR-BR-01 ima napačen naslov na podvmesniku LAN","HSRP v CL ravno menja aktivno napravo"],
- ["DSW-01 ima na vmesniku masko /24 namesto /30","Na RTR-HQ-01 je vmesnik administrativno izklopljen"]]};
+ ["Ali RTR-HQ pot dobi v EIGRP in jo da v OSPF","Ali ima PE-02 privzeto pot proti centrali","Ali NAT na RTR-HQ prevede 10.20.100.0/24","Ali ACL na PE-02 dovoli ICMP z DSW-01","Ali je 10.20.100.0/24 v OSPF nastavljeno na DSW-01","Ali je DSW-01 za VLAN izvora aktiven v HSRP"],
+ ["Fizična zveza je, protokol na njej pa ne dela","Kabla ni, vmesnik pa je vklopljen","Vmesnik je ročno ugasnjen, kabel pa je priklopljen","Vmesnik dela, nima pa naslova IP","Vmesnik dela, sosedstva OSPF pa še ni","Vmesnik je v err-disabled zaradi varnosti"],
+ ["Cilj ali vmesna naprava nima poti nazaj","Izvor nima poti do omrežja cilja","ACL na izvoru ustavi odhodni ICMP","MTU na poti je premajhen za pakete ping","TTL poteče, preden ping pride do cilja","Izvor ima napačen privzeti prehod"],
+ null,
+ null,
+ ["RTR-HQ-01 ima naslov iz drugega omrežja /30","DSW-01 ima na Gi1/0/1 napačno masko","Na vmesniku DSW-01 manjka no switchport","OSPF med napravama še ni vzpostavljen","ACL na RTR-HQ-01 zavrača ICMP","DSW-01 nima poti do 10.0.1.0/30"]]};
 })();

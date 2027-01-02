@@ -8,9 +8,9 @@ function kvHash(s){let h=5381;for(const c of s)h=(h*33^c.charCodeAt(0))>>>0;retu
 const KV_ZAPRTO=/\bNE\b|^Katera (kombinacija|zahteva|dodelitev|vrstica|pot)|[Kk]atera vrstica|Katero geslo|Kaj je (pravilno|prava)|je prava\?|je primerno\?|Kaj (sklepaš|preveriš)|Kdaj ti|Kako nadaljuješ|^Kaj je razvidno|Kaj najprej\?|Kaj tvegaš/;
 function kvVsa(W=window){
   const L=[],dod=(pod,tema,ime,q,ok,no,w,k)=>L.push({id:tema+'.'+kvHash(q+k),pod,tema,ime,q,ok,no,w,k:k||'',odp:!KV_ZAPRTO.test(q)&&!k});
-  (W.PRIP||[]).forEach(c=>{const E=(W.KVIZ_PRIP||{})[c.id]||[];
-    c.kviz.forEach((x,i)=>dod('Cisco','p-'+c.id,c.title,x[0],x[1][x[2]],[...x[1].filter((_,j)=>j!==x[2]),...(E[i]||[])],x[3],''));
-    c.napake.forEach((x,i)=>dod('Cisco','p-'+c.id,c.title,x[0],x[2][x[3]],[...x[2].filter((_,j)=>j!==x[3]),...(E[c.kviz.length+i]||[])],x[4],x[1]))});
+  // poglavja Priprave: KVIZ_PRIP pove, česa v kvizu ni (null) in katere možnosti so drugačne (oblika v data-kviz.js)
+  (W.PRIP||[]).forEach(c=>{const E=(W.KVIZ_PRIP||{})[c.id]||[],p=(e,q,o,a,w,k)=>{if(e===null)return;e=e||[];const no=o.filter((_,j)=>j!==a);dod('Cisco','p-'+c.id,c.title,q,e.length===6?e[0]:o[a],e.length===6?e.slice(1):e.length===5?e:[...no,...e],w,k)};
+    c.kviz.forEach((x,i)=>p(E[i],x[0],x[1],x[2],x[3],''));c.napake.forEach((x,i)=>p(E[c.kviz.length+i],x[0],x[2],x[3],x[4],x[1]))});
   (W.KVIZ||[]).forEach(t=>t.q.forEach(x=>dod(t.pod,t.id,t.ime,x.q,x.o[0],x.o.slice(1),x.w,x.k.join('\n'))));
   return L}
 function kvMesaj(a,r=Math.random){a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(r()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
@@ -52,7 +52,7 @@ function viewKviz(main,h){
      <p class="note">Znaš ${zna(L)} od ${L.length} vprašanj v izboru.</p>
      <div class="kvb">${nar.length?`<button type="button" class="ghost" data-a="nar">Napačna (${nar.length})</button>`:''}<button type="button" class="btn" data-a="zac"${L.length?'':' disabled'}>Začni</button></div></section>`}
   function zacni(L){
-    K={L:L.map(x=>({id:x.id,o:S.tip==='o'||S.tip==='u'||S.tip==='m'&&x.odp&&Math.random()<.5})),k:0,odprt:true,pod:S.pod,tip:S.tip,n:L.length};vpr()}
+    K={L:L.map(x=>({id:x.id,o:!!x.u||x.odp&&(S.tip==='o'||S.tip!=='z'&&Math.random()<.5)})),k:0,odprt:true,pod:S.pod,tip:S.tip,n:L.length};vpr()}
 
   /* ---------- vprašanje ---------- */
   function vpr(){
@@ -111,5 +111,7 @@ function viewKviz(main,h){
       case'ven':case'dom':start();window.scrollTo(0,0)}};
   main.onkeydown=e=>{if(e.key==='Enter'&&!e.shiftKey&&e.target.id==='kvv'&&!e.target.readOnly&&!e.isComposing){e.preventDefault();odkrij()}};
   // osvežitev strani (telefon zavihek rad zapre) odpre isto vprašanje
+  // #kviz-napake (Statistika → Ponovi): vsa napačna vprašanja ne glede na nastavitve
+  if(h.nar){const v=V(),L=Object.keys(v).filter(i=>v[i][0]===0);history.replaceState(null,'','#kviz');return pocakaj(()=>{const N=kvMesaj(L.map(najdi).filter(Boolean)).slice(0,20);N.length?zacni(N):start()},L.some(i=>i.startsWith('u.')))}
   K=beri();pocakaj(K&&K.odprt?vpr:start,K&&K.odprt&&K.tip==='u');
 }
